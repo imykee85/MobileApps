@@ -1,3 +1,4 @@
+import { sidePad } from "@/lib/scale";
 // The top bar, side menu and avatar menu every screen shares, laid out like the web app's phone shell.
 import { useAuth, useUser } from "@clerk/expo";
 import { useRouter, type Href } from "expo-router";
@@ -95,7 +96,7 @@ export function Page({ title, children, footer, back, scroll = true, pad = true 
   const t = useTheme();
   const kb = useKeyboard();
   const body = scroll
-    ? <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: pad ? 24 : 0, paddingBottom: 28, gap: 16 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">{children}</ScrollView>
+    ? <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: pad ? sidePad() : 0, paddingBottom: 28, gap: 16 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">{children}</ScrollView>
     : <View style={{ flex: 1, padding: pad ? 16 : 0 }}>{children}</View>;
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>

@@ -1,4 +1,4 @@
-import { vw } from "@/lib/scale";
+import { sidePad, vw } from "@/lib/scale";
 import { useRouter } from "expo-router";
 import { Clock, Crown, FolderOpen, LayoutGrid, MoreHorizontal, MoreVertical, Plus, Search, Trash2 } from "lucide-react-native";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -28,7 +28,7 @@ function Pill({ label, onPress, mt }: { label: string; onPress?: () => void; mt?
   return <Pressable onPress={onPress} style={{ alignSelf: "flex-start", height: 42, borderRadius: 21, paddingHorizontal: 20, justifyContent: "center", backgroundColor: t.input, marginTop: mt ? 16 : 0 }}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{label}</Text></Pressable>;
 }
 const K = () => vw() / 570;
-const Row2 = ({ children, gap }: { children: ReactNode; gap: number }) => <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -24, marginTop: 20 }} contentContainerStyle={{ gap, paddingHorizontal: 24, paddingBottom: 6 }}>{children}</ScrollView>;
+const Row2 = ({ children, gap }: { children: ReactNode; gap: number }) => <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -sidePad(), marginTop: 20 }} contentContainerStyle={{ gap, paddingHorizontal: sidePad(), paddingBottom: 6 }}>{children}</ScrollView>;
 function Wide({ label, onPress, children }: { label: string; onPress: () => void; children: ReactNode }) {
   return (
     <Pressable onPress={onPress} style={{ width: 330 * K(), height: 254 * K(), borderRadius: 20, overflow: "hidden", backgroundColor: "#000" }}>
@@ -43,7 +43,7 @@ function ToolCard({ title, onPress, children }: { title: string; onPress: () => 
     <View style={{ width: 280 * K(), height: 308 * K(), borderRadius: 20, overflow: "hidden", backgroundColor: "#1a1a1a" }}>
       {children}
       <Text style={{ position: "absolute", top: 18, left: 18, right: 18, color: "#fff", fontSize: 18, fontWeight: "500", textShadowColor: "rgba(0,0,0,.5)", textShadowRadius: 10 }}>{title}</Text>
-      <Pressable onPress={onPress} style={{ position: "absolute", left: 18, bottom: 18, height: 40, borderRadius: 20, paddingHorizontal: 17, backgroundColor: "#fff", flexDirection: "row", alignItems: "center", gap: 8 }}><Text style={{ color: "#000", fontSize: 14, fontWeight: "500" }}>Try it</Text><ArrowRight size={15} color="#000" /></Pressable>
+      <Pressable onPress={onPress} style={{ position: "absolute", left: 18, bottom: 18, height: 40, borderRadius: 20, paddingHorizontal: 17, backgroundColor: "#fff", flexDirection: "row", alignItems: "center", gap: 8 }}><Text style={{ color: "#000", fontSize: 15, fontWeight: "600" }}>Try it</Text><ArrowRight size={15} color="#000" /></Pressable>
     </View>
   );
 }
@@ -102,16 +102,16 @@ export default function Dashboard() {
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         <View style={{ flexDirection: "row", borderWidth: 1, borderColor: t.line2, borderRadius: 24, padding: 4, height: 48, alignItems: "center" }}>
           {(["projects", "bin"] as const).map((k) => (
-            <Pressable key={k} onPress={() => setTab(k)} style={{ flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 16, height: 38, borderRadius: 19, backgroundColor: tab === k ? t.active : "transparent" }}>
-              {k === "projects" ? <FolderOpen size={17} color={t.fg} /> : <Trash2 size={17} color={t.fg} />}
-              <Text style={{ color: t.fg, fontSize: 16, fontWeight: "500" }}>{k === "projects" ? "Projects" : "Bin"}</Text>
+            <Pressable key={k} onPress={() => setTab(k)} style={{ flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 16, paddingVertical: 9, borderRadius: 19, backgroundColor: tab === k ? t.active : "transparent" }}>
+              {k === "projects" ? <FolderOpen size={15} color={t.fg} /> : <Trash2 size={15} color={t.fg} />}
+              <Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{k === "projects" ? "Projects" : "Bin"}</Text>
             </Pressable>
           ))}
         </View>
         <Pressable onPress={() => setLarge((x) => !x)} style={{ width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><LayoutGrid size={19} color={t.fg} /></Pressable>
         <View style={{ flex: 1 }} />
-        <Pressable onPress={() => setNaming(true)} style={{ height: 46, borderRadius: 23, backgroundColor: dark ? "#ffffff" : t.accent, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <Plus size={18} color={dark ? "#000" : t.onAccent} /><Text style={{ color: dark ? "#000" : t.onAccent, fontWeight: "600", fontSize: 16 }}>New Project</Text>
+        <Pressable onPress={() => setNaming(true)} style={{ height: 46, borderRadius: 23, backgroundColor: dark ? "#ffffff" : t.accent, paddingHorizontal: 22, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}>
+          <Plus size={16} color={dark ? "#000" : t.onAccent} /><Text style={{ color: dark ? "#000" : t.onAccent, fontWeight: "500", fontSize: 15 }}>New Project</Text>
         </Pressable>
       </View>
 
