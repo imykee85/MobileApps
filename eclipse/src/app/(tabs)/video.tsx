@@ -1,8 +1,11 @@
 import { ArrowUp, ChevronDown, Clapperboard, Image as ImageIcon, Layers, Plus, Video, Volume2, VolumeX, X } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
+import { AtlasPanel } from "@/components/AtlasPanel";
+import { useAtlasHost, type ControlPatch } from "@/lib/atlas/store";
+import { toolLines } from "@/lib/atlas/tools";
 import { Page } from "@/components/Shell";
 import { RenderDetails, ratioOf } from "@/components/RenderDetails";
 import { Chip, Muted, Row, Sheet, Tile } from "@/components/kit";
@@ -37,6 +40,8 @@ export default function VideoStudio() {
   const [open, setOpen] = useState<Render | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [uploads, setUploads] = useState<Pic[]>([]);
+  const [atlasOpen, setAtlasOpen] = useState(false);
+  const [agentOn, setAgentOn] = useState(false);
 
   useEffect(() => {
     if (!m.ratios.includes(ratio)) setRatio(m.ratios[0]);
@@ -71,6 +76,42 @@ export default function VideoStudio() {
     try { const u = await pick(current?.id); if (u) { setStart({ id: u.id, imageUrl: u.imageUrl, name: u.name }); setSheet(""); } } catch (e) { setError(errText(e)); }
   }
   const loadUploads = () => api.get<{ items: Pic[] }>("/api/uploads").then((r) => setUploads(r.items ?? [])).catch(() => {});
+
+  const genRef = useRef<() => void>(() => {});
+  genRef.current = () => { void generate(); };
+  useAtlasHost({
+    page: "video",
+    context: () => ({
+      prompt, ratio, qty: 1, model: m.label, ingredients: start ? 1 : 0,
+      settings: [`Length: ${secs} s`, m.qualities.length ? `Quality: ${quality}` : "Quality: fixed for this model", m.sound ? `Sound: ${sound ? "on" : "off"}` : "Sound: not available for this model", `Agent: Atlas (${agentOn ? "on" : "off"})`],
+      screen: [busy ? "A video is being made." : shown?.status === "completed" ? "The preview shows a finished clip." : "The preview is empty.", start ? "A start frame is attached." : "No start frame is attached."],
+      tools: toolLines([{ id: "clear_attachments", label: "Clear attachments", does: "Takes the start frame out of the prompt box.", ready: !!start, reason: "nothing is attached" }]),
+      pictures: start ? [{ type: "upload" as const, id: start.id, role: "start frame", url: start.imageUrl }] : [],
+    }),
+    setPrompt,
+    generate: async (o) => { if (o.prompt) setPrompt(o.prompt); await new Promise((r) => setTimeout(r, 200)); genRef.current(); return ""; },
+    runTool: (id) => { if (id === "clear_attachments") { setStart(null); return ""; } return "That tool isn't on this screen."; },
+    controls: {
+      options: () => [
+        `Models (id = name): ${VIDEO_MODELS.map((x) => `${x.id} = ${x.label}`).join("; ")}`,
+        `Aspect ratios for the chosen model: ${m.ratios.join(", ")}. Now: ${ratio}`,
+        `Length: ${m.min} to ${m.max} seconds. Now: ${secs}`,
+        `Quality: ${m.qualities.length ? m.qualities.join(", ") : "fixed for this model"}. Now: ${quality || "fixed"}`,
+        `Sound: ${m.sound ? "can be on or off" : "not available"}. Now: ${sound ? "on" : "off"}`,
+      ],
+      apply: (p: ControlPatch) => {
+        const set: string[] = [], refused: string[] = [];
+        let mm = m;
+        if (p.model) { const hit = VIDEO_MODELS.find((x) => x.id === p.model!.trim().toLowerCase() || x.label.toLowerCase() === p.model!.trim().toLowerCase()); if (hit) { setMid(hit.id); mm = hit; set.push(`Model ${hit.label}`); } else refused.push(`The model "${p.model}" isn't in the list.`); }
+        if (p.ratio) { if (mm.ratios.includes(p.ratio)) { setRatio(p.ratio); set.push(`Aspect ratio ${p.ratio}`); } else refused.push(`${p.ratio} isn't an aspect ratio this model makes.`); }
+        if (p.duration != null) { const n = Math.round(p.duration); if (n >= mm.min && n <= mm.max) { setSecs(n); set.push(`Length ${n} s`); } else refused.push(`This model makes ${mm.min} to ${mm.max} seconds.`); }
+        if (p.quality) { if (mm.qualities.includes(p.quality)) { setQuality(p.quality); set.push(`Quality ${p.quality}`); } else refused.push(`${p.quality} quality isn't available for this model.`); }
+        if (p.sound != null) { if (mm.sound) { setSound(!!p.sound); set.push(`Sound ${p.sound ? "on" : "off"}`); } else refused.push("This model has no sound option."); }
+        if (p.prompt) { setPrompt(p.prompt); set.push("Prompt"); }
+        return { set, refused };
+      },
+    },
+  });
 
   const chip = (label: string, opts: { icon?: ReactNode; chevron?: boolean; faded?: boolean; grow?: boolean; prefix?: string; onPress?: () => void } = {}) => (
     <Pressable key={label} onPress={opts.onPress} style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 3, height: 36, paddingHorizontal: 6, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, opacity: opts.faded ? 0.55 : 1, ...(opts.grow ? { flexGrow: 1, flexShrink: 0 } : null) }}>
@@ -125,8 +166,8 @@ export default function VideoStudio() {
           {chip("End frame", { icon: <ImageIcon size={14} color={t.fg} />, grow: true, faded: true })}
           {chip("Ingredients", { icon: <Layers size={14} color={t.fg} />, grow: true, faded: true })}
           {chip("Motion", { icon: <Video size={14} color={t.fg} />, grow: true })}
-          {chip("Atlas", { icon: <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.fg }} />, grow: true })}
-          {sw}
+          {chip("Atlas", { icon: <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.fg }} />, grow: true, onPress: () => { setAgentOn(true); setAtlasOpen(true); } })}
+          <Pressable onPress={() => { const on = !agentOn; setAgentOn(on); if (on) setAtlasOpen(true); }} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: agentOn ? t.accent : t.line2, padding: 2, alignItems: agentOn ? "flex-end" : "flex-start" }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>
         </View>
         <Pressable onPress={() => generate()} disabled={busy || (!prompt.trim() && !start)} style={{ height: 42, borderRadius: 21, backgroundColor: prompt.trim() || start ? t.accent : t.line2, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 }}>
           {busy ? <ActivityIndicator color={t.onAccent} /> : <><Text style={{ color: prompt.trim() || start ? t.onAccent : t.muted, fontSize: 16, fontWeight: "600" }}>Generate</Text><ArrowUp size={16} color={prompt.trim() || start ? t.onAccent : t.muted} /></>}
@@ -137,6 +178,7 @@ export default function VideoStudio() {
 
   return (
     <Page title="Video Studio" footer={footer}>
+      <AtlasPanel open={atlasOpen} onClose={() => setAtlasOpen(false)} />
       {!current ? <Muted>Create a project on the Dashboard first.</Muted> : preview}
       <Sheet open={sheet === "ratio"} onClose={() => setSheet("")} title="Aspect ratio"><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{m.ratios.map((r) => <Chip key={r} label={r} active={r === ratio} onPress={() => { setRatio(r); setSheet(""); }} />)}</View></Sheet>
       <Sheet open={sheet === "secs"} onClose={() => setSheet("")} title="Length"><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{durations.map((d) => <Chip key={d} label={`${d} s`} active={d === secs} onPress={() => { setSecs(d); setSheet(""); }} />)}</View></Sheet>

@@ -3,6 +3,9 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
 import Svg, { Circle, Defs, Line, RadialGradient, Stop } from "react-native-svg";
 import { AudioRow } from "@/components/AudioRow";
+import { AtlasPanel } from "@/components/AtlasPanel";
+import { useAtlasHost, type ControlPatch } from "@/lib/atlas/store";
+import { toolLines } from "@/lib/atlas/tools";
 import { Page } from "@/components/Shell";
 import { Row, Sheet } from "@/components/kit";
 import { errText, useApi } from "@/lib/api";
@@ -60,6 +63,9 @@ export default function AudioStudio() {
   const [error, setError] = useState("");
   const [sheet, setSheet] = useState<"" | "model" | "voice">("");
   const pending = useRef(false);
+  const [atlasOpen, setAtlasOpen] = useState(false);
+  const [agentOn, setAgentOn] = useState(false);
+  const makeRef = useRef<() => void>(() => {});
   const kind = MODES.find((m) => m.id === mode)!.kind;
 
   useEffect(() => { api.get<{ models: Model[] }>("/api/audio/models").then((r) => setModels(r.models ?? [])).catch((e) => setError(errText(e))); }, [api]);
@@ -85,6 +91,37 @@ export default function AudioStudio() {
     } catch (e) { setError(errText(e)); } finally { setBusy(false); }
   }
 
+  makeRef.current = () => { void make(); };
+  useAtlasHost({
+    page: "voice",
+    context: () => ({
+      prompt: text, model: model?.label ?? "", ingredients: 0,
+      settings: [`Mode: ${MODES.find((x) => x.id === mode)?.label}`, mode === "speak" ? `Voice: ${voice?.name ?? "none chosen"}` : "", mode === "speak" && model?.supports.speed ? `Speed: ${speed}x` : "", `Agent: Atlas (${agentOn ? "on" : "off"})`].filter(Boolean),
+      screen: [busy ? "A take is being made." : "Nothing is being made.", `The ${MODES.find((x) => x.id === mode)?.label} tab is open.`],
+      tools: toolLines([
+        ...(["speak", "transcribe", "effects", "music"] as Mode[]).map((id) => ({ id: `set_mode_${id}`, label: `Open ${MODES.find((x) => x.id === id)!.label}`, does: `Switches Audio Studio to the ${MODES.find((x) => x.id === id)!.label} tab.`, ready: mode !== id, reason: "it is already open" })),
+        ...(mode === "speak" ? [{ id: "pick_voice", label: "Pick a voice", params: `name: one of ${voices.slice(0, 12).map((v) => v.name).join(", ")}`, does: "Chooses the voice for the next take.", ready: voices.length > 0, reason: "no voices are loaded" }] : []),
+      ]),
+      pictures: [],
+    }),
+    setPrompt: setText,
+    generate: async (o) => { if (o.prompt) setText(o.prompt); await new Promise((r) => setTimeout(r, 200)); makeRef.current(); return ""; },
+    runTool: (id, p) => {
+      if (id.startsWith("set_mode_")) { setMode(id.slice(9) as Mode); return ""; }
+      if (id === "pick_voice") { const want = typeof p.name === "string" ? p.name.trim().toLowerCase() : ""; const v = voices.find((x) => x.name.toLowerCase() === want); if (!v) return "I couldn't find that voice."; setVoice(v); return ""; }
+      return "That tool isn't on this screen.";
+    },
+    controls: {
+      options: () => [`Models for this tab (id = name): ${list.map((x) => `${x.id} = ${x.label}`).join("; ")}. Now: ${model?.label ?? "none"}`],
+      apply: (p: ControlPatch) => {
+        const set: string[] = [], refused: string[] = [];
+        if (p.model) { const hit = list.find((x) => x.id === p.model!.trim().toLowerCase() || x.label.toLowerCase() === p.model!.trim().toLowerCase()); if (hit) { setMid((c) => ({ ...c, [mode]: hit.id })); set.push(`Model ${hit.label}`); } else refused.push(`The model "${p.model}" isn't on this tab.`); }
+        if (p.prompt) { setText(p.prompt); set.push("Script"); }
+        return { set, refused };
+      },
+    },
+  });
+
   const chip = (label: string, opts: { icon?: ReactNode; chevron?: boolean; grow?: boolean; onPress?: () => void; lead?: ReactNode } = {}) => (
     <Pressable key={label} onPress={opts.onPress} style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, height: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, ...(opts.grow ? { flexGrow: 1 } : null) }}>
       {opts.icon}
@@ -92,8 +129,8 @@ export default function AudioStudio() {
       {opts.chevron ? <ChevronDown size={12} color={t.fg} /> : null}
     </Pressable>
   );
-  const sw = <View style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: t.line2, padding: 2 }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></View>;
-  const atlas = [chip("Atlas", { icon: <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.fg }} /> }), <View key="atlas-sw">{sw}</View>];
+  const sw = <Pressable onPress={() => { const on = !agentOn; setAgentOn(on); if (on) setAtlasOpen(true); }} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: agentOn ? t.accent : t.line2, padding: 2, alignItems: agentOn ? "flex-end" : "flex-start" }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>;
+  const atlas = [chip("Atlas", { icon: <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.fg }} />, onPress: () => { setAgentOn(true); setAtlasOpen(true); } }), <View key="atlas-sw">{sw}</View>];
   const modelChip = chip(model?.label ?? "Model", { chevron: true, onPress: () => setSheet("model") });
 
   const row = (children: ReactNode) => <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>{children}</View>;
@@ -162,6 +199,7 @@ export default function AudioStudio() {
   const orbSize = 245;
   return (
     <Page title="Audio Studio" footer={footer}>
+      <AtlasPanel open={atlasOpen} onClose={() => setAtlasOpen(false)} />
       <View style={{ alignItems: "center", marginTop: 0 }}>
         <Orb mode={mode} size={orbSize} />
         <Text style={{ color: t.fg, fontSize: 22, fontWeight: "700", marginTop: 14 }}>{mode === "speak" ? (model?.label ?? title) : title}</Text>
