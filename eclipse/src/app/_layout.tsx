@@ -6,12 +6,17 @@ import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, us
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { Body, Screen, Title } from "@/components/ui";
 import { CLERK_KEY } from "@/lib/config";
+import { SCALE } from "@/lib/scale";
 import { ScaleView } from "@/components/ScaleView";
 import { ThemeProvider, useTheme } from "@/theme";
 
 // The web app is set in Inter; the app uses the same font so text has the same width and weight.
 const FAMILY: Record<string, string> = { "400": "Inter_400Regular", normal: "Inter_400Regular", "500": "Inter_500Medium", "600": "Inter_600SemiBold", "700": "Inter_700Bold", bold: "Inter_700Bold", "800": "Inter_700Bold", "900": "Inter_700Bold" };
-const T = Text as unknown as { render: (props: { style?: unknown }, ref: unknown) => unknown; __inter?: boolean };
+// Apple's standard text sizes (points on the real screen): Caption 2 11, Caption 1 12, Footnote 13, Subhead 15, Callout 16, Body/Headline 17, Title 3 20, Title 2 22, Title 1 28, Large Title 34.
+// The app draws at SCALE, so each authored size snaps to the nearest standard size on screen and is divided by SCALE.
+const APPLE = [11, 12, 13, 15, 16, 17, 20, 22, 28, 34];
+const snap = (css: number) => { const s = css * SCALE; let best = APPLE[0]; for (const a of APPLE) if (Math.abs(a - s) < Math.abs(best - s)) best = a; return s > 34 ? css : best / SCALE; };
+const T = Text as unknown as { render: (props: { style?: unknown; maxFontSizeMultiplier?: number }, ref: unknown) => unknown; __inter?: boolean };
 if (!T.__inter && typeof T.render === "function") {
   T.__inter = true;
   const orig = T.render;
@@ -19,7 +24,8 @@ if (!T.__inter && typeof T.render === "function") {
     const f = StyleSheet.flatten(props.style as never) as { fontFamily?: string; fontWeight?: string | number; fontSize?: number; lineHeight?: number } | undefined;
     if (f && f.fontFamily) return orig.call(this, props, ref);
     const fam = FAMILY[String(f?.fontWeight ?? "400")] ?? "Inter_400Regular";
-    return orig.call(this, { ...props, style: [props.style, { fontFamily: fam, fontWeight: "normal" }, f && !f.lineHeight ? { lineHeight: Math.round((f.fontSize ?? 14) * 1.5) } : null] }, ref);
+    const size = snap(f?.fontSize ?? 14);
+    return orig.call(this, { maxFontSizeMultiplier: 1.3, ...props, style: [props.style, { fontFamily: fam, fontWeight: "normal", fontSize: size, lineHeight: Math.round(size * 1.3) }] }, ref);
   };
 }
 
