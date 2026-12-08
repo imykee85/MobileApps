@@ -81,7 +81,7 @@ export default function AudioStudio() {
   useEffect(() => {
     setVoice(null); setVoices([]);
     if (mode !== "speak" || !model) return;
-    apiRef.current.get<{ voices: Voice[] }>(`/api/audio/voices?model=${encodeURIComponent(model.id)}`).then((r) => { setVoices(r.voices ?? []); setVoice((r.voices ?? [])[0] ?? null); }).catch(() => {});
+    apiRef.current.get<{ voices: Voice[] }>(`/api/audio/voices?model=${encodeURIComponent(model.id)}`).then((r) => { setVoices(r.voices ?? []); }).catch(() => {});
   }, [mode, model?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function make() {
@@ -209,15 +209,16 @@ export default function AudioStudio() {
   );
 
   const head = HEAD[mode];
-  const title = head.title ?? (voice?.name ?? model?.label ?? "Audio");
-  const sub = head.title ? head.sub : model && !model.ready ? "Not available yet" : (voice ? factsOf(voice) : "");
+  const noVoice = !voice && model?.ready && !(model as { voiceOptional?: boolean }).voiceOptional;
+  const title = head.title ?? (voice?.name ?? (noVoice ? "Choose a voice" : model?.label ?? "Audio"));
+  const sub = head.title ? head.sub : voice ? factsOf(voice) : model && !model.ready ? "Not available yet" : (noVoice ? "Pick one below, then write the script." : (model ? "Describe the voice and the scene in the script, or pick a voice below." : ""));
   const orbSize = 245;
   return (
     <Page title="Audio Studio" footer={footer}>
       <AtlasPanel open={atlasOpen} onClose={() => setAtlasOpen(false)} />
       <View style={{ alignItems: "center", marginTop: 0 }}>
         <Orb mode={mode} size={orbSize} />
-        <Text style={{ color: t.fg, fontSize: 22, fontWeight: "700", marginTop: 14 }}>{mode === "speak" ? (model?.label ?? title) : title}</Text>
+        <Text style={{ color: t.fg, fontSize: 22, fontWeight: "700", marginTop: 14 }}>{title}</Text>
         {sub ? <Text style={{ color: t.muted, fontSize: 15, marginTop: 6, textAlign: "center" }}>{sub}</Text> : null}
       </View>
       {mode === "speak" ? (
