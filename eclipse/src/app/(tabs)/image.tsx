@@ -27,7 +27,7 @@ import type { ImageModel, Render } from "@/lib/types";
 import { API_URL } from "@/lib/config";
 import { useTheme } from "@/theme";
 
-type Ref = { id: string; imageUrl: string; name: string };
+type Ref = { id: string; imageUrl: string; name: string; type?: "render" };
 
 export default function ImageStudio() {
   const t = useTheme();
@@ -102,7 +102,7 @@ export default function ImageStudio() {
         const lock = seedOn && !!sp?.supported;
         const lo = sp?.min ?? 1, hi = sp?.max ?? 1000000;
         const seed = lock && base != null ? lo + ((base - lo + i) % (hi - lo + 1)) : undefined;
-        return api.post<{ id: string; seed?: number }>("/api/generate", { prompt: prompt.trim(), aspectRatio: ratio, model: m.id, batchId, resolution: m.resolutions.length ? tierResolution(m.resolutions, tier) : undefined, projectId: current?.id, references: refs.map((r) => ({ type: "upload", id: r.id })), ...(lock ? { lockSeed: true, ...(seed != null ? { seed } : {}) } : {}) }).then((x) => ({ ok: true as const, x })).catch((e) => ({ ok: false as const, e }));
+        return api.post<{ id: string; seed?: number }>("/api/generate", { prompt: prompt.trim(), aspectRatio: ratio, model: m.id, batchId, resolution: m.resolutions.length ? tierResolution(m.resolutions, tier) : undefined, projectId: current?.id, references: refs.map((r) => ({ type: r.type ?? "upload", id: r.id })), ...(lock ? { lockSeed: true, ...(seed != null ? { seed } : {}) } : {}) }).then((x) => ({ ok: true as const, x })).catch((e) => ({ ok: false as const, e }));
       };
       let results: Awaited<ReturnType<typeof send>>[] = [];
       if (seedOn && seedNum == null && seedSupported) {
@@ -155,6 +155,8 @@ export default function ImageStudio() {
       { id: "skin_enhancer", label: "Skin enhancer", does: "Opens the Skin enhancer panel: natural, realistic skin on a portrait. The person sets the options and presses Make.", ready: pic && free, reason: pic ? "a picture is being made" : need },
       { id: "upscale", label: "Upscale", does: "A sharper, higher-resolution copy of the picture (uses credits). Runs at once, or opens the Upscale panel where the real upscaler is on.", ready: pic && free && (upAvailable || editing("upscale")), reason: pic ? "a picture is being made, or no upscaler is connected" : need },
       { id: "remove_background", label: "Remove background", does: "A new picture of the subject on a plain white background (uses credits).", ready: pic && free && editing("removebg"), reason: pic ? "a picture is being made, or no editing model is connected" : need },
+      { id: "show_picture", label: "Show a picture", params: "id: one of the recent picture ids on screen", does: "Puts an earlier picture from the row under the preview into the preview, so the tools work on it.", ready: items.some((g) => g.status === "completed" && g.imageUrl), reason: "there are no earlier pictures" },
+      { id: "use_as_ingredient", label: "Use as ingredient", does: "Adds the picture in the preview to the prompt box as an ingredient (a reference the next picture is made from).", ready: pic && refs.length < 8, reason: pic ? "the box already holds 8 pictures" : need },
       { id: "clear_ingredients", label: "Clear ingredients", does: "Takes every ingredient picture out of the prompt box.", ready: refs.length > 0, reason: "there are no ingredients" },
       { id: "open_canvas", label: "Open canvas", does: "Moves the prompt into a new canvas (a node board), wired into an image generator.", ready: true },
     ];
@@ -172,6 +174,8 @@ export default function ImageStudio() {
       case "change_camera": { const o = CAMERA.find((x) => x.id === str("angle")); if (o) { await runTool("camera", o); return ""; } setAtlasOpen(false); setToolErr(""); setPanel("cam"); return ""; }
       case "upscale": if (upAvailable) { setAtlasOpen(false); setPanel("up"); return ""; } await runTool("upscale"); return "";
       case "remove_background": await runTool("removebg"); return "";
+      case "show_picture": { const hit = items.find((g) => g.id === (typeof p.id === "string" ? p.id : "") && g.status === "completed" && g.imageUrl); if (!hit) return "I couldn't find that picture."; setSelected(hit.id); return ""; }
+      case "use_as_ingredient": if (!toolPic) return "There is no picture in the preview."; setRefs((l) => (l.some((r) => r.id === toolPic.id) ? l : [...l, { id: toolPic.id, imageUrl: toolPic.imageUrl ?? "", name: toolPic.prompt.slice(0, 40), type: "render" as const }])); return "";
       case "clear_ingredients": setRefs([]); return "";
       case "open_canvas": await openCanvas(); return "";
     }
@@ -191,6 +195,21 @@ export default function ImageStudio() {
     setPrompt,
     generate: async (o) => { if (o.prompt) setPrompt(o.prompt); await new Promise((r) => setTimeout(r, 200)); genRef.current(); return ""; },
     runTool: runImageTool,
+    useFrame: async (f, as) => {
+      if (as === "start") return "Image Studio takes frames as ingredients. Open Video Studio to use one as a start frame.";
+      try { const r = await api.get<{ items: (Ref & { kind: string })[] }>("/api/uploads"); const u = (r.items ?? []).find((x) => x.id === f.id); if (!u?.imageUrl) return "I couldn't find that frame in Assets."; setRefs((l) => (l.some((x) => x.id === u.id) ? l : [...l, u].slice(0, 8))); return ""; } catch (e) { return errText(e); }
+    },
+    dom: () => [
+      { name: "Aspect ratio", kind: "select", value: ratio === "auto" ? "Auto" : ratio, options: ratios.map((r) => (r === "auto" ? "Auto" : r)), run: (v) => setRatio((v ?? "").toLowerCase() === "auto" ? "auto" : v ?? ratio) },
+      { name: "Images", kind: "select", value: String(qty), options: ["1", "2", "3", "4"], run: (v) => setQty(Number(v) || 1) },
+      { name: "Quality", kind: "select", value: tier.toUpperCase(), options: TIERS.filter((x) => tierOk(x.id)).map((x) => x.label), run: (v) => setTier((v ?? "1k").toLowerCase()) },
+      { name: "Model", kind: "select", value: model ? model.label : "Auto", options: ["Auto", ...models.map((m) => m.label)], run: (v) => setModel(models.find((m) => m.label === v) ?? null) },
+      { name: "Ingredients", kind: "press", run: () => { loadUploads(); setSheet("refs"); } },
+      { name: "Canvas", kind: "press", run: () => void openCanvas() },
+      ...(seedSupported ? [{ name: "Fixed seed", kind: "press" as const, state: seedLive, run: () => setSeedOn((v) => !v) }] : []),
+      ...(seedLive ? [{ name: "Seed", kind: "field" as const, value: seedText, run: (v?: string) => setSeedText((v ?? "").replace(/\D/g, "").slice(0, 10)) }] : []),
+      { name: "Describe the shot you imagine", kind: "field", value: prompt, run: (v) => setPrompt(v ?? "") },
+    ],
     controls: {
       options: () => {
         const list = models.map((m) => `${m.id} = ${m.label}${m.requiresReference ? " (needs a picture)" : ""}`).join("; ");
@@ -373,7 +392,7 @@ export default function ImageStudio() {
         <SkinPanel open={panel === "skin"} uri={toolPic.imageUrl!} tiers={tiersOf(editModel)} unit={unitOf(editModel)} freeLeft={freeLeft} busy={submitting} error={toolErr} onClose={() => setPanel("")} onRun={(r: SkinRun) => void runPanel("skin", editModel, [{ prompt: skinPrompt(r.settings, r.note) }], r.tier, 1)} />
         <RelightPanel open={panel === "light"} uri={toolPic.imageUrl!} tiers={tiersOf(editModel)} unit={unitOf(editModel)} freeLeft={freeLeft} busy={submitting} error={toolErr} onClose={() => setPanel("")} onRun={(r: RelightRun) => void runPanel("light", editModel, [{ prompt: relightPrompt(r.lights, r.note) }], r.tier, r.count)} />
         <UpscalePanel open={panel === "up"} uri={toolPic.imageUrl!} source={{ id: toolPic.id, width: toolPic.width, height: toolPic.height }} onClose={() => setPanel("")} onStarted={(id) => { if (id) setSelected(id); reload(); }} />
-        <VariationsPanel open={panel === "var"} onClose={() => setPanel("")} source={toolPic} models={models} projectId={current?.id} freeLeft={freeLeft} onUseAsReference={(r) => setRefs([{ id: r.id, imageUrl: r.imageUrl, name: "Variation" }])} onUpscale={(id) => { void upscaleId(id); }} />
+        <VariationsPanel open={panel === "var"} onClose={() => setPanel("")} source={toolPic} models={models} projectId={current?.id} freeLeft={freeLeft} onUseAsReference={(r) => setRefs([{ id: r.id, imageUrl: r.imageUrl, name: "Variation", type: "render" }])} onUpscale={(id) => { void upscaleId(id); }} />
         <ImageEditor open={panel === "edit"} onClose={() => { setPanel(""); reload(); }} source={toolPic} projectId={current?.id} recent={items} freeLeft={freeLeft} />
         <CameraPanel open={panel === "cam"} uri={toolPic.imageUrl!} tiers={tiersOf(camModel)} unit={unitOf(camModel)} freeLeft={freeLeft} busy={submitting} error={toolErr} onClose={() => setPanel("")} onRun={(r: CameraRun) => void runPanel("cam", camModel, r.cams.map((c) => ({ prompt: cameraPrompt(c, r.note) })), r.tier, 1)} />
       </> : null}

@@ -20,6 +20,12 @@ export default function DesignStudio() {
   useAtlasHost({
     page: "design",
     context: () => ({ prompt, ingredients: 0, settings: [`Tab: ${tab === "3d" ? "3D" : "Motion"}`, tab === "3d" ? `Colour and texture: ${colour ? "on" : "off"}` : "", `Agent: Atlas (${agentOn ? "on" : "off"})`].filter(Boolean), screen: [`The ${tab === "3d" ? "3D" : "Motion"} tab is open.`, "The preview is empty."], tools: toolLines([{ id: "set_tab", label: "Switch tab", params: "tab: 3d or motion", does: "Switches Design Studio between the 3D and Motion tabs.", ready: true }, { id: "set_3d_options", label: "Colour and texture", params: "on: true or false", does: "Turns Colour and texture on or off for the next 3D model.", ready: tab === "3d", reason: "open the 3D tab first" }]), pictures: [] }),
+    dom: () => [
+      { name: "3D", kind: "press", state: tab === "3d", run: () => setTab("3d") },
+      { name: "Motion", kind: "press", state: tab === "motion", run: () => setTab("motion") },
+      ...(tab === "3d" ? [{ name: "Colour and texture", kind: "press" as const, state: colour, run: () => setColour((c) => !c) }] : []),
+      { name: "Prompt", kind: "field", value: prompt, run: (v) => setPrompt(v ?? "") },
+    ],
     setPrompt,
     generate: async () => "Making 3D models and motion graphics from the app is coming. Open Design Studio on the website to make it.",
     runTool: (id, p) => { if (id === "set_tab") { const w = String(p.tab ?? "").toLowerCase(); if (w === "3d" || w === "motion") { setTab(w); return ""; } return "Choose 3d or motion."; } if (id === "set_3d_options") { setColour(p.on !== false); return ""; } return "That tool isn't on this screen."; },

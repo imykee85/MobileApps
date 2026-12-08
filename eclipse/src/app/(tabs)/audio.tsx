@@ -100,13 +100,23 @@ export default function AudioStudio() {
       screen: [busy ? "A take is being made." : "Nothing is being made.", `The ${MODES.find((x) => x.id === mode)?.label} tab is open.`],
       tools: toolLines([
         ...(["speak", "transcribe", "effects", "music"] as Mode[]).map((id) => ({ id: `set_mode_${id}`, label: `Open ${MODES.find((x) => x.id === id)!.label}`, does: `Switches Audio Studio to the ${MODES.find((x) => x.id === id)!.label} tab.`, ready: mode !== id, reason: "it is already open" })),
+        ...(mode === "speak" && model?.supports.speed ? [{ id: "set_speed", label: "Set speed", params: "value: 0.7 to 1.2", does: "Sets how fast the voice speaks.", ready: true }] : []),
         ...(mode === "speak" ? [{ id: "pick_voice", label: "Pick a voice", params: `name: one of ${voices.slice(0, 12).map((v) => v.name).join(", ")}`, does: "Chooses the voice for the next take.", ready: voices.length > 0, reason: "no voices are loaded" }] : []),
       ]),
       pictures: [],
     }),
     setPrompt: setText,
     generate: async (o) => { if (o.prompt) setText(o.prompt); await new Promise((r) => setTimeout(r, 200)); makeRef.current(); return ""; },
+    dom: () => [
+      ...MODES.map((x) => ({ name: x.label, kind: "press" as const, state: mode === x.id, run: () => setMode(x.id) })),
+      { name: "Model", kind: "select", value: model?.label ?? "", options: list.map((x) => x.label), run: (v) => { const hit = list.find((x) => x.label === v); if (hit) setMid((c) => ({ ...c, [mode]: hit.id })); } },
+      ...(mode === "speak" && model?.supports.speed ? [{ name: "Speed", kind: "select" as const, value: `${speed}x`, options: ["0.7x", "0.8x", "0.9x", "1x", "1.1x", "1.2x"], run: (v?: string) => setSpeed(parseFloat(v ?? "1") || 1) }] : []),
+      ...(mode === "effects" ? [{ name: "Loop", kind: "press" as const, state: loop, run: () => setLoop((x) => !x) }] : []),
+      ...(mode === "music" ? [{ name: "Instrumental", kind: "press" as const, state: instrumental, run: () => setInstrumental((x) => !x) }] : []),
+      { name: PLACEHOLDER[mode] ? "Script" : "Script", kind: "field", value: text, run: (v) => setText(v ?? "") },
+    ],
     runTool: (id, p) => {
+      if (id === "set_speed") { if (!model?.supports.speed) return "This model has no speed setting."; const n = Number(p.value); if (!(n >= 0.7 && n <= 1.2)) return "Speed goes from 0.7 to 1.2."; setSpeed(n); return ""; }
       if (id.startsWith("set_mode_")) { setMode(id.slice(9) as Mode); return ""; }
       if (id === "pick_voice") { const want = typeof p.name === "string" ? p.name.trim().toLowerCase() : ""; const v = voices.find((x) => x.name.toLowerCase() === want); if (!v) return "I couldn't find that voice."; setVoice(v); return ""; }
       return "That tool isn't on this screen.";

@@ -85,12 +85,30 @@ export default function VideoStudio() {
       prompt, ratio, qty: 1, model: m.label, ingredients: start ? 1 : 0,
       settings: [`Length: ${secs} s`, m.qualities.length ? `Quality: ${quality}` : "Quality: fixed for this model", m.sound ? `Sound: ${sound ? "on" : "off"}` : "Sound: not available for this model", `Agent: Atlas (${agentOn ? "on" : "off"})`],
       screen: [busy ? "A video is being made." : shown?.status === "completed" ? "The preview shows a finished clip." : "The preview is empty.", start ? "A start frame is attached." : "No start frame is attached."],
-      tools: toolLines([{ id: "clear_attachments", label: "Clear attachments", does: "Takes the start frame out of the prompt box.", ready: !!start, reason: "nothing is attached" }]),
+      tools: toolLines([{ id: "clear_attachments", label: "Clear attachments", does: "Takes the start frame out of the prompt box.", ready: !!start, reason: "nothing is attached" }, { id: "show_clip", label: "Show a clip", params: "id: one of the recent clip ids", does: "Puts an earlier clip from the row under the preview into the preview.", ready: items.length > 0, reason: "there are no clips yet" }]),
       pictures: start ? [{ type: "upload" as const, id: start.id, role: "start frame", url: start.imageUrl }] : [],
     }),
     setPrompt,
     generate: async (o) => { if (o.prompt) setPrompt(o.prompt); await new Promise((r) => setTimeout(r, 200)); genRef.current(); return ""; },
-    runTool: (id) => { if (id === "clear_attachments") { setStart(null); return ""; } return "That tool isn't on this screen."; },
+    runTool: (id, p) => {
+      if (id === "clear_attachments") { setStart(null); return ""; }
+      if (id === "show_clip") { const hit = items.find((g) => g.id === (typeof p.id === "string" ? p.id : "")); if (!hit) return "I couldn't find that clip."; setSelected(hit.id); return ""; }
+      return "That tool isn't on this screen.";
+    },
+    useFrame: async (f, as) => {
+      if (as === "ingredient") return "Video Studio on the phone takes a frame as the start frame. Use that button.";
+      if (!m.startFrame) return `${m.label} has no start frame.`;
+      try { const r = await api.get<{ items: Pic[] }>("/api/uploads"); const u = (r.items ?? []).find((x) => x.id === f.id); if (!u) return "I couldn't find that frame in Assets."; setStart({ id: u.id, imageUrl: u.imageUrl, name: u.name }); return ""; } catch (e) { return errText(e); }
+    },
+    dom: () => [
+      { name: "Aspect ratio", kind: "select", value: ratio, options: m.ratios, run: (v) => setRatio(v ?? ratio) },
+      { name: "Length", kind: "select", value: `${secs} s`, options: durations.map((d) => `${d} s`), run: (v) => setSecs(parseInt(v ?? "5", 10) || 5) },
+      ...(m.qualities.length ? [{ name: "Quality", kind: "select" as const, value: quality, options: m.qualities, run: (v?: string) => setQuality(v ?? quality) }] : []),
+      { name: "Model", kind: "select", value: m.label, options: VIDEO_MODELS.map((x) => x.label), run: (v) => { const hit = VIDEO_MODELS.find((x) => x.label === v); if (hit) setMid(hit.id); } },
+      ...(m.sound ? [{ name: "Sound", kind: "press" as const, state: sound, run: () => setSound((x) => !x) }] : []),
+      ...(m.startFrame ? [{ name: "Start frame", kind: "press" as const, run: () => { loadUploads(); setSheet("pics"); } }] : []),
+      { name: "Describe the clip you imagine", kind: "field", value: prompt, run: (v) => setPrompt(v ?? "") },
+    ],
     controls: {
       options: () => [
         `Models (id = name): ${VIDEO_MODELS.map((x) => `${x.id} = ${x.label}`).join("; ")}`,
