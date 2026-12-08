@@ -221,18 +221,16 @@ export default function AudioStudio() {
         {sub ? <Text style={{ color: t.muted, fontSize: 15, marginTop: 6, textAlign: "center" }}>{sub}</Text> : null}
       </View>
       {mode === "speak" ? (
-        <View style={{ flexDirection: "row", gap: 14, marginTop: 24, alignItems: "flex-start", paddingHorizontal: 16 }}>
-          <Pressable onPress={() => setSheet("voice")} style={{ alignItems: "center", gap: 6 }}><View style={{ width: 54, height: 54, borderRadius: 27, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Search size={18} color={t.fg} /></View><Text style={{ color: t.muted, fontSize: 13 }}>All</Text></Pressable>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, alignItems: "flex-start" }} style={{ flexGrow: 0, flexShrink: 1 }}>
-            {voices.slice(0, 14).map((v) => (
-              <Pressable key={v.voiceId} onPress={() => setVoice(v)} style={{ alignItems: "center", gap: 6, width: 62 }}>
-                <VoiceOrb id={v.voiceId} size={54} ring={voice?.voiceId === v.voiceId} />
-                <Text style={{ color: voice?.voiceId === v.voiceId ? t.fg : t.muted, fontSize: 13 }} numberOfLines={1}>{v.name}</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-          <View style={{ alignItems: "center", gap: 6 }}><View style={{ width: 54, height: 54, borderRadius: 27, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Plus size={18} color={t.fg} /></View><Text style={{ color: t.muted, fontSize: 13 }}>New</Text></View>
-        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 4, paddingVertical: 6, alignItems: "flex-start" }} style={{ flexGrow: 0, marginTop: 18, alignSelf: "stretch" }}>
+          <Pressable accessibilityLabel="Search all voices" disabled={!model} onPress={() => setSheet("voice")} style={{ width: 74, alignItems: "center", gap: 7, paddingVertical: 6, opacity: model ? 1 : 0.4 }}><View style={{ width: 54, height: 54, borderRadius: 27, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Search size={20} color={t.fg} /></View><Text style={{ color: t.muted, fontSize: 12, fontWeight: "500" }}>All</Text></Pressable>
+          <Pressable accessibilityLabel="Create a voice" disabled={!model} style={{ width: 74, alignItems: "center", gap: 7, paddingVertical: 6, opacity: model ? 1 : 0.4 }}><View style={{ width: 54, height: 54, borderRadius: 27, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Plus size={20} color={t.fg} /></View><Text style={{ color: t.muted, fontSize: 12, fontWeight: "500" }}>New</Text></Pressable>
+          {voices.slice(0, 14).map((v) => (
+            <Pressable key={v.voiceId} onPress={() => setVoice(v)} style={{ width: 74, alignItems: "center", gap: 7, paddingVertical: 6 }}>
+              <VoiceOrb id={v.voiceId} size={54} ring={voice?.voiceId === v.voiceId} />
+              <Text style={{ color: voice?.voiceId === v.voiceId ? t.fg : t.muted, fontSize: 12, fontWeight: "500" }} numberOfLines={1}>{v.name}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
       ) : null}
       {takes === null ? <ActivityIndicator color={t.accent} style={{ marginTop: 30 }} /> : !takes.length ? <Text style={{ color: t.muted, fontSize: 14, textAlign: "center", marginTop: 40 }}>Your takes appear here.</Text> : <View style={{ marginTop: 16 }}>{takes.map((a) => <AudioRow key={a.id} item={a} />)}</View>}
       <Sheet open={sheet === "model"} onClose={() => setSheet("")} title="Model" tall>{list.map((m) => <Row key={m.id} label={m.label} sub={m.providerLabel} selected={m.id === model?.id} onPress={() => { setMid((x) => ({ ...x, [mode]: m.id })); setSheet(""); }} />)}</Sheet>
