@@ -8,7 +8,9 @@ import { Image } from "expo-image";
 import { Page } from "@/components/Shell";
 import { RenderDetails, ratioOf } from "@/components/RenderDetails";
 import { AtlasPanel, type AtlasControls } from "@/components/AtlasPanel";
-import { CameraPanel, RelightPanel, SkinPanel, type CameraRun, type RelightRun, type SkinRun } from "@/components/tools/Panels";
+import { VariationsPanel } from "@/components/tools/Variations";
+import { ImageEditor } from "@/components/tools/ImageEditor";
+import { CameraPanel, RelightPanel, SkinPanel, UpscalePanel, type CameraRun, type RelightRun, type SkinRun } from "@/components/tools/Panels";
 import { CAMERA, RELIGHT, toolModel, toolPrompt, toolTier, type ToolId, type ToolOption } from "@/lib/tools/picture-tools";
 import { cameraPrompt } from "@/lib/tools/camera-prompt";
 import { relightPrompt } from "@/lib/tools/relight-prompt";
@@ -42,7 +44,9 @@ export default function ImageStudio() {
   const [atlasOpen, setAtlasOpen] = useState(false);
   const [credits, setCredits] = useState<{ freeImages?: number } | null>(null);
   useEffect(() => { api.get<{ freeImages?: number }>("/api/credits").then(setCredits).catch(() => {}); }, [api]);
-  const [panel, setPanel] = useState<"" | "skin" | "light" | "cam" | "var" | "edit">("");
+  const [panel, setPanel] = useState<"" | "skin" | "light" | "cam" | "var" | "edit" | "up">("");
+  const [upAvailable, setUpAvailable] = useState(false);
+  useEffect(() => { api.get<{ available?: boolean }>("/api/upscale/quote").then((d) => setUpAvailable(!!d?.available)).catch(() => {}); }, [api]);
   const [submitting, setSubmitting] = useState(false);
   const [toolErr, setToolErr] = useState("");
   const [toolNote, setToolNote] = useState("");
@@ -172,6 +176,12 @@ export default function ImageStudio() {
       setSelected(r.first); reload();
     } catch (e) { setToolErr(errText(e)); } finally { setSubmitting(false); }
   }
+  async function upscaleId(id: string) {
+    const m = toolModel(models, "upscale");
+    if (!m || submitting) { setToolNote("Upscale needs a model that edits pictures, and none is connected yet."); return; }
+    setSubmitting(true);
+    try { const r = await api.post<{ id: string }>("/api/generate", { prompt: toolPrompt("upscale"), aspectRatio: "auto", model: m.id, batchId: `${Date.now()}`, resolution: m.resolutions.length ? tierResolution(m.resolutions, toolTier(m, "upscale")) : undefined, projectId: current?.id, references: [{ type: "render", id }] }); setSelected(r.id); reload(); } catch (e) { setToolErr(errText(e)); } finally { setSubmitting(false); }
+  }
   async function runPanel(kind: "skin" | "light" | "cam", m: ImageModel | null, jobs: { prompt: string }[], tier2: string, qty2: number) {
     if (!toolPic || submitting) return;
     if (!m) { setToolErr("This needs a model that edits pictures, and none is connected yet."); return; }
@@ -222,7 +232,7 @@ export default function ImageStudio() {
             ["Relight", <Sun key="r" size={14} color={t.fg} />, () => { setToolErr(""); setPanel("light"); }, submitting],
             ["Change camera", <CameraIcon key="c" size={14} color={t.fg} />, () => { setToolErr(""); setPanel("cam"); }, submitting],
             ["Skin enhancer", <ScanFace key="s" size={14} color={t.fg} />, () => { setToolErr(""); setPanel("skin"); }, submitting],
-            ["Upscale", <ZoomIn key="u" size={14} color={t.fg} />, () => void runTool("upscale"), submitting],
+            ["Upscale", <ZoomIn key="u" size={14} color={t.fg} />, () => { if (upAvailable) setPanel("up"); else void runTool("upscale"); }, submitting],
             ["Remove background", <Eraser key="b" size={14} color={t.fg} />, () => void runTool("removebg"), submitting],
           ] as [string, ReactNode, () => void, boolean][]).map(([label, icon, fn, off]) => (
             <Pressable key={label} disabled={off} onPress={fn} style={{ flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, opacity: off ? 0.5 : 1 }}>
@@ -303,6 +313,9 @@ export default function ImageStudio() {
       {toolPic ? <>
         <SkinPanel open={panel === "skin"} uri={toolPic.imageUrl!} tiers={tiersOf(editModel)} unit={unitOf(editModel)} freeLeft={freeLeft} busy={submitting} error={toolErr} onClose={() => setPanel("")} onRun={(r: SkinRun) => void runPanel("skin", editModel, [{ prompt: skinPrompt(r.settings, r.note) }], r.tier, 1)} />
         <RelightPanel open={panel === "light"} uri={toolPic.imageUrl!} tiers={tiersOf(editModel)} unit={unitOf(editModel)} freeLeft={freeLeft} busy={submitting} error={toolErr} onClose={() => setPanel("")} onRun={(r: RelightRun) => void runPanel("light", editModel, [{ prompt: relightPrompt(r.lights, r.note) }], r.tier, r.count)} />
+        <UpscalePanel open={panel === "up"} uri={toolPic.imageUrl!} source={{ id: toolPic.id, width: toolPic.width, height: toolPic.height }} onClose={() => setPanel("")} onStarted={(id) => { if (id) setSelected(id); reload(); }} />
+        <VariationsPanel open={panel === "var"} onClose={() => setPanel("")} source={toolPic} models={models} projectId={current?.id} freeLeft={freeLeft} onUseAsReference={(r) => setRefs([{ id: r.id, imageUrl: r.imageUrl, name: "Variation" }])} onUpscale={(id) => { void upscaleId(id); }} />
+        <ImageEditor open={panel === "edit"} onClose={() => { setPanel(""); reload(); }} source={toolPic} projectId={current?.id} recent={items} freeLeft={freeLeft} />
         <CameraPanel open={panel === "cam"} uri={toolPic.imageUrl!} tiers={tiersOf(camModel)} unit={unitOf(camModel)} freeLeft={freeLeft} busy={submitting} error={toolErr} onClose={() => setPanel("")} onRun={(r: CameraRun) => void runPanel("cam", camModel, r.cams.map((c) => ({ prompt: cameraPrompt(c, r.note) })), r.tier, 1)} />
       </> : null}
       <AtlasPanel open={atlasOpen} onClose={() => setAtlasOpen(false)} context={atlasContext} apply={atlasApply} generate={() => genRef.current()} />

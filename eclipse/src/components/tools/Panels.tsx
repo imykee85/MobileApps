@@ -1,5 +1,7 @@
 import { Images, Lock, Maximize2, Plus, RotateCcw, Unlock, X } from "lucide-react-native";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { PRESETS as UP_PRESETS, PRESET_HINT, PRESET_LABEL, type Preset } from "@/lib/tools/upscale-models";
+import { errText, useApi } from "@/lib/api";
 import { Image } from "expo-image";
 import { Pressable, Text, View } from "react-native";
 import { Bar, ErrText, GenBtn, Label, NoteField, Pills, SelectChip, ToolSheet } from "./kit";
@@ -143,6 +145,59 @@ export function CameraPanel({ open, uri, tiers, unit, freeLeft, busy, error, onR
       <NoteField value={note} onChange={setNote} placeholder="Add a note (optional), for example: keep the sunglasses on" />
       <ErrText>{error}</ErrText>
       <GenBtn price={unit(tier) != null ? (unit(tier) as number) * cams.length : null} free={freeLeft >= cams.length && unit(tier) != null} busy={busy} onPress={() => onRun({ cams, note, tier })} />
+    </ToolSheet>
+  );
+}
+
+
+type Quote = { ok: true; outW: number; outH: number; credits: number | null } | { ok: false; error: string } | null;
+/** Upscale for a finished picture: the same panel shell as Relight and Change camera. The result is a new picture; the original stays. */
+export function UpscalePanel({ open, uri, source, onClose, onStarted }: { open: boolean; uri: string; source: { id: string; width: number | null; height: number | null }; onClose: () => void; onStarted: (id?: string) => void }) {
+  const t = useTheme();
+  const api = useApi();
+  const [preset, setPreset] = useState<Preset>("auto");
+  const [scale, setScale] = useState(2);
+  const [creativity, setCreativity] = useState(3);
+  const [quote, setQuote] = useState<Quote>(null);
+  const [available, setAvailable] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const seq = useRef(0);
+  useEffect(() => { if (open) api.get<{ available?: boolean }>("/api/upscale/quote").then((d) => setAvailable(!!d?.available)).catch(() => setAvailable(false)); }, [open, api]);
+  const body = () => ({ sourceId: source.id, preset, scale, ...(preset === "creative" ? { creativity } : {}) });
+  useEffect(() => {
+    if (!open || !available) return;
+    const mine = ++seq.current; setQuote(null);
+    const tm = setTimeout(() => {
+      api.post<{ ok?: boolean; outW?: number; outH?: number; credits?: number | null; error?: string }>("/api/upscale/quote", body())
+        .then((d) => { if (seq.current === mine) setQuote(d?.ok ? { ok: true, outW: d.outW!, outH: d.outH!, credits: d.credits ?? null } : { ok: false, error: d?.error ?? "Could not work out the price." }); })
+        .catch((e) => { if (seq.current === mine) setQuote({ ok: false, error: errText(e) }); });
+    }, 250);
+    return () => clearTimeout(tm);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, available, preset, scale, source.id]);
+  async function run() {
+    if (busy) return;
+    setBusy(true); setError("");
+    try { const d = await api.post<{ item?: { id: string } }>("/api/upscale", body()); onStarted(d?.item?.id); onClose(); } catch (e) { setError(errText(e)); } finally { setBusy(false); }
+  }
+  const ok = quote && quote.ok ? quote : null;
+  const note = available === false ? "Upscale isn't available yet." : quote && !quote.ok ? quote.error : "";
+  const size = source.width && source.height ? `${source.width} × ${source.height}` : "";
+  return (
+    <ToolSheet open={open} onClose={onClose} title="Upscale" subtitle="A sharper, higher-resolution copy of the picture" thumb={uri}>
+      <Label>Style</Label>
+      <Pills items={UP_PRESETS.map((p) => ({ id: p, label: PRESET_LABEL[p] }))} isOn={(id) => preset === id} onPick={(id) => setPreset(id as Preset)} />
+      <Text style={{ color: t.muted, fontSize: 13 }}>{PRESET_HINT.image[preset]}</Text>
+      <Label>Size</Label>
+      <Pills cols={2} items={[2, 4].map((n) => ({ id: String(n), label: `${n}x` }))} isOn={(id) => scale === Number(id)} onPick={(id) => setScale(Number(id))} />
+      {preset === "creative" ? <Bar label="Creativity" min={1} max={9} value={creativity} onChange={setCreativity} /> : null}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16, minHeight: 18 }}>
+        {size ? <Text style={{ color: t.fg, fontSize: 13, opacity: 0.75 }}>From {size}</Text> : null}
+        {ok ? <Text style={{ color: t.fg, fontSize: 13, opacity: 0.75 }}>To {ok.outW} × {ok.outH}</Text> : null}
+      </View>
+      <ErrText>{error || note}</ErrText>
+      <GenBtn label="Upscale" busyLabel="Starting" busy={busy} disabled={!ok || available !== true} price={ok ? ok.credits : null} onPress={() => void run()} />
     </ToolSheet>
   );
 }
