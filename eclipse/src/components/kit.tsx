@@ -1,0 +1,99 @@
+// Small shared pieces the screens are built from, in the web app's look (outlined pills, cards, bottom sheets).
+import { useEffect, useState, type ReactNode } from "react";
+import { ActivityIndicator, Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { Image } from "expo-image";
+import { useTheme } from "@/theme";
+
+export function Chip({ label, icon, active, onPress, disabled, right, style }: { label?: string; icon?: ReactNode; active?: boolean; onPress?: () => void; disabled?: boolean; right?: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const t = useTheme();
+  return (
+    <Pressable onPress={onPress} disabled={disabled || !onPress} style={[s.chip, { borderColor: active ? t.accent : t.line2, backgroundColor: active ? "rgba(192,7,7,0.14)" : "transparent" }, disabled && { opacity: 0.45 }, style]}>
+      {icon}
+      {label ? <Text style={[s.chipText, { color: active ? t.fg : t.fg2 }]} numberOfLines={1}>{label}</Text> : null}
+      {right}
+    </Pressable>
+  );
+}
+
+export function IconButton({ children, onPress, size = 36, filled, label }: { children: ReactNode; onPress?: () => void; size?: number; filled?: boolean; label?: string }) {
+  const t = useTheme();
+  return <Pressable accessibilityLabel={label} onPress={onPress} style={[s.icon, { width: size, height: size, borderRadius: size / 2, borderColor: t.line2, backgroundColor: filled ? t.accent : "transparent" }]}>{children}</Pressable>;
+}
+
+export function Card({ children, style, onPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
+  const t = useTheme();
+  const body = <View style={[s.card, { backgroundColor: t.card, borderColor: t.line }, style]}>{children}</View>;
+  return onPress ? <Pressable onPress={onPress}>{body}</Pressable> : body;
+}
+
+export function Heading({ children }: { children: ReactNode }) { const t = useTheme(); return <Text style={[s.heading, { color: t.fg }]}>{children}</Text>; }
+export function Muted({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) { const t = useTheme(); return <Text style={[{ color: t.muted, fontSize: 15, lineHeight: 21 }, style]}>{children}</Text>; }
+export function Label({ children }: { children: ReactNode }) { const t = useTheme(); return <Text style={[s.label, { color: t.muted2 }]}>{children}</Text>; }
+
+export function Empty({ title, body, icon }: { title: string; body?: string; icon?: ReactNode }) {
+  const t = useTheme();
+  return (
+    <View style={[s.empty, { borderColor: t.line, backgroundColor: t.card }]}>
+      {icon}
+      <Text style={[{ color: t.fg, fontSize: 18, fontWeight: "600", textAlign: "center" }]}>{title}</Text>
+      {body ? <Text style={{ color: t.muted, fontSize: 15, textAlign: "center", lineHeight: 21 }}>{body}</Text> : null}
+    </View>
+  );
+}
+
+export function Spinner({ pad = 24 }: { pad?: number }) { const t = useTheme(); return <View style={{ padding: pad, alignItems: "center" }}><ActivityIndicator color={t.accent} /></View>; }
+
+// A bottom sheet over the page (full width, only the top corners round), the same as the phone pop-ups on the web.
+export function Sheet({ open, onClose, title, children, tall }: { open: boolean; onClose: () => void; title?: string; children: ReactNode; tall?: boolean }) {
+  const t = useTheme();
+  const [y] = useState(() => new Animated.Value(40));
+  useEffect(() => { if (open) { y.setValue(40); Animated.timing(y, { toValue: 0, duration: 180, useNativeDriver: true }).start(); } }, [open, y]);
+  return (
+    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={s.scrim} onPress={onClose} />
+      <Animated.View style={[s.sheet, { backgroundColor: t.card, borderColor: t.line, transform: [{ translateY: y }], maxHeight: tall ? "92%" : "75%" }]}>
+        <View style={[s.grab, { backgroundColor: t.line2 }]} />
+        {title ? <Text style={{ color: t.fg, fontSize: 18, fontWeight: "700", paddingHorizontal: 18, paddingBottom: 8 }}>{title}</Text> : null}
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 18, paddingTop: 6, gap: 10 }}>{children}</ScrollView>
+      </Animated.View>
+    </Modal>
+  );
+}
+
+export function Row({ label, sub, onPress, selected, right, left }: { label: string; sub?: string; onPress?: () => void; selected?: boolean; right?: ReactNode; left?: ReactNode }) {
+  const t = useTheme();
+  return (
+    <Pressable onPress={onPress} style={[s.row, { borderColor: selected ? t.accent : t.line, backgroundColor: t.hover }]}>
+      {left}
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={{ color: t.fg, fontSize: 16, fontWeight: "600" }} numberOfLines={1}>{label}</Text>
+        {sub ? <Text style={{ color: t.muted, fontSize: 14 }} numberOfLines={2}>{sub}</Text> : null}
+      </View>
+      {right}
+    </Pressable>
+  );
+}
+
+export function Tile({ uri, size, onPress, badge, children }: { uri?: string | null; size: number; onPress?: () => void; badge?: ReactNode; children?: ReactNode }) {
+  const t = useTheme();
+  return (
+    <Pressable onPress={onPress} style={{ width: size, height: size, borderRadius: 12, overflow: "hidden", backgroundColor: t.card, borderWidth: 1, borderColor: t.line }}>
+      {uri ? <Image source={{ uri }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={150} /> : <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>{children}</View>}
+      {badge}
+    </Pressable>
+  );
+}
+
+const s = StyleSheet.create({
+  chip: { minHeight: 36, borderRadius: 18, borderWidth: 1, paddingHorizontal: 13, flexDirection: "row", alignItems: "center", gap: 6 },
+  chipText: { fontSize: 14, fontWeight: "500", maxWidth: 200 },
+  icon: { borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  card: { borderRadius: 18, borderWidth: 1, padding: 16 },
+  heading: { fontSize: 26, fontWeight: "700", letterSpacing: -0.4 },
+  label: { fontSize: 12, fontWeight: "600", letterSpacing: 1.1, textTransform: "uppercase" },
+  empty: { borderWidth: 1, borderRadius: 20, padding: 26, alignItems: "center", gap: 10 },
+  scrim: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)" },
+  sheet: { position: "absolute", left: 0, right: 0, bottom: 0, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, borderBottomWidth: 0, paddingTop: 8 },
+  grab: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, marginBottom: 10 },
+  row: { borderWidth: 1, borderRadius: 14, padding: 13, flexDirection: "row", alignItems: "center", gap: 12 },
+});

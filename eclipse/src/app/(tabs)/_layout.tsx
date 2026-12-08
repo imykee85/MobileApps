@@ -1,16 +1,51 @@
-import { Tabs } from "expo-router";
-import { Compass, Home, Library, Plus } from "lucide-react-native";
+import { Tabs, usePathname, useRouter } from "expo-router";
+import { Home, Library, Network, Plus } from "lucide-react-native";
+import { Pressable, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SessionProvider } from "@/lib/session";
 import { useTheme } from "@/theme";
 
-// The same four tabs as the web app's phone bar: Home, Create, Library, Core.
-export default function TabsLayout() {
+// The four tabs of the web app's phone bar. Every other screen is a hidden tab of this group, so the bar stays on every page; the tab it belongs to stays lit.
+const GROUPS: { name: string; label: string; href: "/" | "/create" | "/library" | "/core"; icon: typeof Home; paths: string[] }[] = [
+  { name: "index", label: "Home", href: "/", icon: Home, paths: ["/", "/notifications", "/settings", "/academy", "/portfolio", "/certificates", "/motion"] },
+  { name: "create", label: "Create", href: "/create", icon: Plus, paths: ["/create", "/image", "/video", "/audio", "/design", "/treatment", "/prompts", "/canvas", "/agents"] },
+  { name: "library", label: "Library", href: "/library", icon: Library, paths: ["/library", "/gallery", "/assets", "/ingredients"] },
+  { name: "core", label: "Core", href: "/core", icon: Network, paths: ["/core", "/skills", "/tools", "/memory", "/connectors"] },
+];
+
+function Bar() {
   const t = useTheme();
+  const path = usePathname();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
   return (
-    <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: t.accent, tabBarInactiveTintColor: t.muted, tabBarStyle: { backgroundColor: t.bg, borderTopColor: t.line } }}>
-      <Tabs.Screen name="index" options={{ title: "Home", tabBarIcon: ({ color, size }) => <Home color={color} size={size} /> }} />
-      <Tabs.Screen name="create" options={{ title: "Create", tabBarIcon: ({ color, size }) => <Plus color={color} size={size} /> }} />
-      <Tabs.Screen name="library" options={{ title: "Library", tabBarIcon: ({ color, size }) => <Library color={color} size={size} /> }} />
-      <Tabs.Screen name="core" options={{ title: "Core", tabBarIcon: ({ color, size }) => <Compass color={color} size={size} /> }} />
-    </Tabs>
+    <View style={{ flexDirection: "row", backgroundColor: t.bg, paddingBottom: Math.max(insets.bottom, 8), paddingTop: 8, borderTopWidth: 1, borderTopColor: t.line }}>
+      {GROUPS.map((g) => {
+        const on = g.paths.includes(path === "" ? "/" : path);
+        const I = g.icon;
+        return (
+          <Pressable key={g.name} onPress={() => router.navigate(g.href)} style={{ flex: 1, alignItems: "center", gap: 3 }}>
+            <View style={{ paddingHorizontal: 18, paddingVertical: 6, borderRadius: 18, backgroundColor: on ? t.active : "transparent" }}><I size={22} color={on ? t.fg : t.muted} /></View>
+            <Text style={{ color: on ? t.fg : t.muted, fontSize: 12, fontWeight: on ? "600" : "500" }}>{g.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const HIDDEN = ["image", "video", "audio", "design", "treatment", "prompts", "canvas", "agents", "gallery", "assets", "ingredients", "skills", "tools", "memory", "connectors", "notifications", "settings", "academy", "portfolio", "certificates", "motion"];
+
+export default function TabsLayout() {
+  return (
+    <SessionProvider>
+      <Tabs tabBar={() => <Bar />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: "transparent" } }}>
+        <Tabs.Screen name="index" />
+        <Tabs.Screen name="create" />
+        <Tabs.Screen name="library" />
+        <Tabs.Screen name="core" />
+        {HIDDEN.map((n) => <Tabs.Screen key={n} name={n} options={{ href: null }} />)}
+      </Tabs>
+    </SessionProvider>
   );
 }
