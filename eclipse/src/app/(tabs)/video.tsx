@@ -1,9 +1,10 @@
-import { ArrowUp, ChevronDown, Clapperboard, Image as ImageIcon, Layers, Plus, Video, Volume2, VolumeX, X } from "lucide-react-native";
+import { ArrowRight, ArrowUp, ChevronDown, Clapperboard, Image as ImageIcon, Layers, Plus, Video, Volume2, VolumeX, X } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { useRouter } from "expo-router";
+import { MenuPick } from "@/components/MenuPick";
 import { AtlasPanel } from "@/components/AtlasPanel";
 import { useAtlasHost, type ControlPatch } from "@/lib/atlas/store";
 import { toolLines } from "@/lib/atlas/tools";
@@ -142,7 +143,9 @@ export default function VideoStudio() {
   const sw = <View style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: t.line2, padding: 2 }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></View>;
 
   // The web's stage: a dashed card the size of the clip's shape, with the history row under it once there are clips.
-  const stageW = 304;
+  const PW: [number, number][] = [[1, 215], [9 / 16, 134], [16 / 9, 304]];
+  const wantR = shown ? ratioOf(shown) : (() => { const [a, b] = ratio.split(":").map(Number); return a && b ? a / b : 16 / 9; })();
+  const stageW = PW.reduce((best, c) => (Math.abs(Math.log(c[0] / wantR)) < Math.abs(Math.log(best[0] / wantR)) ? c : best), PW[0])[1];
   const preview = (
     <View style={{ alignItems: "center", gap: 18, marginTop: -14 }}>
       <Text style={{ color: t.muted, fontSize: 15 }}>{shown ? "" : "Describe the clip you imagine."}</Text>
@@ -155,7 +158,7 @@ export default function VideoStudio() {
       {items.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
           {items.slice(0, 10).map((r) => <Tile key={r.id} size={32} onPress={() => setSelected(r.id)}>{r.status === "pending" ? <ActivityIndicator color={t.accent} /> : <Clapperboard size={14} color={t.muted} />}</Tile>)}
-          <Pressable onPress={() => router.navigate("/gallery")} style={{ width: 32, height: 32, borderRadius: 8, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Layers size={16} color={t.fg} /></Pressable>
+          <Pressable onPress={() => router.navigate("/gallery")} style={{ width: 32, height: 32, borderRadius: 8, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><ArrowRight size={16} color={t.fg} /></Pressable>
         </ScrollView>
       ) : null}
     </View>
@@ -172,9 +175,9 @@ export default function VideoStudio() {
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           {m.sound ? <Pressable onPress={() => setSound((x) => !x)} style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}>{sound ? <Volume2 size={14} color={t.fg} /> : <VolumeX size={14} color={t.muted} />}</Pressable> : null}
-          {chip(ratio, { chevron: true, onPress: () => setSheet("ratio") })}
-          {chip(`${secs} s`, { chevron: true, onPress: () => setSheet("secs") })}
-          {chip(m.qualities.length ? quality : "Fixed", { chevron: true, faded: !m.qualities.length, onPress: m.qualities.length ? () => setSheet("quality") : undefined })}
+          <MenuPick options={m.ratios.map((r) => ({ id: r, label: r }))} value={ratio} onChange={setRatio}>{chip(ratio, { chevron: true })}</MenuPick>
+          <MenuPick options={durations.map((d) => ({ id: String(d), label: `${d} s` }))} value={String(secs)} onChange={(v) => setSecs(Number(v))}>{chip(`${secs} s`, { chevron: true })}</MenuPick>
+          <MenuPick disabled={!m.qualities.length} options={m.qualities.map((q) => ({ id: q, label: q }))} value={quality} onChange={setQuality}>{chip(m.qualities.length ? quality : "Fixed", { chevron: true, faded: !m.qualities.length })}</MenuPick>
           <Pressable onPress={() => setSheet("model")} style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
             <Text numberOfLines={1} style={{ color: t.fg, fontSize: 14, fontWeight: "500", flexShrink: 1 }}><Text style={{ color: t.muted, fontWeight: "400" }}>Model: </Text>{m.label}</Text>
             <ChevronDown size={12} color={t.fg} />

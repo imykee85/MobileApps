@@ -1,6 +1,6 @@
 import { sidePad, vw } from "@/lib/scale";
 import { useRouter } from "expo-router";
-import { Clock, Crown, FolderOpen, LayoutGrid, MoreHorizontal, MoreVertical, Plus, Search, Trash2 } from "lucide-react-native";
+import { Clock, Crown, FolderOpen, LayoutGrid, Rows3, MoreHorizontal, MoreVertical, Plus, Search, Trash2 } from "lucide-react-native";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
@@ -52,7 +52,7 @@ const COLLECTIONS = [
   { name: "Art Direction", pics: ["product-1", "product-2", "product-3", "product-4"] },
   { name: "Characters", pics: ["portrait-1", "portrait-2", "portrait-3", "portrait-4"] },
   { name: "Interiors", pics: ["interior-1", "interior-2", "interior-3", "interior-4"] },
-  { name: "Product shots", pics: ["productshot-1", "", "productshot-3", "productshot-4"] },
+  { name: "Product shots", pics: ["productshot-1", "productshot-2", "productshot-3", "productshot-4"] },
   { name: "Beauty shots", pics: ["beauty-portrait", "beauty-2", "beauty-3", "beauty-4"] },
 ];
 const slug = (v: string) => (v === "Characters" ? "portraits" : v.toLowerCase().replace(/[^a-z0-9]+/g, "-"));
@@ -109,7 +109,7 @@ export default function Dashboard() {
             </Pressable>
           ))}
         </View>
-        <Pressable onPress={() => setLarge((x) => !x)} style={{ width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><LayoutGrid size={19} color={t.fg} /></Pressable>
+        <Pressable onPress={() => setLarge((x) => !x)} style={{ width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}>{large ? <LayoutGrid size={19} color={t.fg} /> : <Rows3 size={19} color={t.fg} />}</Pressable>
         <View style={{ flex: 1 }} />
         <Pressable onPress={() => setNaming(true)} style={{ height: 46, borderRadius: 23, backgroundColor: dark ? "#ffffff" : t.accent, paddingHorizontal: 22, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}>
           <Plus size={16} color={dark ? "#000" : t.onAccent} /><Text style={{ color: dark ? "#000" : t.onAccent, fontWeight: "500", fontSize: 15 }}>New Project</Text>
@@ -128,7 +128,7 @@ export default function Dashboard() {
             {list.map((p) => (
               <Pressable key={p.id} onPress={() => { select(p.id); router.navigate("/create"); }} style={{ width: large ? "100%" : 207, aspectRatio: 1.155 }}>
                 <Image source={{ uri: site(p.hasWork ? "/dashboard/folder-paper.webp" : "/dashboard/folder.webp") }} style={{ width: "100%", height: "100%" }} contentFit="contain" />
-                <View style={{ position: "absolute", left: 14, right: 14, bottom: 22, gap: 6 }}>
+                <View style={{ position: "absolute", left: "6%", right: "6%", top: "34%", bottom: "8%", justifyContent: "center", gap: 6 }}>
                   <View style={{ flexDirection: "row", alignItems: "center" }}>
                     <Text style={{ flex: 1, color: ink, fontWeight: "700", fontSize: 14, textTransform: "uppercase" }} numberOfLines={1}>{p.name}</Text>
                     <Pressable hitSlop={10} onPress={() => { setMenu(p); setRename(p.name); }}><MoreHorizontal size={20} color={ink} /></Pressable>

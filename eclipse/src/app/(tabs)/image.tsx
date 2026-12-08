@@ -1,13 +1,15 @@
 import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
-import { ArrowUp, Camera as CameraIcon, Eraser, Pencil, ScanFace, Sun, ZoomIn, ChevronDown, ChevronLeft, ChevronRight, Shuffle, Image as ImageIcon, Layers, Minus, Plus, Sprout, Workflow, X } from "lucide-react-native";
+import { ArrowRight, ArrowUp, Camera as CameraIcon, Eraser, Pencil, ScanFace, Sun, ZoomIn, ChevronDown, ChevronLeft, ChevronRight, Shuffle, Image as ImageIcon, Layers, Minus, Plus, Sprout, Workflow, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { Image } from "expo-image";
 import { Page } from "@/components/Shell";
 import { RenderDetails, ratioOf } from "@/components/RenderDetails";
+import { ModelPicker } from "@/components/ModelPicker";
+import { MenuPick } from "@/components/MenuPick";
 import { AtlasPanel } from "@/components/AtlasPanel";
 import { useAtlasHost, type ControlPatch } from "@/lib/atlas/store";
 import { toolLines, type ToolDef } from "@/lib/atlas/tools";
@@ -275,11 +277,13 @@ export default function ImageStudio() {
   }
 
   genRef.current = generate;
-  const stageW = 214;
+  const PW: Record<string, number> = { "1:1": 215, "4:5": 188, "9:16": 134, "16:9": 304 };
+  const rs = (shown?.aspectRatio ?? (ratio === "auto" ? "1:1" : ratio)) || "1:1";
+  const stageW = PW[rs] ?? 215;
   const preview = (
     <View style={{ alignItems: "center", gap: 18, marginTop: -14 }}>
       <Text style={{ color: t.muted, fontSize: 15 }}>{shown ? "" : "Describe the shot you imagine."}</Text>
-      <Pressable disabled={!shown?.imageUrl} onPress={() => shown && setOpen(shown)} style={{ width: stageW, aspectRatio: shown ? ratioOf(shown) : 1, borderRadius: 20, overflow: "hidden", borderWidth: 1, borderStyle: shown?.imageUrl ? "solid" : "dashed", borderColor: shown?.imageUrl ? t.line2 : t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}>
+      <Pressable disabled={!shown?.imageUrl} onPress={() => shown && setOpen(shown)} style={{ width: stageW, aspectRatio: shown ? ratioOf(shown) : (() => { const [a, b] = rs.split(":").map(Number); return a && b ? a / b : 1; })(), borderRadius: 20, overflow: "hidden", borderWidth: 1, borderStyle: shown?.imageUrl ? "solid" : "dashed", borderColor: shown?.imageUrl ? t.line2 : t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}>
         {shown?.status === "completed" && shown.imageUrl ? <Image source={{ uri: shown.imageUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> :
           shown?.status === "pending" ? <View style={{ alignItems: "center", gap: 10 }}><ActivityIndicator color={t.accent} /><Text style={{ color: t.muted, fontSize: 13 }}>Creating your image...</Text></View> :
           shown?.status === "failed" ? <Text style={{ color: t.danger, padding: 16, textAlign: "center", fontSize: 13 }}>{shown.error ?? "This one did not finish."}</Text> :
@@ -288,7 +292,7 @@ export default function ImageStudio() {
       {items.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
           {items.slice(0, 12).map((r) => <Tile key={r.id} size={32} uri={r.status === "completed" ? r.imageUrl : null} onPress={() => setSelected(r.id)}>{r.status === "pending" ? <ActivityIndicator color={t.accent} /> : null}</Tile>)}
-          <Pressable onPress={() => router.navigate("/gallery")} style={{ width: 32, height: 32, borderRadius: 8, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Layers size={16} color={t.fg} /></Pressable>
+          <Pressable onPress={() => router.navigate("/gallery")} style={{ width: 32, height: 32, borderRadius: 8, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><ArrowRight size={16} color={t.fg} /></Pressable>
         </ScrollView>
       ) : null}
     </View>
@@ -344,19 +348,23 @@ export default function ImageStudio() {
           <TextInput value={prompt} onChangeText={setPrompt} multiline placeholder="Describe the shot you imagine..." placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, lineHeight: 24, minHeight: 48, paddingTop: 4 }} />
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <Pressable onPress={() => setSheet("ratio")} style={{ flexDirection: "row", alignItems: "center", gap: 4, height: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
+          <MenuPick options={ratios.map((r) => ({ id: r, label: r === "auto" ? "Auto" : r }))} value={ratio} onChange={setRatio}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 4, height: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
             <Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{ratio === "auto" ? "Auto" : ratio}</Text>
             <ChevronDown size={12} color={t.fg} />
-          </Pressable>
+          </View>
+          </MenuPick>
           <View style={{ flexDirection: "row", alignItems: "center", height: 36, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
             <Pressable hitSlop={6} onPress={() => setQty((q) => Math.max(1, q - 1))} style={{ width: 30, alignItems: "center" }}><Minus size={14} color={t.fg} /></Pressable>
             <Text style={{ color: t.fg, fontSize: 14, fontWeight: "500", minWidth: 14, textAlign: "center" }}>{qty}</Text>
             <Pressable hitSlop={6} onPress={() => setQty((q) => Math.min(4, q + 1))} style={{ width: 30, alignItems: "center" }}><Plus size={14} color={t.fg} /></Pressable>
           </View>
-          <Pressable onPress={tierDisabled ? undefined : nextTier} style={{ opacity: tierDisabled ? 0.55 : 1, flexDirection: "row", alignItems: "center", gap: 4, height: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
+          <MenuPick disabled={tierDisabled} options={TIERS.filter((x) => tierOk(x.id)).map((x) => ({ id: x.id, label: x.label }))} value={tier} onChange={setTier}>
+          <View style={{ opacity: tierDisabled ? 0.55 : 1, flexDirection: "row", alignItems: "center", gap: 4, height: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
             <Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{tier.toUpperCase()}</Text>
             <ChevronDown size={12} color={t.fg} />
-          </Pressable>
+          </View>
+          </MenuPick>
           <Pressable onPress={() => setSheet("model")} style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
             <Text style={{ color: t.fg, fontSize: 14 }} numberOfLines={1}><Text style={{ color: t.muted }}>Model: </Text>{model ? model.label : "Auto"}</Text>
             <ChevronDown size={12} color={t.fg} />
@@ -402,10 +410,7 @@ export default function ImageStudio() {
       <Sheet open={sheet === "ratio"} onClose={() => setSheet("")} title="Aspect ratio">
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{ratios.map((r) => <Chip key={r} label={r === "auto" ? "Auto" : r} active={r === ratio} onPress={() => { setRatio(r); setSheet(""); }} />)}</View>
       </Sheet>
-      <Sheet open={sheet === "model"} onClose={() => setSheet("")} title="Model" tall>
-        <Row label="Auto" sub="Eclipse picks a fitting model for each image." selected={!model} onPress={() => { setModel(null); setSheet(""); }} />
-        {models.map((m) => <Row key={m.id} label={m.label} sub={m.blurb} selected={model?.id === m.id} right={price(m, tier) != null ? <Text style={{ color: t.muted }}>{creditsText(price(m, tier)!)}</Text> : undefined} onPress={() => { setModel(m); setSheet(""); }} />)}
-      </Sheet>
+      <ModelPicker open={sheet === "model"} onClose={() => setSheet("")} models={models} value={model?.id ?? null} tier={tier} onPick={(m) => setModel(m)} />
       <Sheet open={sheet === "refs"} onClose={() => setSheet("")} title="Add a picture" tall>
         <Row label="Upload from your phone" onPress={addFromPhone} />
         <Text style={{ color: t.muted2, fontSize: 12, fontWeight: "700", letterSpacing: 1.1, marginTop: 6 }}>YOUR ASSETS</Text>
