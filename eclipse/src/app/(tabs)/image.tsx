@@ -1,5 +1,6 @@
 import { useRouter } from "expo-router";
-import { ArrowUp, Image as ImageIcon, Layers, Minus, Plus, X } from "lucide-react-native";
+import type { ReactNode } from "react";
+import { ArrowUp, ChevronDown, Image as ImageIcon, Layers, Minus, Plus, Sprout, Workflow, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Image } from "expo-image";
@@ -67,54 +68,75 @@ export default function ImageStudio() {
     try { const u = await pick(current?.id); if (u) { setRefs((r) => [...r, { id: u.id, imageUrl: u.imageUrl, name: u.name }].slice(0, Math.max(1, model?.maxReferences ?? 8))); setSheet(""); loadUploads(); } } catch (e) { setError(errText(e)); }
   }
 
+  const stageW = 214;
   const preview = (
-    <View style={{ alignItems: "center", gap: 12 }}>
-      <Muted>{shown ? "" : "Describe the shot you imagine."}</Muted>
-      <Pressable disabled={!shown?.imageUrl} onPress={() => shown && setOpen(shown)} style={{ width: shown ? Math.min(300, 300 * Math.min(1, ratioOf(shown))) : 215, aspectRatio: shown ? ratioOf(shown) : 1, borderRadius: 18, overflow: "hidden", backgroundColor: t.card, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}>
+    <View style={{ alignItems: "center", gap: 18, marginTop: -14 }}>
+      <Text style={{ color: t.muted, fontSize: 15 }}>{shown ? "" : "Describe the shot you imagine."}</Text>
+      <Pressable disabled={!shown?.imageUrl} onPress={() => shown && setOpen(shown)} style={{ width: stageW, aspectRatio: shown ? ratioOf(shown) : 1, borderRadius: 20, overflow: "hidden", borderWidth: 1, borderStyle: shown?.imageUrl ? "solid" : "dashed", borderColor: shown?.imageUrl ? t.line2 : t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}>
         {shown?.status === "completed" && shown.imageUrl ? <Image source={{ uri: shown.imageUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> :
-          shown?.status === "pending" ? <View style={{ alignItems: "center", gap: 10 }}><ActivityIndicator color={t.accent} /><Muted>Creating your image...</Muted></View> :
-          shown?.status === "failed" ? <Text style={{ color: t.danger, padding: 16, textAlign: "center" }}>{shown.error ?? "This one did not finish."}</Text> :
-          <View style={{ alignItems: "center", gap: 8 }}><ImageIcon size={30} color={t.muted} /><Muted>Your preview appears here</Muted></View>}
+          shown?.status === "pending" ? <View style={{ alignItems: "center", gap: 10 }}><ActivityIndicator color={t.accent} /><Text style={{ color: t.muted, fontSize: 13 }}>Creating your image...</Text></View> :
+          shown?.status === "failed" ? <Text style={{ color: t.danger, padding: 16, textAlign: "center", fontSize: 13 }}>{shown.error ?? "This one did not finish."}</Text> :
+          <View style={{ alignItems: "center", gap: 8, paddingHorizontal: 4 }}><ImageIcon size={26} color={t.muted} strokeWidth={1.5} /><Text style={{ color: t.muted, fontSize: 13, textAlign: "center" }}>Your preview appears here</Text></View>}
       </Pressable>
       {items.length ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-          {items.slice(0, 12).map((r) => <Tile key={r.id} size={56} uri={r.status === "completed" ? r.imageUrl : null} onPress={() => setSelected(r.id)}>{r.status === "pending" ? <ActivityIndicator color={t.accent} /> : null}</Tile>)}
-          <Pressable onPress={() => router.navigate("/gallery")} style={{ width: 56, height: 56, borderRadius: 12, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Layers size={20} color={t.fg} /></Pressable>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+          {items.slice(0, 12).map((r) => <Tile key={r.id} size={32} uri={r.status === "completed" ? r.imageUrl : null} onPress={() => setSelected(r.id)}>{r.status === "pending" ? <ActivityIndicator color={t.accent} /> : null}</Tile>)}
+          <Pressable onPress={() => router.navigate("/gallery")} style={{ width: 32, height: 32, borderRadius: 8, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Layers size={16} color={t.fg} /></Pressable>
         </ScrollView>
       ) : null}
     </View>
   );
 
+  const chip = (label: string, onPress?: () => void, extra?: { disabled?: boolean }, icon?: ReactNode) => (
+    <Pressable key={label} onPress={onPress} disabled={extra?.disabled} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, opacity: extra?.disabled ? 0.55 : 1 }}>
+      {icon}
+      <Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{label}</Text>
+    </Pressable>
+  );
   const footer = (
-    <View style={{ padding: 12, gap: 8, borderTopWidth: 1, borderTopColor: t.line, backgroundColor: t.bg }}>
-      {error ? <Text style={{ color: t.danger, fontSize: 14 }}>{error}</Text> : needsPicture ? <Text style={{ color: t.muted, fontSize: 14 }}>{model?.label} edits a picture. Add one with +.</Text> : null}
-      <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 22, backgroundColor: t.input, padding: 10, gap: 8 }}>
+    <View style={{ paddingHorizontal: 9, paddingTop: 8, paddingBottom: 8, backgroundColor: t.bg }}>
+      {error ? <Text style={{ color: t.danger, fontSize: 14, marginBottom: 6 }}>{error}</Text> : needsPicture ? <Text style={{ color: t.muted, fontSize: 14, marginBottom: 6 }}>{model?.label} edits a picture. Add one with +.</Text> : null}
+      <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.input, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10, gap: 10 }}>
         {refs.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-            {refs.map((r, i) => (
-              <View key={r.id}><Tile size={52} uri={r.imageUrl} /><Pressable onPress={() => setRefs((x) => x.filter((y) => y.id !== r.id))} style={{ position: "absolute", top: -4, right: -4, backgroundColor: t.card, borderRadius: 10, borderWidth: 1, borderColor: t.line2 }}><X size={14} color={t.fg} /></Pressable><Text style={{ position: "absolute", bottom: 2, left: 4, color: "#fff", fontSize: 11, fontWeight: "700" }}>{i + 1}</Text></View>
+            {refs.map((r) => (
+              <View key={r.id}><Tile size={44} uri={r.imageUrl} /><Pressable onPress={() => setRefs((x) => x.filter((y) => y.id !== r.id))} style={{ position: "absolute", top: -4, right: -4, backgroundColor: t.card, borderRadius: 10, borderWidth: 1, borderColor: t.line2, padding: 2 }}><X size={10} color={t.fg} /></Pressable></View>
             ))}
           </ScrollView>
         ) : null}
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
-          <Pressable onPress={() => { loadUploads(); setSheet("refs"); }} style={{ width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Plus size={18} color={t.fg} /></Pressable>
-          <TextInput value={prompt} onChangeText={setPrompt} multiline placeholder="Describe the shot you imagine..." placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, maxHeight: 96, minHeight: 34, paddingTop: 6 }} />
+          <Pressable onPress={() => { loadUploads(); setSheet("refs"); }} style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", marginTop: 2 }}><Plus size={16} color={t.fg} /></Pressable>
+          <TextInput value={prompt} onChangeText={setPrompt} multiline placeholder="Describe the shot you imagine..." placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, lineHeight: 24, minHeight: 48, paddingTop: 4 }} />
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, alignItems: "center" }}>
-          <Chip label={ratio === "auto" ? "Auto" : ratio} onPress={() => setSheet("ratio")} />
-          <View style={{ flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: t.line2, borderRadius: 18, minHeight: 36 }}>
-            <Pressable hitSlop={6} onPress={() => setQty((q) => Math.max(1, q - 1))} style={{ paddingHorizontal: 10 }}><Minus size={16} color={t.fg} /></Pressable>
-            <Text style={{ color: t.fg, fontSize: 15, minWidth: 14, textAlign: "center" }}>{qty}</Text>
-            <Pressable hitSlop={6} onPress={() => setQty((q) => Math.min(4, q + 1))} style={{ paddingHorizontal: 10 }}><Plus size={16} color={t.fg} /></Pressable>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <Pressable onPress={() => setSheet("ratio")} style={{ flexDirection: "row", alignItems: "center", gap: 4, height: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
+            <Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{ratio === "auto" ? "Auto" : ratio}</Text>
+            <ChevronDown size={12} color={t.fg} />
+          </Pressable>
+          <View style={{ flexDirection: "row", alignItems: "center", height: 36, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
+            <Pressable hitSlop={6} onPress={() => setQty((q) => Math.max(1, q - 1))} style={{ width: 30, alignItems: "center" }}><Minus size={14} color={t.fg} /></Pressable>
+            <Text style={{ color: t.fg, fontSize: 14, fontWeight: "500", minWidth: 14, textAlign: "center" }}>{qty}</Text>
+            <Pressable hitSlop={6} onPress={() => setQty((q) => Math.min(4, q + 1))} style={{ width: 30, alignItems: "center" }}><Plus size={14} color={t.fg} /></Pressable>
           </View>
-          {TIERS.map((x) => {
-            const ok = !model || !model.resolutions.length || !!tierResolution(model.resolutions, x.id);
-            return <Chip key={x.id} label={x.label} active={tier === x.id} disabled={!ok} onPress={() => setTier(x.id)} />;
-          })}
-          <Chip label={model ? model.label : "Auto"} onPress={() => setSheet("model")} />
+          <Pressable onPress={() => setTier(tier === "1k" ? "1.5k" : tier === "1.5k" ? "2k" : tier === "2k" ? "4k" : "1k")} style={{ flexDirection: "row", alignItems: "center", gap: 4, height: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
+            <Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{tier.toUpperCase()}</Text>
+            <ChevronDown size={12} color={t.fg} />
+          </Pressable>
+          <Pressable onPress={() => setSheet("model")} style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
+            <Text style={{ color: t.fg, fontSize: 14 }} numberOfLines={1}><Text style={{ color: t.muted }}>Model: </Text>{model ? model.label : "Auto"}</Text>
+            <ChevronDown size={12} color={t.fg} />
+          </Pressable>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          {chip("Ingredients", () => { loadUploads(); setSheet("refs"); }, undefined, <Layers size={14} color={t.fg} />)}
+          {chip("Open canvas", undefined, undefined, <Workflow size={14} color={t.fg} />)}
+          {chip("Fixed seed", undefined, undefined, <Sprout size={14} color={t.fg} />)}
+          <View style={{ width: 38, height: 22, borderRadius: 11, backgroundColor: t.line2, padding: 2 }}><View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: "#fff" }} /></View>
+          {chip("Atlas", undefined, undefined, <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.fg }} />)}
+          <View style={{ width: 38, height: 22, borderRadius: 11, backgroundColor: t.line2, padding: 2 }}><View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: "#fff" }} /></View>
         </ScrollView>
-        <Pressable onPress={generate} disabled={!prompt.trim() || busy || needsPicture} style={{ minHeight: 48, borderRadius: 24, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8, opacity: !prompt.trim() || busy || needsPicture ? 0.5 : 1 }}>
-          {busy ? <ActivityIndicator color={t.onAccent} /> : <><Text style={{ color: t.onAccent, fontSize: 17, fontWeight: "600" }}>Generate</Text>{eachCost != null ? <Text style={{ color: t.onAccent, fontSize: 15, opacity: 0.9 }}>{creditsText(eachCost * qty)} credits</Text> : <ArrowUp size={18} color={t.onAccent} />}</>}
+        <Pressable onPress={generate} disabled={!prompt.trim() || busy || needsPicture} style={{ height: 42, borderRadius: 24, backgroundColor: prompt.trim() && !busy && !needsPicture ? t.accent : t.line2, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8 }}>
+          {busy ? <ActivityIndicator color={t.onAccent} /> : <><Text style={{ color: prompt.trim() && !needsPicture ? t.onAccent : t.muted, fontSize: 16, fontWeight: "600" }}>Generate</Text><ArrowUp size={16} color={prompt.trim() && !needsPicture ? t.onAccent : t.muted} /></>}
         </Pressable>
       </View>
     </View>
