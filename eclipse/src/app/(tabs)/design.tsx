@@ -1,11 +1,12 @@
 import { ArrowRight, Camera, Check, Download, Loader2, Pencil, Rotate3d, Search, Trash2, X, Box, Clapperboard, ChevronDown, FolderOpen, Layers, Mic, MonitorPlay, Music, Palette, Plus, SlidersHorizontal, LayoutTemplate, Workflow } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, ScrollView, View } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 import { File as FsFile } from "expo-file-system";
 import { useRouter } from "expo-router";
 import { Image } from "expo-image";
 import { Viewer3D, FORMATS, type Bg, type ModelInfo, type ViewerApi } from "@/components/Viewer3D";
+import { ScaleView } from "@/components/ScaleView";
 import { Row, Sheet, Tile } from "@/components/kit";
 import { Bar } from "@/components/tools/kit";
 import { ApiError, errText, useApi } from "@/lib/api";
@@ -89,6 +90,7 @@ export default function DesignStudio() {
       await load();
     } catch (e) { if (!(e instanceof ApiError && (e.code === "UPGRADE" || e.code === "SUBSCRIBE"))) setError(errText(e)); } finally { setBusy(false); }
   }
+  const [mq, setMq] = useState("");
   const [local, setLocal] = useState<{ b64: string; name: string } | null>(null);
   async function openOwn() {
     setError("");
@@ -149,6 +151,7 @@ export default function DesignStudio() {
           <TextInput value={prompt} onChangeText={setPrompt} multiline placeholder={tab === "3d" ? "Describe the model you imagine, or add a picture..." : "A 10-second logo reveal for a coffee brand, warm tones, steam rising..."} placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, lineHeight: 24, minHeight: tab === "3d" ? 48 : 72, paddingTop: 4 }} />
         </View>
         {tab === "3d" && mode === "text" && model?.id === "tripo_3d" ? <TextInput value={avoid} onChangeText={setAvoid} placeholder="Leave out: blurry, flat, extra parts" placeholderTextColor={t.placeholder} style={{ color: t.fg, fontSize: 16, paddingVertical: 4 }} /> : null}
+        {tab !== "3d" && error ? <Text style={{ color: t.danger, fontSize: 14 }}>{error}</Text> : null}
         {tab === "3d" ? (
           <>
             {error ? <Text style={{ color: t.danger, fontSize: 14 }}>{error}</Text> : reason ? <Text style={{ color: t.muted, fontSize: 13 }}>{reason}</Text> : null}
@@ -185,8 +188,9 @@ export default function DesignStudio() {
             </View>
           </>
         )}
-        <Pressable disabled={tab === "3d" ? !canGo : false} onPress={() => { if (tab === "3d") void go(); }} style={{ height: 42, borderRadius: 21, backgroundColor: tab === "3d" && !canGo ? t.line2 : t.accent, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8, marginTop: 8 }}>
-          {busy ? <ActivityIndicator color={t.onAccent} /> : <Text style={{ color: tab === "3d" && !canGo ? t.muted : t.onAccent, fontSize: 16, fontWeight: "600" }}>{tab === "3d" ? `Make 3D model${model?.credits ? `  ${model.credits}` : ""}` : "Generate"}</Text>}
+        <Pressable disabled={tab === "3d" ? !canGo : !prompt.trim()} onPress={() => { if (tab === "3d") void go(); else setError("Motion graphics are made on the website for now."); }} style={{ height: 42, borderRadius: 21, backgroundColor: (tab === "3d" ? !canGo : !prompt.trim()) ? t.line2 : t.accent, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8, marginTop: 8 }}>
+          {busy ? <ActivityIndicator color={t.onAccent} /> : <Text style={{ color: (tab === "3d" ? !canGo : !prompt.trim()) ? t.muted : t.onAccent, fontSize: 16, fontWeight: "600" }}>{tab === "3d" ? "Make 3D model" : "Generate"}</Text>}
+          {!busy && tab === "3d" && model?.credits ? <View style={{ minWidth: 22, paddingHorizontal: 7, height: 22, borderRadius: 11, backgroundColor: canGo ? "rgba(0,0,0,0.28)" : t.line2, alignItems: "center", justifyContent: "center" }}><Text style={{ color: canGo ? t.onAccent : t.muted, fontSize: 12, fontWeight: "600" }}>{model.credits}</Text></View> : null}
         </Pressable>
       </View>
     </View>
@@ -243,19 +247,50 @@ export default function DesignStudio() {
           </View>
         ) : null}
       </View>
-      <Sheet open={sheet === "model"} onClose={() => setSheet("")} title="3D model" tall>
-        {Array.from(new Set(models.map((m) => m.maker))).map((mk) => (
-          <View key={mk} style={{ gap: 6 }}>
-            <Text style={{ color: t.muted2, fontSize: 12, fontWeight: "700", letterSpacing: 1.1 }}>{mk.toUpperCase()}</Text>
-            {models.filter((m) => m.maker === mk).map((m) => <Row key={m.id} label={m.label} sub={m.blurb} selected={model?.id === m.id} right={m.credits != null ? <Text style={{ color: t.muted, fontSize: 14 }}>{m.credits}</Text> : undefined} onPress={() => { setModelId(m.id); setSheet(""); }} />)}
+      <Sheet open={sheet === "model"} onClose={() => { setSheet(""); setMq(""); }} tall>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+          <Text style={{ color: t.fg, fontSize: 18, fontWeight: "700" }}>3D model</Text>
+          <Pressable accessibilityLabel="Close" onPress={() => { setSheet(""); setMq(""); }} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}><X size={18} color={t.fg} /></Pressable>
+        </View>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 42, paddingHorizontal: 12, borderRadius: 21, borderWidth: 1, borderColor: t.line, backgroundColor: t.input }}>
+          <Search size={16} color={t.muted} />
+          <TextInput value={mq} onChangeText={setMq} placeholder="Search" placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16 }} />
+        </View>
+        {(() => {
+          const term = mq.trim().toLowerCase();
+          const list = models.filter((m) => !term || `${m.label} ${m.maker} ${m.blurb}`.toLowerCase().includes(term));
+          if (!list.length) return <Text style={{ color: t.muted, fontSize: 15 }}>{`No model matches "${mq}".`}</Text>;
+          return Array.from(new Set(list.map((m) => m.maker))).map((mk) => (
+            <View key={mk} style={{ gap: 4 }}>
+              <Text style={{ color: t.muted2, fontSize: 12, fontWeight: "700", letterSpacing: 1.1 }}>{mk.toUpperCase()}</Text>
+              {list.filter((m) => m.maker === mk).map((m) => (
+                <Pressable key={m.id} onPress={() => { setModelId(m.id); setSheet(""); setMq(""); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 10, paddingVertical: 10, borderRadius: 12, backgroundColor: model?.id === m.id ? t.active : "transparent" }}>
+                  <View style={{ flex: 1 }}><Text style={{ color: t.fg, fontSize: 16, fontWeight: "600" }}>{m.label}</Text>{m.blurb ? <Text style={{ color: t.muted, fontSize: 13 }}>{m.blurb}</Text> : null}</View>
+                  {m.credits != null ? <Text style={{ color: t.muted, fontSize: 14 }}>{m.credits}</Text> : null}
+                  {model?.id === m.id ? <Check size={16} color={t.fg} /> : null}
+                </Pressable>
+              ))}
+            </View>
+          ));
+        })()}
+      </Sheet>
+      <Modal visible={sheet === "look"} transparent animationType="fade" onRequestClose={() => setSheet("")}>
+        <ScaleView>
+          <Pressable style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} onPress={() => setSheet("")} />
+          <View style={{ position: "absolute", left: 190, width: 299, bottom: 247, backgroundColor: t.card, borderWidth: 1, borderColor: t.line2, borderRadius: 16, paddingVertical: 6 }}>
+            {([
+              { on: colour, title: "Colour and texture", text: "Paint the model with colours and surface detail. Off gives a plain grey shape.", toggle: () => { setColour(!colour); if (colour) setPbr(false); }, off: false },
+              { on: detailed && colour, title: "Extra detail", text: "A sharper result. Slower.", toggle: () => setDetailed(!detailed), off: !colour },
+              { on: pbr && colour, title: "Realistic materials", text: "Metal, cloth and glass look real.", toggle: () => setPbr(!pbr), off: !colour },
+            ]).map((o) => (
+              <Pressable key={o.title} disabled={o.off} onPress={o.toggle} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 9, opacity: o.off ? 0.5 : 1 }}>
+                <View style={{ flex: 1 }}><Text style={{ color: t.fg, fontSize: 15, fontWeight: "600" }}>{o.title}</Text><Text style={{ color: t.muted, fontSize: 13 }}>{o.text}</Text></View>
+                {o.on ? <Check size={15} color={t.accent} /> : null}
+              </Pressable>
+            ))}
           </View>
-        ))}
-      </Sheet>
-      <Sheet open={sheet === "look"} onClose={() => setSheet("")} title="Colour and texture">
-        <Row label="Colour and texture" sub="Paint the model with colours and surface detail. Off gives a plain grey shape." selected={colour} onPress={() => { setColour(!colour); if (colour) setPbr(false); }} />
-        <Row label="Extra detail" sub="A sharper result. Slower." selected={detailed && colour} onPress={() => { if (colour) setDetailed(!detailed); }} />
-        <Row label="Realistic materials" sub="Metal, cloth and glass look real." selected={pbr && colour} onPress={() => { if (colour) setPbr(!pbr); }} />
-      </Sheet>
+        </ScaleView>
+      </Modal>
       <Sheet open={sheet === "detail"} onClose={() => setSheet("")} title="Detail">
         {model && model.polyMax > 0 ? <>
           <Bar label="Detail" min={model.polyMin} max={model.polyMax} value={poly ?? model.polyDefault} text={`${(poly ?? model.polyDefault).toLocaleString()} faces`} onChange={(v) => setPoly(Math.round(v))} />
