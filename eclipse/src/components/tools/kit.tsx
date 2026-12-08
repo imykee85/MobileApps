@@ -1,6 +1,7 @@
 import { ArrowUp, Check, ChevronDown, Coins, X } from "lucide-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ActivityIndicator, Animated, Modal, PanResponder, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Animated, Modal, PanResponder, Pressable, ScrollView, View } from "react-native";
+import { Text, TextInput } from "@/components/AppText";
 import { Image } from "expo-image";
 import { ScaleView } from "@/components/ScaleView";
 import { creditsText } from "@/lib/image-start";

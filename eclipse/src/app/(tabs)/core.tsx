@@ -1,7 +1,8 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowUp, Brain, Clock, Plug, Puzzle, SquarePen, Wrench } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import { Text, TextInput } from "@/components/AppText";
 import { ChatView } from "@/components/ChatView";
 import { Page } from "@/components/Shell";
 import { Chip, IconButton, Muted, Row, Sheet } from "@/components/kit";

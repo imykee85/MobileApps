@@ -1,7 +1,8 @@
 import * as ImageManipulator from "expo-image-manipulator";
 import { Bandage, Brush, Check, ChevronDown, Columns2, Download, Hand, History, Lasso, Paperclip, Pencil, Redo2, Trash2, Undo2, X, ZoomIn, ZoomOut } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Modal, PanResponder, Pressable, ScrollView, Share, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Modal, PanResponder, Pressable, ScrollView, Share, View } from "react-native";
+import { Text, TextInput } from "@/components/AppText";
 import { Image } from "expo-image";
 import Svg, { Circle, Polygon, Polyline } from "react-native-svg";
 import { ErrText, GenBtn, Label, NoteField } from "./kit";

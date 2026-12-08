@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView, View } from "react-native";
+import { Text } from "@/components/AppText";
 import * as Clipboard from "expo-clipboard";
 import { ChatBody, ChatBox, useSimpleChat } from "@/components/SimpleChat";
 import { Page } from "@/components/Shell";

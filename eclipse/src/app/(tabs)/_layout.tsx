@@ -1,6 +1,7 @@
 import { Tabs, usePathname, useRouter } from "expo-router";
 import { Home, Library, Network, Plus } from "lucide-react-native";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/AppText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useKeyboard } from "@/components/ScaleView";
 import { SessionProvider } from "@/lib/session";

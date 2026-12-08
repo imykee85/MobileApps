@@ -1,7 +1,8 @@
 import * as Linking from "expo-linking";
 import { Columns2, Download, Grid3x3, Layers, Maximize2, RectangleHorizontal, Shapes, X, ZoomIn } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Modal, Pressable, Share, Text, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, Share, View } from "react-native";
+import { Text } from "@/components/AppText";
 import { Image } from "expo-image";
 import { ArrowLeft } from "lucide-react-native";
 import { ErrText, GenBtn, Label, NoteField, SelectChip, ToolSheet } from "./kit";

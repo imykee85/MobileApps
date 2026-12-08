@@ -1,6 +1,7 @@
 import { Box, Building2, User } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/AppText";
 import { useRouter } from "expo-router";
 import { Page } from "@/components/Shell";
 import { Card, Muted, Spinner, Tile } from "@/components/kit";

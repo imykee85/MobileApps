@@ -1,7 +1,8 @@
 import { ArrowUp, ChevronDown, Clapperboard, Image as ImageIcon, Layers, Plus, Video, Volume2, VolumeX, X } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, View } from "react-native";
+import { Text, TextInput } from "@/components/AppText";
 import { useRouter } from "expo-router";
 import { AtlasPanel } from "@/components/AtlasPanel";
 import { useAtlasHost, type ControlPatch } from "@/lib/atlas/store";

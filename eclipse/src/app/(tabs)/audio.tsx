@@ -1,6 +1,7 @@
 import { ChevronDown, Mic, Plus, Repeat, Search, Tag, Users } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, View } from "react-native";
+import { Text, TextInput } from "@/components/AppText";
 import Svg, { Circle, Defs, Line, RadialGradient, Stop } from "react-native-svg";
 import { AudioRow } from "@/components/AudioRow";
 import { AtlasPanel } from "@/components/AtlasPanel";

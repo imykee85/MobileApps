@@ -1,7 +1,8 @@
 import { useAuth, useUser } from "@clerk/expo";
 import * as Linking from "expo-linking";
 import { useEffect, useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Alert, View } from "react-native";
+import { Text } from "@/components/AppText";
 import { Page } from "@/components/Shell";
 import { Card, Chip, Heading, Label, Muted, Row } from "@/components/kit";
 import { Button } from "@/components/ui";

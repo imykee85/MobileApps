@@ -1,7 +1,8 @@
 import { useRouter, type Href } from "expo-router";
 import { ArrowUpRight } from "lucide-react-native";
 import { Image } from "expo-image";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/AppText";
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 import { LoopClip } from "@/components/LoopClip";
 import { Page } from "@/components/Shell";

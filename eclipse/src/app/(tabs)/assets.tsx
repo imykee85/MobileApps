@@ -1,6 +1,7 @@
 import { Plus } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/AppText";
 import { AudioRow } from "@/components/AudioRow";
 import { RenderGrid, gridSize } from "@/components/Grid";
 import { Page } from "@/components/Shell";

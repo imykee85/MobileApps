@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/components/AppText";
 import * as SecureStore from "expo-secure-store";
 import { Page } from "@/components/Shell";
 import { Card, Chip, Heading, Muted, Row, Spinner } from "@/components/kit";
