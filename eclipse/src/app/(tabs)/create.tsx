@@ -1,40 +1,123 @@
 import { useRouter, type Href } from "expo-router";
-import { ArrowUpRight, Box, Clapperboard, Image as ImageIcon, Mic } from "lucide-react-native";
-import { Pressable, Text, View } from "react-native";
+import { ArrowUpRight } from "lucide-react-native";
 import { Image } from "expo-image";
+import { Pressable, Text, View } from "react-native";
+import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
+import { LoopClip } from "@/components/LoopClip";
 import { Page } from "@/components/Shell";
-import { Heading, Muted } from "@/components/kit";
 import { API_URL } from "@/lib/config";
+import { vw } from "@/lib/scale";
 import { useTheme } from "@/theme";
 
-const CARDS: { n: string; title: string; line: string; href: Href; pic: string; icon: typeof Mic }[] = [
-  { n: "01", title: "Image Studio", line: "Campaign-grade stills from a single prompt.", href: "/image", pic: "/dashboard/product-1.jpg", icon: ImageIcon },
-  { n: "02", title: "Video Studio", line: "Cinematic clips with motion, sound and story.", href: "/video", pic: "/dashboard/motion-card-poster.jpg", icon: Clapperboard },
-  { n: "03", title: "Audio Studio", line: "Voices, sound effects, music and transcripts.", href: "/audio", pic: "/dashboard/portrait-2.jpg", icon: Mic },
-  { n: "04", title: "Design Studio", line: "3D models and motion graphics.", href: "/design", pic: "/dashboard/product-3.jpg", icon: Box },
+// The default Create screen, copied from the web's /project page at its phone layout (create-pick.css): wide picture cards, one per studio.
+const STUDIOS: { n: string; name: string; line: string; href: Href; kind: "photo" | "video" | "voice" | "design" }[] = [
+  { n: "01", name: "Image Studio", line: "Campaign-grade stills from a single prompt.", href: "/image", kind: "photo" },
+  { n: "02", name: "Video Studio", line: "Cinematic clips with motion, sound and story.", href: "/video", kind: "video" },
+  { n: "03", name: "Audio Studio", line: "Voices, music and sound, cloned or designed.", href: "/audio", kind: "voice" },
+  { n: "04", name: "Design Studio", line: "3D models and motion graphics", href: "/design", kind: "design" },
 ];
+
+const PAD = 18, GAP = 14;
+
+function Back({ id, stops, cx, cy, rx, ry }: { id: string; stops: [number, string][]; cx: string; cy: string; rx: string; ry: string }) {
+  return (
+    <Svg width="100%" height="100%" style={{ position: "absolute", left: 0, top: 0 }}>
+      <Defs><RadialGradient id={id} cx={cx} cy={cy} rx={rx} ry={ry} gradientUnits="objectBoundingBox">{stops.map(([o, c]) => <Stop key={o} offset={`${o}`} stopColor={c} />)}</RadialGradient></Defs>
+      <Rect width="100%" height="100%" fill={`url(#${id})`} />
+    </Svg>
+  );
+}
+
+function Stills({ W, H }: { W: number; H: number }) {
+  const w = W * 0.22, h = (w * 4) / 3, top = H * 0.06;
+  const base = { position: "absolute" as const, top, width: w, height: h, borderRadius: 16, shadowColor: "#000", shadowOpacity: 0.7, shadowRadius: 20, shadowOffset: { width: 0, height: 14 } };
+  return (
+    <View style={{ position: "absolute", inset: 0 }}>
+      <Back id="st" cx="50%" cy="20%" rx="120%" ry="80%" stops={[[0, "#2a1414"], [0.7, "#0b0b0b"]]} />
+      <Image source={{ uri: `${API_URL}/carousel/card-11.jpg` }} style={[base, { left: W / 2 - w, transform: [{ rotate: "-8deg" }, { translateY: h * 0.09 }] }]} contentFit="cover" />
+      <Image source={{ uri: `${API_URL}/carousel/card-4-poster.jpg` }} style={[base, { left: W / 2, transform: [{ rotate: "8deg" }, { translateY: h * 0.09 }] }]} contentFit="cover" />
+      <Image source={{ uri: `${API_URL}/carousel/card-6-poster.jpg` }} style={[base, { left: W / 2 - w / 2, zIndex: 1 }]} contentFit="cover" />
+    </View>
+  );
+}
+
+function Film() {
+  return (
+    <View style={{ position: "absolute", inset: 0 }}>
+      <LoopClip src="/carousel/card-2.mp4" poster="/carousel/card-2-poster.jpg" style={{ position: "absolute", inset: 0 }} />
+      <View style={{ position: "absolute", top: 24, left: 24, zIndex: 3, flexDirection: "row", alignItems: "center", gap: 7, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 999, backgroundColor: "rgba(0,0,0,.45)" }}>
+        <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: "#ff2a2a" }} />
+        <Text style={{ color: "#fff", fontSize: 11, fontWeight: "700", letterSpacing: 1.54 }}>REC</Text>
+      </View>
+      <Text style={{ position: "absolute", top: 62, left: 24, zIndex: 3, color: "rgba(255,255,255,.75)", fontSize: 11, fontWeight: "600", letterSpacing: 0.88 }}>00:00:08:14</Text>
+      <View style={{ position: "absolute", left: 26, right: 26, bottom: 12, zIndex: 3, height: 2, borderRadius: 2, backgroundColor: "rgba(255,255,255,.2)", overflow: "hidden" }}><View style={{ width: "55%", height: "100%", backgroundColor: "#c00707" }} /></View>
+    </View>
+  );
+}
+
+function Voice({ W, H }: { W: number; H: number }) {
+  const o = W * 0.26;
+  return (
+    <View style={{ position: "absolute", inset: 0 }}>
+      <Back id="vo" cx="50%" cy="32%" rx="90%" ry="60%" stops={[[0, "#3a0505"], [0.45, "#120404"], [0.8, "#070707"]]} />
+      <View style={{ position: "absolute", top: H * 0.1, left: W / 2 - o / 2, width: o, height: o, borderRadius: o / 2, shadowColor: "#c00707", shadowOpacity: 0.55, shadowRadius: 30, shadowOffset: { width: 0, height: 0 } }}>
+        <Svg width={o} height={o}>
+          <Defs><RadialGradient id="orb" cx="35%" cy="30%" r="75%"><Stop offset="0" stopColor="#ff6a5a" /><Stop offset="0.38" stopColor="#c00707" /><Stop offset="0.72" stopColor="#4a0202" /><Stop offset="1" stopColor="#1a0101" /></RadialGradient></Defs>
+          <Circle cx={o / 2} cy={o / 2} r={o / 2} fill="url(#orb)" />
+        </Svg>
+      </View>
+      <View style={{ position: "absolute", left: W * 0.26, right: W * 0.26, top: H * 0.5 - 19, height: 38, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        {Array.from({ length: 28 }, (_, i) => <View key={i} style={{ width: 3, height: `${30 + ((i * 53) % 70)}%`, borderRadius: 3, backgroundColor: "rgba(255,255,255,.85)" }} />)}
+      </View>
+    </View>
+  );
+}
+
+function Design({ W, H }: { W: number; H: number }) {
+  const s = 45, cx = W / 2, cy = H * 0.4;
+  // a wire cube seen from a corner (the web's cube turns; this one holds still)
+  const p = (x: number, y: number) => `${cx + x * s} ${cy + y * s}`;
+  const top = `M${p(0, -1.1)} L${p(0.95, -0.55)} L${p(0, 0)} L${p(-0.95, -0.55)} Z`;
+  const left = `M${p(-0.95, -0.55)} L${p(0, 0)} L${p(0, 1.1)} L${p(-0.95, 0.55)} Z`;
+  const right = `M${p(0.95, -0.55)} L${p(0, 0)} L${p(0, 1.1)} L${p(0.95, 0.55)} Z`;
+  return (
+    <View style={{ position: "absolute", inset: 0 }}>
+      <Back id="de" cx="50%" cy="32%" rx="90%" ry="60%" stops={[[0, "#26272b"], [0.5, "#101113"], [0.85, "#070707"]]} />
+      <Svg width="100%" height="100%" style={{ position: "absolute", left: 0, top: 0 }}>
+        {[top, left, right].map((d, i) => <Path key={i} d={d} stroke="rgba(214,218,226,.9)" strokeWidth={2} strokeLinejoin="round" fill="rgba(255,255,255,.08)" />)}
+      </Svg>
+    </View>
+  );
+}
 
 export default function Create() {
   const t = useTheme();
   const router = useRouter();
+  const W = vw() - PAD * 2, H = (W * 11) / 16;
   return (
-    <Page title="Eclipse Studio">
-      <Text style={{ color: t.accent, fontSize: 12, fontWeight: "700", letterSpacing: 1.4 }}>CREATE</Text>
-      <Heading>What are we creating?</Heading>
-      <Muted>Choose a studio. Everything you make is saved to your gallery.</Muted>
-      {CARDS.map((c) => (
-        <Pressable key={c.n} onPress={() => router.push(c.href)} style={{ height: 190, borderRadius: 22, overflow: "hidden", borderWidth: 1, borderColor: t.line }}>
-          <Image source={{ uri: `${API_URL}${c.pic}` }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
-          <View style={{ position: "absolute", inset: 0, backgroundColor: "rgba(0,0,0,0.45)" }} />
-          <View style={{ position: "absolute", right: 14, top: 14, width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" }}><ArrowUpRight size={20} color="#fff" /></View>
-          <View style={{ position: "absolute", left: 18, bottom: 16, right: 18, gap: 3 }}>
-            <Text style={{ color: "#ffffffcc", fontSize: 13, letterSpacing: 1.2 }}>{c.n}</Text>
-            <Text style={{ color: "#fff", fontSize: 24, fontWeight: "700" }}>{c.title}</Text>
-            <Text style={{ color: "#ffffffcc", fontSize: 15 }}>{c.line}</Text>
-          </View>
-        </Pressable>
-      ))}
-      <Pressable onPress={() => router.push("/treatment")} style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 18, padding: 16 }}><Text style={{ color: t.fg, fontSize: 16, fontWeight: "600" }}>Plan first with Treatment</Text><Muted>Shape the idea before you make it.</Muted></Pressable>
+    <Page title="Eclipse Studio" pad={false}>
+      <View style={{ paddingHorizontal: PAD, paddingTop: 16, paddingBottom: 12 }}>
+        <Text style={{ color: t.fg, fontSize: 36, fontWeight: "700", letterSpacing: -1.44, lineHeight: 37, marginTop: 12 }}>What are we creating?</Text>
+        <Text style={{ color: t.muted, fontSize: 16, lineHeight: 24, marginTop: 14 }}>Choose a studio. Everything you make is saved to your gallery.</Text>
+        <View style={{ marginTop: 30, gap: GAP }}>
+          {STUDIOS.map((c) => (
+            <Pressable key={c.n} onPress={() => router.push(c.href)} style={{ width: W, height: H, borderRadius: 24, overflow: "hidden", backgroundColor: "#0b0b0b" }}>
+              {c.kind === "photo" ? <Stills W={W} H={H} /> : c.kind === "video" ? <Film /> : c.kind === "voice" ? <Voice W={W} H={H} /> : <Design W={W} H={H} />}
+              <Svg width="100%" height="100%" style={{ position: "absolute", left: 0, top: 0, zIndex: 2 }}>
+                <Defs><LinearGradient id={`sh${c.n}`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0.38" stopColor="#000" stopOpacity={0} /><Stop offset="0.66" stopColor="#000" stopOpacity={0.55} /><Stop offset="1" stopColor="#000" stopOpacity={0.92} /></LinearGradient></Defs>
+                <Rect width="100%" height="100%" fill={`url(#sh${c.n})`} />
+              </Svg>
+              <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 3, paddingTop: 20, paddingHorizontal: 22, paddingBottom: 22 }}>
+                <Text style={{ color: "rgba(255,255,255,.55)", fontSize: 12, fontWeight: "600", letterSpacing: 1.92 }}>{c.n}</Text>
+                <Text style={{ color: "#fff", fontSize: 25, fontWeight: "700", letterSpacing: -0.75, lineHeight: 26, marginTop: 10 }}>{c.name}</Text>
+                <Text style={{ color: "rgba(255,255,255,.72)", fontSize: 15, lineHeight: 22, marginTop: 8, maxWidth: 260 }}>{c.line}</Text>
+              </View>
+              <View style={{ position: "absolute", top: 20, right: 20, zIndex: 3, width: 46, height: 46, borderRadius: 23, backgroundColor: "rgba(255,255,255,.14)", alignItems: "center", justifyContent: "center" }}><ArrowUpRight size={20} color="#fff" /></View>
+              <View pointerEvents="none" style={{ position: "absolute", inset: 0, zIndex: 4, borderRadius: 24, borderWidth: 1, borderColor: "rgba(255,255,255,.1)" }} />
+            </Pressable>
+          ))}
+        </View>
+      </View>
     </Page>
   );
 }

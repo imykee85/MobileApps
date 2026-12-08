@@ -3,7 +3,7 @@ import { tokenCache } from "@clerk/expo/token-cache";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from "@expo-google-fonts/inter";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, TextInput, View } from "react-native";
 import { Body, Screen, Title } from "@/components/ui";
 import { CLERK_KEY } from "@/lib/config";
 import { SCALE } from "@/lib/scale";
@@ -16,7 +16,9 @@ const FAMILY: Record<string, string> = { "400": "Inter_400Regular", normal: "Int
 // The app draws at SCALE, so each authored size snaps to the nearest standard size on screen and is divided by SCALE.
 const APPLE = [11, 12, 13, 15, 16, 17, 20, 22, 28, 34];
 const snap = (css: number) => { const s = css * SCALE; let best = APPLE[0]; for (const a of APPLE) if (Math.abs(a - s) < Math.abs(best - s)) best = a; return s > 34 ? css : best / SCALE; };
-const T = Text as unknown as { render: (props: { style?: unknown; maxFontSizeMultiplier?: number }, ref: unknown) => unknown; __inter?: boolean };
+// Text stays at the app's own sizes whatever size the person sets on the phone (Settings, Display & Brightness, Text Size).
+(TextInput as unknown as { defaultProps?: object }).defaultProps = { ...((TextInput as unknown as { defaultProps?: object }).defaultProps ?? {}), allowFontScaling: false };
+const T = Text as unknown as { render: (props: { style?: unknown; allowFontScaling?: boolean }, ref: unknown) => unknown; __inter?: boolean };
 if (!T.__inter && typeof T.render === "function") {
   T.__inter = true;
   const orig = T.render;
@@ -25,7 +27,7 @@ if (!T.__inter && typeof T.render === "function") {
     if (f && f.fontFamily) return orig.call(this, props, ref);
     const fam = FAMILY[String(f?.fontWeight ?? "400")] ?? "Inter_400Regular";
     const size = snap(f?.fontSize ?? 14);
-    return orig.call(this, { maxFontSizeMultiplier: 1.3, ...props, style: [props.style, { fontFamily: fam, fontWeight: "normal", fontSize: size, lineHeight: Math.round(size * 1.3) }] }, ref);
+    return orig.call(this, { ...props, allowFontScaling: false, style: [props.style, { fontFamily: fam, fontWeight: "normal", fontSize: size, lineHeight: f?.lineHeight && f.fontSize ? Math.round(f.lineHeight * size / f.fontSize) : Math.round(size * 1.3) }] }, ref);
   };
 }
 
