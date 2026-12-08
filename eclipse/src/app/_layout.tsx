@@ -5,6 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { ActivityIndicator, View } from "react-native";
 import { Body, Screen, Title } from "@/components/ui";
 import { CLERK_KEY } from "@/lib/config";
+import { ScaleView } from "@/components/ScaleView";
 import { ThemeProvider, useTheme } from "@/theme";
 
 function Routes() {
@@ -28,7 +29,7 @@ export default function RootLayout() {
     <ThemeProvider>
       <ClerkProvider publishableKey={CLERK_KEY} tokenCache={tokenCache}>
         <Bar />
-        <Routes />
+        <ScaleView insets><Routes /></ScaleView>
       </ClerkProvider>
     </ThemeProvider>
   );

@@ -1,13 +1,14 @@
 import { Play } from "lucide-react-native";
 import { useState } from "react";
-import { ActivityIndicator, Dimensions, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
+import { vw } from "@/lib/scale";
 import { RenderDetails } from "@/components/RenderDetails";
 import { Tile } from "@/components/kit";
 import type { Render } from "@/lib/types";
 import { useTheme } from "@/theme";
 
 const COLS = 4, GAP = 6, PAD = 16;
-export const gridSize = () => (Dimensions.get("window").width - PAD * 2 - GAP * (COLS - 1)) / COLS;
+export const gridSize = () => (vw() - PAD * 2 - GAP * (COLS - 1)) / COLS;
 
 // Four to a line, like the web app's Library and Gallery on phones. Tapping a tile opens its details.
 export function RenderGrid({ items, onChanged }: { items: Render[]; onChanged?: () => void }) {
