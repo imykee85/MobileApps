@@ -87,10 +87,10 @@ export default function ImageStudio() {
     </View>
   );
 
-  const chip = (label: string, onPress?: () => void, extra?: { disabled?: boolean; h?: number }, icon?: ReactNode) => (
-    <Pressable key={label} onPress={onPress} disabled={extra?.disabled} style={{ flexDirection: "row", alignItems: "center", gap: 3, height: extra?.h ?? 36, paddingHorizontal: 7, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, opacity: extra?.disabled ? 0.55 : 1 }}>
-      {icon}
-      <Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{label}</Text>
+  const chip = (label: string, onPress?: () => void, extra?: { disabled?: boolean; h?: number; grow?: boolean }, icon?: ReactNode) => (
+    <Pressable key={label} onPress={onPress} disabled={extra?.disabled} style={{ flexDirection: "row", alignItems: "center", gap: 3, height: extra?.h ?? 36, paddingHorizontal: 6, justifyContent: "center", borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, opacity: extra?.disabled ? 0.55 : 1 }}>
+      <View style={{ flexShrink: 0 }}>{icon}</View>
+      <Text numberOfLines={1} style={{ color: t.fg, fontSize: 14, fontWeight: "500", flexShrink: 1 }}>{label}</Text>
     </Pressable>
   );
   const footer = (
@@ -127,15 +127,15 @@ export default function ImageStudio() {
             <ChevronDown size={12} color={t.fg} />
           </Pressable>
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 5 }} contentContainerStyle={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexGrow: 1, gap: 3 }}>
-          {chip("Ingredients", () => { loadUploads(); setSheet("refs"); }, { h: 42 }, <Layers size={14} color={t.fg} />)}
-          {chip("Canvas", undefined, { h: 42 }, <Workflow size={14} color={t.fg} />)}
-          {chip("Fixed seed", undefined, { h: 42 }, <Sprout size={14} color={t.fg} />)}
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 4, marginTop: 7 }}>
+          {chip("Ingredients", () => { loadUploads(); setSheet("refs"); }, { h: 42, grow: true }, <Layers size={14} color={t.fg} />)}
+          {chip("Canvas", undefined, { h: 42, grow: true }, <Workflow size={14} color={t.fg} />)}
+          {chip("Fixed seed", undefined, { h: 42, grow: true }, <Sprout size={14} color={t.fg} />)}
           <View style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: t.line2, padding: 2 }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></View>
-          {chip("Atlas", undefined, { h: 42 }, <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.fg }} />)}
+          {chip("Atlas", undefined, { h: 42, grow: true }, <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.fg }} />)}
           <View style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: t.line2, padding: 2 }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></View>
-        </ScrollView>
-        <Pressable onPress={generate} disabled={!prompt.trim() || busy || needsPicture} style={{ height: 42, marginTop: 10, borderRadius: 24, backgroundColor: prompt.trim() && !busy && !needsPicture ? t.accent : t.line2, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8 }}>
+        </View>
+        <Pressable onPress={generate} disabled={!prompt.trim() || busy || needsPicture} style={{ height: 42, marginTop: 8, borderRadius: 24, backgroundColor: prompt.trim() && !busy && !needsPicture ? t.accent : t.line2, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8 }}>
           {busy ? <ActivityIndicator color={t.onAccent} /> : <><Text style={{ color: prompt.trim() && !needsPicture ? t.onAccent : t.muted, fontSize: 16, fontWeight: "600" }}>Generate</Text><ArrowUp size={16} color={prompt.trim() && !needsPicture ? t.onAccent : t.muted} /></>}
         </Pressable>
       </View>
