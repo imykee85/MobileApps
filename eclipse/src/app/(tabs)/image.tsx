@@ -2,11 +2,12 @@ import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Shuffle, Image as ImageIcon, Layers, Minus, Plus, Sprout, Workflow, X } from "lucide-react-native";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Image } from "expo-image";
 import { Page } from "@/components/Shell";
 import { RenderDetails, ratioOf } from "@/components/RenderDetails";
+import { AtlasPanel, type AtlasControls } from "@/components/AtlasPanel";
 import { Chip, Muted, Row, Sheet, Tile } from "@/components/kit";
 import { errText, useApi } from "@/lib/api";
 import { useRenders } from "@/lib/hooks";
@@ -33,6 +34,7 @@ export default function ImageStudio() {
   const [seedOn, setSeedOn] = useState(false);
   const [seedText, setSeedText] = useState("");
   const [agentOn, setAgentOn] = useState(false);
+  const [atlasOpen, setAtlasOpen] = useState(false);
   const [qty, setQty] = useState(1);
   const [prompt, setPrompt] = useState("");
   const [refs, setRefs] = useState<Ref[]>([]);
@@ -98,10 +100,42 @@ export default function ImageStudio() {
       reload();
     } catch (e) { setError(errText(e)); } finally { setBusy(false); }
   }
+  const genRef = useRef<() => void>(() => {});
+  function atlasApply(p: AtlasControls) {
+    const set: string[] = [], refused: string[] = [];
+    let m = model;
+    if (p.model) {
+      const want = p.model.trim().toLowerCase();
+      if (want === "auto") { setModel(null); m = null; set.push("Model Auto"); }
+      else { const hit = models.find((x) => x.id.toLowerCase() === want || x.label.toLowerCase() === want); if (hit) { setModel(hit); m = hit; set.push(`Model ${hit.label}`); } else refused.push(`The model "${p.model}" isn't in the list.`); }
+    }
+    if (p.ratio) { const r = p.ratio.trim(); if (r === "auto" || (m ? m.ratios : RATIOS).includes(r)) { setRatio(r); set.push(r === "auto" ? "Aspect ratio Auto" : `Aspect ratio ${r}`); } else refused.push(`${r} isn't an aspect ratio this model makes.`); }
+    if (p.count != null) { const n = Math.min(4, Math.max(1, Math.round(p.count))); setQty(n); set.push(`${n} image${n > 1 ? "s" : ""}`); }
+    if (p.quality) { const q = p.quality.trim().toLowerCase(); if (TIERS.some((x) => x.id === q) && (!m || !m.resolutions.length || tierResolution(m.resolutions, q))) { setTier(q); set.push(`Quality ${q.toUpperCase()}`); } else refused.push(`${p.quality} quality isn't available for this model.`); }
+    if (p.fixed_seed != null) { if (!m || (m.seed as { supported?: boolean })?.supported) { setSeedOn(!!p.fixed_seed); set.push(`Fixed seed ${p.fixed_seed ? "on" : "off"}`); } else refused.push("This model doesn't support a fixed seed."); }
+    if (p.prompt) { setPrompt(p.prompt); set.push("Prompt"); }
+    return { set, refused };
+  }
+  const atlasContext = () => {
+    const list = models.map((m) => `${m.id} = ${m.label}${m.requiresReference ? " (needs a picture)" : ""}`).join("; ");
+    return {
+      prompt, ratio, qty, model: model ? model.label : "Auto", ingredients: refs.length,
+      settings: [model?.resolutions.length ? `Quality: ${tier.toUpperCase()}` : "", seedSupported ? (seedOn ? `Fixed seed on${seedNum != null ? `: ${seedNum}` : ""}` : "Fixed seed off") : "Fixed seed: not available for this model", `Agent: Atlas (${agentOn ? "on" : "off"})`].filter(Boolean),
+      options: [
+        `Models (id = name): auto = Auto (Eclipse picks); ${list}`,
+        `Aspect ratios for the chosen model: ${(model?.ratios ?? [ratio]).join(", ")}${model ? ", auto" : ""}. Now: ${ratio}`,
+        `Images per run: 1 to 4. Now: ${qty}`,
+        `Quality: ${model?.resolutions.length ? TIERS.filter((x) => tierResolution(model.resolutions, x.id)).map((x) => x.id).join(", ") : "this model has one fixed quality"}. Now: ${tier}`,
+        `Fixed seed: ${seedSupported ? "can be on or off" : "not available for this model"}. Now: ${seedOn ? "on" : "off"}`,
+      ],
+    };
+  };
+
   async function addFromPhone() {
     try { const u = await pick(current?.id); if (u) { setRefs((r) => [...r, { id: u.id, imageUrl: u.imageUrl, name: u.name }].slice(0, Math.max(1, model?.maxReferences ?? 8))); setSheet(""); loadUploads(); } } catch (e) { setError(errText(e)); }
   }
 
+  genRef.current = generate;
   const stageW = 214;
   const preview = (
     <View style={{ alignItems: "center", gap: 18, marginTop: -14 }}>
@@ -176,8 +210,8 @@ export default function ImageStudio() {
           {chip("Canvas", openCanvas, { grow: true }, <Workflow size={14} color={t.fg} />)}
           {chip("Fixed seed", seedSupported ? () => setSeedOn((v) => !v) : undefined, { grow: true, disabled: !seedSupported }, <Sprout size={14} color={t.fg} />)}
           <Pressable onPress={() => { if (seedSupported) setSeedOn((v) => !v); }} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: seedLive ? t.accent : t.line2, padding: 2, alignItems: seedLive ? "flex-end" : "flex-start", opacity: seedSupported ? 1 : 0.4 }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>
-          {chip("Atlas", () => router.navigate("/agents"), { grow: true }, <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.fg }} />)}
-          <Pressable onPress={() => setAgentOn((v) => !v)} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: agentOn ? t.accent : t.line2, padding: 2, alignItems: agentOn ? "flex-end" : "flex-start" }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>
+          {chip("Atlas", () => { setAgentOn(true); setAtlasOpen(true); }, { grow: true }, <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.fg }} />)}
+          <Pressable onPress={() => { const on = !agentOn; setAgentOn(on); if (on) setAtlasOpen(true); }} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: agentOn ? t.accent : t.line2, padding: 2, alignItems: agentOn ? "flex-end" : "flex-start" }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>
         </View>
         {seedLive ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
@@ -198,6 +232,7 @@ export default function ImageStudio() {
   return (
     <Page title="Image Studio" footer={footer}>
       {!current ? <Muted>Create a project on the Dashboard first.</Muted> : preview}
+      <AtlasPanel open={atlasOpen} onClose={() => setAtlasOpen(false)} context={atlasContext} apply={atlasApply} generate={() => genRef.current()} />
 
       <Sheet open={sheet === "ratio"} onClose={() => setSheet("")} title="Aspect ratio">
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{ratios.map((r) => <Chip key={r} label={r === "auto" ? "Auto" : r} active={r === ratio} onPress={() => { setRatio(r); setSheet(""); }} />)}</View>
