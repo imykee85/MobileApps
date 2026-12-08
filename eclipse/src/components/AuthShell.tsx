@@ -1,0 +1,56 @@
+// The sign-in / sign-up card, laid out like the web app's login: faint creative icons on the page, a centred card with the logo, a lower-case heading, Google first, then email.
+import { Image } from "expo-image";
+import { Camera, ChevronLeft, Moon, Palette, Satellite, Sun } from "lucide-react-native";
+import { useRouter } from "expo-router";
+import type { ReactNode } from "react";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { API_URL } from "@/lib/config";
+import { useTheme, useThemePref } from "@/theme";
+
+export function AuthShell({ title, subtitle, children, back }: { title: string; subtitle: string; children: ReactNode; back?: boolean }) {
+  const t = useTheme();
+  const { pref, setPref } = useThemePref();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const faint = t.mode === "dark" ? "rgba(255,255,255,0.07)" : "rgba(60,40,20,0.10)";
+  const page = t.mode === "dark" ? "#000000" : "#faf8f5";
+  const card = t.mode === "dark" ? "#141414" : "#ffffff";
+  return (
+    <View style={{ flex: 1, backgroundColor: page }}>
+      {/* faint background icons */}
+      <View pointerEvents="none" style={{ position: "absolute", top: insets.top + 30, left: "50%", marginLeft: -50, width: 100, height: 100, borderRadius: 50, backgroundColor: faint }}>
+        <View style={{ position: "absolute", top: 26, left: 30, width: 7, height: 22, borderRadius: 4, backgroundColor: page, transform: [{ rotate: "-20deg" }] }} />
+        <View style={{ position: "absolute", top: 26, left: 56, width: 7, height: 22, borderRadius: 4, backgroundColor: page, transform: [{ rotate: "-20deg" }] }} />
+      </View>
+      <View pointerEvents="none" style={{ position: "absolute", right: -40, top: "26%" }}><Palette size={150} color={faint} strokeWidth={1.4} /></View>
+      <View pointerEvents="none" style={{ position: "absolute", left: -50, top: "58%" }}><Camera size={170} color={faint} strokeWidth={1.4} /></View>
+      <View pointerEvents="none" style={{ position: "absolute", bottom: 20, left: "30%" }}><Satellite size={120} color={faint} strokeWidth={1.4} /></View>
+
+      <View style={{ position: "absolute", top: insets.top + 10, left: 18, right: 18, flexDirection: "row", justifyContent: "space-between", zIndex: 5 }}>
+        {back ? <Pressable hitSlop={12} onPress={() => router.back()} style={{ padding: 6 }}><ChevronLeft size={26} color={t.fg} /></Pressable> : <View />}
+        <Pressable onPress={() => setPref(t.mode === "dark" ? "light" : "dark")} style={{ width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center", backgroundColor: page }}>
+          {t.mode === "dark" ? <Moon size={18} color={t.fg} /> : <Sun size={18} color={t.fg} />}
+        </Pressable>
+      </View>
+
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: 22, paddingTop: insets.top + 60, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
+          <View style={{ backgroundColor: card, borderRadius: 26, padding: 22, gap: 14, borderWidth: 1, borderColor: t.line, shadowColor: "#000", shadowOpacity: t.mode === "dark" ? 0 : 0.08, shadowRadius: 24, shadowOffset: { width: 0, height: 10 } }}>
+            <View style={{ alignItems: "center", gap: 8 }}>
+              <Image source={{ uri: `${API_URL}/icon.svg` }} style={{ width: 56, height: 56, borderRadius: 14 }} contentFit="contain" />
+              <Text style={{ color: t.fg, fontSize: 32, fontWeight: "700", letterSpacing: -0.6, textTransform: "lowercase" }}>{title}</Text>
+              <Text style={{ color: t.muted, fontSize: 15, textAlign: "center", lineHeight: 21 }}>{subtitle}</Text>
+            </View>
+            {children}
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </View>
+  );
+}
+
+export const Divider = ({ label }: { label: string }) => {
+  const t = useTheme();
+  return <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ flex: 1, height: 1, backgroundColor: t.line }} /><Text style={{ color: t.muted, fontSize: 13 }}>{label}</Text><View style={{ flex: 1, height: 1, backgroundColor: t.line }} /></View>;
+};

@@ -43,7 +43,6 @@ export function SocialButtons() {
 
   return (
     <View style={{ gap: 12 }}>
-      <Body muted>or</Body>
       {Platform.OS === "ios" ? <Button secondary label="Continue with Apple" onPress={apple} busy={busy === "apple"} disabled={!!busy} /> : null}
       <Button secondary label="Continue with Google" onPress={google} busy={busy === "google"} disabled={!!busy} />
       {error ? <Body danger>{error}</Body> : null}
