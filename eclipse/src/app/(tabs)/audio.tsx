@@ -1,9 +1,10 @@
 import { ChevronDown, Mic, Plus, Repeat, Search, Tag, Users } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import Svg, { Circle, Defs, Line, RadialGradient, Stop } from "react-native-svg";
 import { AudioRow } from "@/components/AudioRow";
+import { VoiceOrb, VoiceSheet, factsOf, type VoiceOpt } from "@/components/VoiceSheet";
 import { MenuPick } from "@/components/MenuPick";
 import { AtlasPanel } from "@/components/AtlasPanel";
 import { useAtlasHost, type ControlPatch } from "@/lib/atlas/store";
@@ -17,7 +18,7 @@ import { useTheme } from "@/theme";
 
 // Audio Studio, copied from the web page at its phone layout: an orb on a ring, the voice strip, takes, then the mode switch and the console.
 type Model = { id: string; label: string; providerLabel: string; kind: string; maxChars: number; ready: boolean; supports: { speed?: boolean } };
-type Voice = { id: string; name: string; description?: string; labels?: Record<string, string> };
+type Voice = VoiceOpt;
 type Mode = "speak" | "transcribe" | "effects" | "music";
 const MODES: { id: Mode; label: string; kind: string }[] = [{ id: "speak", label: "Speak", kind: "tts" }, { id: "transcribe", label: "Transcribe", kind: "stt" }, { id: "effects", label: "Effects", kind: "sfx" }, { id: "music", label: "Music", kind: "music" }];
 const HEAD: Record<Mode, { title?: string; sub: string }> = {
@@ -65,12 +66,14 @@ export default function AudioStudio() {
   const [error, setError] = useState("");
   const [sheet, setSheet] = useState<"" | "model" | "voice">("");
   const pending = useRef(false);
+  const apiRef = useRef(api);
+  apiRef.current = api;
   const [atlasOpen, setAtlasOpen] = useState(false);
   const [agentOn, setAgentOn] = useState(false);
   const makeRef = useRef<() => void>(() => {});
   const kind = MODES.find((m) => m.id === mode)!.kind;
 
-  useEffect(() => { api.get<{ models: Model[] }>("/api/audio/models").then((r) => setModels(r.models ?? [])).catch((e) => setError(errText(e))); }, [api]);
+  useEffect(() => { apiRef.current.get<{ models: Model[] }>("/api/audio/models").then((r) => setModels(r.models ?? [])).catch((e) => setError(errText(e))); }, []);
   const list = models.filter((m) => m.kind === kind);
   const model = list.find((m) => m.id === mid[mode]) ?? list[0] ?? null;
   const loadTakes = useCallback(() => api.get<{ items: AudioItem[] }>("/api/audio?scope=studio").then((r) => { setTakes(r.items ?? []); pending.current = (r.items ?? []).some((x) => x.status === "pending"); }).catch(() => setTakes([])), [api]);
@@ -78,8 +81,8 @@ export default function AudioStudio() {
   useEffect(() => {
     setVoice(null); setVoices([]);
     if (mode !== "speak" || !model) return;
-    api.get<{ voices: Voice[] }>(`/api/audio/voices?model=${encodeURIComponent(model.id)}`).then((r) => { setVoices(r.voices ?? []); setVoice((r.voices ?? [])[0] ?? null); }).catch(() => {});
-  }, [mode, model?.id, api]); // eslint-disable-line react-hooks/exhaustive-deps
+    apiRef.current.get<{ voices: Voice[] }>(`/api/audio/voices?model=${encodeURIComponent(model.id)}`).then((r) => { setVoices(r.voices ?? []); setVoice((r.voices ?? [])[0] ?? null); }).catch(() => {});
+  }, [mode, model?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function make() {
     if (mode === "transcribe") { setError("Transcribing a recording is on the website for now."); return; }
@@ -87,7 +90,7 @@ export default function AudioStudio() {
     setBusy(true); setError("");
     try {
       await api.post("/api/audio/generate", mode === "speak"
-        ? { kind: "tts", text: text.trim(), model: model.id, voiceId: voice?.id, voiceName: voice?.name, speed: model.supports.speed ? speed : undefined, projectId: current?.id }
+        ? { kind: "tts", text: text.trim(), model: model.id, voiceId: voice?.voiceId, voiceName: voice?.name, speed: model.supports.speed ? speed : undefined, projectId: current?.id }
         : { kind, text: text.trim(), model: model.id, durationSec: mode === "effects" ? (SFX_LEN[sfxLen] || undefined) : MUSIC_LEN[musicLen], projectId: current?.id });
       setText(""); pending.current = true; loadTakes();
     } catch (e) { setError(errText(e)); } finally { setBusy(false); }
@@ -207,7 +210,7 @@ export default function AudioStudio() {
 
   const head = HEAD[mode];
   const title = head.title ?? (voice?.name ?? model?.label ?? "Audio");
-  const sub = head.title ? head.sub : model && !model.ready ? "Not available yet" : (voice?.description ?? "");
+  const sub = head.title ? head.sub : model && !model.ready ? "Not available yet" : (voice ? factsOf(voice) : "");
   const orbSize = 245;
   return (
     <Page title="Audio Studio" footer={footer}>
@@ -218,14 +221,22 @@ export default function AudioStudio() {
         {sub ? <Text style={{ color: t.muted, fontSize: 15, marginTop: 6, textAlign: "center" }}>{sub}</Text> : null}
       </View>
       {mode === "speak" ? (
-        <View style={{ flexDirection: "row", gap: 26, marginTop: 24 }}>
+        <View style={{ flexDirection: "row", gap: 14, marginTop: 24, alignItems: "flex-start", paddingHorizontal: 16 }}>
           <Pressable onPress={() => setSheet("voice")} style={{ alignItems: "center", gap: 6 }}><View style={{ width: 54, height: 54, borderRadius: 27, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Search size={18} color={t.fg} /></View><Text style={{ color: t.muted, fontSize: 13 }}>All</Text></Pressable>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, alignItems: "flex-start" }} style={{ flexGrow: 0, flexShrink: 1 }}>
+            {voices.slice(0, 14).map((v) => (
+              <Pressable key={v.voiceId} onPress={() => setVoice(v)} style={{ alignItems: "center", gap: 6, width: 62 }}>
+                <VoiceOrb id={v.voiceId} size={54} ring={voice?.voiceId === v.voiceId} />
+                <Text style={{ color: voice?.voiceId === v.voiceId ? t.fg : t.muted, fontSize: 13 }} numberOfLines={1}>{v.name}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
           <View style={{ alignItems: "center", gap: 6 }}><View style={{ width: 54, height: 54, borderRadius: 27, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Plus size={18} color={t.fg} /></View><Text style={{ color: t.muted, fontSize: 13 }}>New</Text></View>
         </View>
       ) : null}
       {takes === null ? <ActivityIndicator color={t.accent} style={{ marginTop: 30 }} /> : !takes.length ? <Text style={{ color: t.muted, fontSize: 14, textAlign: "center", marginTop: 40 }}>Your takes appear here.</Text> : <View style={{ marginTop: 16 }}>{takes.map((a) => <AudioRow key={a.id} item={a} />)}</View>}
       <Sheet open={sheet === "model"} onClose={() => setSheet("")} title="Model" tall>{list.map((m) => <Row key={m.id} label={m.label} sub={m.providerLabel} selected={m.id === model?.id} onPress={() => { setMid((x) => ({ ...x, [mode]: m.id })); setSheet(""); }} />)}</Sheet>
-      <Sheet open={sheet === "voice"} onClose={() => setSheet("")} title="Voice" tall>{voices.length ? voices.map((v) => <Row key={v.id} label={v.name} sub={v.description ?? Object.values(v.labels ?? {}).join(", ")} selected={v.id === voice?.id} onPress={() => { setVoice(v); setSheet(""); }} />) : <Text style={{ color: t.muted }}>No voices yet.</Text>}</Sheet>
+      <VoiceSheet open={sheet === "voice"} onClose={() => setSheet("")} voices={voices} selected={voice?.voiceId} onPick={setVoice} />
     </Page>
   );
 }
