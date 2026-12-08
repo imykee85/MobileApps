@@ -3,6 +3,7 @@ import { Link, useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { Body, Button, Field, Screen, Title } from "@/components/ui";
+import { SocialButtons } from "@/components/SocialButtons";
 
 // Email and password, then the 6-digit code Clerk emails (the website's "check your inbox" step).
 export default function SignUp() {
@@ -45,6 +46,7 @@ export default function SignUp() {
           <Field value={password} onChangeText={setPassword} placeholder="Password (8 or more characters)" secureTextEntry autoComplete="new-password" />
           <Button label="Sign up" onPress={submit} busy={busy} disabled={!emailAddress || password.length < 8} />
           <Link href="/sign-in"><Body muted>Already have an account? Log in</Body></Link>
+          <SocialButtons />
         </View>
       )}
       {error ? <Body danger>{error}</Body> : null}
