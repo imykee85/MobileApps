@@ -11,7 +11,10 @@
     "ios": {
       "icon": "./assets/expo.icon",
       "supportsTablet": false,
-      "bundleIdentifier": "com.cosmoslabsai.eclipse"
+      "bundleIdentifier": "com.cosmoslabsai.eclipse",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {

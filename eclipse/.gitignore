@@ -44,3 +44,4 @@ example
 
 # real env values
 .env
+credentials.json
