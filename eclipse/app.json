@@ -37,7 +37,18 @@
         }
       ],
       "@clerk/expo",
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-image",
+      "expo-audio",
+      "expo-video",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Eclipse needs your photos so you can add pictures to your projects.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

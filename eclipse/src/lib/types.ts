@@ -1,0 +1,17 @@
+// The shapes the Eclipse server sends (copied from the web app's own types).
+export type Render = {
+  id: string; prompt: string; model: string | null; modelLabel: string | null; fileName: string | null; contentType: string | null; sizeBytes: number | null;
+  width: number | null; height: number | null; resolution: string | null; projectId: string | null; aspectRatio: string | null; seed: number | null;
+  status: "pending" | "completed" | "failed"; error: string | null; imageUrl: string | null; kind: "image" | "video"; durationSec: number | null;
+  hasAudio: boolean | null; uploaded: boolean; credits: number | null; createdAt: string; deletedAt: string | null; draft?: boolean;
+};
+export type Project = { id: string; name: string; createdAt: string; updatedAt: string; deletedAt: string | null; hasWork?: boolean };
+export type ImageModel = {
+  id: string; label: string; blurb: string; ratios: string[]; resolutions: string[]; verified: boolean; autoPick: boolean; maxReferences: number; requiresReference: boolean;
+  prices: Record<string, number> | null; defaultResolution?: string; seed: { supported: boolean };
+};
+export type AudioItem = {
+  id: string; kind: string; status: "pending" | "completed" | "failed"; error: string | null; text: string; model: string; modelLabel: string; voiceName: string | null;
+  createdAt: string; durationMs: number | null; url: string | null;
+};
+export type Credits = { balance: number; subscribed?: boolean; freeImages?: number; lockedTopup?: number };
