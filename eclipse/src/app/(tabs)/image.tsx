@@ -127,7 +127,7 @@ export default function ImageStudio() {
             <ChevronDown size={12} color={t.fg} />
           </Pressable>
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexGrow: 1, gap: 3 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }} contentContainerStyle={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexGrow: 1, gap: 3 }}>
           {chip("Ingredients", () => { loadUploads(); setSheet("refs"); }, undefined, <Layers size={14} color={t.fg} />)}
           {chip("Canvas", undefined, undefined, <Workflow size={14} color={t.fg} />)}
           {chip("Fixed seed", undefined, undefined, <Sprout size={14} color={t.fg} />)}
