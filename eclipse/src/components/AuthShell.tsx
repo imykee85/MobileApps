@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { API_URL } from "@/lib/config";
+import { useKeyboard } from "@/components/ScaleView";
 import { useTheme, useThemePref } from "@/theme";
 
 export function AuthShell({ title, subtitle, children, back }: { title: string; subtitle: string; children: ReactNode; back?: boolean }) {
@@ -13,6 +14,7 @@ export function AuthShell({ title, subtitle, children, back }: { title: string; 
   const { pref, setPref } = useThemePref();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const kb = useKeyboard();
   const faint = t.mode === "dark" ? "rgba(255,255,255,0.07)" : "rgba(60,40,20,0.10)";
   const page = t.mode === "dark" ? "#000000" : "#faf8f5";
   const card = t.mode === "dark" ? "#141414" : "#ffffff";
@@ -34,7 +36,7 @@ export function AuthShell({ title, subtitle, children, back }: { title: string; 
         </Pressable>
       </View>
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <View style={{ flex: 1, paddingBottom: kb }}>
         <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: 22, paddingTop: insets.top + 60, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
           <View style={{ backgroundColor: card, borderRadius: 26, padding: 22, gap: 14, borderWidth: 1, borderColor: t.line, shadowColor: "#000", shadowOpacity: t.mode === "dark" ? 0 : 0.08, shadowRadius: 24, shadowOffset: { width: 0, height: 10 } }}>
             <View style={{ alignItems: "center", gap: 8 }}>
@@ -45,7 +47,7 @@ export function AuthShell({ title, subtitle, children, back }: { title: string; 
             {children}
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </View>
     </View>
   );
 }

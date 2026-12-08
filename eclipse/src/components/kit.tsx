@@ -2,6 +2,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { Image } from "expo-image";
+import { ScaleView } from "@/components/ScaleView";
 import { useTheme } from "@/theme";
 
 export function Chip({ label, icon, active, onPress, disabled, right, style }: { label?: string; icon?: ReactNode; active?: boolean; onPress?: () => void; disabled?: boolean; right?: ReactNode; style?: StyleProp<ViewStyle> }) {
@@ -50,12 +51,14 @@ export function Sheet({ open, onClose, title, children, tall }: { open: boolean;
   useEffect(() => { if (open) { y.setValue(40); Animated.timing(y, { toValue: 0, duration: 180, useNativeDriver: true }).start(); } }, [open, y]);
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
+      <ScaleView>
       <Pressable style={s.scrim} onPress={onClose} />
       <Animated.View style={[s.sheet, { backgroundColor: t.card, borderColor: t.line, transform: [{ translateY: y }], maxHeight: tall ? "92%" : "75%" }]}>
         <View style={[s.grab, { backgroundColor: t.line2 }]} />
         {title ? <Text style={{ color: t.fg, fontSize: 18, fontWeight: "700", paddingHorizontal: 18, paddingBottom: 8 }}>{title}</Text> : null}
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 18, paddingTop: 6, gap: 10 }}>{children}</ScrollView>
       </Animated.View>
+      </ScaleView>
     </Modal>
   );
 }

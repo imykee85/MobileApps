@@ -2,6 +2,7 @@ import { Tabs, usePathname, useRouter } from "expo-router";
 import { Home, Library, Network, Plus } from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useKeyboard } from "@/components/ScaleView";
 import { SessionProvider } from "@/lib/session";
 import { useTheme } from "@/theme";
 
@@ -18,6 +19,8 @@ function Bar() {
   const path = usePathname();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const kb = useKeyboard();
+  if (kb > 0) return null;
   return (
     <View style={{ flexDirection: "row", backgroundColor: t.bg, paddingBottom: Math.max(insets.bottom, 8), paddingTop: 8, borderTopWidth: 1, borderTopColor: t.line }}>
       {GROUPS.map((g) => {

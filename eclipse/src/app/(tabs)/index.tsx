@@ -1,10 +1,13 @@
 import { useRouter } from "expo-router";
-import { Clock, FolderOpen, MoreHorizontal, Plus, Search, Trash2 } from "lucide-react-native";
-import { useCallback, useEffect, useState } from "react";
-import { Alert, Dimensions, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Clock, Crown, FolderOpen, LayoutGrid, MoreHorizontal, MoreVertical, Plus, Search, Trash2 } from "lucide-react-native";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import * as Linking from "expo-linking";
+import { ArrowRight } from "lucide-react-native";
+import { LoopClip } from "@/components/LoopClip";
 import { Image } from "expo-image";
 import { Page } from "@/components/Shell";
-import { Chip, Empty, Heading, Muted, Row, Sheet, Spinner } from "@/components/kit";
+import { Empty, Muted, Row, Sheet, Spinner } from "@/components/kit";
 import { Button, Field } from "@/components/ui";
 import { errText, useApi } from "@/lib/api";
 import { API_URL } from "@/lib/config";
@@ -13,12 +16,48 @@ import type { Project } from "@/lib/types";
 import { useTheme } from "@/theme";
 
 const site = (p: string) => `${API_URL}${p}`;
-const W = Dimensions.get("window").width;
+const web = (p: string) => Linking.openURL(site(p));
+
+// Pieces of the home feed, sized like the web's home-feed.css (section gap 44, headings 22/600, pills 42 high, rows scroll sideways).
+const Sec = ({ children }: { children: ReactNode }) => <View style={{ marginTop: 28 }}>{children}</View>;
+function H2({ children }: { children: ReactNode }) { const t = useTheme(); return <Text style={{ color: t.fg, fontSize: 22, fontWeight: "600", letterSpacing: -0.4 }}>{children}</Text>; }
+function Sub({ children }: { children: ReactNode }) { const t = useTheme(); return <Text style={{ color: t.muted, fontSize: 15, marginTop: 8 }}>{children}</Text>; }
+function Pill({ label, onPress, mt }: { label: string; onPress?: () => void; mt?: boolean }) {
+  const t = useTheme();
+  return <Pressable onPress={onPress} style={{ alignSelf: "flex-start", height: 42, borderRadius: 21, paddingHorizontal: 20, justifyContent: "center", backgroundColor: t.input, marginTop: mt ? 16 : 0 }}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{label}</Text></Pressable>;
+}
+const Row2 = ({ children, gap }: { children: ReactNode; gap: number }) => <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -24, marginTop: 20 }} contentContainerStyle={{ gap, paddingHorizontal: 24, paddingBottom: 6 }}>{children}</ScrollView>;
+function Wide({ label, onPress, children }: { label: string; onPress: () => void; children: ReactNode }) {
+  return (
+    <Pressable onPress={onPress} style={{ width: 330, height: 254, borderRadius: 20, overflow: "hidden", backgroundColor: "#000" }}>
+      {children}
+      <Crown size={18} color="#e8b923" fill="#f4c430" style={{ position: "absolute", top: 10, right: 10 }} />
+      <Text style={{ position: "absolute", left: 18, bottom: 16, color: "#fff", fontSize: 15, fontWeight: "500", textShadowColor: "rgba(0,0,0,.6)", textShadowRadius: 8 }}>{label}</Text>
+    </Pressable>
+  );
+}
+function ToolCard({ title, onPress, children }: { title: string; onPress: () => void; children: ReactNode }) {
+  return (
+    <View style={{ width: 280, height: 308, borderRadius: 20, overflow: "hidden", backgroundColor: "#1a1a1a" }}>
+      {children}
+      <Text style={{ position: "absolute", top: 18, left: 18, right: 18, color: "#fff", fontSize: 18, fontWeight: "500", textShadowColor: "rgba(0,0,0,.5)", textShadowRadius: 10 }}>{title}</Text>
+      <Pressable onPress={onPress} style={{ position: "absolute", left: 18, bottom: 18, height: 40, borderRadius: 20, paddingHorizontal: 17, backgroundColor: "#fff", flexDirection: "row", alignItems: "center", gap: 8 }}><Text style={{ color: "#000", fontSize: 14, fontWeight: "500" }}>Try it</Text><ArrowRight size={15} color="#000" /></Pressable>
+    </View>
+  );
+}
 const COLLECTIONS = [
   { name: "Art Direction", pics: ["product-1", "product-2", "product-3", "product-4"] },
   { name: "Characters", pics: ["portrait-1", "portrait-2", "portrait-3", "portrait-4"] },
   { name: "Interiors", pics: ["interior-1", "interior-2", "interior-3", "interior-4"] },
-  { name: "Beauty", pics: ["beauty-portrait", "beauty-2", "beauty-3", "beauty-4"] },
+  { name: "Product shots", pics: ["productshot-1", "", "productshot-3", "productshot-4"] },
+  { name: "Beauty shots", pics: ["beauty-portrait", "beauty-2", "beauty-3", "beauty-4"] },
+];
+const slug = (v: string) => (v === "Characters" ? "portraits" : v.toLowerCase().replace(/[^a-z0-9]+/g, "-"));
+const FAQ: [string, string][] = [
+  ["What can I create?", "Images, videos, voices, sound effects and music."],
+  ["Where do my creations go?", "Everything you make is saved to your private Library; images and videos also go to the Gallery of the project you made them in."],
+  ["What is Core?", "Your creative computer: a chat that can make images, follow skills, remember your style and send finished work to apps such as Telegram, Slack, Discord, email, Notion or Linear."],
+  ["Can I use my own pictures?", "Yes. Add them under Ingredients or Assets, then pick them as references in Image Studio when the model supports it."],
 ];
 
 const ago = (iso: string) => {
@@ -33,6 +72,7 @@ export default function Dashboard() {
   const api = useApi();
   const { projects, loading, error, current, select, refresh, create } = useSession();
   const [tab, setTab] = useState<"projects" | "bin">("projects");
+  const [large, setLarge] = useState(false);
   const [q, setQ] = useState("");
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState("");
@@ -41,6 +81,7 @@ export default function Dashboard() {
   const [menu, setMenu] = useState<Project | null>(null);
   const [rename, setRename] = useState("");
   const [bin, setBin] = useState<Project[]>([]);
+  const [openFaq, setOpenFaq] = useState<number | null>(null);
 
   const loadBin = useCallback(() => api.get<Project[]>("/api/projects").then((l) => setBin((Array.isArray(l) ? l : []).filter((p) => p.deletedAt))).catch(() => {}), [api]);
   useEffect(() => { if (tab === "bin") loadBin(); }, [tab, loadBin]);
@@ -50,20 +91,29 @@ export default function Dashboard() {
     try { await create(name.trim()); setNaming(false); setName(""); } catch (e) { setMsg(errText(e)); } finally { setBusy(false); }
   }
   const list = projects.filter((p) => p.name.toLowerCase().includes(q.trim().toLowerCase()));
-  const tile = (W - 16 * 2 - 12) / 2;
+  const dark = t.mode === "dark";
+  const ink = "#0b3a5c";
+  const crown = <View style={{ position: "absolute", top: 6, right: 6 }}><Crown size={20} color="#f5c542" fill="#f5c542" /></View>;
 
   return (
     <Page title="Dashboard">
-      <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
-        <Chip label="Projects" icon={<FolderOpen size={16} color={t.fg} />} active={tab === "projects"} onPress={() => setTab("projects")} />
-        <Chip label="Bin" icon={<Trash2 size={16} color={t.fg} />} active={tab === "bin"} onPress={() => setTab("bin")} />
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <View style={{ flexDirection: "row", borderWidth: 1, borderColor: t.line2, borderRadius: 24, padding: 4, height: 48, alignItems: "center" }}>
+          {(["projects", "bin"] as const).map((k) => (
+            <Pressable key={k} onPress={() => setTab(k)} style={{ flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 16, height: 38, borderRadius: 19, backgroundColor: tab === k ? t.active : "transparent" }}>
+              {k === "projects" ? <FolderOpen size={17} color={t.fg} /> : <Trash2 size={17} color={t.fg} />}
+              <Text style={{ color: t.fg, fontSize: 16, fontWeight: "500" }}>{k === "projects" ? "Projects" : "Bin"}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <Pressable onPress={() => setLarge((x) => !x)} style={{ width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><LayoutGrid size={19} color={t.fg} /></Pressable>
         <View style={{ flex: 1 }} />
-        <Pressable onPress={() => setNaming(true)} style={{ minHeight: 42, borderRadius: 21, backgroundColor: t.accent, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <Plus size={18} color={t.onAccent} /><Text style={{ color: t.onAccent, fontWeight: "600", fontSize: 16 }}>New Project</Text>
+        <Pressable onPress={() => setNaming(true)} style={{ height: 46, borderRadius: 23, backgroundColor: dark ? "#ffffff" : t.accent, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <Plus size={18} color={dark ? "#000" : t.onAccent} /><Text style={{ color: dark ? "#000" : t.onAccent, fontWeight: "600", fontSize: 16 }}>New Project</Text>
         </Pressable>
       </View>
 
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderColor: t.line2, borderRadius: 24, paddingHorizontal: 14, minHeight: 46, backgroundColor: t.input }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 1, borderColor: t.line2, borderRadius: 24, paddingHorizontal: 16, height: 46, backgroundColor: t.input }}>
         <Search size={18} color={t.muted} />
         <TextInput value={q} onChangeText={setQ} placeholder="Search projects..." placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16 }} />
       </View>
@@ -71,18 +121,18 @@ export default function Dashboard() {
       {tab === "projects" ? (
         loading ? <Spinner /> : error && !projects.length ? <Muted>{error}</Muted> :
         !list.length ? <Empty title="No projects yet" body="Create your first project to get started." icon={<View style={{ width: 64, height: 64, borderRadius: 18, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Plus size={30} color={t.onAccent} /></View>} /> : (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16 }}>
             {list.map((p) => (
-              <Pressable key={p.id} onPress={() => { select(p.id); router.navigate("/create"); }} style={{ width: tile, aspectRatio: 1.15 }}>
-                <Image source={{ uri: site("/dashboard/folder.webp") }} style={{ width: "100%", height: "100%" }} contentFit="contain" />
-                <View style={{ position: "absolute", left: 12, right: 12, bottom: 16, gap: 4 }}>
+              <Pressable key={p.id} onPress={() => { select(p.id); router.navigate("/create"); }} style={{ width: large ? "100%" : 207, aspectRatio: 1.155 }}>
+                <Image source={{ uri: site(p.hasWork ? "/dashboard/folder-paper.webp" : "/dashboard/folder.webp") }} style={{ width: "100%", height: "100%" }} contentFit="contain" />
+                <View style={{ position: "absolute", left: 14, right: 14, bottom: 22, gap: 6 }}>
                   <View style={{ flexDirection: "row", alignItems: "center" }}>
-                    <Text style={{ flex: 1, color: "#0b3a5c", fontWeight: "700", fontSize: 14, textTransform: "uppercase" }} numberOfLines={1}>{p.name}</Text>
-                    <Pressable hitSlop={10} onPress={() => { setMenu(p); setRename(p.name); }}><MoreHorizontal size={20} color="#0b3a5c" /></Pressable>
+                    <Text style={{ flex: 1, color: ink, fontWeight: "700", fontSize: 14, textTransform: "uppercase" }} numberOfLines={1}>{p.name}</Text>
+                    <Pressable hitSlop={10} onPress={() => { setMenu(p); setRename(p.name); }}><MoreHorizontal size={20} color={ink} /></Pressable>
                   </View>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><Clock size={12} color="#0b3a5c" /><Text style={{ color: "#0b3a5c", fontSize: 12 }}>Last edited {ago(p.updatedAt)}</Text></View>
+                  <View style={{ height: 1, backgroundColor: "rgba(11,58,92,.25)" }} />
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><Clock size={13} color={ink} /><Text style={{ color: ink, fontSize: 13 }}>Last edited {ago(p.updatedAt)}</Text></View>
                 </View>
-                {p.id === current?.id ? <View style={{ position: "absolute", top: 4, right: 6, width: 10, height: 10, borderRadius: 5, backgroundColor: t.accent }} /> : null}
               </Pressable>
             ))}
           </View>
@@ -93,39 +143,91 @@ export default function Dashboard() {
             {bin.map((p) => (
               <Row key={p.id} label={p.name} sub={`Deleted ${ago(p.deletedAt ?? p.updatedAt)}`} right={
                 <View style={{ flexDirection: "row", gap: 8 }}>
-                  <Chip label="Restore" onPress={async () => { await api.patch(`/api/projects/${p.id}`, { action: "restore" }).catch(() => {}); loadBin(); refresh(); }} />
-                  <Chip label="Delete" onPress={() => Alert.alert("Delete forever?", `"${p.name}" will be removed for good.`, [{ text: "Cancel", style: "cancel" }, { text: "Delete", style: "destructive", onPress: async () => { await api.del(`/api/projects/${p.id}`).catch(() => {}); loadBin(); } }])} />
+                  <Pressable onPress={async () => { await api.patch(`/api/projects/${p.id}`, { action: "restore" }).catch(() => {}); loadBin(); refresh(); }}><Text style={{ color: t.fg }}>Restore</Text></Pressable>
+                  <Pressable onPress={() => Alert.alert("Delete forever?", `"${p.name}" will be removed for good.`, [{ text: "Cancel", style: "cancel" }, { text: "Delete", style: "destructive", onPress: async () => { await api.del(`/api/projects/${p.id}`).catch(() => {}); loadBin(); } }])}><Text style={{ color: t.danger }}>Delete</Text></Pressable>
                 </View>} />
             ))}
           </View>
         )
       )}
 
-      <Heading>Explore collections</Heading>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
-        {COLLECTIONS.map((c) => (
-          <View key={c.name} style={{ width: 200, gap: 8 }}>
-            <View style={{ width: 200, height: 200, flexDirection: "row", flexWrap: "wrap", gap: 2, borderRadius: 16, overflow: "hidden" }}>
-              {c.pics.map((p) => <Image key={p} source={{ uri: site(`/dashboard/${p}.jpg`) }} style={{ width: 99, height: 99 }} contentFit="cover" />)}
-            </View>
-            <Text style={{ color: t.fg, fontSize: 16, fontWeight: "600" }}>{c.name}</Text>
-          </View>
-        ))}
-      </ScrollView>
+      <View style={{ height: 1, backgroundColor: t.line, marginTop: 16 }} />
 
-      <Heading>A video library for every idea</Heading>
-      <Muted>Find footage, templates and motion to power up your projects.</Muted>
-      <Pressable onPress={() => router.push("/motion")} style={{ borderRadius: 20, overflow: "hidden", height: 200 }}>
-        <Image source={{ uri: site("/dashboard/motion-card-poster.jpg") }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
-        <View style={{ position: "absolute", left: 16, bottom: 14 }}><Text style={{ color: "#fff", fontSize: 20, fontWeight: "700" }}>Motion graphics</Text></View>
-      </Pressable>
+      <Sec>
+        <Pill label="Explore collections" />
+        <Row2 gap={16}>
+          {COLLECTIONS.map((c) => (
+            <Pressable key={c.name} onPress={() => web(`/collections/${slug(c.name)}`)} style={{ width: 240 }}>
+              <View style={{ width: 240, height: 228, flexDirection: "row", flexWrap: "wrap", gap: 3, borderRadius: 18, overflow: "hidden" }}>
+                {c.pics.map((p, i) => p ? <Image key={i} source={{ uri: site(`/dashboard/${p}.jpg`) }} style={{ width: 118.5, height: 112.5 }} contentFit="cover" /> : <View key={i} style={{ width: 118.5, height: 112.5, backgroundColor: t.card, borderWidth: 1, borderColor: t.line }} />)}
+              </View>
+              <Crown size={18} color="#e8b923" fill="#f4c430" style={{ position: "absolute", top: 10, right: 10 }} />
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 12 }}><Text style={{ color: t.fg, fontSize: 16, fontWeight: "500" }}>{c.name}</Text><MoreVertical size={16} color={t.muted} /></View>
+            </Pressable>
+          ))}
+        </Row2>
+      </Sec>
+
+      <Sec>
+        <H2>A video library for every idea</H2>
+        <Sub>Find footage, templates and motion to power up your projects.</Sub>
+        <Pill label="Discover all videos" onPress={() => router.push("/motion")} mt />
+        <Row2 gap={16}>
+          <Wide label="Filmmaking" onPress={() => web("/collections/filmmaking")}><LoopClip src="/dashboard/templates-card.mp4" poster="/dashboard/templates-card-poster.jpg" style={StyleSheet.absoluteFill} /></Wide>
+          <Wide label="Influencer Marketing" onPress={() => web("/collections/influencer-marketing")}>
+            <View style={[StyleSheet.absoluteFill, { flexDirection: "row" }]}>{[1, 2, 3].map((n) => <LoopClip key={n} src={`/landing/influencer-${n}.mp4`} poster={`/landing/influencer-${n}-poster.jpg`} style={{ flex: 1 }} />)}</View>
+          </Wide>
+          <Wide label="Motion graphics" onPress={() => router.push("/motion")}><LoopClip src="/dashboard/motion-card.mp4" poster="/dashboard/motion-card-poster.jpg" style={StyleSheet.absoluteFill} /></Wide>
+        </Row2>
+      </Sec>
+
+      <Sec>
+        <H2>Looks for every style</H2>
+        <Sub>Browse photo, product and illustration looks for all your creative needs.</Sub>
+        <Pill label="Discover all looks" mt />
+        <Row2 gap={16}>
+          {["Photography", "Illustration"].map((n) => (
+            <Pressable key={n} onPress={() => web(`/collections/${n.toLowerCase()}`)} style={{ width: 330, padding: 24, borderRadius: 20, backgroundColor: t.card, borderWidth: 1, borderColor: t.line }}>
+              <Text style={{ color: t.fg, fontSize: 20, fontWeight: "500" }}>{n}</Text>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 18, marginTop: 22 }}>
+                {Array.from({ length: 9 }, (_, i) => <Image key={i} source={{ uri: site(`/dashboard/look-${n.toLowerCase()}-${i + 1}.jpg`) }} style={{ width: (330 - 48 - 2 - 36) / 3, aspectRatio: 1, borderRadius: 16, backgroundColor: t.input }} contentFit="cover" />)}
+              </View>
+              <Crown size={18} color="#e8b923" fill="#f4c430" style={{ position: "absolute", top: 14, right: 14 }} />
+            </Pressable>
+          ))}
+        </Row2>
+      </Sec>
+
+      <Sec>
+        <H2>Tools to skyrocket your creative freedom</H2>
+        <Pill label="Discover all tools" onPress={() => router.push("/tools")} mt />
+        <Row2 gap={16}>
+          <ToolCard title="Generate an image" onPress={() => router.push("/image")}><Image source={{ uri: site("/dashboard/tools-image.jpg") }} style={StyleSheet.absoluteFill} contentFit="cover" /></ToolCard>
+          <ToolCard title="Generate a video" onPress={() => router.push("/video")}><LoopClip src="/dashboard/generate-card.mp4" poster="/dashboard/generate-card-poster.jpg" style={StyleSheet.absoluteFill} /></ToolCard>
+          <ToolCard title="Agentic Assistance" onPress={() => router.push("/core")}><Image source={{ uri: site("/dashboard/agentic-image.jpg") }} style={StyleSheet.absoluteFill} contentFit="cover" /></ToolCard>
+        </Row2>
+      </Sec>
+
+      <Sec>
+        <H2>Frequently asked questions</H2>
+        <View style={{ marginTop: 14 }}>
+          {FAQ.map(([q, a], i) => (
+            <View key={q} style={{ borderBottomWidth: 1, borderBottomColor: t.line }}>
+              <Pressable onPress={() => setOpenFaq(openFaq === i ? null : i)} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 14, paddingVertical: 20 }}>
+                <Text style={{ color: t.fg, fontSize: 17, flex: 1 }}>{q}</Text>
+                <Plus size={18} color={t.muted} style={{ transform: [{ rotate: openFaq === i ? "45deg" : "0deg" }] }} />
+              </Pressable>
+              {openFaq === i ? <Text style={{ color: t.muted, fontSize: 14, lineHeight: 22, marginBottom: 18 }}>{a}</Text> : null}
+            </View>
+          ))}
+        </View>
+      </Sec>
 
       <Sheet open={naming} onClose={() => setNaming(false)} title="New project">
         <Field value={name} onChangeText={setName} placeholder="Project name" maxLength={60} autoFocus />
         {msg ? <Text style={{ color: t.danger }}>{msg}</Text> : null}
         <Button label="Create project" onPress={make} busy={busy} disabled={!name.trim()} />
       </Sheet>
-
       <Sheet open={!!menu} onClose={() => setMenu(null)} title={menu?.name}>
         <Field value={rename} onChangeText={setRename} placeholder="Project name" maxLength={60} />
         <Button label="Rename" secondary disabled={!rename.trim() || rename.trim() === menu?.name} onPress={async () => { if (menu) { await api.patch(`/api/projects/${menu.id}`, { action: "rename", name: rename.trim() }).catch(() => {}); setMenu(null); refresh(); } }} />
