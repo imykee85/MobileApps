@@ -7,7 +7,9 @@ import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 
 import { Image } from "expo-image";
 import { Page } from "@/components/Shell";
 import { RenderDetails, ratioOf } from "@/components/RenderDetails";
-import { AtlasPanel, type AtlasControls } from "@/components/AtlasPanel";
+import { AtlasPanel } from "@/components/AtlasPanel";
+import { useAtlasHost, type ControlPatch } from "@/lib/atlas/store";
+import { toolLines, type ToolDef } from "@/lib/atlas/tools";
 import { VariationsPanel } from "@/components/tools/Variations";
 import { ImageEditor } from "@/components/tools/ImageEditor";
 import { CameraPanel, RelightPanel, SkinPanel, UpscalePanel, type CameraRun, type RelightRun, type SkinRun } from "@/components/tools/Panels";
@@ -116,7 +118,7 @@ export default function ImageStudio() {
     } catch (e) { setError(errText(e)); } finally { setBusy(false); }
   }
   const genRef = useRef<() => void>(() => {});
-  function atlasApply(p: AtlasControls) {
+  function atlasApply(p: ControlPatch) {
     const set: string[] = [], refused: string[] = [];
     let m = model;
     if (p.model) {
@@ -131,21 +133,78 @@ export default function ImageStudio() {
     if (p.prompt) { setPrompt(p.prompt); set.push("Prompt"); }
     return { set, refused };
   }
-  const atlasContext = () => {
-    const list = models.map((m) => `${m.id} = ${m.label}${m.requiresReference ? " (needs a picture)" : ""}`).join("; ");
-    return {
+  const imageScreen = (): string[] => {
+    const open2 = [panel === "var" && "the Variations window", panel === "edit" && "the picture editor", panel === "up" && "the Upscale panel", panel === "light" && "the Relight panel", panel === "cam" && "the Change camera panel", panel === "skin" && "the Skin enhancer panel"].filter(Boolean);
+    const recent = items.filter((g) => g.status === "completed" && g.imageUrl).slice(0, 5);
+    return [
+      busy ? "A picture is being made: the preview shows a spinner." : toolPic ? `The preview shows a finished picture (you can see it): "${toolPic.prompt.slice(0, 120)}", ${toolPic.aspectRatio ?? ""}.` : "The preview is empty: no picture is selected.",
+      toolPic ? "The tool tray above the prompt box is open: Edit, Variations, Relight, Change camera, Skin enhancer, Upscale, Remove background." : "The tool tray is hidden until a finished picture is in the preview.",
+      open2.length ? `Open now: ${open2.join(", ")}.` : "No panel or window is open.",
+      recent.length ? `Recent pictures under the preview (id = prompt): ${recent.map((g) => `${g.id} = ${g.prompt.slice(0, 40)}${toolPic && g.id === toolPic.id ? " (shown)" : ""}`).join("; ")}.` : "",
+      refs.length ? `${refs.length} ingredient picture${refs.length > 1 ? "s" : ""} in the prompt box.` : "No ingredient pictures in the prompt box.",
+    ].filter(Boolean) as string[];
+  };
+  const imageTools = (): ToolDef[] => {
+    const pic = !!toolPic, need = "needs a finished picture in the preview", free = !submitting && !busy;
+    const editing = (k: ToolId) => !!toolModel(models, k);
+    return [
+      { id: "edit_picture", label: "Edit", does: "Opens the picture editor on the picture in the preview: change it with words (Prompt, Visual pins) or retouch a selected area (Replace, Erase). The person draws selections and presses the editor's own buttons.", ready: pic, reason: need },
+      { id: "variations", label: "Variations", does: "Opens the Variations window: a set of controlled versions of the picture (several modes) with a contact sheet. The person picks the mode and presses Make.", ready: pic && free, reason: pic ? "a picture is being made" : need },
+      { id: "relight", label: "Relight", params: `look (optional): ${RELIGHT.map((o) => o.id).join(", ")}`, does: "Makes a NEW picture lit differently; the original stays. With a look it runs at once (uses credits); without one it opens the light placement panel.", ready: pic && free && editing("relight"), reason: pic ? "a picture is being made, or no editing model is connected" : need },
+      { id: "change_camera", label: "Change camera", params: `angle (optional): ${CAMERA.map((o) => o.id).join(", ")}`, does: "Makes a NEW picture of the same moment from another camera position. With an angle it runs at once (uses credits); without one it opens the camera panel.", ready: pic && free && editing("camera"), reason: pic ? "a picture is being made, or no editing model is connected" : need },
+      { id: "skin_enhancer", label: "Skin enhancer", does: "Opens the Skin enhancer panel: natural, realistic skin on a portrait. The person sets the options and presses Make.", ready: pic && free, reason: pic ? "a picture is being made" : need },
+      { id: "upscale", label: "Upscale", does: "A sharper, higher-resolution copy of the picture (uses credits). Runs at once, or opens the Upscale panel where the real upscaler is on.", ready: pic && free && (upAvailable || editing("upscale")), reason: pic ? "a picture is being made, or no upscaler is connected" : need },
+      { id: "remove_background", label: "Remove background", does: "A new picture of the subject on a plain white background (uses credits).", ready: pic && free && editing("removebg"), reason: pic ? "a picture is being made, or no editing model is connected" : need },
+      { id: "clear_ingredients", label: "Clear ingredients", does: "Takes every ingredient picture out of the prompt box.", ready: refs.length > 0, reason: "there are no ingredients" },
+      { id: "open_canvas", label: "Open canvas", does: "Moves the prompt into a new canvas (a node board), wired into an image generator.", ready: true },
+    ];
+  };
+  async function runImageTool(tool: string, p: Record<string, unknown>): Promise<string> {
+    const def = imageTools().find((d) => d.id === tool);
+    if (!def) return "That tool isn't on this screen.";
+    if (!def.ready) return `It can't run now: ${def.reason ?? "not available"}.`;
+    const str = (k: string) => (typeof p[k] === "string" ? (p[k] as string).trim().toLowerCase() : "");
+    switch (tool) {
+      case "edit_picture": setAtlasOpen(false); setPanel("edit"); return "";
+      case "variations": setAtlasOpen(false); setPanel("var"); return "";
+      case "skin_enhancer": setAtlasOpen(false); setToolErr(""); setPanel("skin"); return "";
+      case "relight": { const o = RELIGHT.find((x) => x.id === str("look")); if (o) { await runTool("relight", o); return ""; } setAtlasOpen(false); setToolErr(""); setPanel("light"); return ""; }
+      case "change_camera": { const o = CAMERA.find((x) => x.id === str("angle")); if (o) { await runTool("camera", o); return ""; } setAtlasOpen(false); setToolErr(""); setPanel("cam"); return ""; }
+      case "upscale": if (upAvailable) { setAtlasOpen(false); setPanel("up"); return ""; } await runTool("upscale"); return "";
+      case "remove_background": await runTool("removebg"); return "";
+      case "clear_ingredients": setRefs([]); return "";
+      case "open_canvas": await openCanvas(); return "";
+    }
+    return "That tool isn't on this screen.";
+  }
+  useAtlasHost({
+    page: "studio",
+    context: () => ({
       prompt, ratio, qty, model: model ? model.label : "Auto", ingredients: refs.length,
       settings: [model?.resolutions.length ? `Quality: ${tier.toUpperCase()}` : "", seedSupported ? (seedOn ? `Fixed seed on${seedNum != null ? `: ${seedNum}` : ""}` : "Fixed seed off") : "Fixed seed: not available for this model", `Agent: Atlas (${agentOn ? "on" : "off"})`].filter(Boolean),
-      options: [
-        `Models (id = name): auto = Auto (Eclipse picks); ${list}`,
-        `Aspect ratios for the chosen model: ${(model?.ratios ?? [ratio]).join(", ")}${model ? ", auto" : ""}. Now: ${ratio}`,
-        `Images per run: 1 to 4. Now: ${qty}`,
-        `Quality: ${model?.resolutions.length ? TIERS.filter((x) => tierResolution(model.resolutions, x.id)).map((x) => x.id).join(", ") : "this model has one fixed quality"}. Now: ${tier}`,
-        `Fixed seed: ${seedSupported ? "can be on or off" : "not available for this model"}. Now: ${seedOn ? "on" : "off"}`,
+      screen: imageScreen(), tools: toolLines(imageTools()),
+      pictures: [
+        ...refs.map((r, i) => ({ type: "upload" as const, id: r.id, role: `ingredient ${i + 1}`, url: r.imageUrl })),
+        ...(toolPic ? [{ type: "render" as const, id: toolPic.id, role: "shown in the preview", url: toolPic.imageUrl ?? undefined }] : []),
       ],
-    };
-  };
-
+    }),
+    setPrompt,
+    generate: async (o) => { if (o.prompt) setPrompt(o.prompt); await new Promise((r) => setTimeout(r, 200)); genRef.current(); return ""; },
+    runTool: runImageTool,
+    controls: {
+      options: () => {
+        const list = models.map((m) => `${m.id} = ${m.label}${m.requiresReference ? " (needs a picture)" : ""}`).join("; ");
+        return [
+          `Models (id = name): auto = Auto (Eclipse picks); ${list}`,
+          `Aspect ratios for the chosen model: ${(model?.ratios ?? [ratio]).join(", ")}${model ? ", auto" : ""}. Now: ${ratio}`,
+          `Images per run: 1 to 4. Now: ${qty}`,
+          `Quality: ${model?.resolutions.length ? TIERS.filter((x) => tierResolution(model.resolutions, x.id)).map((x) => x.id).join(", ") : "this model has one fixed quality"}. Now: ${tier}`,
+          `Fixed seed: ${seedSupported ? "can be on or off" : "not available for this model"}. Now: ${seedOn ? "on" : "off"}`,
+        ];
+      },
+      apply: atlasApply,
+    },
+  });
   async function addFromPhone() {
     try { const u = await pick(current?.id); if (u) { setRefs((r) => [...r, { id: u.id, imageUrl: u.imageUrl, name: u.name }].slice(0, Math.max(1, model?.maxReferences ?? 8))); setSheet(""); loadUploads(); } } catch (e) { setError(errText(e)); }
   }
@@ -318,7 +377,7 @@ export default function ImageStudio() {
         <ImageEditor open={panel === "edit"} onClose={() => { setPanel(""); reload(); }} source={toolPic} projectId={current?.id} recent={items} freeLeft={freeLeft} />
         <CameraPanel open={panel === "cam"} uri={toolPic.imageUrl!} tiers={tiersOf(camModel)} unit={unitOf(camModel)} freeLeft={freeLeft} busy={submitting} error={toolErr} onClose={() => setPanel("")} onRun={(r: CameraRun) => void runPanel("cam", camModel, r.cams.map((c) => ({ prompt: cameraPrompt(c, r.note) })), r.tier, 1)} />
       </> : null}
-      <AtlasPanel open={atlasOpen} onClose={() => setAtlasOpen(false)} context={atlasContext} apply={atlasApply} generate={() => genRef.current()} />
+      <AtlasPanel open={atlasOpen} onClose={() => setAtlasOpen(false)} />
 
       <Sheet open={sheet === "ratio"} onClose={() => setSheet("")} title="Aspect ratio">
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{ratios.map((r) => <Chip key={r} label={r === "auto" ? "Auto" : r} active={r === ratio} onPress={() => { setRatio(r); setSheet(""); }} />)}</View>
