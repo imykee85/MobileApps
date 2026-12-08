@@ -1,6 +1,7 @@
 import * as DocumentPicker from "expo-document-picker";
 import { useAudioPlayer } from "expo-audio";
-import { Check, Pause, Play, Plus } from "lucide-react-native";
+import { Check, ChevronDown, Coins, Pause, Play, Plus, X } from "lucide-react-native";
+import { MenuPick } from "@/components/MenuPick";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
@@ -86,9 +87,13 @@ export function VoiceCreator({ open, onClose, models, provider, cloneCost, desig
   function done(v: unknown) { player.pause(); setPlaying(null); setName(""); setDesc(""); setFile(null); setConsent(false); setPreviews(null); onCreated(v, prov); onClose(); }
 
   const field = { borderWidth: 1, borderColor: t.line, borderRadius: 14, backgroundColor: t.input, color: t.fg, fontSize: 16, paddingHorizontal: 14, paddingVertical: 12 } as const;
-  const label = { color: t.muted, fontSize: 13, fontWeight: "600" as const };
+  const label = { color: t.muted, fontSize: 12, fontWeight: "600" as const, letterSpacing: 1, textTransform: "uppercase" as const };
   return (
-    <Sheet open={open} onClose={onClose} title="New voice" tall>
+    <Sheet open={open} onClose={onClose} tall>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        <Text style={{ color: t.fg, fontSize: 18, fontWeight: "700" }}>New voice</Text>
+        <Pressable accessibilityLabel="Close" onPress={onClose} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}><X size={18} color={t.fg} /></Pressable>
+      </View>
       <View style={{ flexDirection: "row", padding: 3, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
         {(["clone", "design"] as const).map((m) => (
           <Pressable key={m} onPress={() => switchMode(m)} style={{ flex: 1, paddingVertical: 9, borderRadius: 999, alignItems: "center", backgroundColor: mode === m ? t.fg : "transparent" }}>
@@ -97,13 +102,9 @@ export function VoiceCreator({ open, onClose, models, provider, cloneCost, desig
         ))}
       </View>
       <Text style={label}>Provider</Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-        {options.map((o) => (
-          <Pressable key={o.id} onPress={() => { setProv(o.id); setPreviews(null); setError(""); }} style={{ paddingHorizontal: 14, height: 36, borderRadius: 18, borderWidth: 1, borderColor: prov === o.id ? t.accent : t.line2, backgroundColor: prov === o.id ? t.active : t.card, alignItems: "center", justifyContent: "center" }}>
-            <Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{o.label}</Text>
-          </Pressable>
-        ))}
-      </View>
+      <MenuPick options={options.map((o) => ({ id: o.id, label: o.label }))} value={prov} onChange={(v) => { setProv(v); setPreviews(null); setError(""); }}>
+        <View style={{ ...field, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}><Text style={{ color: t.fg, fontSize: 16 }}>{current?.label ?? ""}</Text><ChevronDown size={14} color={t.fg} /></View>
+      </MenuPick>
       <Text style={label}>Name</Text>
       <TextInput value={name} maxLength={60} onChangeText={(v) => { setName(v); if (error) setError(""); }} placeholder={mode === "clone" ? "For example: My voice" : "For example: Warm narrator"} placeholderTextColor={t.placeholder} style={field} />
       {mode === "clone" ? (
@@ -113,7 +114,7 @@ export function VoiceCreator({ open, onClose, models, provider, cloneCost, desig
             <Plus size={16} color={t.fg} /><Text style={{ color: t.fg, fontSize: 15, flex: 1 }} numberOfLines={1}>{file ? `${file.name} · ${sizeOf(file.size)}` : "Choose a recording"}</Text>
           </Pressable>
           <Text style={{ color: t.muted, fontSize: 13 }}>One person, clean and clear, 10 to 30 seconds. MP3, WAV or M4A, under 4 MB. The recording is not kept.</Text>
-          <Pressable onPress={() => { setConsent((c) => !c); if (error) setError(""); }} style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
+          <Pressable onPress={() => { setConsent((c) => !c); if (error) setError(""); }} style={{ ...field, flexDirection: "row", gap: 10, alignItems: "center" }}>
             <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: consent ? t.accent : t.line2, backgroundColor: consent ? t.accent : "transparent", alignItems: "center", justifyContent: "center", marginTop: 1 }}>{consent ? <Check size={14} color={t.onAccent} /> : null}</View>
             <Text style={{ color: t.fg, fontSize: 14, flex: 1 }}>{consentText}</Text>
           </Pressable>
@@ -137,7 +138,8 @@ export function VoiceCreator({ open, onClose, models, provider, cloneCost, desig
       )}
       {error || notReady ? <Text style={{ color: t.danger, fontSize: 14 }}>{error || notReady}</Text> : null}
       <Pressable disabled={busy} onPress={() => void (mode === "clone" ? createClone() : makeDesign())} style={{ height: 46, borderRadius: 23, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8 }}>
-        {busy ? <ActivityIndicator color={t.onAccent} /> : <Text style={{ color: t.onAccent, fontSize: 16, fontWeight: "600" }}>{mode === "clone" ? "Create voice" : previews ? "Design again" : "Design voice"}{cost != null ? `  ·  ${Math.round(cost) / 10}` : ""}</Text>}
+        {busy ? <ActivityIndicator color={t.onAccent} /> : <Text style={{ color: t.onAccent, fontSize: 16, fontWeight: "600" }}>{mode === "clone" ? "Create voice" : previews ? "Design again" : "Design voice"}</Text>}
+        {!busy && cost != null ? <View style={{ flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 8, height: 22, borderRadius: 11, backgroundColor: "rgba(0,0,0,0.28)" }}><Coins size={11} color={t.onAccent} /><Text style={{ color: t.onAccent, fontSize: 12, fontWeight: "600" }}>{Math.round(cost) / 10}</Text></View> : null}
       </Pressable>
     </Sheet>
   );
