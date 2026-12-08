@@ -1,3 +1,4 @@
+import { vw } from "@/lib/scale";
 import { useRouter } from "expo-router";
 import { Clock, Crown, FolderOpen, LayoutGrid, MoreHorizontal, MoreVertical, Plus, Search, Trash2 } from "lucide-react-native";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -26,10 +27,11 @@ function Pill({ label, onPress, mt }: { label: string; onPress?: () => void; mt?
   const t = useTheme();
   return <Pressable onPress={onPress} style={{ alignSelf: "flex-start", height: 42, borderRadius: 21, paddingHorizontal: 20, justifyContent: "center", backgroundColor: t.input, marginTop: mt ? 16 : 0 }}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{label}</Text></Pressable>;
 }
+const K = () => vw() / 570;
 const Row2 = ({ children, gap }: { children: ReactNode; gap: number }) => <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -24, marginTop: 20 }} contentContainerStyle={{ gap, paddingHorizontal: 24, paddingBottom: 6 }}>{children}</ScrollView>;
 function Wide({ label, onPress, children }: { label: string; onPress: () => void; children: ReactNode }) {
   return (
-    <Pressable onPress={onPress} style={{ width: 330, height: 254, borderRadius: 20, overflow: "hidden", backgroundColor: "#000" }}>
+    <Pressable onPress={onPress} style={{ width: 330 * K(), height: 254 * K(), borderRadius: 20, overflow: "hidden", backgroundColor: "#000" }}>
       {children}
       <Crown size={18} color="#e8b923" fill="#f4c430" style={{ position: "absolute", top: 10, right: 10 }} />
       <Text style={{ position: "absolute", left: 18, bottom: 16, color: "#fff", fontSize: 15, fontWeight: "500", textShadowColor: "rgba(0,0,0,.6)", textShadowRadius: 8 }}>{label}</Text>
@@ -38,7 +40,7 @@ function Wide({ label, onPress, children }: { label: string; onPress: () => void
 }
 function ToolCard({ title, onPress, children }: { title: string; onPress: () => void; children: ReactNode }) {
   return (
-    <View style={{ width: 280, height: 308, borderRadius: 20, overflow: "hidden", backgroundColor: "#1a1a1a" }}>
+    <View style={{ width: 280 * K(), height: 308 * K(), borderRadius: 20, overflow: "hidden", backgroundColor: "#1a1a1a" }}>
       {children}
       <Text style={{ position: "absolute", top: 18, left: 18, right: 18, color: "#fff", fontSize: 18, fontWeight: "500", textShadowColor: "rgba(0,0,0,.5)", textShadowRadius: 10 }}>{title}</Text>
       <Pressable onPress={onPress} style={{ position: "absolute", left: 18, bottom: 18, height: 40, borderRadius: 20, paddingHorizontal: 17, backgroundColor: "#fff", flexDirection: "row", alignItems: "center", gap: 8 }}><Text style={{ color: "#000", fontSize: 14, fontWeight: "500" }}>Try it</Text><ArrowRight size={15} color="#000" /></Pressable>
@@ -157,9 +159,9 @@ export default function Dashboard() {
         <Pill label="Explore collections" />
         <Row2 gap={16}>
           {COLLECTIONS.map((c) => (
-            <Pressable key={c.name} onPress={() => web(`/collections/${slug(c.name)}`)} style={{ width: 240 }}>
-              <View style={{ width: 240, height: 228, flexDirection: "row", flexWrap: "wrap", gap: 3, borderRadius: 18, overflow: "hidden" }}>
-                {c.pics.map((p, i) => p ? <Image key={i} source={{ uri: site(`/dashboard/${p}.jpg`) }} style={{ width: 118.5, height: 112.5 }} contentFit="cover" /> : <View key={i} style={{ width: 118.5, height: 112.5, backgroundColor: t.card, borderWidth: 1, borderColor: t.line }} />)}
+            <Pressable key={c.name} onPress={() => web(`/collections/${slug(c.name)}`)} style={{ width: 240 * K() }}>
+              <View style={{ width: 240 * K(), height: 228 * K(), flexDirection: "row", flexWrap: "wrap", gap: 3, borderRadius: 18, overflow: "hidden" }}>
+                {c.pics.map((p, i) => p ? <Image key={i} source={{ uri: site(`/dashboard/${p}.jpg`) }} style={{ width: 118.5 * K(), height: 112.5 * K() }} contentFit="cover" /> : <View key={i} style={{ width: 118.5 * K(), height: 112.5 * K(), backgroundColor: t.card, borderWidth: 1, borderColor: t.line }} />)}
               </View>
               <Crown size={18} color="#e8b923" fill="#f4c430" style={{ position: "absolute", top: 10, right: 10 }} />
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 12 }}><Text style={{ color: t.fg, fontSize: 16, fontWeight: "500" }}>{c.name}</Text><MoreVertical size={16} color={t.muted} /></View>
@@ -187,10 +189,10 @@ export default function Dashboard() {
         <Pill label="Discover all looks" mt />
         <Row2 gap={16}>
           {["Photography", "Illustration"].map((n) => (
-            <Pressable key={n} onPress={() => web(`/collections/${n.toLowerCase()}`)} style={{ width: 330, padding: 24, borderRadius: 20, backgroundColor: t.card, borderWidth: 1, borderColor: t.line }}>
+            <Pressable key={n} onPress={() => web(`/collections/${n.toLowerCase()}`)} style={{ width: 330 * K(), padding: 24, borderRadius: 20, backgroundColor: t.card, borderWidth: 1, borderColor: t.line }}>
               <Text style={{ color: t.fg, fontSize: 20, fontWeight: "500" }}>{n}</Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 18, marginTop: 22 }}>
-                {Array.from({ length: 9 }, (_, i) => <Image key={i} source={{ uri: site(`/dashboard/look-${n.toLowerCase()}-${i + 1}.jpg`) }} style={{ width: (330 - 48 - 2 - 36) / 3, aspectRatio: 1, borderRadius: 16, backgroundColor: t.input }} contentFit="cover" />)}
+                {Array.from({ length: 9 }, (_, i) => <Image key={i} source={{ uri: site(`/dashboard/look-${n.toLowerCase()}-${i + 1}.jpg`) }} style={{ width: (330 * K() - 48 - 2 - 36) / 3, height: (330 * K() - 48 - 2 - 36) / 3, borderRadius: 16, backgroundColor: t.input }} contentFit="cover" />)}
               </View>
               <Crown size={18} color="#e8b923" fill="#f4c430" style={{ position: "absolute", top: 14, right: 14 }} />
             </Pressable>

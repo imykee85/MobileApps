@@ -2,11 +2,24 @@ import { ClerkProvider, useAuth } from "@clerk/expo";
 import { tokenCache } from "@clerk/expo/token-cache";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { Body, Screen, Title } from "@/components/ui";
 import { CLERK_KEY } from "@/lib/config";
 import { ScaleView } from "@/components/ScaleView";
 import { ThemeProvider, useTheme } from "@/theme";
+
+// One step bigger text everywhere: every Text gets +1 on its font size (and line height when set).
+const TEXT_STEP = 1;
+const T = Text as unknown as { render: (props: { style?: unknown }, ref: unknown) => unknown; __bumped?: boolean };
+if (!T.__bumped && typeof T.render === "function") {
+  T.__bumped = true;
+  const orig = T.render;
+  T.render = function (props, ref) {
+    const f = StyleSheet.flatten(props.style as never) as { fontSize?: number; lineHeight?: number } | undefined;
+    const next = f && f.fontSize ? { ...props, style: [props.style, { fontSize: f.fontSize + TEXT_STEP, ...(f.lineHeight ? { lineHeight: f.lineHeight + TEXT_STEP } : null) }] } : props;
+    return orig.call(this, next, ref);
+  };
+}
 
 function Routes() {
   const { isLoaded, isSignedIn } = useAuth();
