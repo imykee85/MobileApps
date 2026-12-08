@@ -1,6 +1,7 @@
+import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
-import { ArrowUp, ChevronDown, Image as ImageIcon, Layers, Minus, Plus, Sprout, Workflow, X } from "lucide-react-native";
+import { ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Shuffle, Image as ImageIcon, Layers, Minus, Plus, Sprout, Workflow, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Image } from "expo-image";
@@ -13,6 +14,7 @@ import { RATIOS, TIERS, creditsText, pickModel, price, tierResolution } from "@/
 import { usePickPicture } from "@/lib/pick-upload";
 import { useSession } from "@/lib/session";
 import type { ImageModel, Render } from "@/lib/types";
+import { API_URL } from "@/lib/config";
 import { useTheme } from "@/theme";
 
 type Ref = { id: string; imageUrl: string; name: string };
@@ -28,6 +30,9 @@ export default function ImageStudio() {
   const [model, setModel] = useState<ImageModel | null>(null); // null = Auto
   const [ratio, setRatio] = useState("1:1");
   const [tier, setTier] = useState("1k");
+  const [seedOn, setSeedOn] = useState(false);
+  const [seedText, setSeedText] = useState("");
+  const [agentOn, setAgentOn] = useState(false);
   const [qty, setQty] = useState(1);
   const [prompt, setPrompt] = useState("");
   const [refs, setRefs] = useState<Ref[]>([]);
@@ -46,17 +51,46 @@ export default function ImageStudio() {
   useEffect(() => { if (!ratios.includes(ratio)) setRatio(ratios[0] ?? "1:1"); }, [ratios, ratio]);
   const eachCost = price(model ?? pickModel(models, null, ratio, tier, refs.length), tier);
   const needsPicture = !!model?.requiresReference && refs.length === 0;
+  const seedSpec = model?.seed as { supported: boolean; min?: number; max?: number } | undefined;
+  const seedSupported = model ? !!seedSpec?.supported : true; // with Auto, models that take a seed are preferred while the switch is on
+  const seedLive = seedOn && seedSupported;
+  const seedNum = /^\d+$/.test(seedText) ? Number(seedText) : null;
+  const seedBad = seedLive && !!seedSpec && seedText !== "" && (seedNum == null || (seedSpec.min != null && seedNum < seedSpec.min) || (seedSpec.max != null && seedNum > seedSpec.max));
+  const randomizeSeed = () => { const lo = seedSpec?.min ?? 1, hi = seedSpec?.max ?? 1000000; setSeedText(String(lo + Math.floor(Math.random() * (hi - lo + 1)))); };
+  const tierOk = (id: string) => !model || !!tierResolution(model.resolutions, id);
+  const nextTier = () => { const i = TIERS.findIndex((x) => x.id === tier); for (let k = 1; k <= TIERS.length; k++) { const c = TIERS[(i + k) % TIERS.length]; if (tierOk(c.id)) { setTier(c.id); return; } } };
+  const tierDisabled = !!model && !model.resolutions.length;
+  async function openCanvas() {
+    const text = prompt.trim();
+    if (!text || !current) { Linking.openURL(`${API_URL}/canvas`); return; }
+    try {
+      const textId = `n-${Date.now().toString(36)}a`, genId = `n-${Date.now().toString(36)}b`;
+      const data = { nodes: [{ id: textId, type: "text", position: { x: 0, y: 0 }, data: { text } }, { id: genId, type: "generator", position: { x: 420, y: 0 }, data: { ratio } }], edges: [{ id: `e-${textId}-${genId}-description`, source: textId, sourceHandle: "out", target: genId, targetHandle: "description" }], viewport: null };
+      const r = await api.post<{ item: { id: string } }>("/api/canvases", { projectId: current.id, name: text.replace(/\s+/g, " ").slice(0, 40), data, thumbId: null });
+      Linking.openURL(`${API_URL}/canvas?c=${r.item.id}`);
+    } catch { Linking.openURL(`${API_URL}/canvas`); }
+  }
 
   async function generate() {
     if (!prompt.trim() || busy) return;
     setBusy(true); setError("");
     try {
       const batchId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      const results = await Promise.all(Array.from({ length: qty }, async () => {
+      const send = async (i: number, base: number | null) => {
         const m = pickModel(models, model, ratio, tier, refs.length);
         if (!m) throw new Error("No image model is available right now.");
-        return api.post<{ id: string }>("/api/generate", { prompt: prompt.trim(), aspectRatio: ratio, model: m.id, batchId, resolution: m.resolutions.length ? tierResolution(m.resolutions, tier) : undefined, projectId: current?.id, references: refs.map((r) => ({ type: "upload", id: r.id })) }).then((x) => ({ ok: true as const, x }), (e: unknown) => ({ ok: false as const, e }));
-      }));
+        const sp = m.seed as { supported: boolean; min?: number; max?: number };
+        const lock = seedOn && !!sp?.supported;
+        const lo = sp?.min ?? 1, hi = sp?.max ?? 1000000;
+        const seed = lock && base != null ? lo + ((base - lo + i) % (hi - lo + 1)) : undefined;
+        return api.post<{ id: string; seed?: number }>("/api/generate", { prompt: prompt.trim(), aspectRatio: ratio, model: m.id, batchId, resolution: m.resolutions.length ? tierResolution(m.resolutions, tier) : undefined, projectId: current?.id, references: refs.map((r) => ({ type: "upload", id: r.id })), ...(lock ? { lockSeed: true, ...(seed != null ? { seed } : {}) } : {}) }).then((x) => ({ ok: true as const, x })).catch((e) => ({ ok: false as const, e }));
+      };
+      let results: Awaited<ReturnType<typeof send>>[] = [];
+      if (seedOn && seedNum == null && seedSupported) {
+        const r0 = await send(0, null); results.push(r0);
+        const base = r0.ok && typeof r0.x.seed === "number" ? r0.x.seed : null;
+        results.push(...await Promise.all(Array.from({ length: qty - 1 }, (_, i) => send(i + 1, base))));
+      } else results = await Promise.all(Array.from({ length: qty }, (_, i) => send(i, seedNum)));
       const bad = results.find((r) => !r.ok);
       if (bad && !bad.ok) setError(errText(bad.e));
       const first = results.find((r) => r.ok);
@@ -99,8 +133,18 @@ export default function ImageStudio() {
       <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.input, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10, gap: 10 }}>
         {refs.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-            {refs.map((r) => (
-              <View key={r.id}><Tile size={44} uri={r.imageUrl} /><Pressable onPress={() => setRefs((x) => x.filter((y) => y.id !== r.id))} style={{ position: "absolute", top: -4, right: -4, backgroundColor: t.card, borderRadius: 10, borderWidth: 1, borderColor: t.line2, padding: 2 }}><X size={10} color={t.fg} /></Pressable></View>
+            {refs.map((r, i) => (
+              <View key={r.id}>
+                <Tile size={44} uri={r.imageUrl} />
+                <View style={{ position: "absolute", left: 3, bottom: 3, minWidth: 14, height: 14, borderRadius: 7, backgroundColor: "rgba(0,0,0,.65)", alignItems: "center", justifyContent: "center", paddingHorizontal: 3 }}><Text style={{ color: "#fff", fontSize: 11, fontWeight: "600" }}>{i + 1}</Text></View>
+                <Pressable onPress={() => setRefs((x) => x.filter((y) => y.id !== r.id))} style={{ position: "absolute", top: -4, right: -4, backgroundColor: t.card, borderRadius: 10, borderWidth: 1, borderColor: t.line2, padding: 2 }}><X size={10} color={t.fg} /></Pressable>
+                {refs.length > 1 ? (
+                  <View style={{ flexDirection: "row", justifyContent: "center", gap: 6, marginTop: 4 }}>
+                    <Pressable disabled={i === 0} onPress={() => setRefs((l) => { const n = [...l]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; return n; })} style={{ opacity: i === 0 ? 0.3 : 1 }}><ChevronLeft size={14} color={t.fg} /></Pressable>
+                    <Pressable disabled={i === refs.length - 1} onPress={() => setRefs((l) => { const n = [...l]; [n[i + 1], n[i]] = [n[i], n[i + 1]]; return n; })} style={{ opacity: i === refs.length - 1 ? 0.3 : 1 }}><ChevronRight size={14} color={t.fg} /></Pressable>
+                  </View>
+                ) : null}
+              </View>
             ))}
           </ScrollView>
         ) : null}
@@ -118,7 +162,7 @@ export default function ImageStudio() {
             <Text style={{ color: t.fg, fontSize: 14, fontWeight: "500", minWidth: 14, textAlign: "center" }}>{qty}</Text>
             <Pressable hitSlop={6} onPress={() => setQty((q) => Math.min(4, q + 1))} style={{ width: 30, alignItems: "center" }}><Plus size={14} color={t.fg} /></Pressable>
           </View>
-          <Pressable onPress={() => setTier(tier === "1k" ? "1.5k" : tier === "1.5k" ? "2k" : tier === "2k" ? "4k" : "1k")} style={{ flexDirection: "row", alignItems: "center", gap: 4, height: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
+          <Pressable onPress={tierDisabled ? undefined : nextTier} style={{ opacity: tierDisabled ? 0.55 : 1, flexDirection: "row", alignItems: "center", gap: 4, height: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
             <Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{tier.toUpperCase()}</Text>
             <ChevronDown size={12} color={t.fg} />
           </Pressable>
@@ -128,14 +172,23 @@ export default function ImageStudio() {
           </Pressable>
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          {chip("Ingredients", () => { loadUploads(); setSheet("refs"); }, { grow: true }, <Layers size={14} color={t.fg} />)}
-          {chip("Canvas", undefined, { grow: true }, <Workflow size={14} color={t.fg} />)}
-          {chip("Fixed seed", undefined, { grow: true }, <Sprout size={14} color={t.fg} />)}
-          <View style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: t.line2, padding: 2 }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></View>
-          {chip("Atlas", undefined, { grow: true }, <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.fg }} />)}
-          <View style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: t.line2, padding: 2 }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></View>
+          {chip(refs.length ? `Ingredients (${refs.length})` : "Ingredients", () => { loadUploads(); setSheet("refs"); }, { grow: true }, <Layers size={14} color={t.fg} />)}
+          {chip("Canvas", openCanvas, { grow: true }, <Workflow size={14} color={t.fg} />)}
+          {chip("Fixed seed", seedSupported ? () => setSeedOn((v) => !v) : undefined, { grow: true, disabled: !seedSupported }, <Sprout size={14} color={t.fg} />)}
+          <Pressable onPress={() => { if (seedSupported) setSeedOn((v) => !v); }} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: seedLive ? t.accent : t.line2, padding: 2, alignItems: seedLive ? "flex-end" : "flex-start", opacity: seedSupported ? 1 : 0.4 }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>
+          {chip("Atlas", () => router.navigate("/agents"), { grow: true }, <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.fg }} />)}
+          <Pressable onPress={() => setAgentOn((v) => !v)} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: agentOn ? t.accent : t.line2, padding: 2, alignItems: agentOn ? "flex-end" : "flex-start" }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>
         </View>
-        <Pressable onPress={generate} disabled={!prompt.trim() || busy || needsPicture} style={{ height: 42, borderRadius: 24, backgroundColor: prompt.trim() && !busy && !needsPicture ? t.accent : t.line2, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8 }}>
+        {seedLive ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8, height: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: seedBad ? t.danger : t.line2, backgroundColor: t.card }}>
+              <Text style={{ color: t.muted, fontSize: 14 }}>Seed</Text>
+              <TextInput value={seedText} onChangeText={(v) => setSeedText(v.replace(/\D/g, "").slice(0, 10))} keyboardType="number-pad" placeholder={seedSpec?.min != null ? `${seedSpec.min.toLocaleString("en-US")} to ${(seedSpec.max ?? 0).toLocaleString("en-US")}` : "Number"} placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 14, paddingVertical: 0 }} />
+            </View>
+            {chip("Randomize", randomizeSeed, undefined, <Shuffle size={14} color={t.fg} />)}
+          </View>
+        ) : null}
+        <Pressable onPress={generate} disabled={!prompt.trim() || busy || needsPicture || seedBad} style={{ height: 42, borderRadius: 24, backgroundColor: prompt.trim() && !busy && !needsPicture ? t.accent : t.line2, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8 }}>
           {busy ? <ActivityIndicator color={t.onAccent} /> : <><Text style={{ color: prompt.trim() && !needsPicture ? t.onAccent : t.muted, fontSize: 16, fontWeight: "600" }}>Generate</Text><ArrowUp size={16} color={prompt.trim() && !needsPicture ? t.onAccent : t.muted} /></>}
         </Pressable>
       </View>
