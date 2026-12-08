@@ -35,7 +35,7 @@ const GROUPS: { name: string; total: number; match?: (id: string) => boolean }[]
 ];
 const tile = (label: string) => (label.startsWith("Google") ? "Google" : label.startsWith("GPT") ? "GPT" : label.startsWith("Seedream") ? "Seedream" : label);
 
-function Icon({ name }: { name: string }) {
+export function Icon({ name }: { name: string }) {
   const t = useTheme();
   return (
     <View style={{ width: 28, height: 28, borderRadius: 8, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}>

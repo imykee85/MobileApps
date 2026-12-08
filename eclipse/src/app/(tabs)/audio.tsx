@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import Svg, { Circle, Defs, Line, RadialGradient, Stop } from "react-native-svg";
 import { AudioRow } from "@/components/AudioRow";
+import { MenuPick } from "@/components/MenuPick";
 import { AtlasPanel } from "@/components/AtlasPanel";
 import { useAtlasHost, type ControlPatch } from "@/lib/atlas/store";
 import { toolLines } from "@/lib/atlas/tools";
@@ -142,7 +143,7 @@ export default function AudioStudio() {
   );
   const sw = <Pressable onPress={() => { const on = !agentOn; setAgentOn(on); if (on) setAtlasOpen(true); }} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: agentOn ? t.accent : t.line2, padding: 2, alignItems: agentOn ? "flex-end" : "flex-start" }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>;
   const atlas = [chip("Atlas", { icon: <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.fg }} />, onPress: () => { setAgentOn(true); setAtlasOpen(true); } }), <View key="atlas-sw">{sw}</View>];
-  const modelChip = chip(model?.label ?? "Model", { chevron: true, onPress: () => setSheet("model") });
+  const modelChip = <MenuPick key="model-menu" options={list.map((x) => ({ id: x.id, label: x.label }))} value={model?.id ?? ""} onChange={(id) => setMid((c) => ({ ...c, [mode]: id }))}>{chip(model?.label ?? "Model", { chevron: true })}</MenuPick>;
 
   const row = (children: ReactNode) => <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>{children}</View>;
   const go = mode !== "speak";
@@ -189,12 +190,12 @@ export default function AudioStudio() {
             {atlas}
           </>) : mode === "effects" ? row(<>
             {modelChip}
-            {chip(SFX_LEN[sfxLen] ? `${SFX_LEN[sfxLen]} s` : "Auto", { chevron: true, onPress: () => setSfxLen((i) => (i + 1) % SFX_LEN.length) })}
+            <MenuPick options={SFX_LEN.map((n, i) => ({ id: String(i), label: n ? `${n} s` : "Auto" }))} value={String(sfxLen)} onChange={(v) => setSfxLen(Number(v))}>{chip(SFX_LEN[sfxLen] ? `${SFX_LEN[sfxLen]} s` : "Auto", { chevron: true })}</MenuPick>
             {chip("Loop", { icon: <Repeat size={14} color={loop ? t.accent : t.fg} />, onPress: () => setLoop((l) => !l) })}
             {atlas}
           </>) : row(<>
             {modelChip}
-            {chip(MUSIC_LEN[musicLen] >= 60 ? `${MUSIC_LEN[musicLen] / 60} min` : `${MUSIC_LEN[musicLen]} s`, { chevron: true, onPress: () => setMusicLen((i) => (i + 1) % MUSIC_LEN.length) })}
+            <MenuPick options={MUSIC_LEN.map((n, i) => ({ id: String(i), label: n >= 60 ? `${n / 60} min` : `${n} s` }))} value={String(musicLen)} onChange={(v) => setMusicLen(Number(v))}>{chip(MUSIC_LEN[musicLen] >= 60 ? `${MUSIC_LEN[musicLen] / 60} min` : `${MUSIC_LEN[musicLen]} s`, { chevron: true })}</MenuPick>
             {chip("Instrumental", { onPress: () => setInstrumental((v) => !v) })}
             {atlas}
           </>)}

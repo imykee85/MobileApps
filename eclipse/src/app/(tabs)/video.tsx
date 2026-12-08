@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { useRouter } from "expo-router";
+import { VideoModelPicker } from "@/components/VideoModelPicker";
 import { MenuPick } from "@/components/MenuPick";
 import { AtlasPanel } from "@/components/AtlasPanel";
 import { useAtlasHost, type ControlPatch } from "@/lib/atlas/store";
@@ -205,7 +206,7 @@ export default function VideoStudio() {
       <Sheet open={sheet === "ratio"} onClose={() => setSheet("")} title="Aspect ratio"><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{m.ratios.map((r) => <Chip key={r} label={r} active={r === ratio} onPress={() => { setRatio(r); setSheet(""); }} />)}</View></Sheet>
       <Sheet open={sheet === "secs"} onClose={() => setSheet("")} title="Length"><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{durations.map((d) => <Chip key={d} label={`${d} s`} active={d === secs} onPress={() => { setSecs(d); setSheet(""); }} />)}</View></Sheet>
       <Sheet open={sheet === "quality"} onClose={() => setSheet("")} title="Quality"><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{m.qualities.map((q) => <Chip key={q} label={q} active={q === quality} onPress={() => { setQuality(q); setSheet(""); }} />)}</View></Sheet>
-      <Sheet open={sheet === "model"} onClose={() => setSheet("")} title="Model" tall>{VIDEO_MODELS.map((x) => <Row key={x.id} label={x.label} sub={x.blurb} selected={x.id === mid} onPress={() => { setMid(x.id); setSheet(""); }} />)}</Sheet>
+      <VideoModelPicker open={sheet === "model"} onClose={() => setSheet("")} value={mid} onPick={(x) => setMid(x.id)} />
       <Sheet open={sheet === "pics"} onClose={() => setSheet("")} title="Start frame" tall>
         <Row label="Upload from your phone" onPress={addStart} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{uploads.filter((u) => u.imageUrl).slice(0, 60).map((u) => <Tile key={u.id} size={92} uri={u.imageUrl} onPress={() => { setStart(u); setSheet(""); }} />)}</View>
