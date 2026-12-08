@@ -16,7 +16,7 @@ export type ViewerApi = { still: () => void; download: (f: Format) => void };
 const WV = WebView as unknown as ComponentType<Record<string, unknown> & { ref?: Ref<WebView> }>;
 const BG: Record<Bg, string> = { dark: "radial-gradient(80% 80% at 50% 30%, #2a2a31, #0d0d10)", light: "#efece8", studio: "radial-gradient(80% 80% at 50% 30%, #6b3a3a, #1a0c0c)" };
 
-const html = (path: string, token: string, label: string) => `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+const html = (path: string, token: string, label: string, b64?: string) => `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}#h{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head>
 <body><div id="h"></div><script type="module">
@@ -56,9 +56,10 @@ window.cmd = async (c) => {
   } catch (e) { post({ k: "note", text: "That format could not be made from this model." }); }
 };
 try {
-  const res = await fetch(${JSON.stringify(path)}, { headers: { Authorization: "Bearer " + ${JSON.stringify(token)} } });
-  if (!res.ok) throw new Error("load");
-  const url = URL.createObjectURL(await res.blob());
+  let blob;
+  if (${JSON.stringify(b64 ?? "")}) { const bin = atob(${JSON.stringify(b64 ?? "")}); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); blob = new Blob([u8]); }
+  else { const res = await fetch(${JSON.stringify(path)}, { headers: { Authorization: "Bearer " + ${JSON.stringify(token)} } }); if (!res.ok) throw new Error("load"); blob = await res.blob(); }
+  const url = URL.createObjectURL(blob);
   new GLTFLoader().load(url, (gltf) => {
     obj = gltf.scene; const box = new THREE.Box3().setFromObject(obj), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
     obj.position.sub(c); scene.add(obj);
@@ -73,12 +74,12 @@ try {
 (function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); })();
 </script></body></html>`;
 
-export const Viewer3D = forwardRef<ViewerApi, { path: string; label: string; wire?: boolean; grid?: boolean; bg?: Bg; bright?: boolean; token: string; onInfo?: (i: ModelInfo | null) => void; onNote?: (t: string) => void }>(
-  function Viewer3D({ path, label, wire = false, grid = true, bg = "dark", bright = false, token, onInfo, onNote }, ref) {
+export const Viewer3D = forwardRef<ViewerApi, { path: string; label: string; wire?: boolean; grid?: boolean; bg?: Bg; bright?: boolean; token: string; b64?: string; onInfo?: (i: ModelInfo | null) => void; onNote?: (t: string) => void }>(
+  function Viewer3D({ b64, path, label, wire = false, grid = true, bg = "dark", bright = false, token, onInfo, onNote }, ref) {
     const t = useTheme();
     const web = useRef<WebView>(null);
     const [state, setState] = useState<"loading" | "ready" | "error">("loading");
-    const source = useMemo(() => ({ html: html(`${API_URL}${path}`, token, label), baseUrl: API_URL }), [path, token, label]);
+    const source = useMemo(() => ({ html: html(`${API_URL}${path}`, token, label, b64), baseUrl: API_URL }), [path, token, label, b64]);
     useEffect(() => { setState("loading"); onInfo?.(null); }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
     const push = () => web.current?.injectJavaScript(`window.__v=${JSON.stringify({ wire, grid, bright })};window.setView&&window.setView(window.__v);true;`);
     useEffect(() => { if (state === "ready") push(); }, [wire, grid, bright, state]); // eslint-disable-line react-hooks/exhaustive-deps

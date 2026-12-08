@@ -1,6 +1,8 @@
 import { ArrowRight, Camera, Check, Download, Loader2, Pencil, Rotate3d, Search, Trash2, X, Box, Clapperboard, ChevronDown, FolderOpen, Layers, Mic, MonitorPlay, Music, Palette, Plus, SlidersHorizontal, LayoutTemplate, Workflow } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import * as DocumentPicker from "expo-document-picker";
+import { File as FsFile } from "expo-file-system";
 import { useRouter } from "expo-router";
 import { Image } from "expo-image";
 import { Viewer3D, FORMATS, type Bg, type ModelInfo, type ViewerApi } from "@/components/Viewer3D";
@@ -87,6 +89,17 @@ export default function DesignStudio() {
       await load();
     } catch (e) { if (!(e instanceof ApiError && (e.code === "UPGRADE" || e.code === "SUBSCRIBE"))) setError(errText(e)); } finally { setBusy(false); }
   }
+  const [local, setLocal] = useState<{ b64: string; name: string } | null>(null);
+  async function openOwn() {
+    setError("");
+    try {
+      const r = await DocumentPicker.getDocumentAsync({ type: "*/*", copyToCacheDirectory: true });
+      if (r.canceled || !r.assets[0]) return;
+      const a = r.assets[0];
+      if (!/\.glb$/i.test(a.name)) { setError("Only .glb files can be opened here for now."); return; }
+      setLocal({ b64: new FsFile(a.uri).base64Sync(), name: a.name.replace(/\.[^.]+$/, "") });
+    } catch { setError("That file could not be opened."); }
+  }
   const [rename, setRename] = useState<string | null>(null), [sure, setSure] = useState(false);
   useAtlasHost({
     page: "design",
@@ -107,7 +120,7 @@ export default function DesignStudio() {
   });
 
   const chip = (label: string, opts: { icon?: ReactNode; chevron?: boolean; faded?: boolean; active?: boolean; grow?: boolean; onPress?: () => void } = {}) => (
-    <Pressable key={label} onPress={opts.onPress} style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, height: 36, paddingHorizontal: 9, borderRadius: 18, borderWidth: 1, borderColor: opts.active ? t.accent : t.line2, backgroundColor: opts.active ? `${t.accent}26` : t.card, opacity: opts.faded ? 0.55 : 1, ...(opts.grow ? { flexGrow: 1, flexShrink: 0 } : null) }}>
+    <Pressable key={label} onPress={opts.onPress} style={{ flexDirection: "row", alignItems: "center", justifyContent: opts.chevron ? "space-between" : "center", gap: 4, height: 36, paddingHorizontal: 9, borderRadius: 18, borderWidth: 1, borderColor: opts.active ? t.accent : t.line2, backgroundColor: opts.active ? `${t.accent}26` : t.card, opacity: opts.faded ? 0.55 : 1, ...(opts.grow ? { flexGrow: 1, flexShrink: 0 } : null) }}>
       {opts.icon ? <View style={{ flexShrink: 0 }}>{opts.icon}</View> : null}
       <Text numberOfLines={1} style={{ color: t.fg, fontSize: 14, fontWeight: "500", flexShrink: 1 }}>{label}</Text>
       {opts.chevron ? <ChevronDown size={12} color={t.fg} /> : null}
@@ -140,6 +153,7 @@ export default function DesignStudio() {
           <>
             {error ? <Text style={{ color: t.danger, fontSize: 14 }}>{error}</Text> : reason ? <Text style={{ color: t.muted, fontSize: 13 }}>{reason}</Text> : null}
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+              {round(<FolderOpen size={14} color={t.fg} />, "folder", openOwn)}
               {picked.length > 1 ? round(<Rotate3d size={14} color={Object.keys(views).length ? t.accent : t.fg} />, "views", () => setSheet("views")) : null}
               {chip("Rig for animation", { faded: !model?.rig, active: !!(rig && model?.rig), onPress: () => { if (model?.rig) setRig((r) => !r); } })}
               {chip("Colour and texture", { active: colour, onPress: () => setSheet("look") })}
@@ -192,11 +206,18 @@ export default function DesignStudio() {
           ))}
         </View>
         <View style={{ width: "100%", aspectRatio: 16 / 9, borderRadius: 20, borderWidth: 1, borderStyle: tab === "3d" && !making && !shown?.fileUrl ? "dashed" : "solid", borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", gap: 10, marginTop: 18, overflow: "hidden", shadowColor: "#000", shadowOpacity: t.mode === "dark" ? 0.5 : 0.12, shadowRadius: 30, shadowOffset: { width: 0, height: 18 } }}>
-          {tab === "3d" && making ? <><ActivityIndicator color={t.accent} /><Text style={{ color: t.muted, fontSize: 13 }}>Making your model…</Text></>
+          {tab === "3d" && local && !making ? <Viewer3D ref={viewer} path="" b64={local.b64} label={local.name} wire={wire} grid={grid} bg={bg} bright={bright} token="" onInfo={setInfo} onNote={setNote} />
+            : tab === "3d" && making ? <><ActivityIndicator color={t.accent} /><Text style={{ color: t.muted, fontSize: 13 }}>Making your model…</Text></>
             : tab === "3d" && shown?.fileUrl ? <Viewer3D ref={viewer} path={shown.fileUrl.startsWith("/") ? shown.fileUrl : new URL(shown.fileUrl).pathname} label={shown.name} wire={wire} grid={grid} bg={bg} bright={bright} token={token} onInfo={setInfo} onNote={setNote} />
             : <>{tab === "3d" ? <Box size={30} color={t.muted} strokeWidth={1.4} /> : <MonitorPlay size={30} color={t.muted} strokeWidth={1.4} />}<Text style={{ color: t.muted, fontSize: 13 }}>{tab === "3d" ? "Your model appears here" : "Your motion appears here"}</Text></>}
         </View>
-        {tab === "3d" && !making && shown?.fileUrl ? (
+        {tab === "3d" && local && !making ? (
+          <View style={{ alignSelf: "stretch", flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Text numberOfLines={1} style={{ color: t.fg, fontSize: 16, fontWeight: "600", flex: 1 }}>{local.name} <Text style={{ color: t.muted, fontSize: 13, fontWeight: "400" }}>on this device only</Text></Text>
+            <Pressable onPress={() => setLocal(null)} style={{ padding: 6 }}><X size={16} color={t.fg} /></Pressable>
+          </View>
+        ) : null}
+        {tab === "3d" && !local && !making && shown?.fileUrl ? (
           <View style={{ alignSelf: "stretch", gap: 10 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               {rename === null ? <Text numberOfLines={1} style={{ color: t.fg, fontSize: 16, fontWeight: "600", flex: 1 }}>{shown.name}</Text>
