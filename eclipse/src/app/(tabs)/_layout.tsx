@@ -20,7 +20,7 @@ function Bar() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const kb = useKeyboard();
-  if (kb > 0) return null;
+  if (kb > 0 || path === "/" || path === "") return null;
   return (
     <View style={{ flexDirection: "row", backgroundColor: t.bg, paddingBottom: Math.max(insets.bottom, 8), paddingTop: 8, borderTopWidth: 1, borderTopColor: t.line }}>
       {GROUPS.map((g) => {
@@ -42,12 +42,12 @@ const HIDDEN = ["image", "video", "audio", "design", "treatment", "prompts", "ca
 export default function TabsLayout() {
   return (
     <SessionProvider>
-      <Tabs tabBar={() => <Bar />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: "transparent" } }}>
+      <Tabs tabBar={() => <Bar />} screenOptions={{ headerShown: false, freezeOnBlur: true, sceneStyle: { backgroundColor: "transparent" } }}>
         <Tabs.Screen name="index" />
         <Tabs.Screen name="create" />
         <Tabs.Screen name="library" />
         <Tabs.Screen name="core" />
-        {HIDDEN.map((n) => <Tabs.Screen key={n} name={n} options={{ href: null }} />)}
+        {HIDDEN.map((n) => <Tabs.Screen key={n} name={n} />)}
       </Tabs>
     </SessionProvider>
   );
