@@ -139,13 +139,11 @@ export default function AudioStudio() {
             {modelChip}
             {chip("Speakers", { icon: <Users size={14} color={t.fg} /> })}
             {atlas}
-          </>) : mode === "effects" ? (<>
-            {row(<>
-              {modelChip}
-              {chip(SFX_LEN[sfxLen] ? `${SFX_LEN[sfxLen]} s` : "Auto", { chevron: true, onPress: () => setSfxLen((i) => (i + 1) % SFX_LEN.length) })}
-              {chip("Loop", { icon: <Repeat size={14} color={loop ? t.accent : t.fg} />, onPress: () => setLoop((l) => !l) })}
-            </>)}
-            {row(atlas)}
+          </>) : mode === "effects" ? row(<>
+            {modelChip}
+            {chip(SFX_LEN[sfxLen] ? `${SFX_LEN[sfxLen]} s` : "Auto", { chevron: true, onPress: () => setSfxLen((i) => (i + 1) % SFX_LEN.length) })}
+            {chip("Loop", { icon: <Repeat size={14} color={loop ? t.accent : t.fg} />, onPress: () => setLoop((l) => !l) })}
+            {atlas}
           </>) : row(<>
             {modelChip}
             {chip(MUSIC_LEN[musicLen] >= 60 ? `${MUSIC_LEN[musicLen] / 60} min` : `${MUSIC_LEN[musicLen]} s`, { chevron: true, onPress: () => setMusicLen((i) => (i + 1) % MUSIC_LEN.length) })}
