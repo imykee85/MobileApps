@@ -39,7 +39,7 @@
       "@clerk/expo",
       "expo-secure-store",
       "expo-image",
-      "expo-audio",
+      ["expo-audio", { "microphonePermission": "Eclipse uses the microphone so you can record audio to transcribe." }],
       "expo-video",
       [
         "expo-image-picker",

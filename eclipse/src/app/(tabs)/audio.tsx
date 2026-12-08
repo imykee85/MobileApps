@@ -1,3 +1,7 @@
+import * as DocumentPicker from "expo-document-picker";
+import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from "expo-audio";
+import { Square } from "lucide-react-native";
+import { VoiceCreator, type CreatorModel } from "@/components/VoiceCreator";
 import { ChevronDown, Mic, Plus, Repeat, Search, Tag, Users } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
@@ -17,7 +21,7 @@ import type { AudioItem } from "@/lib/types";
 import { useTheme } from "@/theme";
 
 // Audio Studio, copied from the web page at its phone layout: an orb on a ring, the voice strip, takes, then the mode switch and the console.
-type Model = { id: string; label: string; providerLabel: string; kind: string; maxChars: number; ready: boolean; supports: { speed?: boolean } };
+type Model = { id: string; label: string; providerLabel: string; kind: string; maxChars: number; ready: boolean; supports: { speed?: boolean; emotionTags?: boolean }; tags?: string[]; options?: { diarize?: boolean; maxInputBytes?: number } } & CreatorModel;
 type Voice = VoiceOpt;
 type Mode = "speak" | "transcribe" | "effects" | "music";
 const MODES: { id: Mode; label: string; kind: string }[] = [{ id: "speak", label: "Speak", kind: "tts" }, { id: "transcribe", label: "Transcribe", kind: "stt" }, { id: "effects", label: "Effects", kind: "sfx" }, { id: "music", label: "Music", kind: "music" }];
@@ -64,7 +68,14 @@ export default function AudioStudio() {
   const [instrumental, setInstrumental] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [sheet, setSheet] = useState<"" | "model" | "voice">("");
+  const [sheet, setSheet] = useState<"" | "model" | "voice" | "new" | "tags">("");
+  const [costs, setCosts] = useState<{ clone: number | null; design: number | null }>({ clone: null, design: null });
+  const [consentText, setConsentText] = useState("I own this voice or have written permission to clone it.");
+  const [file, setFile] = useState<{ uri: string; name: string; size: number; type: string } | null>(null);
+  const [diarize, setDiarize] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [recording, setRecording] = useState(false);
+  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const pending = useRef(false);
   const apiRef = useRef(api);
   apiRef.current = api;
@@ -73,7 +84,7 @@ export default function AudioStudio() {
   const makeRef = useRef<() => void>(() => {});
   const kind = MODES.find((m) => m.id === mode)!.kind;
 
-  useEffect(() => { apiRef.current.get<{ models: Model[] }>("/api/audio/models").then((r) => setModels(r.models ?? [])).catch((e) => setError(errText(e))); }, []);
+  useEffect(() => { apiRef.current.get<{ models: Model[]; voiceCosts?: { clone: number | null; design: number | null }; consentText?: string }>("/api/audio/models").then((r) => { setModels(r.models ?? []); if (r.voiceCosts) setCosts(r.voiceCosts); if (typeof r.consentText === "string") setConsentText(r.consentText); }).catch((e) => setError(errText(e))); }, []);
   const list = models.filter((m) => m.kind === kind);
   const model = list.find((m) => m.id === mid[mode]) ?? list[0] ?? null;
   const loadTakes = useCallback(() => api.get<{ items: AudioItem[] }>("/api/audio?scope=studio").then((r) => { setTakes(r.items ?? []); pending.current = (r.items ?? []).some((x) => x.status === "pending"); }).catch(() => setTakes([])), [api]);
@@ -84,8 +95,55 @@ export default function AudioStudio() {
     apiRef.current.get<{ voices: Voice[] }>(`/api/audio/voices?model=${encodeURIComponent(model.id)}`).then((r) => { setVoices(r.voices ?? []); }).catch(() => {});
   }, [mode, model?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const TYPES: Record<string, string> = { mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4", aac: "audio/aac", ogg: "audio/ogg", opus: "audio/opus", flac: "audio/flac", webm: "audio/webm", mp4: "video/mp4", mov: "video/quicktime" };
+  const typeOf = (f: { name: string; type: string }) => (f.type && f.type !== "application/octet-stream" ? f.type.split(";")[0].toLowerCase() : TYPES[f.name.split(".").pop()?.toLowerCase() ?? ""] ?? "");
+  const sizeOf = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1000))} KB`);
+  async function pickRecording() {
+    setError("");
+    const r = await DocumentPicker.getDocumentAsync({ type: ["audio/*", "video/*"], copyToCacheDirectory: true });
+    if (r.canceled || !r.assets[0]) return;
+    const a = r.assets[0];
+    const f = { uri: a.uri, name: a.name, size: a.size ?? 0, type: a.mimeType ?? "" };
+    if (!typeOf(f)) { setFile(null); setError("That file type is not supported. Use MP3, WAV, M4A, OGG, FLAC, WebM, MP4 or MOV."); return; }
+    setFile(f);
+  }
+  async function toggleRecord() {
+    setError("");
+    try {
+      if (recording) {
+        await recorder.stop(); setRecording(false);
+        if (recorder.uri) setFile({ uri: recorder.uri, name: "recording.m4a", size: 0, type: "audio/mp4" });
+        return;
+      }
+      const perm = await requestRecordingPermissionsAsync();
+      if (!perm.granted) { setError("The microphone could not be used. Allow it in Settings, or add a file instead."); return; }
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      await recorder.prepareToRecordAsync(); recorder.record(); setRecording(true);
+    } catch { setRecording(false); setError("The microphone could not be used. Allow it in Settings, or add a file instead."); }
+  }
+  // A recording goes straight to storage with a one-time signed link (the web does the same), then the job is started with its key.
+  async function transcribe() {
+    if (!model) return;
+    if (!model.ready) { setError(`${model.providerLabel} is not available yet.`); return; }
+    if (!file) { setError("Add a recording first."); return; }
+    const type = typeOf(file);
+    const blob = await (await fetch(file.uri)).blob();
+    if (model.options?.maxInputBytes && blob.size > model.options.maxInputBytes) { setError(`${model.label} takes recordings up to ${Math.round(model.options.maxInputBytes / 1048576)} MB (this one is ${sizeOf(blob.size)}).`); return; }
+    setBusy(true); setError(""); setProgress(0);
+    try {
+      const slot = await api.post<{ key: string; url: string }>("/api/audio/input", { contentType: type, size: blob.size });
+      setProgress(0.3);
+      const put = await fetch(slot.url, { method: "PUT", headers: { "Content-Type": type }, body: blob });
+      if (!put.ok) throw new Error("The recording could not be uploaded. Please try again.");
+      setProgress(1);
+      await api.post("/api/audio/generate", { kind: "stt", model: model.id, inputKey: slot.key, inputName: file.name, diarize, projectId: current?.id });
+      setFile(null); pending.current = true; loadTakes();
+    } catch (e) { setError(errText(e)); } finally { setBusy(false); }
+  }
+  function addTag(tag: string) { setText((x) => (x && !/\s$/.test(x) ? `${x} ${tag} ` : `${x}${tag} `)); setSheet(""); }
+
   async function make() {
-    if (mode === "transcribe") { setError("Transcribing a recording is on the website for now."); return; }
+    if (mode === "transcribe") { await transcribe(); return; }
     if (!model || !text.trim()) return;
     setBusy(true); setError("");
     try {
@@ -172,8 +230,8 @@ export default function AudioStudio() {
         <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.input, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10, gap: 10 }}>
           {mode === "transcribe" ? (
             <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
-              <Pressable style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8, height: 46, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2 }}><Plus size={14} color={t.fg} /><Text style={{ color: t.fg, fontSize: 15 }}>Add a recording</Text></Pressable>
-              <Pressable style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 46, paddingHorizontal: 14, borderRadius: 23, borderWidth: 1, borderColor: t.line2 }}><Mic size={14} color={t.fg} /><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>Record</Text></Pressable>
+              <Pressable onPress={pickRecording} disabled={recording || busy} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8, height: 46, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2 }}><Plus size={14} color={t.fg} /><Text numberOfLines={1} style={{ color: t.fg, fontSize: 15, flexShrink: 1 }}>{file ? (file.size ? `${file.name} · ${sizeOf(file.size)}` : file.name) : "Add a recording"}</Text></Pressable>
+              <Pressable onPress={toggleRecord} disabled={busy} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 46, paddingHorizontal: 14, borderRadius: 23, borderWidth: 1, borderColor: recording ? t.accent : t.line2, backgroundColor: recording ? t.active : "transparent" }}>{recording ? <Square size={13} color={t.accent} /> : <Mic size={14} color={t.fg} />}<Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{recording ? "Stop" : "Record"}</Text></Pressable>
             </View>
           ) : (
             <TextInput value={text} onChangeText={setText} multiline placeholder={PLACEHOLDER[mode]} placeholderTextColor={t.placeholder} style={{ color: t.fg, fontSize: 16, lineHeight: 24, minHeight: 48, paddingTop: 4 }} />
@@ -185,11 +243,11 @@ export default function AudioStudio() {
               <Text style={{ color: t.fg, fontSize: 14, fontWeight: "500", minWidth: 30, textAlign: "center" }}>{speed.toFixed(1)}x</Text>
               <Pressable hitSlop={6} onPress={() => setSpeed((s) => Math.min(1.2, Math.round((s + 0.1) * 10) / 10))} style={{ width: 30, alignItems: "center" }}><Text style={{ color: t.fg, fontSize: 16 }}>+</Text></Pressable>
             </View>
-            {chip("Delivery", { icon: <Tag size={14} color={t.fg} /> })}
+            {chip("Delivery", { icon: <Tag size={14} color={model?.tags?.length ? t.fg : t.muted} />, onPress: () => { if (model?.tags?.length) setSheet("tags"); } })}
             {atlas}
           </>) : mode === "transcribe" ? row(<>
             {modelChip}
-            {chip("Speakers", { icon: <Users size={14} color={t.fg} /> })}
+            {chip("Speakers", { icon: <Users size={14} color={diarize ? t.accent : model?.options?.diarize ? t.fg : t.muted} />, onPress: () => { if (model?.options?.diarize) setDiarize((d) => !d); } })}
             {atlas}
           </>) : mode === "effects" ? row(<>
             {modelChip}
@@ -224,7 +282,7 @@ export default function AudioStudio() {
       {mode === "speak" ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 4, paddingVertical: 6, alignItems: "flex-start" }} style={{ flexGrow: 0, marginTop: 18, alignSelf: "stretch" }}>
           <Pressable accessibilityLabel="Search all voices" disabled={!model} onPress={() => setSheet("voice")} style={{ width: 74, alignItems: "center", gap: 7, paddingVertical: 6, opacity: model ? 1 : 0.4 }}><View style={{ width: 54, height: 54, borderRadius: 27, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Search size={20} color={t.fg} /></View><Text style={{ color: t.muted, fontSize: 12, fontWeight: "500" }}>All</Text></Pressable>
-          <Pressable accessibilityLabel="Create a voice" disabled={!model} style={{ width: 74, alignItems: "center", gap: 7, paddingVertical: 6, opacity: model ? 1 : 0.4 }}><View style={{ width: 54, height: 54, borderRadius: 27, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Plus size={20} color={t.fg} /></View><Text style={{ color: t.muted, fontSize: 12, fontWeight: "500" }}>New</Text></Pressable>
+          <Pressable accessibilityLabel="Create a voice" disabled={!model} onPress={() => setSheet("new")} style={{ width: 74, alignItems: "center", gap: 7, paddingVertical: 6, opacity: model ? 1 : 0.4 }}><View style={{ width: 54, height: 54, borderRadius: 27, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Plus size={20} color={t.fg} /></View><Text style={{ color: t.muted, fontSize: 12, fontWeight: "500" }}>New</Text></Pressable>
           {voices.slice(0, 14).map((v) => (
             <Pressable key={v.voiceId} onPress={() => setVoice(v)} style={{ width: 74, alignItems: "center", gap: 7, paddingVertical: 6 }}>
               <VoiceOrb id={v.voiceId} size={54} ring={voice?.voiceId === v.voiceId} />
@@ -235,6 +293,8 @@ export default function AudioStudio() {
       ) : null}
       {takes === null ? <ActivityIndicator color={t.accent} style={{ marginTop: 30 }} /> : !takes.length ? <Text style={{ color: t.muted, fontSize: 14, textAlign: "center", marginTop: 40 }}>Your takes appear here.</Text> : <View style={{ marginTop: 16 }}>{takes.map((a) => <AudioRow key={a.id} item={a} />)}</View>}
       <Sheet open={sheet === "model"} onClose={() => setSheet("")} title="Model" tall>{list.map((m) => <Row key={m.id} label={m.label} sub={m.providerLabel} selected={m.id === model?.id} onPress={() => { setMid((x) => ({ ...x, [mode]: m.id })); setSheet(""); }} />)}</Sheet>
+      <Sheet open={sheet === "tags"} onClose={() => setSheet("")} title="Delivery tags">{(model?.tags ?? []).map((g) => <Row key={g} label={g} onPress={() => addTag(g)} />)}</Sheet>
+      <VoiceCreator open={sheet === "new"} onClose={() => setSheet("")} models={models} provider={model?.provider ?? null} cloneCost={costs.clone} designCost={costs.design} consentText={consentText} onCreated={(v, prov) => { const nv = v as Voice & { id?: string }; const m = models.find((x) => x.provider === prov && x.kind === "tts"); if (m) setMid((x) => ({ ...x, speak: m.id })); const own = { ...nv, voiceId: nv.voiceId ?? nv.id ?? "", own: true } as Voice; setVoices((vs) => [own, ...vs.filter((x) => x.voiceId !== own.voiceId)]); setVoice(own); }} />
       <VoiceSheet open={sheet === "voice"} onClose={() => setSheet("")} voices={voices} selected={voice?.voiceId} onPick={setVoice} />
     </Page>
   );
