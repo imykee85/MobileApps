@@ -104,7 +104,7 @@ export default function ImageStudio() {
             ))}
           </ScrollView>
         ) : null}
-        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
+        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, marginBottom: 5 }}>
           <Pressable onPress={() => { loadUploads(); setSheet("refs"); }} style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", marginTop: 2 }}><Plus size={16} color={t.fg} /></Pressable>
           <TextInput value={prompt} onChangeText={setPrompt} multiline placeholder="Describe the shot you imagine..." placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, lineHeight: 24, minHeight: 48, paddingTop: 4 }} />
         </View>
@@ -127,15 +127,15 @@ export default function ImageStudio() {
             <ChevronDown size={12} color={t.fg} />
           </Pressable>
         </View>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 4, marginTop: 7 }}>
-          {chip("Ingredients", () => { loadUploads(); setSheet("refs"); }, { h: 42, grow: true }, <Layers size={14} color={t.fg} />)}
-          {chip("Canvas", undefined, { h: 42, grow: true }, <Workflow size={14} color={t.fg} />)}
-          {chip("Fixed seed", undefined, { h: 42, grow: true }, <Sprout size={14} color={t.fg} />)}
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 4 }}>
+          {chip("Ingredients", () => { loadUploads(); setSheet("refs"); }, undefined, <Layers size={14} color={t.fg} />)}
+          {chip("Canvas", undefined, undefined, <Workflow size={14} color={t.fg} />)}
+          {chip("Fixed seed", undefined, undefined, <Sprout size={14} color={t.fg} />)}
           <View style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: t.line2, padding: 2 }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></View>
-          {chip("Atlas", undefined, { h: 42, grow: true }, <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.fg }} />)}
+          {chip("Atlas", undefined, undefined, <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.fg }} />)}
           <View style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: t.line2, padding: 2 }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></View>
         </View>
-        <Pressable onPress={generate} disabled={!prompt.trim() || busy || needsPicture} style={{ height: 42, marginTop: 8, borderRadius: 24, backgroundColor: prompt.trim() && !busy && !needsPicture ? t.accent : t.line2, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8 }}>
+        <Pressable onPress={generate} disabled={!prompt.trim() || busy || needsPicture} style={{ height: 42, borderRadius: 24, backgroundColor: prompt.trim() && !busy && !needsPicture ? t.accent : t.line2, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8 }}>
           {busy ? <ActivityIndicator color={t.onAccent} /> : <><Text style={{ color: prompt.trim() && !needsPicture ? t.onAccent : t.muted, fontSize: 16, fontWeight: "600" }}>Generate</Text><ArrowUp size={16} color={prompt.trim() && !needsPicture ? t.onAccent : t.muted} /></>}
         </Pressable>
       </View>
