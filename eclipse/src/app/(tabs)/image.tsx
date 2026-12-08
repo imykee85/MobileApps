@@ -68,7 +68,7 @@ export default function ImageStudio() {
   useEffect(() => { api.get<{ models: ImageModel[] }>("/api/models").then((r) => setModels(r.models ?? [])).catch(() => {}); }, [api]);
   const loadUploads = useCallback(() => api.get<{ items: (Ref & { kind: string })[] }>("/api/uploads").then((r) => setUploads(r.items ?? [])).catch(() => {}), [api]);
 
-  const shown = items.find((r) => r.id === selected) ?? items[0] ?? null;
+  const shown = items.find((r) => r.id === selected) ?? null; // empty until a picture is made or one is tapped in the history row, like the website
   const ratios = useMemo(() => (model ? RATIOS.filter((r) => r === "auto" || model.ratios.includes(r)) : RATIOS), [model]);
   useEffect(() => { if (!ratios.includes(ratio)) setRatio(ratios[0] ?? "1:1"); }, [ratios, ratio]);
   const eachCost = price(model ?? pickModel(models, null, ratio, tier, refs.length), tier);
@@ -291,7 +291,7 @@ export default function ImageStudio() {
       </Pressable>
       {items.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-          {items.slice(0, 12).map((r) => <Tile key={r.id} size={32} uri={r.status === "completed" ? r.imageUrl : null} onPress={() => setSelected(r.id)}>{r.status === "pending" ? <ActivityIndicator color={t.accent} /> : null}</Tile>)}
+          {items.slice(0, 12).map((r) => <Tile key={r.id} size={32} uri={r.status === "completed" ? r.imageUrl : null} onPress={() => setSelected(r.id === selected ? null : r.id)}>{r.status === "pending" ? <ActivityIndicator color={t.accent} /> : null}</Tile>)}
           <Pressable onPress={() => router.navigate("/gallery")} style={{ width: 32, height: 32, borderRadius: 8, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><ArrowRight size={16} color={t.fg} /></Pressable>
         </ScrollView>
       ) : null}

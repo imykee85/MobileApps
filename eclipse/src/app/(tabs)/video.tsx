@@ -51,7 +51,7 @@ export default function VideoStudio() {
     setQuality(m.qualities.length ? (m.qualities.includes(quality) ? quality : m.qualities[Math.min(1, m.qualities.length - 1)]) : "");
   }, [m]); // eslint-disable-line react-hooks/exhaustive-deps
   const durations = useMemo(() => Array.from({ length: m.max - m.min + 1 }, (_, i) => m.min + i), [m]);
-  const shown = items.find((r) => r.id === selected) ?? items[0] ?? null;
+  const shown = items.find((r) => r.id === selected) ?? null;
 
   // Pending videos are finished by asking their status route (the list does not finish videos).
   const pendingIds = items.filter((r) => r.status === "pending").map((r) => r.id).join(",");
@@ -157,7 +157,7 @@ export default function VideoStudio() {
       </Pressable>
       {items.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-          {items.slice(0, 10).map((r) => <Tile key={r.id} size={32} onPress={() => setSelected(r.id)}>{r.status === "pending" ? <ActivityIndicator color={t.accent} /> : <Clapperboard size={14} color={t.muted} />}</Tile>)}
+          {items.slice(0, 10).map((r) => <Tile key={r.id} size={32} onPress={() => setSelected(r.id === selected ? null : r.id)}>{r.status === "pending" ? <ActivityIndicator color={t.accent} /> : <Clapperboard size={14} color={t.muted} />}</Tile>)}
           <Pressable onPress={() => router.navigate("/gallery")} style={{ width: 32, height: 32, borderRadius: 8, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><ArrowRight size={16} color={t.fg} /></Pressable>
         </ScrollView>
       ) : null}
