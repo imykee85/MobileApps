@@ -1,6 +1,14 @@
-import { Box, Clapperboard, ChevronDown, FolderOpen, Layers, Mic, MonitorPlay, Music, Palette, Plus, SlidersHorizontal, LayoutTemplate, Workflow } from "lucide-react-native";
-import { useState, type ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { ArrowRight, Camera, Check, Download, Loader2, Pencil, Rotate3d, Search, Trash2, X, Box, Clapperboard, ChevronDown, FolderOpen, Layers, Mic, MonitorPlay, Music, Palette, Plus, SlidersHorizontal, LayoutTemplate, Workflow } from "lucide-react-native";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import { useRouter } from "expo-router";
+import { Image } from "expo-image";
+import { Viewer3D, FORMATS, type Bg, type ModelInfo, type ViewerApi } from "@/components/Viewer3D";
+import { Row, Sheet, Tile } from "@/components/kit";
+import { Bar } from "@/components/tools/kit";
+import { ApiError, errText, useApi } from "@/lib/api";
+import { usePickPicture } from "@/lib/pick-upload";
+import { useSession } from "@/lib/session";
 import { Text, TextInput } from "@/components/AppText";
 import { AtlasPanel } from "@/components/AtlasPanel";
 import { useAtlasHost } from "@/lib/atlas/store";
@@ -8,6 +16,10 @@ import { toolLines } from "@/lib/atlas/tools";
 import { Page } from "@/components/Shell";
 import { useTheme } from "@/theme";
 
+export type Model3DInfo = { id: string; label: string; maker: string; modes: ("image" | "multi" | "text")[]; minImages: number; maxImages: number; blurb: string; polyMin: number; polyMax: number; polyDefault: number; rig: boolean; credits: number | null };
+export type Item3D = { id: string; model: string; modelLabel: string; mode: string; name: string; prompt: string; status: string; error: string | null; sizeBytes: number | null; createdAt: string; fileUrl: string | null };
+type Mode3 = "image" | "multi" | "text";
+type Pic = { id: string; imageUrl: string; name: string; type: "upload" | "render" };
 // Design Studio, copied from the web page at its phone layout (design.css + the 3D and Motion docks). Two tabs, an empty stage, and the prompt box at the bottom.
 type Tab = "3d" | "motion";
 
@@ -18,9 +30,67 @@ export default function DesignStudio() {
   const [prompt, setPrompt] = useState("");
   const [atlasOpen, setAtlasOpen] = useState(false);
   const [agentOn, setAgentOn] = useState(false);
+  const api = useApi(); const apiRef = useRef(api); apiRef.current = api;
+  const router = useRouter();
+  const pickPic = usePickPicture();
+  const { current } = useSession();
+  const [items, setItems] = useState<Item3D[] | null>(null);
+  const [models, setModels] = useState<Model3DInfo[]>([]);
+  const [modelId, setModelId] = useState("");
+  const [picked, setPicked] = useState<Pic[]>([]);
+  const [uploads, setUploads] = useState<Pic[]>([]);
+  const [pbr, setPbr] = useState(false), [poly, setPoly] = useState<number | null>(null), [detailed, setDetailed] = useState(false), [avoid, setAvoid] = useState(""), [rig, setRig] = useState(false);
+  const [busy, setBusy] = useState(false), [error, setError] = useState(""), [open, setOpen] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<"" | "model" | "look" | "detail" | "refs" | "tools" | "views">("");
+  const [wire, setWire] = useState(false), [grid, setGrid] = useState(true), [bg, setBg] = useState<Bg>("dark"), [bright, setBright] = useState(false);
+  const [info, setInfo] = useState<ModelInfo | null>(null), [note, setNote] = useState("");
+  const [token, setToken] = useState("");
+  const [views, setViews] = useState<Record<string, string>>({});
+  const viewer = useRef<ViewerApi>(null);
+  const load = useCallback(async () => {
+    try { const j = await apiRef.current.get<{ items?: Item3D[]; models?: Model3DInfo[] }>("/api/design/3d?models=1"); setItems(j.items ?? []); if (j.models) setModels(j.models); } catch { setItems((c) => c ?? []); }
+  }, []);
+  useEffect(() => { void load(); void apiRef.current.getToken().then((x) => setToken(x ?? "")); }, [load]);
+  const making = (items ?? []).some((i) => i.status === "pending" || i.status === "saving");
+  useEffect(() => { if (!making) return; const id = setTimeout(() => void load(), 5000); return () => clearTimeout(id); }, [making, items, load]);
+  const loadUploads = useCallback(() => apiRef.current.get<{ items: (Pic & { kind: string })[] }>("/api/uploads").then((r) => setUploads((r.items ?? []).map((u) => ({ ...u, type: "upload" as const })))).catch(() => {}), []);
+  // The model list shows every model. Until one is chosen, the model follows what you add: nothing means words, one picture means one picture, more means several views.
+  const want: Mode3 = picked.length === 0 ? "text" : picked.length === 1 ? "image" : "multi";
+  const model = models.find((m) => m.id === modelId) ?? models.find((m) => m.modes.includes(want)) ?? models[0];
+  const mode: Mode3 = model?.modes.includes(want) ? want : (model?.modes[0] ?? want);
+  const needPics = mode !== "text";
+  const maxPics = Math.max(1, Math.min(4, models.filter((m) => m.modes.includes("multi")).reduce((a, m) => Math.max(a, m.maxImages ?? 4), 4)));
+  const reason = !model ? "" : mode === "text" && picked.length > 0 ? `${model.label} works from words only. Remove the picture or choose another model.`
+    : needPics && picked.length === 0 ? `${model.label} needs a picture. Add one with the + or Ingredients.`
+    : needPics && picked.length > (model.maxImages ?? maxPics) ? `${model.label} takes at most ${model.maxImages} picture${model.maxImages === 1 ? "" : "s"}.`
+    : needPics && picked.length < (mode === "image" ? 1 : model.minImages ?? 1) ? `${model.label} needs at least ${model.minImages} pictures.` : "";
+  const canGo = !!model && !busy && !reason && (mode !== "text" || prompt.trim().length >= 3);
+  const shown = (items ?? []).find((i) => i.id === open) ?? (items ?? []).find((i) => i.status === "completed") ?? null;
+  const VIEW_ORDER = model?.id === "hitem3d_2_0" ? ["Front", "Back", "Left", "Right"] : ["Front", "Left", "Right", "Back"];
+  function setView(id: string, v: string) {
+    const next: Record<string, string> = { ...views };
+    for (const k of Object.keys(next)) if (next[k] === v) delete next[k];
+    if (views[id] === v) delete next[id]; else next[id] = v;
+    setViews(next);
+    const rank = (x: Pic) => { const i = VIEW_ORDER.indexOf(next[x.id] ?? ""); return i < 0 ? 9 : i; };
+    setPicked([...picked].sort((a, b) => rank(a) - rank(b)));
+  }
+  async function addFromPhone() {
+    setError("");
+    try { const u = await pickPic(current?.id); if (u) { setPicked((l) => [...l, { id: u.id, imageUrl: u.imageUrl, name: u.name, type: "upload" as const }].slice(0, maxPics)); setSheet(""); } } catch (e) { setError(errText(e)); }
+  }
+  async function go() {
+    if (!model || !canGo) return;
+    setBusy(true); setError("");
+    try {
+      await apiRef.current.post("/api/design/3d", { model: model.id, mode, prompt: prompt.trim(), refs: needPics ? picked.slice(0, maxPics).map((p) => ({ type: p.type, id: p.id })) : [], options: { textured: colour, pbr, polycount: poly, detailed, avoid: model.id === "tripo_3d" ? avoid : "", rig: model.rig && rig }, projectId: current?.id ?? null });
+      await load();
+    } catch (e) { if (!(e instanceof ApiError && (e.code === "UPGRADE" || e.code === "SUBSCRIBE"))) setError(errText(e)); } finally { setBusy(false); }
+  }
+  const [rename, setRename] = useState<string | null>(null), [sure, setSure] = useState(false);
   useAtlasHost({
     page: "design",
-    context: () => ({ prompt, ingredients: 0, settings: [`Tab: ${tab === "3d" ? "3D" : "Motion"}`, tab === "3d" ? `Colour and texture: ${colour ? "on" : "off"}` : "", `Agent: Atlas (${agentOn ? "on" : "off"})`].filter(Boolean), screen: [`The ${tab === "3d" ? "3D" : "Motion"} tab is open.`, "The preview is empty."], tools: toolLines([{ id: "set_tab", label: "Switch tab", params: "tab: 3d or motion", does: "Switches Design Studio between the 3D and Motion tabs.", ready: true }, { id: "set_3d_options", label: "Colour and texture", params: "on: true or false", does: "Turns Colour and texture on or off for the next 3D model.", ready: tab === "3d", reason: "open the 3D tab first" }]), pictures: [] }),
+    context: () => ({ prompt, ingredients: 0, settings: [`Tab: ${tab === "3d" ? "3D" : "Motion"}`, tab === "3d" ? `Colour and texture: ${colour ? "on" : "off"}` : "", `Agent: Atlas (${agentOn ? "on" : "off"})`].filter(Boolean), screen: [`The ${tab === "3d" ? "3D" : "Motion"} tab is open.`, making ? "A 3D model is being made." : shown?.fileUrl ? `The stage shows a finished 3D model: "${shown.name}".` : "The preview is empty."], tools: toolLines([{ id: "set_tab", label: "Switch tab", params: "tab: 3d or motion", does: "Switches Design Studio between the 3D and Motion tabs.", ready: true }, { id: "set_3d_options", label: "Colour and texture", params: "on: true or false", does: "Turns Colour and texture on or off for the next 3D model.", ready: tab === "3d", reason: "open the 3D tab first" }, { id: "pick_3d_model", label: "Choose a 3D model", params: `model: one of ${models.map((m) => `${m.id} = ${m.label}`).join("; ") || "none"}`, does: "Chooses the 3D model maker.", ready: tab === "3d" && models.length > 0, reason: "no models loaded" }]), pictures: [] }),
     dom: () => [
       { name: "3D", kind: "press", state: tab === "3d", run: () => setTab("3d") },
       { name: "Motion", kind: "press", state: tab === "motion", run: () => setTab("motion") },
@@ -28,8 +98,12 @@ export default function DesignStudio() {
       { name: "Prompt", kind: "field", value: prompt, run: (v) => setPrompt(v ?? "") },
     ],
     setPrompt,
-    generate: async () => "Making 3D models and motion graphics from the app is coming. Open Design Studio on the website to make it.",
-    runTool: (id, p) => { if (id === "set_tab") { const w = String(p.tab ?? "").toLowerCase(); if (w === "3d" || w === "motion") { setTab(w); return ""; } return "Choose 3d or motion."; } if (id === "set_3d_options") { setColour(p.on !== false); return ""; } return "That tool isn't on this screen."; },
+    generate: async () => {
+      if (tab !== "3d") return "Motion graphics are made on the website for now.";
+      if (!canGo) return reason || "Describe the model first.";
+      await go(); return "";
+    },
+    runTool: (id, p) => { if (id === "set_tab") { const w = String(p.tab ?? "").toLowerCase(); if (w === "3d" || w === "motion") { setTab(w); return ""; } return "Choose 3d or motion."; } if (id === "set_3d_options") { setColour(p.on !== false); return ""; } if (id === "pick_3d_model") { const w = String(p.model ?? "").toLowerCase(); const hit = models.find((m) => m.id.toLowerCase() === w || m.label.toLowerCase() === w); if (!hit) return "That model isn't available."; setModelId(hit.id); return ""; } return "That tool isn't on this screen."; },
   });
 
   const chip = (label: string, opts: { icon?: ReactNode; chevron?: boolean; faded?: boolean; active?: boolean; grow?: boolean; onPress?: () => void } = {}) => (
@@ -39,30 +113,43 @@ export default function DesignStudio() {
       {opts.chevron ? <ChevronDown size={12} color={t.fg} /> : null}
     </Pressable>
   );
-  const round = (icon: ReactNode, key: string) => <Pressable key={key} style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}>{icon}</Pressable>;
+  const round = (icon: ReactNode, key: string, onPress?: () => void) => <Pressable key={key} onPress={onPress} style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}>{icon}</Pressable>;
   const sw = <Pressable onPress={() => { const on = !agentOn; setAgentOn(on); if (on) setAtlasOpen(true); }} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: agentOn ? t.accent : t.line2, padding: 2, alignItems: agentOn ? "flex-end" : "flex-start" }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>;
   const atlas = (key: string) => [chip("Atlas", { icon: <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.fg }} />, grow: true, onPress: () => { setAgentOn(true); setAtlasOpen(true); } }), <View key={`${key}-sw`}>{sw}</View>];
 
   const footer = (
     <View style={{ paddingHorizontal: 9, paddingTop: 8, paddingBottom: 21, backgroundColor: t.bg }}>
       <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.input, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10, gap: 10 }}>
+        {tab === "3d" && picked.length > 0 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ flexGrow: 0 }}>
+            {picked.map((p, i) => (
+              <View key={p.id} style={{ width: 64, height: 64, borderRadius: 12, overflow: "hidden", borderWidth: 1, borderColor: t.line2 }}>
+                <Image source={{ uri: p.imageUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
+                <View style={{ position: "absolute", left: 4, top: 4, minWidth: 18, paddingHorizontal: 4, height: 18, borderRadius: 9, backgroundColor: "rgba(0,0,0,0.65)", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#fff", fontSize: 11, fontWeight: "700" }}>{views[p.id] ?? i + 1}</Text></View>
+                <Pressable accessibilityLabel={`Remove picture ${i + 1}`} onPress={() => setPicked(picked.filter((x) => x.id !== p.id))} style={{ position: "absolute", right: 3, top: 3, width: 20, height: 20, borderRadius: 10, backgroundColor: "rgba(0,0,0,0.65)", alignItems: "center", justifyContent: "center" }}><X size={12} color="#fff" /></Pressable>
+              </View>
+            ))}
+          </ScrollView>
+        ) : null}
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, marginBottom: 5 }}>
-          <Pressable style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", marginTop: 2 }}><Plus size={16} color={t.fg} /></Pressable>
+          <Pressable onPress={() => { void loadUploads(); setSheet("refs"); }} style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", marginTop: 2 }}><Plus size={16} color={t.fg} /></Pressable>
           <TextInput value={prompt} onChangeText={setPrompt} multiline placeholder={tab === "3d" ? "Describe the model you imagine, or add a picture..." : "A 10-second logo reveal for a coffee brand, warm tones, steam rising..."} placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, lineHeight: 24, minHeight: tab === "3d" ? 48 : 72, paddingTop: 4 }} />
         </View>
+        {tab === "3d" && mode === "text" && model?.id === "tripo_3d" ? <TextInput value={avoid} onChangeText={setAvoid} placeholder="Leave out: blurry, flat, extra parts" placeholderTextColor={t.placeholder} style={{ color: t.fg, fontSize: 16, paddingVertical: 4 }} /> : null}
         {tab === "3d" ? (
           <>
+            {error ? <Text style={{ color: t.danger, fontSize: 14 }}>{error}</Text> : reason ? <Text style={{ color: t.muted, fontSize: 13 }}>{reason}</Text> : null}
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-              {round(<FolderOpen size={14} color={t.fg} />, "folder")}
-              {chip("Rig for animation", { faded: true })}
-              {chip("Colour and texture", { active: colour, onPress: () => setColour((c) => !c) })}
-              <View style={{ flex: 1 }}>{chip("Model", { chevron: true, grow: true })}</View>
+              {picked.length > 1 ? round(<Rotate3d size={14} color={Object.keys(views).length ? t.accent : t.fg} />, "views", () => setSheet("views")) : null}
+              {chip("Rig for animation", { faded: !model?.rig, active: !!(rig && model?.rig), onPress: () => { if (model?.rig) setRig((r) => !r); } })}
+              {chip("Colour and texture", { active: colour, onPress: () => setSheet("look") })}
+              <View style={{ flex: 1 }}>{chip(model?.label ?? "Model", { chevron: true, grow: true, onPress: () => setSheet("model") })}</View>
             </View>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-              {chip("Detail", { faded: true, grow: true })}
+              {chip("Detail", { faded: !model || model.polyMax <= 0, active: poly !== null, grow: true, onPress: () => { if (model && model.polyMax > 0) setSheet("detail"); } })}
               {chip("ShotMap", { faded: true, grow: true })}
-              {chip("Ingredients", { icon: <Layers size={14} color={t.fg} />, grow: true })}
-              {chip("Open canvas", { icon: <Workflow size={14} color={t.fg} />, grow: true })}
+              {chip(picked.length ? `Ingredients (${picked.length})` : "Ingredients", { icon: <Layers size={14} color={t.fg} />, grow: true, onPress: () => { void loadUploads(); setSheet("refs"); } })}
+              {chip("Open canvas", { icon: <Workflow size={14} color={t.fg} />, grow: true, onPress: () => router.navigate("/canvas") })}
               {atlas("3d")}
             </View>
           </>
@@ -84,9 +171,9 @@ export default function DesignStudio() {
             </View>
           </>
         )}
-        <View style={{ height: 42, borderRadius: 21, backgroundColor: t.line2, alignItems: "center", justifyContent: "center", marginTop: 8 }}>
-          <Text style={{ color: t.muted, fontSize: 16, fontWeight: "600" }}>{tab === "3d" ? "Make 3D model" : "Generate"}</Text>
-        </View>
+        <Pressable disabled={tab === "3d" ? !canGo : false} onPress={() => { if (tab === "3d") void go(); }} style={{ height: 42, borderRadius: 21, backgroundColor: tab === "3d" && !canGo ? t.line2 : t.accent, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8, marginTop: 8 }}>
+          {busy ? <ActivityIndicator color={t.onAccent} /> : <Text style={{ color: tab === "3d" && !canGo ? t.muted : t.onAccent, fontSize: 16, fontWeight: "600" }}>{tab === "3d" ? `Make 3D model${model?.credits ? `  ${model.credits}` : ""}` : "Generate"}</Text>}
+        </Pressable>
       </View>
     </View>
   );
@@ -104,11 +191,86 @@ export default function DesignStudio() {
             </Pressable>
           ))}
         </View>
-        <View style={{ width: "100%", aspectRatio: 16 / 9, borderRadius: 20, borderWidth: 1, borderStyle: tab === "3d" ? "dashed" : "solid", borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", gap: 10, marginTop: 18, shadowColor: "#000", shadowOpacity: t.mode === "dark" ? 0.5 : 0.12, shadowRadius: 30, shadowOffset: { width: 0, height: 18 } }}>
-          {tab === "3d" ? <Box size={30} color={t.muted} strokeWidth={1.4} /> : <MonitorPlay size={30} color={t.muted} strokeWidth={1.4} />}
-          <Text style={{ color: t.muted, fontSize: 13 }}>{tab === "3d" ? "Your model appears here" : "Your motion appears here"}</Text>
+        <View style={{ width: "100%", aspectRatio: 16 / 9, borderRadius: 20, borderWidth: 1, borderStyle: tab === "3d" && !making && !shown?.fileUrl ? "dashed" : "solid", borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", gap: 10, marginTop: 18, overflow: "hidden", shadowColor: "#000", shadowOpacity: t.mode === "dark" ? 0.5 : 0.12, shadowRadius: 30, shadowOffset: { width: 0, height: 18 } }}>
+          {tab === "3d" && making ? <><ActivityIndicator color={t.accent} /><Text style={{ color: t.muted, fontSize: 13 }}>Making your model…</Text></>
+            : tab === "3d" && shown?.fileUrl ? <Viewer3D ref={viewer} path={shown.fileUrl.startsWith("/") ? shown.fileUrl : new URL(shown.fileUrl).pathname} label={shown.name} wire={wire} grid={grid} bg={bg} bright={bright} token={token} onInfo={setInfo} onNote={setNote} />
+            : <>{tab === "3d" ? <Box size={30} color={t.muted} strokeWidth={1.4} /> : <MonitorPlay size={30} color={t.muted} strokeWidth={1.4} />}<Text style={{ color: t.muted, fontSize: 13 }}>{tab === "3d" ? "Your model appears here" : "Your motion appears here"}</Text></>}
         </View>
+        {tab === "3d" && !making && shown?.fileUrl ? (
+          <View style={{ alignSelf: "stretch", gap: 10 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              {rename === null ? <Text numberOfLines={1} style={{ color: t.fg, fontSize: 16, fontWeight: "600", flex: 1 }}>{shown.name}</Text>
+                : <TextInput value={rename} autoFocus onChangeText={setRename} onSubmitEditing={async () => { const n = rename.trim(); setRename(null); if (n && n !== shown.name) { try { await api.patch(`/api/design/3d/${shown.id}`, { name: n }); await load(); } catch (e) { setNote(errText(e)); } } }} style={{ flex: 1, color: t.fg, fontSize: 16, borderBottomWidth: 1, borderBottomColor: t.line2, paddingVertical: 2 }} />}
+              <Pressable accessibilityLabel="Rename" onPress={() => setRename(shown.name)} style={{ padding: 6 }}><Pencil size={16} color={t.fg} /></Pressable>
+              <Pressable accessibilityLabel="Download .glb" onPress={() => viewer.current?.download("glb")} style={{ padding: 6 }}><Download size={16} color={t.fg} /></Pressable>
+              <Pressable accessibilityLabel={sure ? "Confirm delete" : "Delete"} onPress={async () => { if (!sure) { setSure(true); setTimeout(() => setSure(false), 3000); return; } setSure(false); try { await api.del(`/api/design/3d/${shown.id}`); setOpen(null); await load(); } catch (e) { setNote(errText(e)); } }} style={{ padding: 6 }}><Trash2 size={16} color={sure ? t.danger : t.fg} /></Pressable>
+            </View>
+            <View style={{ flexDirection: "row", gap: 6 }}>
+              {chip("3D tools", { icon: <Rotate3d size={14} color={t.fg} />, onPress: () => setSheet("tools") })}
+              {chip("Picture", { icon: <Camera size={14} color={t.fg} />, onPress: () => viewer.current?.still() })}
+            </View>
+            {note ? <Text style={{ color: t.muted, fontSize: 13 }}>{note}</Text> : null}
+          </View>
+        ) : null}
+        {tab === "3d" && (items ?? []).filter((i) => i.status === "failed").slice(0, 1).map((i) => <Text key={i.id} style={{ color: t.danger, fontSize: 14 }}>{i.error}</Text>)}
+        {tab === "3d" && (items ?? []).filter((i) => i.status === "completed").length > 0 ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            {(items ?? []).filter((i) => i.status === "completed").slice(0, 5).map((i) => (
+              <Pressable key={i.id} accessibilityLabel={i.name} onPress={() => setOpen(i.id)} style={{ width: 40, height: 40, borderRadius: 10, borderWidth: shown?.id === i.id ? 2 : 1, borderColor: shown?.id === i.id ? t.accent : t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}><Box size={18} color={t.fg} /></Pressable>
+            ))}
+            <Pressable accessibilityLabel="See all in your Library" onPress={() => router.navigate("/library")} style={{ width: 40, height: 40, borderRadius: 10, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><ArrowRight size={16} color={t.fg} /></Pressable>
+          </View>
+        ) : null}
       </View>
+      <Sheet open={sheet === "model"} onClose={() => setSheet("")} title="3D model" tall>
+        {Array.from(new Set(models.map((m) => m.maker))).map((mk) => (
+          <View key={mk} style={{ gap: 6 }}>
+            <Text style={{ color: t.muted2, fontSize: 12, fontWeight: "700", letterSpacing: 1.1 }}>{mk.toUpperCase()}</Text>
+            {models.filter((m) => m.maker === mk).map((m) => <Row key={m.id} label={m.label} sub={m.blurb} selected={model?.id === m.id} right={m.credits != null ? <Text style={{ color: t.muted, fontSize: 14 }}>{m.credits}</Text> : undefined} onPress={() => { setModelId(m.id); setSheet(""); }} />)}
+          </View>
+        ))}
+      </Sheet>
+      <Sheet open={sheet === "look"} onClose={() => setSheet("")} title="Colour and texture">
+        <Row label="Colour and texture" sub="Paint the model with colours and surface detail. Off gives a plain grey shape." selected={colour} onPress={() => { setColour(!colour); if (colour) setPbr(false); }} />
+        <Row label="Extra detail" sub="A sharper result. Slower." selected={detailed && colour} onPress={() => { if (colour) setDetailed(!detailed); }} />
+        <Row label="Realistic materials" sub="Metal, cloth and glass look real." selected={pbr && colour} onPress={() => { if (colour) setPbr(!pbr); }} />
+      </Sheet>
+      <Sheet open={sheet === "detail"} onClose={() => setSheet("")} title="Detail">
+        {model && model.polyMax > 0 ? <>
+          <Bar label="Detail" min={model.polyMin} max={model.polyMax} value={poly ?? model.polyDefault} text={`${(poly ?? model.polyDefault).toLocaleString()} faces`} onChange={(v) => setPoly(Math.round(v))} />
+          <Row label="Use the default" onPress={() => setPoly(null)} />
+        </> : null}
+      </Sheet>
+      <Sheet open={sheet === "views"} onClose={() => setSheet("")} title="Picture sides">
+        {picked.map((p, i) => (
+          <View key={p.id} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <Tile size={56} uri={p.imageUrl} />
+            <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+              {VIEW_ORDER.map((v) => <Pressable key={v} onPress={() => setView(p.id, v)} style={{ paddingHorizontal: 12, height: 32, borderRadius: 16, borderWidth: 1, borderColor: views[p.id] === v ? t.accent : t.line2, backgroundColor: views[p.id] === v ? t.active : t.card, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{v}</Text></Pressable>)}
+            </View>
+          </View>
+        ))}
+      </Sheet>
+      <Sheet open={sheet === "refs"} onClose={() => setSheet("")} title="Add a picture" tall>
+        <Row label="Upload from your phone" onPress={addFromPhone} />
+        <Text style={{ color: t.muted2, fontSize: 12, fontWeight: "700", letterSpacing: 1.1, marginTop: 6 }}>YOUR ASSETS</Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          {uploads.filter((u) => u.imageUrl).slice(0, 60).map((u) => <Tile key={u.id} size={92} uri={u.imageUrl} onPress={() => { setPicked((l) => (l.some((x) => x.id === u.id) ? l : [...l, u].slice(0, maxPics))); setSheet(""); }} />)}
+        </View>
+      </Sheet>
+      <Sheet open={sheet === "tools"} onClose={() => setSheet("")} title="3D tools">
+        <Text style={{ color: t.muted, fontSize: 14 }}>{shown?.name}</Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+          {([["Wireframe", wire, () => setWire(!wire)], ["Grid", grid, () => setGrid(!grid)], ["Light", bright, () => setBright(!bright)], [`Background: ${bg}`, false, () => setBg(bg === "dark" ? "light" : bg === "light" ? "studio" : "dark")]] as const).map(([l, on, f]) => (
+            <Pressable key={l} onPress={f} style={{ paddingHorizontal: 14, height: 36, borderRadius: 18, borderWidth: 1, borderColor: on ? t.accent : t.line2, backgroundColor: on ? t.active : t.card, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{l}</Text></Pressable>
+          ))}
+        </View>
+        {info ? <Text style={{ color: t.muted, fontSize: 14 }}>{`${info.faces.toLocaleString()} faces · ${info.parts} ${info.parts === 1 ? "part" : "parts"} · ${(info.w * 100).toFixed(0)} × ${(info.h * 100).toFixed(0)} × ${(info.d * 100).toFixed(0)}`}</Text> : null}
+        <Text style={{ color: t.muted2, fontSize: 12, fontWeight: "700", letterSpacing: 1.1 }}>DOWNLOAD AS</Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+          {FORMATS.map(([id, l]) => <Pressable key={id} onPress={() => { viewer.current?.download(id); setSheet(""); }} style={{ paddingHorizontal: 14, height: 36, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{l}</Text></Pressable>)}
+        </View>
+      </Sheet>
     </Page>
   );
 }
