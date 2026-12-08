@@ -2,6 +2,7 @@
   "expo": {
     "name": "Eclipse",
     "slug": "eclipse",
+    "owner": "securion-labs",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -42,6 +43,16 @@
     "platforms": [
       "ios",
       "android"
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "281dee2c-a1ad-491b-a37a-974f53899f3b"
+      }
+    }
   }
 }
