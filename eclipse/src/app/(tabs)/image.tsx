@@ -1,13 +1,18 @@
 import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
-import { ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Shuffle, Image as ImageIcon, Layers, Minus, Plus, Sprout, Workflow, X } from "lucide-react-native";
+import { ArrowUp, Camera as CameraIcon, Eraser, Pencil, ScanFace, Sun, ZoomIn, ChevronDown, ChevronLeft, ChevronRight, Shuffle, Image as ImageIcon, Layers, Minus, Plus, Sprout, Workflow, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Image } from "expo-image";
 import { Page } from "@/components/Shell";
 import { RenderDetails, ratioOf } from "@/components/RenderDetails";
 import { AtlasPanel, type AtlasControls } from "@/components/AtlasPanel";
+import { CameraPanel, RelightPanel, SkinPanel, type CameraRun, type RelightRun, type SkinRun } from "@/components/tools/Panels";
+import { CAMERA, RELIGHT, toolModel, toolPrompt, toolTier, type ToolId, type ToolOption } from "@/lib/tools/picture-tools";
+import { cameraPrompt } from "@/lib/tools/camera-prompt";
+import { relightPrompt } from "@/lib/tools/relight-prompt";
+import { skinPrompt } from "@/lib/tools/skin-prompt";
 import { Chip, Muted, Row, Sheet, Tile } from "@/components/kit";
 import { errText, useApi } from "@/lib/api";
 import { useRenders } from "@/lib/hooks";
@@ -35,6 +40,12 @@ export default function ImageStudio() {
   const [seedText, setSeedText] = useState("");
   const [agentOn, setAgentOn] = useState(false);
   const [atlasOpen, setAtlasOpen] = useState(false);
+  const [credits, setCredits] = useState<{ freeImages?: number } | null>(null);
+  useEffect(() => { api.get<{ freeImages?: number }>("/api/credits").then(setCredits).catch(() => {}); }, [api]);
+  const [panel, setPanel] = useState<"" | "skin" | "light" | "cam" | "var" | "edit">("");
+  const [submitting, setSubmitting] = useState(false);
+  const [toolErr, setToolErr] = useState("");
+  const [toolNote, setToolNote] = useState("");
   const [qty, setQty] = useState(1);
   const [prompt, setPrompt] = useState("");
   const [refs, setRefs] = useState<Ref[]>([]);
@@ -135,6 +146,45 @@ export default function ImageStudio() {
     try { const u = await pick(current?.id); if (u) { setRefs((r) => [...r, { id: u.id, imageUrl: u.imageUrl, name: u.name }].slice(0, Math.max(1, model?.maxReferences ?? 8))); setSheet(""); loadUploads(); } } catch (e) { setError(errText(e)); }
   }
 
+  const toolPic = shown && shown.status === "completed" && shown.imageUrl ? shown : null;
+  const tiersOf = (m: ImageModel | null) => (m ? ["1k", ...(m.resolutions.includes("1080p") ? ["1.5k"] : []), ...(m.resolutions.includes("2k") ? ["2k"] : []), ...(m.resolutions.includes("4k") ? ["4k"] : [])] : ["1k"]);
+  const editModel = toolModel(models, "relight");
+  const camModel = toolModel(models, "camera");
+  const unitOf = (m: ImageModel | null) => (tier2: string) => (m ? price(m, tier2) : null);
+  const freeLeft = credits?.freeImages ?? 0;
+  // One picture tool run: the picture goes in as the only ingredient with a fixed instruction; the result is a NEW picture and the original stays.
+  async function startTool(m: ImageModel, prompt2: string, tier2: string, qty2: number): Promise<{ first?: string; failed: number; why: string }> {
+    let first: string | undefined, failed = 0, why = "";
+    const batchId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const one = () => api.post<{ id: string }>("/api/generate", { prompt: prompt2, aspectRatio: "auto", model: m.id, batchId, resolution: m.resolutions.length ? tierResolution(m.resolutions, tier2) : undefined, projectId: current?.id, references: [{ type: "render", id: toolPic!.id }] });
+    const rs = await Promise.all(Array.from({ length: qty2 }, () => one().then((x) => ({ ok: true as const, x })).catch((e) => ({ ok: false as const, e }))));
+    for (const r of rs) { if (r.ok) first = first ?? r.x.id; else { failed++; why = errText(r.e); } }
+    return { first, failed, why };
+  }
+  async function runTool(tool: ToolId, option?: ToolOption) {
+    if (!toolPic || submitting) return;
+    const m = toolModel(models, tool);
+    if (!m) { setToolNote("This needs a model that edits pictures, and none is connected yet."); return; }
+    setToolErr(""); setToolNote(""); setSubmitting(true);
+    try {
+      const r = await startTool(m, toolPrompt(tool, option), toolTier(m, tool), 1);
+      if (!r.first) throw new Error(r.why || "Something went wrong. Please try again.");
+      setSelected(r.first); reload();
+    } catch (e) { setToolErr(errText(e)); } finally { setSubmitting(false); }
+  }
+  async function runPanel(kind: "skin" | "light" | "cam", m: ImageModel | null, jobs: { prompt: string }[], tier2: string, qty2: number) {
+    if (!toolPic || submitting) return;
+    if (!m) { setToolErr("This needs a model that edits pictures, and none is connected yet."); return; }
+    setToolErr(""); setSubmitting(true);
+    try {
+      let first: string | undefined, failed = 0, why = "";
+      for (const j of jobs) { const r = await startTool(m, j.prompt, tier2, qty2); first = first ?? r.first; failed += r.failed; why = r.why || why; }
+      if (!first) throw new Error(why || "Something went wrong. Please try again.");
+      setPanel(""); setSelected(first); reload();
+      if (failed) setError(`${failed} could not be started: ${why}`);
+    } catch (e) { setToolErr(errText(e)); } finally { setSubmitting(false); }
+  }
+
   genRef.current = generate;
   const stageW = 214;
   const preview = (
@@ -164,6 +214,24 @@ export default function ImageStudio() {
   const footer = (
     <View style={{ paddingHorizontal: 9, paddingTop: 8, paddingBottom: 21, backgroundColor: t.bg }}>
       {error ? <Text style={{ color: t.danger, fontSize: 14, marginBottom: 6 }}>{error}</Text> : needsPicture ? <Text style={{ color: t.muted, fontSize: 14, marginBottom: 6 }}>{model?.label} edits a picture. Add one with +.</Text> : null}
+      {toolPic ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 2 }} style={{ marginBottom: 10, flexGrow: 0 }}>
+          {([
+            ["Edit", <Pencil key="e" size={14} color={t.fg} />, () => setPanel("edit"), false],
+            ["Variations", <Shuffle key="v" size={14} color={t.fg} />, () => setPanel("var"), submitting],
+            ["Relight", <Sun key="r" size={14} color={t.fg} />, () => { setToolErr(""); setPanel("light"); }, submitting],
+            ["Change camera", <CameraIcon key="c" size={14} color={t.fg} />, () => { setToolErr(""); setPanel("cam"); }, submitting],
+            ["Skin enhancer", <ScanFace key="s" size={14} color={t.fg} />, () => { setToolErr(""); setPanel("skin"); }, submitting],
+            ["Upscale", <ZoomIn key="u" size={14} color={t.fg} />, () => void runTool("upscale"), submitting],
+            ["Remove background", <Eraser key="b" size={14} color={t.fg} />, () => void runTool("removebg"), submitting],
+          ] as [string, ReactNode, () => void, boolean][]).map(([label, icon, fn, off]) => (
+            <Pressable key={label} disabled={off} onPress={fn} style={{ flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, opacity: off ? 0.5 : 1 }}>
+              {icon}<Text style={{ color: t.fg, fontSize: 15, fontWeight: "500" }}>{label}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : null}
+      {toolNote && toolPic ? <Text style={{ color: t.muted, fontSize: 14, marginBottom: 6 }}>{toolNote}</Text> : null}
       <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.input, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10, gap: 10 }}>
         {refs.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
@@ -232,6 +300,11 @@ export default function ImageStudio() {
   return (
     <Page title="Image Studio" footer={footer}>
       {!current ? <Muted>Create a project on the Dashboard first.</Muted> : preview}
+      {toolPic ? <>
+        <SkinPanel open={panel === "skin"} uri={toolPic.imageUrl!} tiers={tiersOf(editModel)} unit={unitOf(editModel)} freeLeft={freeLeft} busy={submitting} error={toolErr} onClose={() => setPanel("")} onRun={(r: SkinRun) => void runPanel("skin", editModel, [{ prompt: skinPrompt(r.settings, r.note) }], r.tier, 1)} />
+        <RelightPanel open={panel === "light"} uri={toolPic.imageUrl!} tiers={tiersOf(editModel)} unit={unitOf(editModel)} freeLeft={freeLeft} busy={submitting} error={toolErr} onClose={() => setPanel("")} onRun={(r: RelightRun) => void runPanel("light", editModel, [{ prompt: relightPrompt(r.lights, r.note) }], r.tier, r.count)} />
+        <CameraPanel open={panel === "cam"} uri={toolPic.imageUrl!} tiers={tiersOf(camModel)} unit={unitOf(camModel)} freeLeft={freeLeft} busy={submitting} error={toolErr} onClose={() => setPanel("")} onRun={(r: CameraRun) => void runPanel("cam", camModel, r.cams.map((c) => ({ prompt: cameraPrompt(c, r.note) })), r.tier, 1)} />
+      </> : null}
       <AtlasPanel open={atlasOpen} onClose={() => setAtlasOpen(false)} context={atlasContext} apply={atlasApply} generate={() => genRef.current()} />
 
       <Sheet open={sheet === "ratio"} onClose={() => setSheet("")} title="Aspect ratio">
