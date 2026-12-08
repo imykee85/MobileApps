@@ -1,4 +1,5 @@
-import { Clapperboard, Layers, Plus, Volume2, VolumeX, X } from "lucide-react-native";
+import { ArrowUp, ChevronDown, Clapperboard, Image as ImageIcon, Layers, Plus, Video, Volume2, VolumeX, X } from "lucide-react-native";
+import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -22,7 +23,7 @@ export default function VideoStudio() {
   const pick = usePickPicture();
   const { current } = useSession();
   const { items, reload } = useRenders({ projectId: current?.id, kind: "video", limit: 20, enabled: !!current });
-  const [mid, setMid] = useState(VIDEO_MODELS[0].id);
+  const [mid, setMid] = useState("kling_3_pro");
   const m = VIDEO_MODELS.find((x) => x.id === mid) ?? VIDEO_MODELS[0];
   const [ratio, setRatio] = useState("16:9");
   const [secs, setSecs] = useState(5);
@@ -71,40 +72,64 @@ export default function VideoStudio() {
   }
   const loadUploads = () => api.get<{ items: Pic[] }>("/api/uploads").then((r) => setUploads(r.items ?? [])).catch(() => {});
 
+  const chip = (label: string, opts: { icon?: ReactNode; chevron?: boolean; faded?: boolean; grow?: boolean; prefix?: string; onPress?: () => void } = {}) => (
+    <Pressable key={label} onPress={opts.onPress} style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 3, height: 36, paddingHorizontal: 6, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, opacity: opts.faded ? 0.55 : 1, ...(opts.grow ? { flexGrow: 1, flexShrink: 0 } : null) }}>
+      {opts.icon ? <View style={{ flexShrink: 0 }}>{opts.icon}</View> : null}
+      <Text numberOfLines={1} style={{ color: t.fg, fontSize: 14, fontWeight: "500", flexShrink: 1 }}>{opts.prefix ? <Text style={{ color: t.muted }}>{opts.prefix}</Text> : null}{label}</Text>
+      {opts.chevron ? <ChevronDown size={12} color={t.fg} /> : null}
+    </Pressable>
+  );
+  const sw = <View style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: t.line2, padding: 2 }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></View>;
+
+  // The web's stage: a dashed card the size of the clip's shape, with the history row under it once there are clips.
+  const stageW = 304;
   const preview = (
-    <View style={{ alignItems: "center", gap: 12 }}>
-      <Muted>{shown ? "" : "Describe the clip you imagine."}</Muted>
-      <Pressable disabled={shown?.status !== "completed"} onPress={() => shown && setOpen(shown)} style={{ width: shown ? Math.min(300, 300 * Math.min(1, ratioOf(shown))) : 300, aspectRatio: shown ? ratioOf(shown) : 16 / 9, borderRadius: 18, overflow: "hidden", backgroundColor: t.card, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}>
-        {shown?.status === "pending" ? <View style={{ alignItems: "center", gap: 10 }}><ActivityIndicator color={t.accent} /><Muted>Making your video...</Muted></View> :
-          shown?.status === "failed" ? <Text style={{ color: t.danger, padding: 16, textAlign: "center" }}>{shown.error ?? "This one did not finish."}</Text> :
-          shown ? <View style={{ alignItems: "center", gap: 8 }}><Clapperboard size={32} color={t.fg} /><Text style={{ color: t.fg }}>Tap to watch</Text></View> :
-          <View style={{ alignItems: "center", gap: 8 }}><Clapperboard size={30} color={t.muted} /><Muted>Your video appears here</Muted></View>}
+    <View style={{ alignItems: "center", gap: 18, marginTop: -14 }}>
+      <Text style={{ color: t.muted, fontSize: 15 }}>{shown ? "" : "Describe the clip you imagine."}</Text>
+      <Pressable disabled={shown?.status !== "completed"} onPress={() => shown && setOpen(shown)} style={{ width: stageW, aspectRatio: shown ? ratioOf(shown) : 16 / 9, borderRadius: 20, overflow: "hidden", borderWidth: 1, borderStyle: shown ? "solid" : "dashed", borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: t.mode === "dark" ? 0.5 : 0.12, shadowRadius: 30, shadowOffset: { width: 0, height: 18 } }}>
+        {shown?.status === "pending" ? <View style={{ alignItems: "center", gap: 10 }}><ActivityIndicator color={t.accent} /><Text style={{ color: t.muted, fontSize: 13 }}>Making your video...</Text></View> :
+          shown?.status === "failed" ? <Text style={{ color: t.danger, padding: 16, textAlign: "center", fontSize: 13 }}>{shown.error ?? "This one did not finish."}</Text> :
+          shown ? <View style={{ alignItems: "center", gap: 8 }}><Clapperboard size={30} color={t.fg} strokeWidth={1.4} /><Text style={{ color: t.fg, fontSize: 13 }}>Tap to watch</Text></View> :
+          <View style={{ alignItems: "center", gap: 8, paddingHorizontal: 4 }}><Clapperboard size={30} color={t.muted} strokeWidth={1.4} /><Text style={{ color: t.muted, fontSize: 13, textAlign: "center" }}>Your video appears here</Text></View>}
       </Pressable>
       {items.length ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-          {items.slice(0, 10).map((r) => <Tile key={r.id} size={56} onPress={() => setSelected(r.id)}>{r.status === "pending" ? <ActivityIndicator color={t.accent} /> : <Clapperboard size={18} color={t.muted} />}</Tile>)}
-          <Pressable onPress={() => router.navigate("/gallery")} style={{ width: 56, height: 56, borderRadius: 12, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Layers size={20} color={t.fg} /></Pressable>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+          {items.slice(0, 10).map((r) => <Tile key={r.id} size={32} onPress={() => setSelected(r.id)}>{r.status === "pending" ? <ActivityIndicator color={t.accent} /> : <Clapperboard size={14} color={t.muted} />}</Tile>)}
+          <Pressable onPress={() => router.navigate("/gallery")} style={{ width: 32, height: 32, borderRadius: 8, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Layers size={16} color={t.fg} /></Pressable>
         </ScrollView>
       ) : null}
     </View>
   );
 
   const footer = (
-    <View style={{ padding: 12, gap: 8, borderTopWidth: 1, borderTopColor: t.line, backgroundColor: t.bg }}>
-      {error ? <Text style={{ color: t.danger, fontSize: 14 }}>{error}</Text> : null}
-      <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 22, backgroundColor: t.input, padding: 10, gap: 8 }}>
-        {start ? <View><Tile size={52} uri={start.imageUrl} /><Pressable onPress={() => setStart(null)} style={{ position: "absolute", top: -4, left: 44, backgroundColor: t.card, borderRadius: 10, borderWidth: 1, borderColor: t.line2 }}><X size={14} color={t.fg} /></Pressable></View> : null}
-        <TextInput value={prompt} onChangeText={setPrompt} multiline placeholder="Describe the clip you imagine..." placeholderTextColor={t.placeholder} style={{ color: t.fg, fontSize: 16, maxHeight: 96, minHeight: 34 }} />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, alignItems: "center" }}>
-          {m.sound ? <Chip icon={sound ? <Volume2 size={16} color={t.fg} /> : <VolumeX size={16} color={t.muted} />} onPress={() => setSound((s) => !s)} /> : null}
-          <Chip label={ratio} onPress={() => setSheet("ratio")} />
-          <Chip label={`${secs} s`} onPress={() => setSheet("secs")} />
-          {m.qualities.length ? <Chip label={quality} onPress={() => setSheet("quality")} /> : null}
-          <Chip label={m.label} onPress={() => setSheet("model")} />
-          {m.startFrame ? <Chip label="Start frame" icon={<Plus size={15} color={t.fg} />} active={!!start} onPress={() => { loadUploads(); setSheet("pics"); }} /> : null}
-        </ScrollView>
-        <Pressable onPress={() => generate()} disabled={busy || (!prompt.trim() && !start)} style={{ minHeight: 48, borderRadius: 24, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: busy || (!prompt.trim() && !start) ? 0.5 : 1 }}>
-          {busy ? <ActivityIndicator color={t.onAccent} /> : <Text style={{ color: t.onAccent, fontSize: 17, fontWeight: "600" }}>Generate</Text>}
+    <View style={{ paddingHorizontal: 9, paddingTop: 8, paddingBottom: 21, backgroundColor: t.bg }}>
+      {error ? <Text style={{ color: t.danger, fontSize: 14, marginBottom: 6 }}>{error}</Text> : null}
+      <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.input, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10, gap: 10 }}>
+        {start ? <View style={{ alignSelf: "flex-start" }}><Tile size={44} uri={start.imageUrl} /><Pressable onPress={() => setStart(null)} style={{ position: "absolute", top: -4, right: -4, backgroundColor: t.card, borderRadius: 10, borderWidth: 1, borderColor: t.line2, padding: 2 }}><X size={10} color={t.fg} /></Pressable></View> : null}
+        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, marginBottom: 5 }}>
+          <Pressable onPress={() => { loadUploads(); setSheet("pics"); }} style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", marginTop: 2 }}><Plus size={16} color={t.fg} /></Pressable>
+          <TextInput value={prompt} onChangeText={setPrompt} multiline placeholder="Describe the clip you imagine..." placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, lineHeight: 24, minHeight: 48, paddingTop: 4 }} />
+        </View>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          {m.sound ? <Pressable onPress={() => setSound((x) => !x)} style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}>{sound ? <Volume2 size={14} color={t.fg} /> : <VolumeX size={14} color={t.muted} />}</Pressable> : null}
+          {chip(ratio, { chevron: true, onPress: () => setSheet("ratio") })}
+          {chip(`${secs} s`, { chevron: true, onPress: () => setSheet("secs") })}
+          {chip(m.qualities.length ? quality : "Fixed", { chevron: true, faded: !m.qualities.length, onPress: m.qualities.length ? () => setSheet("quality") : undefined })}
+          <Pressable onPress={() => setSheet("model")} style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
+            <Text numberOfLines={1} style={{ color: t.fg, fontSize: 14, fontWeight: "500", flexShrink: 1 }}><Text style={{ color: t.muted, fontWeight: "400" }}>Model: </Text>{m.label}</Text>
+            <ChevronDown size={12} color={t.fg} />
+          </Pressable>
+        </View>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+          {chip("Start frame", { icon: <ImageIcon size={14} color={t.fg} />, grow: true, faded: !m.startFrame, onPress: m.startFrame ? () => { loadUploads(); setSheet("pics"); } : undefined })}
+          {chip("End frame", { icon: <ImageIcon size={14} color={t.fg} />, grow: true, faded: true })}
+          {chip("Ingredients", { icon: <Layers size={14} color={t.fg} />, grow: true, faded: true })}
+          {chip("Motion", { icon: <Video size={14} color={t.fg} />, grow: true })}
+          {chip("Atlas", { icon: <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.fg }} />, grow: true })}
+          {sw}
+        </View>
+        <Pressable onPress={() => generate()} disabled={busy || (!prompt.trim() && !start)} style={{ height: 42, borderRadius: 21, backgroundColor: prompt.trim() || start ? t.accent : t.line2, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 }}>
+          {busy ? <ActivityIndicator color={t.onAccent} /> : <><Text style={{ color: prompt.trim() || start ? t.onAccent : t.muted, fontSize: 16, fontWeight: "600" }}>Generate</Text><ArrowUp size={16} color={prompt.trim() || start ? t.onAccent : t.muted} /></>}
         </Pressable>
       </View>
     </View>
