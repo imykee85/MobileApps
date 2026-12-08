@@ -88,7 +88,7 @@ export default function ImageStudio() {
   );
 
   const chip = (label: string, onPress?: () => void, extra?: { disabled?: boolean; h?: number; grow?: boolean }, icon?: ReactNode) => (
-    <Pressable key={label} onPress={onPress} disabled={extra?.disabled} style={{ flexDirection: "row", alignItems: "center", gap: 3, height: extra?.h ?? 36, paddingHorizontal: 6, justifyContent: "center", borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, opacity: extra?.disabled ? 0.55 : 1 }}>
+    <Pressable key={label} onPress={onPress} disabled={extra?.disabled} style={{ flexDirection: "row", alignItems: "center", gap: 3, height: extra?.h ?? 36, paddingHorizontal: 6, justifyContent: "center", ...(extra?.grow ? { flexGrow: 1, flexShrink: 0 } : null), borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, opacity: extra?.disabled ? 0.55 : 1 }}>
       <View style={{ flexShrink: 0 }}>{icon}</View>
       <Text numberOfLines={1} style={{ color: t.fg, fontSize: 14, fontWeight: "500", flexShrink: 1 }}>{label}</Text>
     </Pressable>
@@ -127,12 +127,12 @@ export default function ImageStudio() {
             <ChevronDown size={12} color={t.fg} />
           </Pressable>
         </View>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 4 }}>
-          {chip("Ingredients", () => { loadUploads(); setSheet("refs"); }, undefined, <Layers size={14} color={t.fg} />)}
-          {chip("Canvas", undefined, undefined, <Workflow size={14} color={t.fg} />)}
-          {chip("Fixed seed", undefined, undefined, <Sprout size={14} color={t.fg} />)}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          {chip("Ingredients", () => { loadUploads(); setSheet("refs"); }, { grow: true }, <Layers size={14} color={t.fg} />)}
+          {chip("Canvas", undefined, { grow: true }, <Workflow size={14} color={t.fg} />)}
+          {chip("Fixed seed", undefined, { grow: true }, <Sprout size={14} color={t.fg} />)}
           <View style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: t.line2, padding: 2 }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></View>
-          {chip("Atlas", undefined, undefined, <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.fg }} />)}
+          {chip("Atlas", undefined, { grow: true }, <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.fg }} />)}
           <View style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: t.line2, padding: 2 }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></View>
         </View>
         <Pressable onPress={generate} disabled={!prompt.trim() || busy || needsPicture} style={{ height: 42, borderRadius: 24, backgroundColor: prompt.trim() && !busy && !needsPicture ? t.accent : t.line2, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8 }}>
