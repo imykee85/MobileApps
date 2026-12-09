@@ -205,7 +205,7 @@ export default function DesignStudio() {
             </View>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
               {chip("Detail", { faded: !model || model.polyMax <= 0, active: poly !== null, grow: true, onPress: () => { if (model && model.polyMax > 0) setSheet("detail"); } })}
-              {chip("ShotMap", { faded: true, grow: true })}
+              {chip("ShotMap", { faded: !shown?.fileUrl, grow: true, onPress: shown?.fileUrl ? () => router.navigate({ pathname: "/video", params: { shotmap: shown.id, name: shown.name } }) : undefined })}
               {chip(picked.length ? `Ingredients (${picked.length})` : "Ingredients", { icon: <Layers size={14} color={t.fg} />, grow: true, onPress: () => { void loadUploads(); setSheet("refs"); } })}
               {chip("Open canvas", { icon: <Workflow size={14} color={t.fg} />, grow: true, onPress: () => void openCanvas() })}
               {atlas("3d")}

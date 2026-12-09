@@ -1,0 +1,47 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { ComponentType, Ref } from "react";
+import { ActivityIndicator, Modal, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { WebView, type WebViewMessageEvent } from "react-native-webview";
+import { SHOT_CSS, SHOT_JS } from "@/generated/shot-page";
+import { useApi } from "@/lib/api";
+import { API_URL } from "@/lib/config";
+import { useTheme } from "@/theme";
+
+// ShotMap on the phone: the website's own ShotMap editor (bundled by scripts/build-shot.mjs) runs in a web view. It talks to Eclipse with the app's sign-in token, which is refreshed while it is open.
+export type ShotUse = { guide: { id: string; url: string; seconds: number }; prompt: string; aspect: string; seconds: number; refs: { type: "upload" | "render"; id: string; label?: string; url: string }[] };
+const WV = WebView as unknown as ComponentType<Record<string, unknown> & { ref?: Ref<WebView> }>;
+
+export function ShotMapSheet({ open, onClose, onUse, projectId, model }: { open: boolean; onClose: () => void; onUse: (u: ShotUse) => void; projectId?: string | null; model?: { id: string; name: string } | null }) {
+  const t = useTheme();
+  const api = useApi(); const apiRef = useRef(api); apiRef.current = api;
+  const web = useRef<WebView>(null);
+  const insets = useSafeAreaInsets();
+  const [token, setToken] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open) { setToken(null); return; }
+    let live = true;
+    const refresh = () => apiRef.current.getToken().then((x) => { if (!live || !x) return; setToken((c) => c ?? x); web.current?.injectJavaScript(`window.__ECL&&(window.__ECL.token=${JSON.stringify(x)});true;`); }).catch(() => {});
+    void refresh();
+    const id = setInterval(refresh, 40_000);
+    return () => { live = false; clearInterval(id); };
+  }, [open]);
+  // The page is built once per opening (the token inside it is refreshed by the timer above).
+  const source = useMemo(() => {
+    if (!open || !token) return null;
+    const ecl = { token, theme: t.mode === "light" ? "light" : "dark", project: projectId ?? null, model: model?.id ?? null, modelName: model?.name ?? null };
+    const html = `<!doctype html><html data-app-theme="${ecl.theme}"><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>${SHOT_CSS}</style><style>*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--a-bg,#000);color:var(--a-fg,#fff);font-family:-apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif;-webkit-text-size-adjust:100%}#root{min-height:100%}</style></head><body><div id="root" class="a-theme"></div><script>window.__ECL=${JSON.stringify(ecl)}</script><script>${SHOT_JS}</script></body></html>`;
+    return { html, baseUrl: API_URL };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, token === null, projectId, model?.id]);
+  function onMessage(e: WebViewMessageEvent) {
+    try { const m = JSON.parse(e.nativeEvent.data) as { k: string; u?: ShotUse }; if (m.k === "close") onClose(); else if (m.k === "use" && m.u) onUse(m.u); } catch { /* ignore */ }
+  }
+  return (
+    <Modal visible={open} animationType="slide" onRequestClose={onClose}>
+      <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top, paddingBottom: insets.bottom }}>
+        {source ? <WV ref={web} source={source} originWhitelist={["*"]} onMessage={onMessage} javaScriptEnabled domStorageEnabled allowsInlineMediaPlayback mediaPlaybackRequiresUserAction={false} style={{ flex: 1, backgroundColor: "transparent" }} bounces={false} /> : <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><ActivityIndicator color={t.accent} /></View>}
+      </View>
+    </Modal>
+  );
+}

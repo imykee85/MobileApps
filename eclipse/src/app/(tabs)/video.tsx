@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { VideoModelPicker } from "@/components/VideoModelPicker";
 import { MenuPick } from "@/components/MenuPick";
 import { AtlasPanel } from "@/components/AtlasPanel";
@@ -24,9 +24,11 @@ import { Music, Settings } from "lucide-react-native";
 import { PLAN_NAME, useAccess } from "@/lib/use-access";
 import { videoTierFor } from "@/lib/video-tier";
 import { EcloneSheet } from "@/components/EcloneSheet";
+import { ShotMapSheet, type ShotUse } from "@/components/ShotMapSheet";
 import { fmtCredits } from "@/lib/credit-units";
 import { Modal } from "react-native";
 import { ScaleView } from "@/components/ScaleView";
+import { API_URL } from "@/lib/config";
 import { useTheme } from "@/theme";
 
 type Pic = PicPick;
@@ -76,6 +78,9 @@ export default function VideoStudio() {
   const [atlasOpen, setAtlasOpen] = useState(false);
   const [agentOn, setAgentOn] = useState(false);
   const [motionMenu, setMotionMenu] = useState(false);
+  const [shotOpen, setShotOpen] = useState(false);
+  const { shotmap: shotParam, name: shotName } = useLocalSearchParams<{ shotmap?: string; name?: string }>();
+  useEffect(() => { if (shotParam) setShotOpen(true); }, [shotParam]);
   const { below } = useAccess();
   const qLabel = (q: string) => { const need = videoTierFor(m, q); return below(need) ? `${q} · ${PLAN_NAME[need]}` : q; };
   const [finaling, setFinaling] = useState<string | null>(null);
@@ -362,7 +367,7 @@ export default function VideoStudio() {
           <Pressable style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} onPress={() => setMotionMenu(false)} />
           <View style={{ position: "absolute", left: 244, width: 317, bottom: 201, backgroundColor: t.card, borderWidth: 1, borderColor: t.line2, borderRadius: 16, paddingVertical: 6 }}>
             {([[Video, "Motion + subject", "Moves your subject picture like the person in one of your clips (Kling Motion Control or Genjutsu), or changes what is in a video you made (Eclone)."], [Clapperboard, "ShotMap", "Direct the shot yourself: build the set, pick the camera move, then generate from the guide video."]] as const).map(([Ic, title, text]) => (
-              <Pressable key={title} onPress={() => { setMotionMenu(false); setError(""); if (title === "ShotMap") { setError("ShotMap is on the website for now."); return; } if (motion === "subject") setMotion(null); else { setMotion("subject"); setVrefs([]); setStart(null); } }} style={{ paddingHorizontal: 14, paddingVertical: 9, gap: 2 }}>
+              <Pressable key={title} onPress={() => { setMotionMenu(false); setError(""); if (title === "ShotMap") { setMotion(null); setShotOpen(true); return; } if (motion === "subject") setMotion(null); else { setMotion("subject"); setVrefs([]); setStart(null); } }} style={{ paddingHorizontal: 14, paddingVertical: 9, gap: 2 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Ic size={14} color={t.fg} /><Text style={{ color: t.fg, fontSize: 15, fontWeight: "600" }}>{title}</Text></View>
                 <Text style={{ color: t.muted, fontSize: 13 }}>{text}</Text>
               </Pressable>
@@ -376,6 +381,13 @@ export default function VideoStudio() {
         pics={mc ? (start ? [start] : []) : refs} onPics={(l) => (mc ? setStart(l[l.length - 1] ?? null) : setRefs(l))} picMax={mc ? 1 : Math.max(caps.refMax, 0)}
         clips={vrefs} onClips={setVrefs} clipMax={mc ? caps.refVideoMax || 1 : caps.refVideoMax} sounds={arefs} onSounds={setArefs} soundMax={mc ? 0 : caps.refAudioMax} />
       {vrefs[0] ? <EcloneSheet open={sheet === "eclone"} onClose={() => setSheet("")} sourceId={vrefs[0].id} sourceLabel={vrefs[0].label} pictureIds={refs.filter((r) => r.type === "upload").map((r) => r.id)} onStarted={(id) => { setSelected(id); reload(); }} /> : null}
+      <ShotMapSheet open={shotOpen} onClose={() => setShotOpen(false)} projectId={current?.id} model={shotParam ? { id: String(shotParam), name: String(shotName ?? "Model") } : null} onUse={(u: ShotUse) => {
+        setShotOpen(false); setMid("seedance_2_5"); setStart(null); setEnd(null); setMotion(null);
+        setRefs(u.refs.slice(0, 8).map((r) => ({ type: r.type, id: r.id, label: r.label ?? "Picture", url: r.url.startsWith("/") ? `${API_URL}${r.url}` : r.url })));
+        setVrefs([{ type: "render", id: u.guide.id, label: "ShotMap guide", url: "", sec: u.guide.seconds }]);
+        if (u.aspect) setRatio(u.aspect);
+        setPrompt(u.prompt); setSecs(Math.min(30, Math.max(4, Math.round(u.seconds))));
+      }} />
       <VideoSettingsSheet open={sheet === "settings"} onClose={() => setSheet("")} label={m.label} seed={caps.seed} seedLocked={seedLocked} onSeedLocked={setSeedLocked} seedText={seedText} onSeedText={setSeedText} seedBad={seedBad} negMax={caps.negativePrompt} negative={negative} onNegative={setNegative} cfg={caps.cfgScale} creative={creative} onCreative={setCreative} multiShot={!!caps.multiShot} shotsOn={!!shotList} onShots={(on) => setShots(on ? [{ prompt: "", duration: 3 }, { prompt: "", duration: 3 }] : null)} />
       <RenderDetails item={open} onClose={() => setOpen(null)} onChanged={reload} />
     </Page>
