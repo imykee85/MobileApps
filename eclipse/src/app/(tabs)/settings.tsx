@@ -108,7 +108,7 @@ function Profile() {
       <View style={{ gap: 14 }}>
         <Text style={h2}>Profile details</Text>
         <Text style={sub}>Your name and avatar are shown on your account and in shared links.</Text>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 20 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 20, marginBottom: 14 }}>
           <View style={{ width: 88, height: 88, borderRadius: 44, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
             {user?.hasImage && user.imageUrl ? <RNImage source={{ uri: user.imageUrl }} style={{ width: "100%", height: "100%" }} /> : <Text style={{ color: t.fg, fontSize: 28, fontWeight: "500" }}>{initials}</Text>}
           </View>
