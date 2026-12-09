@@ -6,7 +6,7 @@ import { MotionPlayer, type PlayerApi, type PlayerSpec } from "@/components/Moti
 import { Sheet } from "@/components/kit";
 import { Bar } from "@/components/tools/kit";
 import { ApiError, errText, useApi } from "@/lib/api";
-import { MOTION_ASPECTS, RUNNING, STEP_OF, SUGGESTIONS, type BrandKitItem, type MotionItem, type MotionSettings, type MotionStatus, type MotionVersionItem } from "@/lib/motion-spec";
+import { MOTION_ASPECTS, RUNNING, STEP_OF, type BrandKitItem, type MotionItem, type MotionSettings, type MotionStatus, type MotionVersionItem } from "@/lib/motion-spec";
 import { setDock } from "@/lib/dock";
 import { useTheme } from "@/theme";
 
@@ -86,7 +86,6 @@ export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, u
   const dockNode = (
     <View style={{ paddingHorizontal: 9, paddingTop: 8, paddingBottom: 21, backgroundColor: t.bg }}>
       <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.input, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 8, gap: 8 }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }} style={{ flexGrow: 0 }}>{SUGGESTIONS.map((s) => chip(s, () => (s === "Try 9:16" ? newVersion({ action: "adapt", from: v.id, aspect: "9:16" }) : setText(s)), { off: !v.code }))}</ScrollView>
       <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
         <TextInput value={text} onChangeText={setText} multiline placeholder="Ask for a change" placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, minHeight: 36, maxHeight: 120 }} />
         <Pressable accessibilityLabel="Send" disabled={busy || (!text.trim() && !unused.length) || !v.code} onPress={() => newVersion({ action: "edit", from: v.id, text })} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: text.trim() || unused.length ? t.accent : t.line2, alignItems: "center", justifyContent: "center" }}>{busy ? <ActivityIndicator color={t.onAccent} /> : <Send size={16} color={text.trim() || unused.length ? t.onAccent : t.muted} />}</Pressable>
