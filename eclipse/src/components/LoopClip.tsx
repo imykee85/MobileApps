@@ -6,8 +6,8 @@ import { AppState, StyleSheet, View, type StyleProp, type ViewStyle } from "reac
 import { API_URL } from "@/lib/config";
 
 // A muted clip that loops and plays by itself (the home feed's cards), with its picture underneath until the first frame shows.
-// It starts again whenever the system pauses it (scrolling away and back, switching apps, a call). `anchorY` (0 to 1) keeps that fraction of the clip's overflow at the top, like object-position.
-export function LoopClip({ src, poster, style, anchorY, overflowPx }: { src: string; poster?: string; style?: StyleProp<ViewStyle>; anchorY?: number; overflowPx?: number }) {
+// It starts again whenever the system pauses it (scrolling away and back, switching apps, a call). `tall` (the clip's height / width) with `anchorY` (0 to 1) does what object-position does: the clip fills the width and keeps that fraction of the overflow above the box.
+export function LoopClip({ src, poster, style, anchorY, tall }: { src: string; poster?: string; style?: StyleProp<ViewStyle>; anchorY?: number; tall?: number }) {
   const player = useVideoPlayer(`${API_URL}${src}`, (p) => { p.loop = true; p.muted = true; p.play(); });
   const [shown, setShown] = useState(false);
   const { isPlaying } = useEvent(player, "playingChange", { isPlaying: player.playing });
@@ -16,11 +16,14 @@ export function LoopClip({ src, poster, style, anchorY, overflowPx }: { src: str
     const sub = AppState.addEventListener("change", (s) => { if (s === "active") { try { player.play(); } catch { /* released */ } } });
     return () => sub.remove();
   }, [player]);
-  const dy = anchorY != null && overflowPx ? (0.5 - anchorY) * overflowPx : 0;
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const anchored = anchorY != null && tall != null && box.w > 0;
+  const vh = box.w * (tall ?? 0);
+  const place = anchored ? { position: "absolute" as const, left: 0, width: box.w, height: vh, top: -(vh - box.h) * (anchorY ?? 0) } : StyleSheet.absoluteFill;
   return (
-    <View style={[{ overflow: "hidden", backgroundColor: "transparent" }, style]}>
-      <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={{ dx: 0, dy }} nativeControls={false} allowsPictureInPicture={false} onFirstFrameRender={() => setShown(true)} />
-      {poster && !shown ? <Image source={{ uri: `${API_URL}${poster}` }} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={anchorY != null ? { top: `${anchorY * 100}%`, left: "50%" } : undefined} /> : null}
+    <View style={[{ overflow: "hidden", backgroundColor: "transparent" }, style]} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+      <VideoView player={player} style={place} contentFit="cover" nativeControls={false} allowsPictureInPicture={false} onFirstFrameRender={() => setShown(true)} />
+      {poster && !shown ? <Image source={{ uri: `${API_URL}${poster}` }} style={place} contentFit="cover" /> : null}
     </View>
   );
 }

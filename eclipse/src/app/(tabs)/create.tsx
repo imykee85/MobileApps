@@ -46,7 +46,7 @@ function Stills({ W, H }: { W: number; H: number }) {
 function Film({ W }: { W: number }) {
   return (
     <View style={{ position: "absolute", inset: 0 }}>
-      <LoopClip src="/carousel/card-2.mp4" poster="/carousel/card-2-poster.jpg" anchorY={0.18} overflowPx={(W * 1920) / 1080 - (W * 11) / 16} style={{ position: "absolute", inset: 0 }} />
+      <LoopClip src="/carousel/card-2.mp4" poster="/carousel/card-2-poster.jpg" anchorY={0.18} tall={1920 / 1080} style={{ position: "absolute", inset: 0 }} />
       <View style={{ position: "absolute", top: 24, left: 24, zIndex: 3, flexDirection: "row", alignItems: "center", gap: 7, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 999, backgroundColor: "rgba(0,0,0,.45)" }}>
         <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: "#ff2a2a" }} />
         <Text style={{ color: "#fff", fontSize: 11, fontWeight: "700", letterSpacing: 1.54 }}>REC</Text>
