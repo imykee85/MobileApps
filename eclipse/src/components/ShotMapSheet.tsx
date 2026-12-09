@@ -60,7 +60,7 @@ export function ShotMapSheet({ open, onClose, onUse, projectId, model }: { open:
   const source = useMemo(() => {
     if (!open || !token) return null;
     const ecl = { token, theme: t.mode === "light" ? "light" : "dark", project: projectId ?? null, model: model?.id ?? null, modelName: model?.name ?? null };
-    const html = `<!doctype html><html data-app-theme="${ecl.theme}"><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>${SHOT_CSS}</style><style>*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--a-bg,#000);color:var(--a-fg,#fff);font-family:-apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif;-webkit-text-size-adjust:100%}#root{min-height:100%}</style></head><body><div id="root" class="a-theme"></div><script>window.__ECL=${JSON.stringify(ecl)}</script><script>${SHOT_JS}</script></body></html>`;
+    const html = `<!doctype html><html data-app-theme="${ecl.theme}"><head><meta name="viewport" content="width=570,user-scalable=no"><style>${SHOT_CSS}</style><style>*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--a-bg,#000);color:var(--a-fg,#fff);font-family:-apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif;-webkit-text-size-adjust:100%}#root{min-height:100%}</style></head><body><div id="root" class="a-theme"></div><script>window.__ECL=${JSON.stringify(ecl)}</script><script>${SHOT_JS}</script></body></html>`;
     return { html, baseUrl: API_URL };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, token === null, projectId, model?.id]);
