@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUp, ChevronDown, Clapperboard, Image as ImageIcon, Layers, Plus, Video, Volume2, VolumeX, X } from "lucide-react-native";
+import { ArrowRight, ChevronDown, Clapperboard, Image as ImageIcon, Layers, Plus, Video, Volume2, VolumeX, X } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, View } from "react-native";
@@ -17,7 +17,10 @@ import { useRenders } from "@/lib/hooks";
 import { usePickPicture } from "@/lib/pick-upload";
 import { useSession } from "@/lib/session";
 import type { Render } from "@/lib/types";
-import { VIDEO_MODELS } from "@/lib/video-models";
+import { DEFAULT_VIDEO_MODEL, PICKER_MODELS as VIDEO_MODELS, capsFor, isLive, routeIdOf, videoPrice, workflowOf } from "@/lib/video-models";
+import { fmtCredits } from "@/lib/credit-units";
+import { Modal } from "react-native";
+import { ScaleView } from "@/components/ScaleView";
 import { useTheme } from "@/theme";
 
 type Pic = { id: string; imageUrl: string; name: string };
@@ -29,8 +32,10 @@ export default function VideoStudio() {
   const pick = usePickPicture();
   const { current } = useSession();
   const { items, reload } = useRenders({ projectId: current?.id, kind: "video", limit: 20, enabled: !!current });
-  const [mid, setMid] = useState("kling_3_pro");
+  const [mid, setMid] = useState(DEFAULT_VIDEO_MODEL);
   const m = VIDEO_MODELS.find((x) => x.id === mid) ?? VIDEO_MODELS[0];
+  const [config, setConfig] = useState<{ creditsOn?: boolean; paused?: boolean; direct?: string[] } | null>(null);
+  useEffect(() => { api.get<{ creditsOn?: boolean; paused?: boolean; direct?: string[] }>("/api/video/config").then(setConfig).catch(() => {}); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [ratio, setRatio] = useState("16:9");
   const [secs, setSecs] = useState(5);
   const [quality, setQuality] = useState<string>("");
@@ -45,13 +50,19 @@ export default function VideoStudio() {
   const [uploads, setUploads] = useState<Pic[]>([]);
   const [atlasOpen, setAtlasOpen] = useState(false);
   const [agentOn, setAgentOn] = useState(false);
+  const [motionMenu, setMotionMenu] = useState(false);
+  const caps = capsFor(m, workflowOf(!!start, false));
+  const live = isLive(m);
 
   useEffect(() => {
-    if (!m.ratios.includes(ratio)) setRatio(m.ratios[0]);
-    if (secs < m.min || secs > m.max) setSecs(Math.min(m.max, Math.max(m.min, 5)));
-    setQuality(m.qualities.length ? (m.qualities.includes(quality) ? quality : m.qualities[Math.min(1, m.qualities.length - 1)]) : "");
-  }, [m]); // eslint-disable-line react-hooks/exhaustive-deps
-  const durations = useMemo(() => Array.from({ length: m.max - m.min + 1 }, (_, i) => m.min + i), [m]);
+    if (caps.ratios.length && !caps.ratios.includes(ratio)) setRatio(caps.defaultRatio || caps.ratios[0]);
+    if (caps.durations.length && !caps.durations.includes(secs)) setSecs(caps.defaultDuration);
+    setQuality(caps.qualities.length ? (caps.qualities.includes(quality) ? quality : caps.defaultQuality) : "");
+    setSound(caps.audioDefault);
+  }, [m.id, !!start]); // eslint-disable-line react-hooks/exhaustive-deps
+  const durations = caps.durations;
+  const route = config?.direct?.includes(routeIdOf(m)) ? "direct" : "higgsfield";
+  const price = live && config?.creditsOn ? videoPrice(m, caps.qualities.length ? quality : undefined, secs, caps.audio ? sound : false, route) : null;
   const shown = items.find((r) => r.id === selected) ?? null;
 
   // Pending videos are finished by asking their status route (the list does not finish videos).
@@ -64,9 +75,11 @@ export default function VideoStudio() {
 
   async function generate(confirm = false) {
     if (!prompt.trim() && !start) return;
+    if (!live) { setError(`${m.label} is not connected yet.`); return; }
+    if (config?.paused) { setError("Video generation is paused right now. Please try again later."); return; }
     setBusy(true); setError("");
     try {
-      const r = await api.post<{ id: string }>("/api/video", { prompt: prompt.trim(), model: m.id, duration: secs, resolution: quality || undefined, aspectRatio: ratio, audio: m.sound ? sound : undefined, start: start ? { type: "upload", id: start.id } : undefined, projectId: current?.id, confirm: confirm || undefined });
+      const r = await api.post<{ id: string }>("/api/video", { prompt: prompt.trim(), model: m.id, duration: secs, resolution: quality || undefined, aspectRatio: caps.ratios.length ? ratio : undefined, audio: caps.audio ? sound : undefined, start: start ? { type: "upload", id: start.id } : undefined, projectId: current?.id, confirm: confirm || undefined });
       setSelected(r.id); setPrompt(""); reload();
     } catch (e) {
       if (e instanceof ApiError && e.status === 409 && e.data?.needsConfirm) {
@@ -86,7 +99,7 @@ export default function VideoStudio() {
     page: "video",
     context: () => ({
       prompt, ratio, qty: 1, model: m.label, ingredients: start ? 1 : 0,
-      settings: [`Length: ${secs} s`, m.qualities.length ? `Quality: ${quality}` : "Quality: fixed for this model", m.sound ? `Sound: ${sound ? "on" : "off"}` : "Sound: not available for this model", `Agent: Atlas (${agentOn ? "on" : "off"})`],
+      settings: [`Length: ${secs} s`, caps.qualities.length ? `Quality: ${quality}` : "Quality: fixed for this model", caps.audio ? `Sound: ${sound ? "on" : "off"}` : "Sound: not available for this model", `Agent: Atlas (${agentOn ? "on" : "off"})`],
       screen: [busy ? "A video is being made." : shown?.status === "completed" ? "The preview shows a finished clip." : "The preview is empty.", start ? "A start frame is attached." : "No start frame is attached."],
       tools: toolLines([{ id: "clear_attachments", label: "Clear attachments", does: "Takes the start frame out of the prompt box.", ready: !!start, reason: "nothing is attached" }, { id: "show_clip", label: "Show a clip", params: "id: one of the recent clip ids", does: "Puts an earlier clip from the row under the preview into the preview.", ready: items.length > 0, reason: "there are no clips yet" }]),
       pictures: start ? [{ type: "upload" as const, id: start.id, role: "start frame", url: start.imageUrl }] : [],
@@ -104,30 +117,30 @@ export default function VideoStudio() {
       try { const r = await api.get<{ items: Pic[] }>("/api/uploads"); const u = (r.items ?? []).find((x) => x.id === f.id); if (!u) return "I couldn't find that frame in Assets."; setStart({ id: u.id, imageUrl: u.imageUrl, name: u.name }); return ""; } catch (e) { return errText(e); }
     },
     dom: () => [
-      { name: "Aspect ratio", kind: "select", value: ratio, options: m.ratios, run: (v) => setRatio(v ?? ratio) },
+      { name: "Aspect ratio", kind: "select", value: ratio, options: caps.ratios, run: (v) => setRatio(v ?? ratio) },
       { name: "Length", kind: "select", value: `${secs} s`, options: durations.map((d) => `${d} s`), run: (v) => setSecs(parseInt(v ?? "5", 10) || 5) },
-      ...(m.qualities.length ? [{ name: "Quality", kind: "select" as const, value: quality, options: m.qualities, run: (v?: string) => setQuality(v ?? quality) }] : []),
+      ...(caps.qualities.length ? [{ name: "Quality", kind: "select" as const, value: quality, options: caps.qualities, run: (v?: string) => setQuality(v ?? quality) }] : []),
       { name: "Model", kind: "select", value: m.label, options: VIDEO_MODELS.map((x) => x.label), run: (v) => { const hit = VIDEO_MODELS.find((x) => x.label === v); if (hit) setMid(hit.id); } },
-      ...(m.sound ? [{ name: "Sound", kind: "press" as const, state: sound, run: () => setSound((x) => !x) }] : []),
+      ...(caps.audio ? [{ name: "Sound", kind: "press" as const, state: sound, run: () => setSound((x) => !x) }] : []),
       ...(m.startFrame ? [{ name: "Start frame", kind: "press" as const, run: () => { loadUploads(); setSheet("pics"); } }] : []),
       { name: "Describe the clip you imagine", kind: "field", value: prompt, run: (v) => setPrompt(v ?? "") },
     ],
     controls: {
       options: () => [
         `Models (id = name): ${VIDEO_MODELS.map((x) => `${x.id} = ${x.label}`).join("; ")}`,
-        `Aspect ratios for the chosen model: ${m.ratios.join(", ")}. Now: ${ratio}`,
-        `Length: ${m.min} to ${m.max} seconds. Now: ${secs}`,
-        `Quality: ${m.qualities.length ? m.qualities.join(", ") : "fixed for this model"}. Now: ${quality || "fixed"}`,
-        `Sound: ${m.sound ? "can be on or off" : "not available"}. Now: ${sound ? "on" : "off"}`,
+        `Aspect ratios for the chosen model: ${caps.ratios.join(", ") || "follows the start frame"}. Now: ${ratio}`,
+        `Length: ${caps.durations[0]} to ${caps.durations[caps.durations.length - 1]} seconds. Now: ${secs}`,
+        `Quality: ${caps.qualities.length ? caps.qualities.join(", ") : "fixed for this model"}. Now: ${quality || "fixed"}`,
+        `Sound: ${caps.audio ? "can be on or off" : "not available"}. Now: ${sound ? "on" : "off"}`,
       ],
       apply: (p: ControlPatch) => {
         const set: string[] = [], refused: string[] = [];
-        let mm = m;
-        if (p.model) { const hit = VIDEO_MODELS.find((x) => x.id === p.model!.trim().toLowerCase() || x.label.toLowerCase() === p.model!.trim().toLowerCase()); if (hit) { setMid(hit.id); mm = hit; set.push(`Model ${hit.label}`); } else refused.push(`The model "${p.model}" isn't in the list.`); }
-        if (p.ratio) { if (mm.ratios.includes(p.ratio)) { setRatio(p.ratio); set.push(`Aspect ratio ${p.ratio}`); } else refused.push(`${p.ratio} isn't an aspect ratio this model makes.`); }
-        if (p.duration != null) { const n = Math.round(p.duration); if (n >= mm.min && n <= mm.max) { setSecs(n); set.push(`Length ${n} s`); } else refused.push(`This model makes ${mm.min} to ${mm.max} seconds.`); }
-        if (p.quality) { if (mm.qualities.includes(p.quality)) { setQuality(p.quality); set.push(`Quality ${p.quality}`); } else refused.push(`${p.quality} quality isn't available for this model.`); }
-        if (p.sound != null) { if (mm.sound) { setSound(!!p.sound); set.push(`Sound ${p.sound ? "on" : "off"}`); } else refused.push("This model has no sound option."); }
+        let mm = m; let cc = caps;
+        if (p.model) { const hit = VIDEO_MODELS.find((x) => x.id === p.model!.trim().toLowerCase() || x.label.toLowerCase() === p.model!.trim().toLowerCase()); if (hit) { setMid(hit.id); mm = hit; cc = capsFor(hit, workflowOf(!!start, false)); set.push(`Model ${hit.label}`); } else refused.push(`The model "${p.model}" isn't in the list.`); }
+        if (p.ratio) { if (cc.ratios.includes(p.ratio)) { setRatio(p.ratio); set.push(`Aspect ratio ${p.ratio}`); } else refused.push(`${p.ratio} isn't an aspect ratio this model makes.`); }
+        if (p.duration != null) { const n = Math.round(p.duration); if (cc.durations.includes(n)) { setSecs(n); set.push(`Length ${n} s`); } else refused.push(`This model makes ${cc.durations[0]} to ${cc.durations[cc.durations.length - 1]} seconds.`); }
+        if (p.quality) { if (cc.qualities.includes(p.quality)) { setQuality(p.quality); set.push(`Quality ${p.quality}`); } else refused.push(`${p.quality} quality isn't available for this model.`); }
+        if (p.sound != null) { if (cc.audio) { setSound(!!p.sound); set.push(`Sound ${p.sound ? "on" : "off"}`); } else refused.push("This model has no sound option."); }
         if (p.prompt) { setPrompt(p.prompt); set.push("Prompt"); }
         return { set, refused };
       },
@@ -175,10 +188,10 @@ export default function VideoStudio() {
           <TextInput value={prompt} onChangeText={setPrompt} multiline placeholder="Describe the clip you imagine..." placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, lineHeight: 24, minHeight: 48, paddingTop: 4 }} />
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          {m.sound ? <Pressable onPress={() => setSound((x) => !x)} style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}>{sound ? <Volume2 size={14} color={t.fg} /> : <VolumeX size={14} color={t.muted} />}</Pressable> : null}
-          <MenuPick options={m.ratios.map((r) => ({ id: r, label: r }))} value={ratio} onChange={setRatio}>{chip(ratio, { chevron: true })}</MenuPick>
-          <MenuPick options={durations.map((d) => ({ id: String(d), label: `${d} s` }))} value={String(secs)} onChange={(v) => setSecs(Number(v))}>{chip(`${secs} s`, { chevron: true })}</MenuPick>
-          <MenuPick disabled={!m.qualities.length} options={m.qualities.map((q) => ({ id: q, label: q }))} value={quality} onChange={setQuality}>{chip(m.qualities.length ? quality : "Fixed", { chevron: true, faded: !m.qualities.length })}</MenuPick>
+          {caps.audio ? <Pressable onPress={() => setSound((x) => !x)} style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}>{sound ? <Volume2 size={14} color={t.fg} /> : <VolumeX size={14} color={t.muted} />}</Pressable> : null}
+          {caps.ratios.length ? <MenuPick options={caps.ratios.map((r) => ({ id: r, label: r }))} value={ratio} onChange={setRatio}>{chip(ratio, { chevron: true })}</MenuPick> : null}
+          {durations.length ? <MenuPick options={durations.map((d) => ({ id: String(d), label: `${d} s` }))} value={String(secs)} onChange={(v) => setSecs(Number(v))}>{chip(`${secs} s`, { chevron: true })}</MenuPick> : null}
+          <MenuPick disabled={!caps.qualities.length} options={caps.qualities.map((q) => ({ id: q, label: q }))} value={quality} onChange={setQuality}>{chip(caps.qualities.length ? quality : "Fixed", { chevron: true, faded: !caps.qualities.length })}</MenuPick>
           <Pressable onPress={() => setSheet("model")} style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
             <Text numberOfLines={1} style={{ color: t.fg, fontSize: 14, fontWeight: "500", flexShrink: 1 }}><Text style={{ color: t.muted, fontWeight: "400" }}>Model: </Text>{m.label}</Text>
             <ChevronDown size={12} color={t.fg} />
@@ -188,12 +201,12 @@ export default function VideoStudio() {
           {chip("Start frame", { icon: <ImageIcon size={14} color={t.fg} />, grow: true, faded: !m.startFrame, onPress: m.startFrame ? () => { loadUploads(); setSheet("pics"); } : undefined })}
           {chip("End frame", { icon: <ImageIcon size={14} color={t.fg} />, grow: true, faded: true })}
           {chip("Ingredients", { icon: <Layers size={14} color={t.fg} />, grow: true, faded: true })}
-          {chip("Motion", { icon: <Video size={14} color={t.fg} />, grow: true })}
+          {chip("Motion", { icon: <Video size={14} color={t.fg} />, grow: true, onPress: () => setMotionMenu(true) })}
           {chip("Atlas", { icon: <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.fg }} />, grow: true, onPress: () => { setAgentOn(true); setAtlasOpen(true); } })}
           <Pressable onPress={() => { const on = !agentOn; setAgentOn(on); if (on) setAtlasOpen(true); }} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: agentOn ? t.accent : t.line2, padding: 2, alignItems: agentOn ? "flex-end" : "flex-start" }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>
         </View>
         <Pressable onPress={() => generate()} disabled={busy || (!prompt.trim() && !start)} style={{ height: 42, borderRadius: 21, backgroundColor: prompt.trim() || start ? t.accent : t.line2, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 }}>
-          {busy ? <ActivityIndicator color={t.onAccent} /> : <><Text style={{ color: prompt.trim() || start ? t.onAccent : t.muted, fontSize: 16, fontWeight: "600" }}>Generate</Text><ArrowUp size={16} color={prompt.trim() || start ? t.onAccent : t.muted} /></>}
+          {busy ? <ActivityIndicator color={t.onAccent} /> : <><Text style={{ color: prompt.trim() || start ? t.onAccent : t.muted, fontSize: 16, fontWeight: "600" }}>Generate</Text>{price != null ? <><View style={{ width: 1, height: 16, backgroundColor: prompt.trim() || start ? t.onAccent : t.muted, opacity: 0.5 }} /><Text style={{ color: prompt.trim() || start ? t.onAccent : t.muted, fontSize: 14, fontWeight: "600" }}>◎ {fmtCredits(price)}</Text></> : null}</>}
         </Pressable>
       </View>
     </View>
@@ -206,7 +219,20 @@ export default function VideoStudio() {
       <Sheet open={sheet === "ratio"} onClose={() => setSheet("")} title="Aspect ratio"><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{m.ratios.map((r) => <Chip key={r} label={r} active={r === ratio} onPress={() => { setRatio(r); setSheet(""); }} />)}</View></Sheet>
       <Sheet open={sheet === "secs"} onClose={() => setSheet("")} title="Length"><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{durations.map((d) => <Chip key={d} label={`${d} s`} active={d === secs} onPress={() => { setSecs(d); setSheet(""); }} />)}</View></Sheet>
       <Sheet open={sheet === "quality"} onClose={() => setSheet("")} title="Quality"><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{m.qualities.map((q) => <Chip key={q} label={q} active={q === quality} onPress={() => { setQuality(q); setSheet(""); }} />)}</View></Sheet>
-      <VideoModelPicker open={sheet === "model"} onClose={() => setSheet("")} value={mid} onPick={(x) => setMid(x.id)} />
+      <VideoModelPicker open={sheet === "model"} onClose={() => setSheet("")} value={mid} onPick={(x) => setMid(x.id)} creditsOn={!!config?.creditsOn} direct={config?.direct ?? []} />
+      <Modal visible={motionMenu} transparent animationType="fade" onRequestClose={() => setMotionMenu(false)}>
+        <ScaleView>
+          <Pressable style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} onPress={() => setMotionMenu(false)} />
+          <View style={{ position: "absolute", left: 244, width: 317, bottom: 201, backgroundColor: t.card, borderWidth: 1, borderColor: t.line2, borderRadius: 16, paddingVertical: 6 }}>
+            {([[Video, "Motion + subject", "Moves your subject picture like the person in one of your clips (Kling Motion Control or Genjutsu), or changes what is in a video you made (Eclone)."], [Clapperboard, "ShotMap", "Direct the shot yourself: build the set, pick the camera move, then generate from the guide video."]] as const).map(([Ic, title, text]) => (
+              <Pressable key={title} onPress={() => { setMotionMenu(false); setError(`${title} is on the website for now.`); }} style={{ paddingHorizontal: 14, paddingVertical: 9, gap: 2 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Ic size={14} color={t.fg} /><Text style={{ color: t.fg, fontSize: 15, fontWeight: "600" }}>{title}</Text></View>
+                <Text style={{ color: t.muted, fontSize: 13 }}>{text}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </ScaleView>
+      </Modal>
       <Sheet open={sheet === "pics"} onClose={() => setSheet("")} title="Start frame" tall>
         <Row label="Upload from your phone" onPress={addStart} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{uploads.filter((u) => u.imageUrl).slice(0, 60).map((u) => <Tile key={u.id} size={92} uri={u.imageUrl} onPress={() => { setStart(u); setSheet(""); }} />)}</View>
