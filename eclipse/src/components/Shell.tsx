@@ -62,11 +62,11 @@ export function Header({ title, back, account }: { title: string; back?: boolean
           <Pressable accessibilityLabel={back ? "Back" : "Open menu"} onPress={() => (back ? router.back() : setMenu(true))} hitSlop={4} style={{ width: 44, height: 44, marginRight: -2, alignItems: "center", justifyContent: "center" }}>{back ? <ChevronLeft size={22} color={t.fg} /> : <Menu size={22} color={t.fg} />}</Pressable>
         )}
         {account ? <View style={{ flex: 1 }} /> : <Text style={[s.title, { color: t.fg }]} numberOfLines={1}>{title}</Text>}
-        <Pressable onPress={() => go("/settings")} style={[s.pill, { borderColor: t.line2 }]}>
+        <Pressable onPress={() => go({ pathname: "/settings", params: { tab: "billing" } })} style={[s.pill, { borderColor: t.line2 }]}>
           <View style={{ width: 17, height: 17, borderRadius: 9, borderWidth: 1.6, borderColor: t.fg, alignItems: "center", justifyContent: "center" }}><View style={{ width: 8, height: 8, borderRadius: 4, borderWidth: 1.6, borderColor: t.fg }} /></View>
           <Text style={{ color: t.fg, fontSize: 15, fontWeight: "600" }}>{c ? shortNumber(credits(c.balance)) : "..."}</Text>
         </Pressable>
-        {!home && manual ? <IconButton label="Help" onPress={() => Linking.openURL(`${API_URL}/manual/${manual}`)}><Text style={{ color: t.fg, fontSize: 17, fontWeight: "600" }}>?</Text></IconButton> : null}
+        {!home && manual ? <IconButton label="Help" onPress={() => go({ pathname: "/manual", params: { id: manual } })}><Text style={{ color: t.fg, fontSize: 17, fontWeight: "600" }}>?</Text></IconButton> : null}
         <IconButton label="Theme" onPress={() => setPref(pref === "light" || (pref === "system" && t.mode === "light") ? "dark" : "light")}>{t.mode === "dark" ? <Moon size={17} color={t.fg} /> : <Sun size={17} color={t.fg} />}</IconButton>
         {home ? <IconButton label="Notifications" onPress={() => go("/notifications")}><Bell size={17} color={t.fg} /><View style={{ position: "absolute", top: 5, right: 7, width: 8, height: 8, borderRadius: 4, backgroundColor: t.accent }} /></IconButton> : null}
         <Pressable accessibilityLabel="Account menu" onPress={() => setMe(true)} style={[s.avatar, { backgroundColor: t.card, borderColor: t.line2 }]}>
