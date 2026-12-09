@@ -16,7 +16,7 @@ const STEPS = ["Plan", "Write", "Review", "Finish"];
 const STATUS_TEXT: Record<MotionStatus, string> = { planning: "Planning the motion", writing: "Writing the composition", reviewing: "Reviewing the motion", approval: "Waiting for your approval", finishing: "Adding the sound", ready: "Ready", failed: "Failed", stopped: "Stopped" };
 const fmt = (x: number) => `${Math.floor(x / 60)}:${(x % 60).toFixed(1).padStart(4, "0")}`;
 
-export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, uploadVideoFile }: { id: string; token: string; kits: BrandKitItem[]; onBack: () => void; onRecreate: (r: { prompt: string; settings: MotionSettings }) => void; projectId?: string | null; uploadVideoFile: (uri: string, name: string, title: string) => Promise<void> }) {
+export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, uploadVideoFile, atlas, register }: { atlas?: React.ReactNode; register?: (h: { set: (t: string) => void; send: () => Promise<string> } | null) => void; id: string; token: string; kits: BrandKitItem[]; onBack: () => void; onRecreate: (r: { prompt: string; settings: MotionSettings }) => void; projectId?: string | null; uploadVideoFile: (uri: string, name: string, title: string) => Promise<void> }) {
   const t = useTheme();
   const api = useApi(); const apiRef = useRef(api); apiRef.current = api;
   const player = useRef<PlayerApi>(null);
@@ -68,10 +68,13 @@ export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, u
     const name = `es_${(m?.title ?? "motion").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").slice(0, 50) || "motion"}-v${v.n}.mp4`;
     player.current?.exportMp4({ short: dl.short, fps: dl.fps, blur: dl.blur, name, keep: dl.keep ? (uri, nm) => uploadVideoFile(uri, nm, `${m?.title ?? "Motion"} v${v.n}`) : async () => { throw new Error("skip"); } });
   }
+  const sendRef = useRef<() => Promise<string>>(async () => "");
+  useEffect(() => { register?.({ set: setText, send: () => sendRef.current() }); return () => register?.(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (missing) return <View style={{ gap: 12 }}><Pressable onPress={onBack} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><ArrowLeft size={16} color={t.fg} /><Text style={{ color: t.fg, fontSize: 16 }}>Motion</Text></Pressable><Text style={{ color: t.muted, fontSize: 15 }}>This motion was deleted.</Text></View>;
   if (!m || !v) return <ActivityIndicator color={t.accent} style={{ marginTop: 40 }} />;
   const [aw, ah] = v.aspect.split(":").map(Number);
   const unused = v.comments.filter((c) => !c.used);
+  sendRef.current = async () => { if (!v.code) return "This version has no motion to change yet."; if (!text.trim() && !unused.length) return "Write what to change first."; await newVersion({ action: "edit", from: v.id, text }); return ""; };
   const step = STEP_OF[v.status];
   const chip = (label: string, onPress: () => void, o: { icon?: React.ReactNode; on?: boolean; off?: boolean } = {}) => <Pressable key={label} disabled={o.off} onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 34, paddingHorizontal: 12, borderRadius: 17, borderWidth: 1, borderColor: o.on ? t.accent : t.line2, backgroundColor: t.card, opacity: o.off ? 0.5 : 1 }}>{o.icon}<Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{label}</Text></Pressable>;
 
@@ -136,6 +139,7 @@ export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, u
         <Pressable accessibilityLabel="Send" disabled={busy || (!text.trim() && !unused.length) || !v.code} onPress={() => newVersion({ action: "edit", from: v.id, text })} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: text.trim() || unused.length ? t.accent : t.line2, alignItems: "center", justifyContent: "center" }}>{busy ? <ActivityIndicator color={t.onAccent} /> : <Send size={16} color={text.trim() || unused.length ? t.onAccent : t.muted} />}</Pressable>
       </View>
 
+      {atlas ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start" }}>{atlas}</View> : null}
       <Sheet open={sheet === "remix"} onClose={() => setSheet("")} title="Remix">
         <Pressable onPress={() => { setSheet(""); onRecreate({ prompt: m.prompt, settings: m.settings }); }} style={{ paddingVertical: 8 }}><Text style={{ color: t.fg, fontSize: 16, fontWeight: "600" }}>Recreate</Text><Text style={{ color: t.muted, fontSize: 13 }}>Loads the prompt, files and settings into the composer to tweak and run again.</Text></Pressable>
         <Text style={{ color: t.muted2, fontSize: 12, fontWeight: "700", letterSpacing: 1.1 }}>ADAPT TO ANOTHER FORMAT</Text>

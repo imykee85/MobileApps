@@ -113,6 +113,7 @@ export default function DesignStudio() {
   const [kits, setKits] = useState<BrandKitItem[]>([]);
   const [motions, setMotions] = useState<MotionSummary[] | null>(null);
   const [openMotion, setOpenMotion] = useState<string | null>(null);
+  const editHost = useRef<{ set: (t: string) => void; send: () => Promise<string> } | null>(null);
   const [kitText, setKitText] = useState(""); const [kitUrl, setKitUrl] = useState(""); const [kitBusy, setKitBusy] = useState(false);
   const loadMotions = useCallback(() => apiRef.current.get<{ items?: MotionSummary[] }>("/api/design/motion").then((r) => setMotions(r.items ?? [])).catch(() => setMotions([])), []);
   const loadKits = useCallback(() => apiRef.current.get<{ items?: BrandKitItem[] }>("/api/design/brand-kits").then((r) => setKits(r.items ?? [])).catch(() => {}), []);
@@ -145,15 +146,16 @@ export default function DesignStudio() {
   const [rename, setRename] = useState<string | null>(null), [sure, setSure] = useState(false);
   useAtlasHost({
     page: "design",
-    context: () => ({ prompt, ingredients: 0, settings: [`Tab: ${tab === "3d" ? "3D" : "Motion"}`, tab === "3d" ? `Colour and texture: ${colour ? "on" : "off"}` : "", `Agent: Atlas (${agentOn ? "on" : "off"})`].filter(Boolean), screen: [`The ${tab === "3d" ? "3D" : "Motion"} tab is open.`, making ? "A 3D model is being made." : shown?.fileUrl ? `The stage shows a finished 3D model: "${shown.name}".` : "The preview is empty."], tools: toolLines([{ id: "set_tab", label: "Switch tab", params: "tab: 3d or motion", does: "Switches Design Studio between the 3D and Motion tabs.", ready: true }, { id: "set_3d_options", label: "Colour and texture", params: "on: true or false", does: "Turns Colour and texture on or off for the next 3D model.", ready: tab === "3d", reason: "open the 3D tab first" }, { id: "pick_3d_model", label: "Choose a 3D model", params: `model: one of ${models.map((m) => `${m.id} = ${m.label}`).join("; ") || "none"}`, does: "Chooses the 3D model maker.", ready: tab === "3d" && models.length > 0, reason: "no models loaded" }]), pictures: [] }),
+    context: () => ({ prompt, ingredients: 0, settings: [`Tab: ${tab === "3d" ? "3D" : "Motion"}`, tab === "3d" ? `Colour and texture: ${colour ? "on" : "off"}` : "", `Agent: Atlas (${agentOn ? "on" : "off"})`].filter(Boolean), screen: [`The ${tab === "3d" ? "3D" : "Motion"} tab is open.`, ...(tab === "motion" && openMotion ? ["A motion is open in the editor. What you write goes into the edit box under the player and Generate sends the change as a new version."] : []), making ? "A 3D model is being made." : shown?.fileUrl ? `The stage shows a finished 3D model: "${shown.name}".` : "The preview is empty."], tools: toolLines([{ id: "set_tab", label: "Switch tab", params: "tab: 3d or motion", does: "Switches Design Studio between the 3D and Motion tabs.", ready: true }, { id: "set_3d_options", label: "Colour and texture", params: "on: true or false", does: "Turns Colour and texture on or off for the next 3D model.", ready: tab === "3d", reason: "open the 3D tab first" }, { id: "pick_3d_model", label: "Choose a 3D model", params: `model: one of ${models.map((m) => `${m.id} = ${m.label}`).join("; ") || "none"}`, does: "Chooses the 3D model maker.", ready: tab === "3d" && models.length > 0, reason: "no models loaded" }]), pictures: [] }),
     dom: () => [
       { name: "3D", kind: "press", state: tab === "3d", run: () => setTab("3d") },
       { name: "Motion", kind: "press", state: tab === "motion", run: () => setTab("motion") },
       ...(tab === "3d" ? [{ name: "Colour and texture", kind: "press" as const, state: colour, run: () => setColour((c) => !c) }] : []),
       { name: "Prompt", kind: "field", value: prompt, run: (v) => setPrompt(v ?? "") },
     ],
-    setPrompt,
+    setPrompt: (t) => { if (tab === "motion" && openMotion) editHost.current?.set(t); else setPrompt(t); },
     generate: async () => {
+      if (tab === "motion" && openMotion) return (await editHost.current?.send()) ?? "Open the motion first.";
       if (tab !== "3d") return "Motion graphics are made on the website for now.";
       if (!canGo) return reason || "Describe the model first.";
       await go(); return "";
@@ -239,7 +241,7 @@ export default function DesignStudio() {
   return (
     <Page title="Design Studio" footer={tab === "motion" && openMotion ? undefined : footer}>
       <AtlasPanel open={atlasOpen} onClose={() => setAtlasOpen(false)} />
-      {tab === "motion" && openMotion ? <MotionEditor id={openMotion} token={token} kits={kits} projectId={current?.id} uploadVideoFile={uploadVideoFile} onBack={() => setOpenMotion(null)} onRecreate={(r) => { setPrompt(r.prompt); setMs(cleanSettings(r.settings)); setMpics((r.settings.refs ?? []).map((x) => ({ type: x.type, id: x.id, label: x.label ?? "Picture", url: `${API_URL}/api/${x.type === "upload" ? "uploads" : "generations"}/${x.id}/thumb` }))); setOpenMotion(null); }} /> : <View style={{ alignItems: "center", gap: 16, marginTop: -4 }}>
+      {tab === "motion" && openMotion ? <MotionEditor atlas={<>{atlas("motion")}</>} register={(h) => { editHost.current = h; }} id={openMotion} token={token} kits={kits} projectId={current?.id} uploadVideoFile={uploadVideoFile} onBack={() => setOpenMotion(null)} onRecreate={(r) => { setPrompt(r.prompt); setMs(cleanSettings(r.settings)); setMpics((r.settings.refs ?? []).map((x) => ({ type: x.type, id: x.id, label: x.label ?? "Picture", url: `${API_URL}/api/${x.type === "upload" ? "uploads" : "generations"}/${x.id}/thumb` }))); setOpenMotion(null); }} /> : <View style={{ alignItems: "center", gap: 16, marginTop: -4 }}>
         <Text style={{ color: t.muted, fontSize: 15 }}>3D models and motion graphics</Text>
         <View style={{ flexDirection: "row", padding: 3, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input }}>
           {([["3d", "3D", Box], ["motion", "Motion", Clapperboard]] as const).map(([k, label, Icon]) => (

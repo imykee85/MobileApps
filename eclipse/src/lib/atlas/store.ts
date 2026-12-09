@@ -13,14 +13,14 @@ export type Frame = { id: string; label: string; sec: number; used?: string };
 export type DomControl = { name: string; kind: "press" | "field" | "select"; state?: boolean; value?: string; options?: string[]; run: (v?: string) => void | Promise<void> };
 export type Msg = { id: string; role: "user" | "agent"; text: string; actions?: Act[]; attach?: Attach[]; docs?: { name: string; text?: string }[]; frames?: Frame[]; plan?: PlanState; mission?: { spec: MissionSpec; id?: string; error?: string }; proposal?: Proposal; error?: boolean; note?: boolean; follow?: { label: string; text: string } };
 export type Past = { id: string; at: number; title: string; messages: Msg[] };
-export type ControlPatch = { model?: string; ratio?: string; count?: number; quality?: string; duration?: number; sound?: boolean; fixed_seed?: boolean; prompt?: string };
+export type ControlPatch = { model?: string; ratio?: string; count?: number; quality?: string; duration?: number; sound?: boolean; fixed_seed?: boolean; prompt?: string } & Record<string, unknown>;
 export type HostPicture = { type: "upload" | "render"; id: string; role?: string; url?: string };
 export type Host = {
-  page: "studio" | "video" | "voice" | "design";
+  page: "studio" | "video" | "voice" | "design" | "shotmap";
   context: () => { prompt: string; ratio?: string; qty?: number; model?: string; ingredients?: number; settings?: string[]; message?: string; screen?: string[]; tools?: string[]; pictures?: HostPicture[] };
   setPrompt: (text: string) => void;
   generate: (o: { prompt?: string; count?: number }) => Promise<string>;
-  controls?: { options: () => string[]; apply: (p: ControlPatch) => { set: string[]; refused: string[] } };
+  controls?: { options: () => string[]; apply: (p: ControlPatch) => { set: string[]; refused: string[] } | Promise<{ set: string[]; refused: string[] }> };
   runTool?: (id: string, params: Record<string, unknown>) => Promise<string> | string;
   dom?: () => DomControl[];
   useFrame?: (frame: { id: string; label: string; url?: string }, as: "start" | "ingredient") => Promise<string> | string;
@@ -195,7 +195,7 @@ export const atlas: Record<string, any> & { send: (raw: string, atts?: Attach[],
     if (!host || host.page !== p.page) { add({ role: "agent", text: "Open that studio and I can apply this there.", note: true }); return; }
     const patch: ControlPatch = { ...(p.controls as ControlPatch), ...(p.prompt ? { prompt: p.prompt } : {}) };
     let refused: string[] = [];
-    if (Object.keys(p.controls).length && host.controls) refused = host.controls.apply(patch).refused; else if (p.prompt) host.setPrompt(p.prompt);
+    if (Object.keys(p.controls).length && host.controls) refused = (await host.controls.apply(patch)).refused; else if (p.prompt) host.setPrompt(p.prompt);
     setMsgs(messages.map((m) => (m.id === msgId ? { ...m, proposal: { ...p, applied: andGenerate ? "generate" : "apply" } } : m)));
     if (refused.length) add({ role: "agent", text: `I couldn't set: ${refused.join(" ")}`, note: true, error: true });
     if (!andGenerate) { add({ role: "agent", text: "Applied to your prompt box.", note: true }); return; }

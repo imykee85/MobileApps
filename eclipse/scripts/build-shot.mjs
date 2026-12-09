@@ -18,9 +18,25 @@ const plug = { name: "stubs", setup(b) {
   b.onResolve({ filter: /^next\// }, (a) => ({ path: a.path, namespace: "stub" }));
   b.onLoad({ filter: /.*/, namespace: "stub" }, (a) => stub(stubs[a.path] ?? "export default {}"));
   b.onResolve({ filter: /@\/lib\/agent-chat$/ }, () => ({ path: "agent-chat", namespace: "stub2" }));
-  b.onLoad({ filter: /.*/, namespace: "stub2" }, () => stub(`export const useAgentHost = (_: unknown) => {}; export default {};`));
+  b.onLoad({ filter: /.*/, namespace: "stub2" }, () => stub(`
+    // Atlas on the phone is the app's own panel; this bridge hands it what the editor reports and applies what it proposes.
+    const post = (m: unknown) => (window as any).ReactNativeWebView?.postMessage(JSON.stringify(m));
+    let host: any = null, timer: any = null;
+    const send = () => { if (!host) return; try { const c = host.context(); post({ k: "ctx", ctx: { prompt: c.prompt || "", settings: c.settings || [], message: c.message, screen: c.sceneOutline ? String(c.sceneOutline).split("\\n") : (c.screen || []) }, options: host.controls ? host.controls.options() : [] }); } catch {} };
+    (window as any).__aSetPrompt = (t: string) => host && host.setPrompt(t);
+    (window as any).__aApply = (id: string, patch: any) => { try { const r = host && host.controls ? host.controls.apply(patch) : { set: [], refused: ["Nothing to set here."] }; post({ k: "ares", id, r }); } catch { post({ k: "ares", id, r: { set: [], refused: ["That did not work."] } }); } };
+    export const useAgentHost = (h: any) => { host = h; if (!timer) { timer = setInterval(send, 900); send(); } };
+    export default {};`));
   b.onResolve({ filter: /design\/AtlasChip$/ }, () => ({ path: "atlaschip", namespace: "stub3" }));
-  b.onLoad({ filter: /.*/, namespace: "stub3" }, () => stub(`export default function AtlasChip() { return null; }`));
+  b.onLoad({ filter: /.*/, namespace: "stub3" }, () => stub(`
+    import { useEffect, useState } from "react";
+    import AgentIcon from "@/components/AgentIcon";
+    export default function AtlasChip() {
+      const [on, setOn] = useState(!!(window as any).__ECL?.atlas);
+      useEffect(() => { const h = (e: any) => setOn(!!e.detail); window.addEventListener("eclipse-atlas", h); return () => window.removeEventListener("eclipse-atlas", h); }, []);
+      const toggle = () => (window as any).ReactNativeWebView?.postMessage(JSON.stringify({ k: "atlas", on: !on }));
+      return (<div className="cr-grp"><button type="button" className="cr-chip" onClick={() => (window as any).ReactNativeWebView?.postMessage(JSON.stringify({ k: "atlas", on: true }))}><AgentIcon size={14} /> <span className="cr-aname">Atlas</span></button><button type="button" role="switch" aria-checked={on} aria-label="Let Atlas help in ShotMap" className={\`cr-switch \${on ? "is-on" : ""}\`} onClick={toggle}><i /></button></div>);
+    }`));
 } };
 const r = await build({
   entryPoints: [resolve(here, "shot-entry.tsx")], bundle: true, write: false, outdir: "out", format: "iife", minify: true, jsx: "automatic", target: "es2020",
