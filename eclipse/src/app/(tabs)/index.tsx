@@ -13,6 +13,7 @@ import { Empty, Muted, Row, Sheet, Spinner } from "@/components/kit";
 import { Button, Field } from "@/components/ui";
 import { errText, useApi } from "@/lib/api";
 import { API_URL } from "@/lib/config";
+import { LIGHT_INK, useAppearance } from "@/lib/appearance";
 import { useSession } from "@/lib/session";
 import type { Project } from "@/lib/types";
 import { useTheme } from "@/theme";
@@ -74,6 +75,7 @@ export default function Dashboard() {
   const router = useRouter();
   const api = useApi();
   const { projects, loading, error, current, select, refresh, create } = useSession();
+  const { folder } = useAppearance();
   const params = useLocalSearchParams<{ bin?: string }>();
   const [tab, setTab] = useState<"projects" | "bin">(params.bin ? "bin" : "projects");
   useEffect(() => { if (params.bin) setTab("bin"); }, [params.bin]);
@@ -98,6 +100,7 @@ export default function Dashboard() {
   const list = projects.filter((p) => p.name.toLowerCase().includes(q.trim().toLowerCase()));
   const dark = t.mode === "dark";
   const ink = "#0b3a5c";
+  const fInk = folder === "default" ? ink : LIGHT_INK.includes(folder) ? "#ffffff" : "#14141a";
   const crown = <View style={{ position: "absolute", top: 6, right: 6 }}><Crown size={20} color="#f5c542" fill="#f5c542" /></View>;
 
   return (
@@ -129,14 +132,14 @@ export default function Dashboard() {
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16 }}>
             {list.map((p) => (
               <Pressable key={p.id} onPress={() => { select(p.id); router.navigate("/create"); }} style={{ width: large ? "100%" : 207, aspectRatio: 1.155 }}>
-                <Image source={{ uri: site(p.hasWork ? "/dashboard/folder-paper.webp" : "/dashboard/folder.webp") }} style={{ width: "100%", height: "100%" }} contentFit="contain" />
+                <Image source={{ uri: site(folder === "default" ? (p.hasWork ? "/dashboard/folder-paper.webp" : "/dashboard/folder.webp") : `/dashboard/folders/${folder}${p.hasWork || folder === "collage" ? "" : "-empty"}.webp`) }} style={{ width: "100%", height: "100%" }} contentFit="contain" />
                 <View style={{ position: "absolute", left: "6%", right: "6%", top: "34%", bottom: "8%", justifyContent: "center", gap: 6 }}>
                   <View style={{ flexDirection: "row", alignItems: "center" }}>
-                    <Text style={{ flex: 1, color: ink, fontWeight: "700", fontSize: 14, textTransform: "uppercase" }} numberOfLines={1}>{p.name}</Text>
-                    <Pressable hitSlop={10} onPress={() => { setMenu(p); setRename(p.name); }}><MoreHorizontal size={20} color={ink} /></Pressable>
+                    <Text style={{ flex: 1, color: fInk, fontWeight: "700", fontSize: 14, textTransform: "uppercase" }} numberOfLines={1}>{p.name}</Text>
+                    <Pressable hitSlop={10} onPress={() => { setMenu(p); setRename(p.name); }}><MoreHorizontal size={20} color={fInk} /></Pressable>
                   </View>
                   <View style={{ height: 1, backgroundColor: "rgba(11,58,92,.25)" }} />
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><Clock size={13} color={ink} /><Text style={{ color: ink, fontSize: 13 }}>Last edited {ago(p.updatedAt)}</Text></View>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><Clock size={13} color={fInk} /><Text style={{ color: fInk, fontSize: 13 }}>Last edited {ago(p.updatedAt)}</Text></View>
                 </View>
               </Pressable>
             ))}

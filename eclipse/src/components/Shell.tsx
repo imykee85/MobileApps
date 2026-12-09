@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import { IconButton, Row, Sheet } from "@/components/kit";
 import { SideDrawer } from "@/components/SideDrawer";
+import { AvatarMenu } from "@/components/AvatarMenu";
 import { AgentBall, ConnectMark, ImageStudioIcon } from "@/components/NavIcons";
 import { shortNumber, useCredits, credits } from "@/lib/hooks";
 import { API_URL } from "@/lib/config";
@@ -30,7 +31,7 @@ export function menuGroups(c: string): { title: string; items: Item[] }[] {
   ];
 }
 
-export function Header({ title, back }: { title: string; back?: boolean }) {
+export function Header({ title, back, account }: { title: string; back?: boolean; account?: boolean }) {
   const t = useTheme();
   const { pref, setPref } = useThemePref();
   const { user } = useUser();
@@ -44,18 +45,23 @@ export function Header({ title, back }: { title: string; back?: boolean }) {
   const here = usePathname();
   // The web shows the "?" only on screens that have a manual page (src/lib/manual.ts sectionFor); Design Studio has one per tab.
   const manual = ({ "/image": "image", "/video": "video", "/audio": "voice", "/design": "design3d", "/canvas": "canvas", "/treatment": "treatment", "/prompts": "prompts", "/core": "core" } as Record<string, string>)[here] ?? "";
-  const home = title === "Dashboard"; // the dashboard header shows the logo (it opens the menu) and a bell, like the web's
+  const home = title === "Dashboard" || !!account; // the dashboard header shows the logo (it opens the menu) and a bell, like the web's
   const go = (href: Href) => { setMenu(false); setMe(false); router.push(href); };
   const initials = (user?.firstName?.[0] ?? user?.primaryEmailAddress?.emailAddress?.[0] ?? "E").toUpperCase();
   return (
     <View style={{ paddingTop: insets.top, backgroundColor: t.bg }}>
       <View style={s.bar}>
-        {home ? (
+        {account ? (
+          <>
+            <Image source={{ uri: `${API_URL}/icon.svg` }} style={{ width: 44, height: 44, borderRadius: 10 }} contentFit="contain" />
+            <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} hitSlop={6} style={{ width: 40, height: 44, alignItems: "center", justifyContent: "center" }}><ChevronLeft size={22} color={t.fg} /></Pressable>
+          </>
+        ) : home ? (
           <Pressable accessibilityLabel="Menu" onPress={() => setMenu(true)} hitSlop={8}><Image source={{ uri: `${API_URL}/icon.svg` }} style={{ width: 44, height: 44, borderRadius: 10 }} contentFit="contain" /></Pressable>
         ) : (
           <Pressable accessibilityLabel={back ? "Back" : "Open menu"} onPress={() => (back ? router.back() : setMenu(true))} hitSlop={4} style={{ width: 44, height: 44, marginRight: -2, alignItems: "center", justifyContent: "center" }}>{back ? <ChevronLeft size={22} color={t.fg} /> : <Menu size={22} color={t.fg} />}</Pressable>
         )}
-        <Text style={[s.title, { color: t.fg }]} numberOfLines={1}>{title}</Text>
+        {account ? <View style={{ flex: 1 }} /> : <Text style={[s.title, { color: t.fg }]} numberOfLines={1}>{title}</Text>}
         <Pressable onPress={() => go("/settings")} style={[s.pill, { borderColor: t.line2 }]}>
           <View style={{ width: 17, height: 17, borderRadius: 9, borderWidth: 1.6, borderColor: t.fg, alignItems: "center", justifyContent: "center" }}><View style={{ width: 8, height: 8, borderRadius: 4, borderWidth: 1.6, borderColor: t.fg }} /></View>
           <Text style={{ color: t.fg, fontSize: 15, fontWeight: "600" }}>{c ? shortNumber(credits(c.balance)) : "..."}</Text>
@@ -63,7 +69,7 @@ export function Header({ title, back }: { title: string; back?: boolean }) {
         {!home && manual ? <IconButton label="Help" onPress={() => Linking.openURL(`${API_URL}/manual/${manual}`)}><Text style={{ color: t.fg, fontSize: 17, fontWeight: "600" }}>?</Text></IconButton> : null}
         <IconButton label="Theme" onPress={() => setPref(pref === "light" || (pref === "system" && t.mode === "light") ? "dark" : "light")}>{t.mode === "dark" ? <Moon size={17} color={t.fg} /> : <Sun size={17} color={t.fg} />}</IconButton>
         {home ? <IconButton label="Notifications" onPress={() => go("/notifications")}><Bell size={17} color={t.fg} /><View style={{ position: "absolute", top: 5, right: 7, width: 8, height: 8, borderRadius: 4, backgroundColor: t.accent }} /></IconButton> : null}
-        <Pressable onPress={() => setMe(true)} style={[s.avatar, { backgroundColor: t.card, borderColor: t.line2 }]}>
+        <Pressable accessibilityLabel="Account menu" onPress={() => setMe(true)} style={[s.avatar, { backgroundColor: t.card, borderColor: t.line2 }]}>
           {user?.imageUrl ? <Image source={{ uri: user.imageUrl }} style={{ width: 36, height: 36, borderRadius: 18 }} /> : <Text style={{ color: t.fg, fontWeight: "700" }}>{initials}</Text>}
         </Pressable>
       </View>
@@ -71,28 +77,21 @@ export function Header({ title, back }: { title: string; back?: boolean }) {
 
       <SideDrawer open={menu} onClose={() => setMenu(false)} />
 
-      <Sheet open={me} onClose={() => setMe(false)} title={user?.primaryEmailAddress?.emailAddress ?? "Account"}>
-        <Row label="Academy" left={<GraduationCap size={20} color={t.fg} />} onPress={() => go("/academy")} />
-        <Row label="Portfolio" left={<Briefcase size={20} color={t.fg} />} onPress={() => go("/portfolio")} />
-        <Row label="Certificates" left={<Award size={20} color={t.fg} />} onPress={() => go("/certificates")} />
-        <Row label="Motion graphics" left={<Film size={20} color={t.fg} />} onPress={() => go("/motion")} />
-        <Row label="Settings" left={<Settings size={20} color={t.fg} />} onPress={() => go("/settings")} />
-        <Row label="Log out" left={<LogOut size={20} color={t.danger} />} onPress={() => { setMe(false); signOut(); }} />
-      </Sheet>
+      <AvatarMenu open={me} onClose={() => setMe(false)} go={go} onSignOut={() => { setMe(false); signOut(); }} />
     </View>
   );
 }
 
 // A screen: header, a scrolling body, and an optional docked footer (a prompt box) that rides above the keyboard.
-export function Page({ title, children, footer, back, scroll = true, pad = true }: { title: string; children: ReactNode; footer?: ReactNode; back?: boolean; scroll?: boolean; pad?: boolean }) {
+export function Page({ title, children, footer, back, scroll = true, pad = true, account }: { title: string; children: ReactNode; footer?: ReactNode; back?: boolean; scroll?: boolean; pad?: boolean; account?: boolean }) {
   const t = useTheme();
   const kb = useKeyboard();
   const body = scroll
-    ? <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: pad ? sidePad() : 0, paddingBottom: 28, gap: 16 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">{children}</ScrollView>
+    ? <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: pad ? sidePad() : 0, paddingBottom: 28, gap: 16 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">{account ? <Text style={{ color: t.fg, fontSize: 32, fontWeight: "700", letterSpacing: -1, marginTop: 8 }}>{title}</Text> : null}{children}</ScrollView>
     : <View style={{ flex: 1, padding: pad ? 16 : 0 }}>{children}</View>;
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <Header title={title} back={back} />
+      <Header title={title} back={back} account={account} />
       <View style={{ flex: 1, paddingBottom: kb }}>
         {body}
         {footer}

@@ -3,6 +3,7 @@
 import * as SecureStore from "expo-secure-store";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useColorScheme } from "react-native";
+import { ACCENTS, useAppearance } from "@/lib/appearance";
 
 export const ACCENT = "#c00707";
 
@@ -28,11 +29,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const system = useColorScheme();
   const [pref, setPrefState] = useState<ThemePref>("dark");
   useEffect(() => { SecureStore.getItemAsync("eclipse-theme").then((v) => { if (v === "dark" || v === "light" || v === "system") setPrefState(v); }).catch(() => {}); }, []);
-  const value = useMemo<Ctx>(() => ({
-    theme: pref === "light" || (pref === "system" && system === "light") ? light : dark,
+  const { accent } = useAppearance();
+  const value = useMemo<Ctx>(() => {
+    const base = pref === "light" || (pref === "system" && system === "light") ? light : dark;
+    const pick = ACCENTS.find((a) => a.id === accent) ?? ACCENTS[0];
+    const color = base.mode === "light" ? pick.light : pick.dark;
+    const theme = { ...base, accent: color, onAccent: base.mode === "dark" && accent !== "red" ? "#0b0b0d" : "#ffffff" };
+    return {
+    theme,
     pref,
     setPref: (p) => { setPrefState(p); SecureStore.setItemAsync("eclipse-theme", p).catch(() => {}); },
-  }), [pref, system]);
+  }; }, [pref, system, accent]);
   return <ThemeCtx.Provider value={value}>{children}</ThemeCtx.Provider>;
 }
 
