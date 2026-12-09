@@ -76,7 +76,7 @@ export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, u
   const unused = v.comments.filter((c) => !c.used);
   sendRef.current = async () => { if (!v.code) return "This version has no motion to change yet."; if (!text.trim() && !unused.length) return "Write what to change first."; await newVersion({ action: "edit", from: v.id, text }); return ""; };
   const step = STEP_OF[v.status];
-  const chip = (label: string, onPress: () => void, o: { icon?: React.ReactNode; on?: boolean; off?: boolean } = {}) => <Pressable key={label} disabled={o.off} onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 34, paddingHorizontal: 12, borderRadius: 17, borderWidth: 1, borderColor: o.on ? t.accent : t.line2, backgroundColor: t.card, opacity: o.off ? 0.5 : 1 }}>{o.icon}<Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{label}</Text></Pressable>;
+  const chip = (label: string, onPress: () => void, o: { icon?: React.ReactNode; on?: boolean; off?: boolean } = {}) => <Pressable key={label} disabled={o.off} onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: 4, height: 34, paddingHorizontal: 9, borderRadius: 17, borderWidth: 1, borderColor: o.on ? t.accent : t.line2, backgroundColor: t.card, opacity: o.off ? 0.5 : 1 }}>{o.icon}<Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{label}</Text></Pressable>;
 
   return (
     <View style={{ gap: 12 }}>
@@ -86,11 +86,12 @@ export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, u
           : <TextInput value={renaming} autoFocus onChangeText={setRenaming} onSubmitEditing={async () => { const n = renaming.trim(); setRenaming(null); if (n && n !== m.title) { await api.patch(`/api/design/motion/${id}`, { title: n }).catch(() => {}); await load(); } }} style={{ flex: 1, color: t.fg, fontSize: 17, borderBottomWidth: 1, borderBottomColor: t.line2 }} />}
         <Pressable accessibilityLabel={v.starred ? "Unstar" : "Star"} onPress={() => act({ action: v.starred ? "unstar" : "star" })} style={{ padding: 6 }}><Star size={16} color={v.starred ? t.accent : t.fg} fill={v.starred ? t.accent : "transparent"} /></Pressable>
       </View>
-      <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
+      <View style={{ flexDirection: "row", gap: 4, alignItems: "center", flexWrap: "nowrap" }}>
         {chip("Remix", () => setSheet("remix"), { icon: <Shuffle size={14} color={t.fg} /> })}
         {chip("Versions", () => setSheet("versions"))}
         {chip("Download", () => { player.current?.pause(); setSheet("download"); }, { icon: <Download size={14} color={t.fg} />, off: !v.code })}
         {chip("Comment", () => { player.current?.pause(); setCommenting((c) => !c); }, { icon: <MessageSquarePlus size={14} color={t.fg} />, on: commenting, off: !v.code })}
+        {atlas ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>{atlas}</View> : null}
       </View>
 
       <View onLayout={(e) => setStageW(e.nativeEvent.layout.width)} style={{ width: "100%", aspectRatio: aw / ah, borderRadius: 16, overflow: "hidden", borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
@@ -139,7 +140,6 @@ export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, u
         <Pressable accessibilityLabel="Send" disabled={busy || (!text.trim() && !unused.length) || !v.code} onPress={() => newVersion({ action: "edit", from: v.id, text })} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: text.trim() || unused.length ? t.accent : t.line2, alignItems: "center", justifyContent: "center" }}>{busy ? <ActivityIndicator color={t.onAccent} /> : <Send size={16} color={text.trim() || unused.length ? t.onAccent : t.muted} />}</Pressable>
       </View>
 
-      {atlas ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start" }}>{atlas}</View> : null}
       <Sheet open={sheet === "remix"} onClose={() => setSheet("")} title="Remix">
         <Pressable onPress={() => { setSheet(""); onRecreate({ prompt: m.prompt, settings: m.settings }); }} style={{ paddingVertical: 8 }}><Text style={{ color: t.fg, fontSize: 16, fontWeight: "600" }}>Recreate</Text><Text style={{ color: t.muted, fontSize: 13 }}>Loads the prompt, files and settings into the composer to tweak and run again.</Text></Pressable>
         <Text style={{ color: t.muted2, fontSize: 12, fontWeight: "700", letterSpacing: 1.1 }}>ADAPT TO ANOTHER FORMAT</Text>
