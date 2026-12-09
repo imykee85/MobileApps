@@ -9,6 +9,7 @@ import { ArrowRight } from "lucide-react-native";
 import { LoopClip } from "@/components/LoopClip";
 import { Image } from "expo-image";
 import { Page } from "@/components/Shell";
+import { FirstRun } from "@/components/FirstRun";
 import { Empty, Muted, Row, Sheet, Spinner } from "@/components/kit";
 import { Button, Field } from "@/components/ui";
 import { errText, useApi } from "@/lib/api";
@@ -105,6 +106,7 @@ export default function Dashboard() {
 
   return (
     <Page title="Dashboard">
+      <FirstRun onStart={() => router.push("/image")} />
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         <View style={{ flexDirection: "row", borderWidth: 1, borderColor: t.line2, borderRadius: 24, padding: 4, height: 48, alignItems: "center" }}>
           {(["projects", "bin"] as const).map((k) => (
