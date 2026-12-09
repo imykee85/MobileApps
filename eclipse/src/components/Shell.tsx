@@ -87,7 +87,7 @@ export function Page({ title, children, footer, back, scroll = true, pad = true,
   const t = useTheme();
   const kb = useKeyboard();
   const body = scroll
-    ? <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: pad ? sidePad() : 0, paddingBottom: 28, gap: 16 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">{account ? <Text style={{ color: t.fg, fontSize: 32, fontWeight: "700", letterSpacing: -1, marginTop: 8 }}>{title}</Text> : null}{children}</ScrollView>
+    ? <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: pad ? sidePad() : 0, paddingBottom: 28, gap: 16 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">{account ? <Text style={{ color: t.fg, fontSize: 31, fontWeight: "700", letterSpacing: -1, marginTop: 31 }}>{title}</Text> : null}{children}</ScrollView>
     : <View style={{ flex: 1, padding: pad ? 16 : 0 }}>{children}</View>;
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>

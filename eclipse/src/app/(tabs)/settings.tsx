@@ -4,7 +4,7 @@ import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import * as Linking from "expo-linking";
 import { useLocalSearchParams } from "expo-router";
-import { Check, CreditCard, Inbox, KeyRound, Lock, Plus, Trash2, TriangleAlert, Users, Zap } from "lucide-react-native";
+import { Check, Copy, CreditCard, Inbox, KeyRound, Lock, Plus, Trash2, TriangleAlert, Users, Zap } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
 import { Image as RNImage, Pressable, ScrollView, Switch, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
@@ -28,15 +28,15 @@ export default function Settings() {
   useEffect(() => { if (p) setTab(fromParam(p)); }, [p]);
   return (
     <Page title="Settings" account>
-      <Text style={{ color: t.muted, fontSize: 16, lineHeight: 24, marginTop: -4 }}>Manage your profile, billing, team and security.</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 4, padding: 4, borderWidth: 1, borderColor: t.line2, borderRadius: 999 }}>
+      <Text style={{ color: t.muted, fontSize: 16, lineHeight: 24, marginTop: 0 }}>Manage your profile, billing, team and security.</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginTop: 11 }} contentContainerStyle={{ gap: 2, padding: 4, borderWidth: 1, borderColor: t.line2, borderRadius: 999, backgroundColor: t.input, flexGrow: 1, justifyContent: "center" }}>
         {TABS.map((x) => (
-          <Pressable key={x} onPress={() => setTab(x)} style={{ paddingVertical: 9, paddingHorizontal: 15, borderRadius: 999, backgroundColor: tab === x ? t.active : "transparent" }}>
+          <Pressable key={x} onPress={() => setTab(x)} style={{ paddingVertical: 10, paddingHorizontal: 16, borderRadius: 999, backgroundColor: tab === x ? t.active : "transparent" }}>
             <Text style={{ color: tab === x ? t.fg : t.muted, fontSize: 15, fontWeight: "500" }}>{x}</Text>
           </Pressable>
         ))}
       </ScrollView>
-      <View style={{ gap: 20, padding: 18, borderWidth: 1, borderColor: t.line2, borderRadius: 22, backgroundColor: t.card }}>
+      <View style={{ gap: 44, marginTop: 12, paddingVertical: 24, paddingHorizontal: 20, borderWidth: 1, borderColor: t.line, borderRadius: 24, backgroundColor: t.card }}>
         {tab === "Profile" ? <Profile /> : tab === "Appearance" ? <Appearance /> : tab === "Billing" ? <Billing /> : tab === "Team" ? <Team /> : tab === "Security" ? <Security /> : <ApiKeys />}
       </View>
     </Page>
@@ -47,14 +47,14 @@ function useStyles() {
   const t = useTheme();
   return {
     t,
-    h2: { color: t.fg, fontSize: 22, fontWeight: "700" as const, letterSpacing: -0.4 },
+    h2: { color: t.fg, fontSize: 20, fontWeight: "600" as const, letterSpacing: -0.2 },
     h3: { color: t.fg, fontSize: 17, fontWeight: "700" as const },
-    sub: { color: t.muted, fontSize: 15, lineHeight: 22 },
+    sub: { color: t.muted, fontSize: 15, lineHeight: 22.5, marginTop: -6, marginBottom: 10 },
     meta: { color: t.muted, fontSize: 13.5, lineHeight: 20 },
-    label: { color: t.muted2, fontSize: 12, fontWeight: "500" as const, letterSpacing: 1.3 },
-    input: { color: t.fg, fontSize: 16, paddingVertical: 12, paddingHorizontal: 16, borderWidth: 1, borderColor: t.line2, borderRadius: 14, backgroundColor: t.input },
-    ghost: { flexDirection: "row" as const, alignItems: "center" as const, gap: 6, alignSelf: "flex-start" as const, paddingVertical: 10, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: t.line2 },
-    save: (off: boolean) => ({ alignSelf: "flex-start" as const, paddingVertical: 12, paddingHorizontal: 22, borderRadius: 999, backgroundColor: off ? t.disabled : t.accent }),
+    label: { color: t.muted2, fontSize: 11, fontWeight: "500" as const, letterSpacing: 2.6, marginBottom: -6 },
+    input: { color: t.fg, fontSize: 16, height: 50, paddingHorizontal: 16, borderWidth: 1, borderColor: t.line2, borderRadius: 14, backgroundColor: t.input },
+    ghost: { flexDirection: "row" as const, alignItems: "center" as const, gap: 6, alignSelf: "flex-start" as const, paddingVertical: 10, paddingHorizontal: 18, borderRadius: 999, borderWidth: 1, borderColor: t.line2 },
+    save: (off: boolean) => ({ alignSelf: "flex-start" as const, height: 46, justifyContent: "center" as const, paddingHorizontal: 26, borderRadius: 999, backgroundColor: off ? t.disabled : t.accent }),
   };
 }
 
@@ -101,9 +101,9 @@ function Profile() {
       <View style={{ gap: 14 }}>
         <Text style={h2}>Profile details</Text>
         <Text style={sub}>Your name and avatar are shown on your account and in shared links.</Text>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
-          <View style={{ width: 66, height: 66, borderRadius: 33, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-            {user?.hasImage && user.imageUrl ? <RNImage source={{ uri: user.imageUrl }} style={{ width: "100%", height: "100%" }} /> : <Text style={{ color: t.fg, fontSize: 22, fontWeight: "600" }}>{initials}</Text>}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 20 }}>
+          <View style={{ width: 88, height: 88, borderRadius: 44, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+            {user?.hasImage && user.imageUrl ? <RNImage source={{ uri: user.imageUrl }} style={{ width: "100%", height: "100%" }} /> : <Text style={{ color: t.fg, fontSize: 28, fontWeight: "500" }}>{initials}</Text>}
           </View>
           <View style={{ gap: 8 }}>
             <Pressable onPress={avatar} disabled={busy} style={ghost}><Plus size={15} color={t.fg} /><Text style={{ color: t.fg, fontSize: 15, fontWeight: "500" }}>Change avatar</Text></Pressable>
@@ -187,6 +187,34 @@ type Grant = { source: string; remaining: number; grantedAt: string; expiresAt: 
 type Cr = { balance: number; lockedTopup?: number; freeImages?: number; expiring?: { amount: number; at: string } | null; grants?: Grant[]; history: { id: string; delta: number; reason: string; note?: string | null; createdAt: string }[] };
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 
+function CancelPlan() {
+  const { t, meta, ghost } = useStyles();
+  const api = useApi();
+  const [st, setSt] = useState<{ cancellable: boolean; cancelling: boolean } | null>(null);
+  const [ask, setAsk] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState("");
+  useEffect(() => { api.get<{ plan?: { cancellable: boolean; cancelling: boolean } }>("/api/billing").then((d) => d.plan && setSt(d.plan)).catch(() => {}); }, [api]);
+  if (!st || (!st.cancellable && !st.cancelling)) return null;
+  if (st.cancelling) return <Text style={meta}>Your plan is set to end at the end of the period you have already paid for. You keep it until then.</Text>;
+  async function cancel() {
+    setBusy(true); setErr("");
+    try { await api.post("/api/billing/cancel", {}); setSt({ cancellable: false, cancelling: true }); } catch (e) { setErr(errText(e)); } finally { setBusy(false); setAsk(false); }
+  }
+  return (
+    <View style={{ gap: 12 }}>
+      {!ask ? <Pressable onPress={() => setAsk(true)} style={ghost}><Text style={{ color: t.fg, fontSize: 15, fontWeight: "500" }}>Cancel plan</Text></Pressable> : (
+        <>
+          <Text style={meta}>Cancel your plan? You keep it until the end of the period you have already paid for, and no further payment is taken.</Text>
+          <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}>
+            <Pressable disabled={busy} onPress={cancel} style={ghost}><Text style={{ color: t.danger, fontSize: 15, fontWeight: "500" }}>{busy ? "Cancelling…" : "Yes, cancel my plan"}</Text></Pressable>
+            <Pressable disabled={busy} onPress={() => setAsk(false)} style={ghost}><Text style={{ color: t.fg, fontSize: 15, fontWeight: "500" }}>Keep my plan</Text></Pressable>
+          </View>
+        </>
+      )}
+      {err ? <Text style={{ color: t.danger, fontSize: 14 }}>{err}</Text> : null}
+    </View>
+  );
+}
+
 function Billing() {
   const { t, h2, h3, sub, meta, ghost } = useStyles();
   const api = useApi();
@@ -200,9 +228,9 @@ function Billing() {
       <View style={{ gap: 14 }}>
         <Text style={h2}>Billing & credits</Text>
         <Text style={sub}>Manage your subscription and view credit history.</Text>
-        <View style={{ flexDirection: "row", gap: 24 }}>
-          <View style={{ flex: 1, gap: 6 }}><View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><CreditCard size={15} color={t.muted2} /><Text style={{ color: t.muted2, fontSize: 12, letterSpacing: 1.3 }}>CURRENT PLAN</Text></View><Text style={{ color: t.fg, fontSize: 28, fontWeight: "700" }}>{plan ? PLAN_NAME[plan] : "Free"}</Text></View>
-          <View style={{ flex: 1, gap: 6 }}><View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Zap size={15} color={t.muted2} /><Text style={{ color: t.muted2, fontSize: 12, letterSpacing: 1.3 }}>CREDITS</Text></View><Text style={{ color: t.fg, fontSize: 28, fontWeight: "700" }}>{c ? fmt(c.balance) : "0"}</Text></View>
+        <View style={{ gap: 24, padding: 24, borderWidth: 1, borderColor: t.line2, borderRadius: 24, backgroundColor: t.input }}>
+          <View style={{ gap: 6 }}><View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><CreditCard size={14} color={t.muted2} /><Text style={{ color: t.muted2, fontSize: 12, fontWeight: "500", letterSpacing: 1.7 }}>CURRENT PLAN</Text></View><Text style={{ color: t.fg, fontSize: 26, fontWeight: "600", letterSpacing: -0.5 }}>{plan ? PLAN_NAME[plan] : "Free"}</Text></View>
+          <View style={{ gap: 6 }}><View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Zap size={14} color={t.muted2} /><Text style={{ color: t.muted2, fontSize: 12, fontWeight: "500", letterSpacing: 1.7 }}>CREDITS</Text></View><Text style={{ color: t.fg, fontSize: 26, fontWeight: "600", letterSpacing: -0.5 }}>{c ? fmt(c.balance) : "0"}</Text></View>
         </View>
         {c?.freeImages ? <Text style={meta}>{c.freeImages} free image generations left</Text> : null}
         {c?.expiring ? <Text style={meta}>{`${fmt(c.expiring.amount)} credits expire on ${day(c.expiring.at)}.`}</Text> : null}
@@ -212,16 +240,17 @@ function Billing() {
           <View key={i} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 10, borderTopWidth: 1, borderTopColor: t.line }}><View><Text style={{ color: t.fg, fontSize: 15 }}>{g.source === "plan" ? "Plan credits" : "Top-up credits"}</Text><Text style={{ color: t.muted2, fontSize: 12.5 }}>{`Added ${day(g.grantedAt)} · expire ${day(g.expiresAt!)}`}</Text></View><Text style={{ color: t.fg, fontWeight: "600" }}>{fmt(g.remaining)}</Text></View>
         ))}
         <Pressable onPress={() => Linking.openURL(`${API_URL}/settings?tab=billing`)} style={ghost}><Text style={{ color: t.fg, fontSize: 15, fontWeight: "500" }}>Manage your plan, top up and payment methods</Text></Pressable>
-        <Text style={meta}>Plans, top-ups, cards and cancelling are handled on the website, signed in with the same account.</Text>
+        <CancelPlan />
+        <Text style={meta}>Plans, top-ups and cards are handled on the website, signed in with the same account.</Text>
       </View>
       <View style={{ gap: 10 }}>
         <Text style={h3}>Credit history</Text>
-        {c && c.history.length > 0 ? c.history.map((e) => (
-          <View key={e.id} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 10, borderTopWidth: 1, borderTopColor: t.line }}>
+        {c && c.history.length > 0 ? <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 18, overflow: "hidden" }}>{c.history.map((e, i) => (
+          <View key={e.id} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 12, paddingHorizontal: 16, borderTopWidth: i ? 1 : 0, borderTopColor: t.line }}>
             <View style={{ flex: 1 }}><Text style={{ color: t.fg, fontSize: 15 }}>{describe(e)}</Text><Text style={{ color: t.muted2, fontSize: 12.5 }}>{new Date(e.createdAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</Text></View>
             <Text style={{ color: e.delta > 0 ? "#3ecf8e" : t.fg2, fontWeight: "600" }}>{e.delta > 0 ? "+" : "-"}{fmt(Math.abs(e.delta))}</Text>
           </View>
-        )) : (
+        ))}</View> : (
           <View style={{ alignItems: "center", gap: 8, paddingVertical: 28 }}><Inbox size={44} strokeWidth={1.4} color={t.muted2} /><Text style={{ color: t.fg, fontSize: 17, fontWeight: "600" }}>No transactions yet</Text><Text style={meta}>Credit activity will appear here.</Text></View>
         )}
       </View>
@@ -338,9 +367,9 @@ function Code({ text }: { text: string }) {
   const { t } = useStyles();
   const [copied, setCopied] = useState(false);
   return (
-    <View style={{ flexDirection: "row", gap: 8, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input }}>
-      <Text selectable style={{ flex: 1, color: t.fg2, fontSize: 12.5, lineHeight: 18, fontFamily: "Courier" }}>{text}</Text>
-      <Pressable accessibilityLabel="Copy" onPress={() => { Clipboard.setStringAsync(text); setCopied(true); setTimeout(() => setCopied(false), 1800); }}>{copied ? <Check size={16} color={t.fg} /> : <KeyRound size={16} color={t.fg} />}</Pressable>
+    <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 18, backgroundColor: t.input }}>
+      <Text selectable style={{ color: t.fg, fontSize: 13.5, lineHeight: 21.6, fontFamily: "Courier", paddingVertical: 18, paddingLeft: 20, paddingRight: 64 }}>{text}</Text>
+      <Pressable accessibilityLabel="Copy" onPress={() => { Clipboard.setStringAsync(text); setCopied(true); setTimeout(() => setCopied(false), 1800); }} style={{ position: "absolute", top: 12, right: 12, width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}>{copied ? <Check size={16} color={t.fg} /> : <Copy size={16} color={t.fg} />}</Pressable>
     </View>
   );
 }
@@ -376,18 +405,19 @@ function ApiKeys() {
     <View style={{ gap: 14 }}>
       <Text style={h2}>API keys · MCP</Text>
       <Text style={sub}>Connect Eclipse to your AI tools, Cursor or any MCP client, or call it from your own code. Keys act as your account and spend your regular credits.</Text>
-      <TextInput value={name} onChangeText={setName} maxLength={60} onSubmitEditing={create} placeholder="Key name, for example Laptop" placeholderTextColor={t.placeholder} style={input} />
-      <Pressable onPress={create} disabled={busy} style={ghost}><Plus size={15} color={t.fg} /><Text style={{ color: t.fg, fontSize: 15, fontWeight: "500" }}>Create key</Text></Pressable>
+      <TextInput value={name} onChangeText={setName} maxLength={60} onSubmitEditing={create} placeholder="Key name, for example Laptop" placeholderTextColor={t.placeholder} style={[input, { height: 44, borderRadius: 999 }]} />
+      <Pressable onPress={create} disabled={busy} style={[ghost, { alignSelf: "stretch", justifyContent: "center" }]}><Plus size={15} color={t.fg} /><Text style={{ color: t.fg, fontSize: 15, fontWeight: "500" }}>Create key</Text></Pressable>
       {fresh ? <View style={{ gap: 8 }}><Text style={{ color: t.fg, fontWeight: "700", fontSize: 14 }}>Copy your key now. It is shown only once.</Text><Code text={fresh} /></View> : null}
       {error ? <Text style={{ color: t.danger, fontSize: 14 }}>{error}</Text> : null}
       {keys === null ? <Text style={meta}>Loading…</Text> : keys.length === 0 ? <Text style={meta}>No active keys yet.</Text> : keys.map((k) => row(k.id, k.name, `${k.prefix}… · made ${when(k.createdAt)} · last used ${when(k.lastUsedAt)}`, "Revoke"))}
-      <Text style={[h3, { marginTop: 8 }]}>Connect from Claude</Text>
-      <Text style={meta}>{`In Claude, open Settings, Connectors, add a custom connector, and enter ${API_URL}/api/mcp. Claude asks you to sign in to Eclipse and allow it. No key is needed.`}</Text>
+      <Text style={[h3, { marginTop: 24 }]}>Connect from Claude</Text>
+      <Text style={[meta, { fontSize: 12.5, color: t.muted2 }]}>{`In Claude, open Settings, Connectors, add a custom connector, and enter ${API_URL}/api/mcp. Claude asks you to sign in to Eclipse and allow it. No key is needed.`}</Text>
       {apps.map((a) => row(a.id, a.name, `Connected ${when(a.connectedAt)} · last used ${when(a.lastUsedAt)}`, "Disconnect"))}
-      <Text style={[h3, { marginTop: 8 }]}>Connect from the command line</Text>
+      <Text style={[h3, { marginTop: 24 }]}>Connect from the command line</Text>
       <Code text={claude} />
-      <Text style={[h3, { marginTop: 8 }]}>Other MCP clients</Text>
+      <Text style={[h3, { marginTop: 24 }]}>Other MCP clients</Text>
       <Code text={json} />
+      <Text style={[meta, { fontSize: 12.5, color: t.muted2 }]}>{`Streamable HTTP at ${API_URL}/api/mcp. Tools: list_models, generate_image, generate_video, get_render, list_renders, get_credits, ask_atlas, ask_core, list_agents, ask_agent. Core needs the Growth plan; Atlas is included from Starter with a daily allowance, and your own agents (made on the Agents page) can be called by name with ask_agent, or by starting a message with @ and their name. Commands: image, video, atlas, storyboard, core, balance, agent (in Claude Code they are /mcp__eclipse__image and so on).`}</Text>
     </View>
   );
 }
