@@ -4,10 +4,15 @@ import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import * as Linking from "expo-linking";
 import { useLocalSearchParams } from "expo-router";
-import { Check, Copy, CreditCard, Inbox, KeyRound, Lock, Plus, Trash2, TriangleAlert, Users, Zap } from "lucide-react-native";
+import { Check, ChevronDown, Copy, CreditCard, Inbox, KeyRound, Lock, Plus, Trash2, TriangleAlert, Users, Zap } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
 import { Image as RNImage, Pressable, ScrollView, Switch, View } from "react-native";
+import * as SecureStore from "expo-secure-store";
+import { Row, Sheet } from "@/components/kit";
+import { LANGS } from "@/lib/languages";
 import { Text, TextInput } from "@/components/AppText";
+import { PaymentMethods, TopUp, UpgradePlans } from "@/components/BillingSections";
+import { vw } from "@/lib/scale";
 import { Page } from "@/components/Shell";
 import { errText, useApi } from "@/lib/api";
 import { ACCENTS, FOLDER_STYLES, setAccent, setFolderStyle, useAppearance } from "@/lib/appearance";
@@ -69,6 +74,8 @@ function Profile() {
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [typed, setTyped] = useState(""), [delBusy, setDelBusy] = useState(false), [delErr, setDelErr] = useState("");
   const [notes, setNotes] = useState<string[] | null>(null);
+  const [lang, setLang] = useState("en"), [langOpen, setLangOpen] = useState(false);
+  useEffect(() => { SecureStore.getItemAsync("eclipse-lang").then((v) => { if (v) setLang(v); }).catch(() => {}); }, []);
   useEffect(() => setValue(name), [name]);
   const initials = (value || name || "E").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   async function saveName() {
@@ -116,6 +123,15 @@ function Profile() {
           <Pressable onPress={saveName} disabled={busy || !value.trim() || value.trim() === name} style={save(busy || !value.trim() || value.trim() === name)}><Text style={{ color: busy || !value.trim() || value.trim() === name ? t.muted2 : t.onAccent, fontWeight: "500", fontSize: 15 }}>{busy ? "Saving…" : "Save changes"}</Text></Pressable>
           {note ? <Text style={{ color: note.ok ? t.fg2 : t.danger, fontSize: 14, flex: 1 }}>{note.text}</Text> : null}
         </View>
+      </View>
+      <View style={{ gap: 14 }}>
+        <Text style={h2}>Preferences</Text>
+        <Text style={sub}>Choose the language for AI suggestions and the interface.</Text>
+        <Text style={label}>LANGUAGE</Text>
+        <Pressable onPress={() => setLangOpen(true)} style={[input, { borderRadius: 999, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }]}><Text style={{ color: t.fg, fontSize: 16 }}>{LANGS.find((l) => l.code === lang)?.native ?? "English"}</Text><ChevronDown size={18} color={t.muted} /></Pressable>
+        <Sheet open={langOpen} onClose={() => setLangOpen(false)} title="Language">
+          {LANGS.map((l) => <Row key={l.code} label={l.native} selected={lang === l.code} right={lang === l.code ? <Check size={16} color={t.fg} /> : undefined} onPress={() => { setLang(l.code); SecureStore.setItemAsync("eclipse-lang", l.code).catch(() => {}); setLangOpen(false); }} />)}
+        </Sheet>
       </View>
       <View style={{ gap: 14 }}>
         <Text style={h2}>Delete account</Text>
@@ -239,10 +255,11 @@ function Billing() {
         {(c?.grants ?? []).filter((g) => g.expiresAt).map((g, i) => (
           <View key={i} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 10, borderTopWidth: 1, borderTopColor: t.line }}><View><Text style={{ color: t.fg, fontSize: 15 }}>{g.source === "plan" ? "Plan credits" : "Top-up credits"}</Text><Text style={{ color: t.muted2, fontSize: 12.5 }}>{`Added ${day(g.grantedAt)} · expire ${day(g.expiresAt!)}`}</Text></View><Text style={{ color: t.fg, fontWeight: "600" }}>{fmt(g.remaining)}</Text></View>
         ))}
-        <Pressable onPress={() => Linking.openURL(`${API_URL}/settings?tab=billing`)} style={ghost}><Text style={{ color: t.fg, fontSize: 15, fontWeight: "500" }}>Manage your plan, top up and payment methods</Text></Pressable>
         <CancelPlan />
-        <Text style={meta}>Plans, top-ups and cards are handled on the website, signed in with the same account.</Text>
       </View>
+      <TopUp />
+      <PaymentMethods />
+      <UpgradePlans cardWidth={Math.round((vw() - 36 - 40) * 0.78)} />
       <View style={{ gap: 10 }}>
         <Text style={h3}>Credit history</Text>
         {c && c.history.length > 0 ? <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 18, overflow: "hidden" }}>{c.history.map((e, i) => (

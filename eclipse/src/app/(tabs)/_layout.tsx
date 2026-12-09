@@ -9,6 +9,7 @@ import { GlassView } from "expo-glass-effect";
 import { Text } from "@/components/AppText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useKeyboard } from "@/components/ScaleView";
+import { usePush } from "@/lib/push";
 import { SessionProvider } from "@/lib/session";
 import { useTheme } from "@/theme";
 
@@ -71,9 +72,12 @@ function Bar() {
 
 const HIDDEN = ["image", "video", "audio", "design", "treatment", "prompts", "canvas", "agents", "gallery", "assets", "ingredients", "skills", "tools", "memory", "connectors", "notifications", "settings", "support", "academy", "portfolio", "certificates", "motion", "manual"];
 
+function Push() { usePush(); return null; }
+
 export default function TabsLayout() {
   return (
     <SessionProvider>
+      <Push />
       <Tabs tabBar={() => <Bar />} screenOptions={{ headerShown: false, freezeOnBlur: true, sceneStyle: { backgroundColor: "transparent" } }}>
         <Tabs.Screen name="index" />
         <Tabs.Screen name="create" />

@@ -13,6 +13,8 @@ import { SideDrawer } from "@/components/SideDrawer";
 import { AvatarMenu } from "@/components/AvatarMenu";
 import { AgentBall, ConnectMark, ImageStudioIcon } from "@/components/NavIcons";
 import { shortNumber, useCredits, credits } from "@/lib/hooks";
+import { unregisterPush } from "@/lib/push";
+import { useApi } from "@/lib/api";
 import { useNotifications } from "@/lib/notifications";
 import { NotificationsPanel } from "@/components/NotificationsPanel";
 import { API_URL } from "@/lib/config";
@@ -44,6 +46,7 @@ export function Header({ title, back, account }: { title: string; back?: boolean
   const [me, setMe] = useState(false);
   const [bell, setBell] = useState(false);
   const nt = useNotifications();
+  const api = useApi();
   const { signOut } = useAuth();
   const { current, projects, select } = useSession();
   const here = usePathname();
@@ -82,7 +85,7 @@ export function Header({ title, back, account }: { title: string; back?: boolean
       <SideDrawer open={menu} onClose={() => setMenu(false)} />
 
       <NotificationsPanel open={bell} onClose={() => setBell(false)} go={(p) => go(p as Href)} data={nt} />
-      <AvatarMenu open={me} onClose={() => setMe(false)} go={go} onSignOut={() => { setMe(false); signOut(); }} />
+      <AvatarMenu open={me} onClose={() => setMe(false)} go={go} onSignOut={async () => { setMe(false); await unregisterPush(api); signOut(); }} />
     </View>
   );
 }
