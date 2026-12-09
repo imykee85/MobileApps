@@ -15,6 +15,7 @@ import { AgentBall, ConnectMark, ImageStudioIcon } from "@/components/NavIcons";
 import { shortNumber, useCredits, credits } from "@/lib/hooks";
 import { unregisterPush } from "@/lib/push";
 import { useApi } from "@/lib/api";
+import { LogoMark } from "@/components/LogoMark";
 import { useNotifications } from "@/lib/notifications";
 import { NotificationsPanel } from "@/components/NotificationsPanel";
 import { API_URL } from "@/lib/config";
@@ -60,11 +61,11 @@ export function Header({ title, back, account }: { title: string; back?: boolean
       <View style={s.bar}>
         {account ? (
           <>
-            <Image source={{ uri: `${API_URL}/icon.svg` }} style={{ width: 44, height: 44, borderRadius: 10 }} contentFit="contain" />
+            <LogoMark size={49} />
             <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} hitSlop={6} style={{ width: 40, height: 44, alignItems: "center", justifyContent: "center" }}><ChevronLeft size={22} color={t.fg} /></Pressable>
           </>
         ) : home ? (
-          <Pressable accessibilityLabel="Menu" onPress={() => setMenu(true)} hitSlop={8}><Image source={{ uri: `${API_URL}/icon.svg` }} style={{ width: 44, height: 44, borderRadius: 10 }} contentFit="contain" /></Pressable>
+          <Pressable accessibilityLabel="Menu" onPress={() => setMenu(true)} hitSlop={8}><LogoMark size={49} /></Pressable>
         ) : (
           <Pressable accessibilityLabel={back ? "Back" : "Open menu"} onPress={() => (back ? router.back() : setMenu(true))} hitSlop={4} style={{ width: 44, height: 44, marginRight: -2, alignItems: "center", justifyContent: "center" }}>{back ? <ChevronLeft size={22} color={t.fg} /> : <Menu size={22} color={t.fg} />}</Pressable>
         )}
@@ -75,7 +76,7 @@ export function Header({ title, back, account }: { title: string; back?: boolean
         </Pressable>
         {!home && manual ? <IconButton label="Help" onPress={() => go({ pathname: "/manual", params: { id: manual } })}><Text style={{ color: t.fg, fontSize: 17, fontWeight: "600" }}>?</Text></IconButton> : null}
         <IconButton label="Theme" onPress={() => setPref(pref === "light" || (pref === "system" && t.mode === "light") ? "dark" : "light")}>{t.mode === "dark" ? <Moon size={17} color={t.fg} /> : <Sun size={17} color={t.fg} />}</IconButton>
-        {home ? <IconButton label="Notifications" onPress={() => setBell(true)}><Bell size={17} color={t.fg} />{nt.unread > 0 ? <View style={{ position: "absolute", top: 4, right: 4, width: 8, height: 8, borderRadius: 4, backgroundColor: t.accent, borderWidth: 2, borderColor: t.bg, boxSizing: "content-box", marginTop: -2, marginRight: -2 }} /> : null}</IconButton> : null}
+        {home ? <IconButton label="Notifications" onPress={() => setBell(true)}><Bell size={17} color={t.fg} />{nt.unread > 0 ? <View style={{ position: "absolute", top: 2, right: 2, width: 12, height: 12, borderRadius: 6, backgroundColor: t.accent, borderWidth: 2, borderColor: t.bg }} /> : null}</IconButton> : null}
         <Pressable accessibilityLabel="Account menu" onPress={() => setMe(true)} style={[s.avatar, { backgroundColor: t.card, borderColor: t.line2 }]}>
           {user?.imageUrl ? <Image source={{ uri: user.imageUrl }} style={{ width: 36, height: 36, borderRadius: 18 }} /> : <Text style={{ color: t.fg, fontWeight: "700" }}>{initials}</Text>}
         </Pressable>

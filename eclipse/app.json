@@ -33,7 +33,7 @@
         {
           "backgroundColor": "#000000",
           "image": "./assets/images/splash-logo.png",
-          "imageWidth": 200
+          "imageWidth": 120
         }
       ],
       "@clerk/expo",
