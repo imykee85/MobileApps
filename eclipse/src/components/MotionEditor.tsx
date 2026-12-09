@@ -85,9 +85,9 @@ export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, u
 
   const dockNode = (
     <View style={{ paddingHorizontal: 9, paddingTop: 8, paddingBottom: 21, backgroundColor: t.bg }}>
-      <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.input, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 8, gap: 8 }}>
-      <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
-        <TextInput value={text} onChangeText={setText} multiline placeholder="Ask for a change" placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, minHeight: 36, maxHeight: 120 }} />
+      <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.input, paddingHorizontal: 14, paddingVertical: 8, gap: 8 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <TextInput value={text} onChangeText={setText} multiline placeholder="Ask for a change" placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, minHeight: 36, maxHeight: 120, paddingTop: 0, paddingBottom: 0, textAlignVertical: "center" }} />
         <Pressable accessibilityLabel="Send" disabled={busy || (!text.trim() && !unused.length) || !v.code} onPress={() => newVersion({ action: "edit", from: v.id, text })} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: text.trim() || unused.length ? t.accent : t.line2, alignItems: "center", justifyContent: "center" }}>{busy ? <ActivityIndicator color={t.onAccent} /> : <Send size={16} color={text.trim() || unused.length ? t.onAccent : t.muted} />}</Pressable>
       </View>
       </View>
