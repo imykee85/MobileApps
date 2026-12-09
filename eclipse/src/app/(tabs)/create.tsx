@@ -1,7 +1,8 @@
 import { useRouter, type Href } from "expo-router";
 import { ArrowUpRight } from "lucide-react-native";
 import { Image } from "expo-image";
-import { Pressable, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Animated, Easing, Pressable, View } from "react-native";
 import { Text } from "@/components/AppText";
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 import { LoopClip } from "@/components/LoopClip";
@@ -42,10 +43,10 @@ function Stills({ W, H }: { W: number; H: number }) {
   );
 }
 
-function Film() {
+function Film({ W }: { W: number }) {
   return (
     <View style={{ position: "absolute", inset: 0 }}>
-      <LoopClip src="/carousel/card-2.mp4" poster="/carousel/card-2-poster.jpg" style={{ position: "absolute", inset: 0 }} />
+      <LoopClip src="/carousel/card-2.mp4" poster="/carousel/card-2-poster.jpg" anchorY={0.18} overflowPx={(W * 1920) / 1080 - (W * 11) / 16} style={{ position: "absolute", inset: 0 }} />
       <View style={{ position: "absolute", top: 24, left: 24, zIndex: 3, flexDirection: "row", alignItems: "center", gap: 7, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 999, backgroundColor: "rgba(0,0,0,.45)" }}>
         <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: "#ff2a2a" }} />
         <Text style={{ color: "#fff", fontSize: 11, fontWeight: "700", letterSpacing: 1.54 }}>REC</Text>
@@ -56,37 +57,65 @@ function Film() {
   );
 }
 
+// The orb breathes (4.5 s) and each waveform bar swells and shrinks (1.1 s, staggered), like the web's cp-breathe and cp-bar.
+function Breathe({ style, children }: { style: object; children: React.ReactNode }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => { const a = Animated.loop(Animated.sequence([Animated.timing(v, { toValue: 1, duration: 2250, easing: Easing.inOut(Easing.ease), useNativeDriver: true }), Animated.timing(v, { toValue: 0, duration: 2250, easing: Easing.inOut(Easing.ease), useNativeDriver: true })])); a.start(); return () => a.stop(); }, [v]);
+  return <Animated.View style={[style, { transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] }) }] }]}>{children}</Animated.View>;
+}
+function Bar({ delay, h }: { delay: number; h: number }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => { const a = Animated.sequence([Animated.delay(delay), Animated.loop(Animated.sequence([Animated.timing(v, { toValue: 1, duration: 1100, easing: Easing.inOut(Easing.ease), useNativeDriver: true }), Animated.timing(v, { toValue: 0, duration: 1100, easing: Easing.inOut(Easing.ease), useNativeDriver: true })]))]); a.start(); return () => a.stop(); }, [v, delay]);
+  return <Animated.View style={{ width: 3, height: `${h}%`, borderRadius: 3, backgroundColor: "rgba(255,255,255,.85)", opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }), transform: [{ scaleY: v.interpolate({ inputRange: [0, 1], outputRange: [0.25, 1] }) }] }} />;
+}
+
 function Voice({ W, H }: { W: number; H: number }) {
   const o = W * 0.26;
   return (
     <View style={{ position: "absolute", inset: 0 }}>
       <Back id="vo" cx="50%" cy="32%" rx="90%" ry="60%" stops={[[0, "#3a0505"], [0.45, "#120404"], [0.8, "#070707"]]} />
-      <View style={{ position: "absolute", top: H * 0.1, left: W / 2 - o / 2, width: o, height: o, borderRadius: o / 2, shadowColor: "#c00707", shadowOpacity: 0.55, shadowRadius: 30, shadowOffset: { width: 0, height: 0 } }}>
+      <Breathe style={{ position: "absolute", top: H * 0.1, left: W / 2 - o / 2, width: o, height: o, borderRadius: o / 2, shadowColor: "#c00707", shadowOpacity: 0.55, shadowRadius: 30, shadowOffset: { width: 0, height: 0 } }}>
         <Svg width={o} height={o}>
           <Defs><RadialGradient id="orb" cx="35%" cy="30%" r="75%"><Stop offset="0" stopColor="#ff6a5a" /><Stop offset="0.38" stopColor="#c00707" /><Stop offset="0.72" stopColor="#4a0202" /><Stop offset="1" stopColor="#1a0101" /></RadialGradient></Defs>
           <Circle cx={o / 2} cy={o / 2} r={o / 2} fill="url(#orb)" />
         </Svg>
-      </View>
+      </Breathe>
       <View style={{ position: "absolute", left: W * 0.26, right: W * 0.26, top: H * 0.5 - 19, height: 38, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        {Array.from({ length: 28 }, (_, i) => <View key={i} style={{ width: 3, height: `${30 + ((i * 53) % 70)}%`, borderRadius: 3, backgroundColor: "rgba(255,255,255,.85)" }} />)}
+        {Array.from({ length: 28 }, (_, i) => <Bar key={i} delay={(i * 137) % 900} h={30 + ((i * 53) % 70)} />)}
       </View>
     </View>
   );
 }
 
+// The web's cube: three crossing squares turning once every 14 s with the camera tipped 24 degrees, drawn here by projecting them each frame.
+function SpinCube({ cx, cy }: { cx: number; cy: number }) {
+  const [deg, setDeg] = useState(32);
+  useEffect(() => {
+    let raf = 0; const t0 = Date.now();
+    const tick = () => { setDeg(((Date.now() - t0) / 14000) * 360); raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  const S = 45, tilt = (-24 * Math.PI) / 180, th = (deg * Math.PI) / 180;
+  const pt = ([x, y, z]: number[]) => {
+    const x1 = x * Math.cos(th) + z * Math.sin(th), z1 = -x * Math.sin(th) + z * Math.cos(th); // rotateY
+    const y2 = y * Math.cos(tilt) - z1 * Math.sin(tilt), z2 = y * Math.sin(tilt) + z1 * Math.cos(tilt); // rotateX
+    const k = 700 / (700 - z2);
+    return `${cx + x1 * k} ${cy + y2 * k}`;
+  };
+  const faces = [
+    [[-S, -S, S], [S, -S, S], [S, S, S], [-S, S, S]],
+    [[S, -S, -S], [S, -S, S], [S, S, S], [S, S, -S]],
+    [[-S, S, -S], [S, S, -S], [S, S, S], [-S, S, S]],
+  ];
+  return <>{faces.map((f, i) => <Path key={i} d={`M${f.map(pt).join(" L")} Z`} stroke="rgba(214,218,226,.9)" strokeWidth={2} strokeLinejoin="round" fill="rgba(255,255,255,.08)" />)}</>;
+}
+
 function Design({ W, H }: { W: number; H: number }) {
-  const s = 45, cx = W / 2, cy = H * 0.4;
-  // a wire cube seen from a corner (the web's cube turns; this one holds still)
-  const p = (x: number, y: number) => `${cx + x * s} ${cy + y * s}`;
-  const top = `M${p(0, -1.1)} L${p(0.95, -0.55)} L${p(0, 0)} L${p(-0.95, -0.55)} Z`;
-  const left = `M${p(-0.95, -0.55)} L${p(0, 0)} L${p(0, 1.1)} L${p(-0.95, 0.55)} Z`;
-  const right = `M${p(0.95, -0.55)} L${p(0, 0)} L${p(0, 1.1)} L${p(0.95, 0.55)} Z`;
   return (
     <View style={{ position: "absolute", inset: 0 }}>
       <Back id="de" cx="50%" cy="32%" rx="90%" ry="60%" stops={[[0, "#26272b"], [0.5, "#101113"], [0.85, "#070707"]]} />
-      <Svg width="100%" height="100%" style={{ position: "absolute", left: 0, top: 0 }}>
-        {[top, left, right].map((d, i) => <Path key={i} d={d} stroke="rgba(214,218,226,.9)" strokeWidth={2} strokeLinejoin="round" fill="rgba(255,255,255,.08)" />)}
-      </Svg>
+      <Svg width="100%" height="100%" style={{ position: "absolute", left: 0, top: 0 }}><SpinCube cx={W / 2} cy={H * 0.4} /></Svg>
     </View>
   );
 }
@@ -103,7 +132,7 @@ export default function Create() {
         <View style={{ marginTop: 30, gap: GAP }}>
           {STUDIOS.map((c) => (
             <Pressable key={c.n} onPress={() => router.push(c.href)} style={{ width: W, height: H, borderRadius: 24, overflow: "hidden", backgroundColor: "#0b0b0b" }}>
-              {c.kind === "photo" ? <Stills W={W} H={H} /> : c.kind === "video" ? <Film /> : c.kind === "voice" ? <Voice W={W} H={H} /> : <Design W={W} H={H} />}
+              {c.kind === "photo" ? <Stills W={W} H={H} /> : c.kind === "video" ? <Film W={W} /> : c.kind === "voice" ? <Voice W={W} H={H} /> : <Design W={W} H={H} />}
               <Svg width="100%" height="100%" style={{ position: "absolute", left: 0, top: 0, zIndex: 2 }}>
                 <Defs><LinearGradient id={`sh${c.n}`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0.38" stopColor="#000" stopOpacity={0} /><Stop offset="0.66" stopColor="#000" stopOpacity={0.55} /><Stop offset="1" stopColor="#000" stopOpacity={0.92} /></LinearGradient></Defs>
                 <Rect width="100%" height="100%" fill={`url(#sh${c.n})`} />
