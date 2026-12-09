@@ -13,6 +13,8 @@ import { SideDrawer } from "@/components/SideDrawer";
 import { AvatarMenu } from "@/components/AvatarMenu";
 import { AgentBall, ConnectMark, ImageStudioIcon } from "@/components/NavIcons";
 import { shortNumber, useCredits, credits } from "@/lib/hooks";
+import { useNotifications } from "@/lib/notifications";
+import { NotificationsPanel } from "@/components/NotificationsPanel";
 import { API_URL } from "@/lib/config";
 import { useSession } from "@/lib/session";
 import { useKeyboard } from "@/components/ScaleView";
@@ -40,6 +42,8 @@ export function Header({ title, back, account }: { title: string; back?: boolean
   const { credits: c } = useCredits();
   const [menu, setMenu] = useState(false);
   const [me, setMe] = useState(false);
+  const [bell, setBell] = useState(false);
+  const nt = useNotifications();
   const { signOut } = useAuth();
   const { current, projects, select } = useSession();
   const here = usePathname();
@@ -68,7 +72,7 @@ export function Header({ title, back, account }: { title: string; back?: boolean
         </Pressable>
         {!home && manual ? <IconButton label="Help" onPress={() => go({ pathname: "/manual", params: { id: manual } })}><Text style={{ color: t.fg, fontSize: 17, fontWeight: "600" }}>?</Text></IconButton> : null}
         <IconButton label="Theme" onPress={() => setPref(pref === "light" || (pref === "system" && t.mode === "light") ? "dark" : "light")}>{t.mode === "dark" ? <Moon size={17} color={t.fg} /> : <Sun size={17} color={t.fg} />}</IconButton>
-        {home ? <IconButton label="Notifications" onPress={() => go("/notifications")}><Bell size={17} color={t.fg} /><View style={{ position: "absolute", top: 5, right: 7, width: 8, height: 8, borderRadius: 4, backgroundColor: t.accent }} /></IconButton> : null}
+        {home ? <IconButton label="Notifications" onPress={() => setBell(true)}><Bell size={17} color={t.fg} />{nt.unread > 0 ? <View style={{ position: "absolute", top: 4, right: 4, width: 8, height: 8, borderRadius: 4, backgroundColor: t.accent, borderWidth: 2, borderColor: t.bg, boxSizing: "content-box", marginTop: -2, marginRight: -2 }} /> : null}</IconButton> : null}
         <Pressable accessibilityLabel="Account menu" onPress={() => setMe(true)} style={[s.avatar, { backgroundColor: t.card, borderColor: t.line2 }]}>
           {user?.imageUrl ? <Image source={{ uri: user.imageUrl }} style={{ width: 36, height: 36, borderRadius: 18 }} /> : <Text style={{ color: t.fg, fontWeight: "700" }}>{initials}</Text>}
         </Pressable>
@@ -77,6 +81,7 @@ export function Header({ title, back, account }: { title: string; back?: boolean
 
       <SideDrawer open={menu} onClose={() => setMenu(false)} />
 
+      <NotificationsPanel open={bell} onClose={() => setBell(false)} go={(p) => go(p as Href)} data={nt} />
       <AvatarMenu open={me} onClose={() => setMe(false)} go={go} onSignOut={() => { setMe(false); signOut(); }} />
     </View>
   );
