@@ -1,6 +1,5 @@
 import { useOrganization, useOrganizationList, useUser } from "@clerk/expo";
 import { Image } from "expo-image";
-import * as Linking from "expo-linking";
 import { Award, Check, ChevronDown, ChevronRight, GraduationCap, Headset, LayoutGrid, LogOut, Mail, Package, Settings, SlidersHorizontal, User as UserIcon, X } from "lucide-react-native";
 import { type Href } from "expo-router";
 import { useEffect, useState } from "react";
@@ -11,7 +10,6 @@ import { Text } from "@/components/AppText";
 import { Row, Sheet } from "@/components/kit";
 import { ScaleView } from "@/components/ScaleView";
 import { useApi } from "@/lib/api";
-import { API_URL } from "@/lib/config";
 import { credits as toCredits } from "@/lib/hooks";
 import { SCALE } from "@/lib/scale";
 import { PLAN_NAME, useAccess } from "@/lib/use-access";
@@ -44,7 +42,7 @@ export function AvatarMenu({ open, onClose, go, onSignOut }: { open: boolean; on
   const wsName = organization?.name ?? `${first}'s Workspace`;
   const next = plan ? NEXT[plan] : undefined;
   const top = insets.top / SCALE + 8, bottom = insets.bottom / SCALE;
-  const billing = () => { onClose(); Linking.openURL(`${API_URL}/settings?tab=billing`); };
+  const billing = () => { onClose(); go({ pathname: "/settings", params: { tab: "billing" } }); };
   const row = (label: string, icon: React.ReactNode, o: { value?: string; onPress?: () => void; soon?: boolean } = {}) => (
     <Pressable key={label} disabled={!o.onPress} onPress={o.onPress} style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 17, opacity: o.soon ? 0.55 : 1 }}>
       <View style={{ width: 26, alignItems: "center" }}>{icon}</View>

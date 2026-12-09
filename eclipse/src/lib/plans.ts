@@ -7,23 +7,41 @@ export const freePlan = { id: "free", name: "Free", price: 0 } as const;
 
 export type Plan = { id: string; name: string; price: number; credits: number; seats: number };
 
-export const plans: Plan[] = [
+import { Platform } from "react-native";
+
+// iPhone purchases go through Apple (30% fee), so the app shows App Store prices and credits sized to the same net revenue per credit as the website.
+const IOS = Platform.OS === "ios";
+
+const webPlans: Plan[] = [
   { id: "starter", name: "Starter", price: 19, credits: 1500, seats: 1 },
   { id: "growth", name: "Growth", price: 49, credits: 4000, seats: 3 },
   { id: "scale", name: "Scale", price: 199, credits: 15000, seats: 10 },
 ];
+const iosPlans: Plan[] = [
+  { id: "starter", name: "Starter", price: 27, credits: 2000, seats: 1 },
+  { id: "growth", name: "Growth", price: 70, credits: 5000, seats: 3 },
+  { id: "scale", name: "Scale", price: 299, credits: 17000, seats: 10 },
+];
+export const plans: Plan[] = IOS ? iosPlans : webPlans;
 
 // Pay-as-you-go top-ups: one-time packs for subscribers whose credits run out before the plan renews, priced ABOVE every plan per credit (about $0.14 to $0.15 against
 // $0.12 to $0.13 in the plans, and a bigger pack is always cheaper per credit, so a top-up is never a cheaper way to buy credits than upgrading; owner decision 2026-10-31 with the at-cost model prices).
 // The ids map to the payment provider's own one-time plans (Whop: WHOP_PLAN_TOPUP_500 and so on), whose price there must match this file.
 export type CreditPack = { id: string; name: string; price: number; credits: number };
 
-export const creditPacks: CreditPack[] = [
+const webPacks: CreditPack[] = [
   { id: "topup_500", name: "40 credits", price: 6, credits: 400 },
   { id: "topup_2000", name: "155 credits", price: 22, credits: 1550 },
   { id: "topup_6000", name: "430 credits", price: 60, credits: 4300 },
   { id: "topup_10000", name: "730 credits", price: 100, credits: 7300 },
 ];
+const iosPacks: CreditPack[] = [
+  { id: "topup_500", name: "50 credits", price: 9, credits: 500 },
+  { id: "topup_2000", name: "200 credits", price: 32, credits: 2000 },
+  { id: "topup_6000", name: "600 credits", price: 89, credits: 6000 },
+  { id: "topup_10000", name: "900 credits", price: 145, credits: 9000 },
+];
+export const creditPacks: CreditPack[] = IOS ? iosPacks : webPacks;
 
 // "Your own amount": the person picks how many credits, we work out the price. The price line runs through the three packs (so a custom amount never
 // costs less per credit than a bigger pack) and continues below the smallest pack at its own rate. At least $9 of credits (the smallest whole-credit amount that

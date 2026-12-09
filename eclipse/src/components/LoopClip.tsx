@@ -7,8 +7,8 @@ import { API_URL } from "@/lib/config";
 
 // A muted clip that loops and plays by itself (the home feed's cards), with its picture underneath until the first frame shows.
 // It starts again whenever the system pauses it (scrolling away and back, switching apps, a call). `tall` (the clip's height / width) with `anchorY` (0 to 1) does what object-position does: the clip fills the width and keeps that fraction of the overflow above the box.
-export function LoopClip({ src, poster, style, anchorY, tall }: { src: string; poster?: string; style?: StyleProp<ViewStyle>; anchorY?: number; tall?: number }) {
-  const player = useVideoPlayer(`${API_URL}${src}`, (p) => { p.loop = true; p.muted = true; p.play(); });
+export function LoopClip({ src, poster, local, localPoster, style, anchorY, tall }: { src?: string; poster?: string; local?: number; localPoster?: number; style?: StyleProp<ViewStyle>; anchorY?: number; tall?: number }) {
+  const player = useVideoPlayer(local ?? `${API_URL}${src}`, (p) => { p.loop = true; p.muted = true; p.play(); });
   const [shown, setShown] = useState(false);
   const { isPlaying } = useEvent(player, "playingChange", { isPlaying: player.playing });
   useEffect(() => { if (!isPlaying) { const id = setTimeout(() => { try { player.play(); } catch { /* released */ } }, 250); return () => clearTimeout(id); } }, [isPlaying, player]);
@@ -23,7 +23,7 @@ export function LoopClip({ src, poster, style, anchorY, tall }: { src: string; p
   return (
     <View style={[{ overflow: "hidden", backgroundColor: "transparent" }, style]} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       <VideoView player={player} style={place} contentFit="cover" nativeControls={false} allowsPictureInPicture={false} onFirstFrameRender={() => setShown(true)} />
-      {poster && !shown ? <Image source={{ uri: `${API_URL}${poster}` }} style={place} contentFit="cover" /> : null}
+      {(poster || localPoster) && !shown ? <Image source={localPoster ?? { uri: `${API_URL}${poster}` }} style={place} contentFit="cover" /> : null}
     </View>
   );
 }

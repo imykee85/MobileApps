@@ -25,7 +25,7 @@ WebBrowser.maybeCompleteAuthSession();
 
 // Google (opens the sign-in page in the phone's browser sheet) and Apple (the phone's own Sign in with Apple sheet, iPhone only).
 // Both create the account when there is none yet, so this one pair of buttons serves sign-in and sign-up.
-export function SocialButtons() {
+export function SocialButtons({ welcome }: { welcome?: boolean } = {}) {
   const t = useTheme();
   const router = useRouter();
   const { startSSOFlow } = useSSO();
@@ -55,6 +55,23 @@ export function SocialButtons() {
       if ((e as { code?: string })?.code === "ERR_REQUEST_CANCELED") return;
       setError(messageOf(e, "Sign in with Apple did not work."));
     } finally { setBusy(""); }
+  }
+
+  if (welcome) {
+    const big = { height: 56, borderRadius: 28, flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "center" as const, gap: 10 };
+    return (
+      <View style={{ gap: 12 }}>
+        {Platform.OS === "ios" ? (
+          <Pressable onPress={apple} disabled={!!busy} style={[big, { backgroundColor: t.accent }]}>
+            {busy === "apple" ? <ActivityIndicator color={t.onAccent} /> : <><Text style={{ color: t.onAccent, fontSize: 17, fontWeight: "600" }}>Continue with Apple</Text><Image source={{ uri: APPLE(t.onAccent) }} style={{ width: 18, height: 18 }} contentFit="contain" /></>}
+          </Pressable>
+        ) : null}
+        <Pressable onPress={google} disabled={!!busy} style={[big, { backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.22)" }]}>
+          {busy === "google" ? <ActivityIndicator color="#fff" /> : <><Image source={{ uri: GOOGLE_G }} style={{ width: 20, height: 20 }} contentFit="contain" /><Text style={{ color: "#fff", fontSize: 17, fontWeight: "600" }}>Continue with Google</Text></>}
+        </Pressable>
+        {error ? <Body danger>{error}</Body> : null}
+      </View>
+    );
   }
 
   return (

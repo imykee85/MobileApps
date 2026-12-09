@@ -1,3 +1,4 @@
+import { iap } from "@/lib/purchases";
 import { useAuth, useOrganization, useOrganizationList, useUser } from "@clerk/expo";
 import * as Clipboard from "expo-clipboard";
 import * as ImageManipulator from "expo-image-manipulator";
@@ -25,7 +26,7 @@ const TABS = ["Profile", "Appearance", "Billing", "Team", "Security", "API/MCP"]
 type Tab = (typeof TABS)[number];
 const fromParam = (v?: string): Tab => ({ appearance: "Appearance", billing: "Billing", team: "Team", security: "Security", api: "API/MCP" } as Record<string, Tab>)[(v ?? "").toLowerCase()] ?? "Profile";
 
-// Settings, copied from the web: Profile, Appearance, Billing, Team, Security and API/MCP. Payments themselves (plans, top-ups, cards) are taken on the website.
+// Settings, copied from the web: Profile, Appearance, Billing, Team, Security and API/MCP. Payments on iPhone go through Apple.
 export default function Settings() {
   const t = useTheme();
   const { tab: p } = useLocalSearchParams<{ tab?: string }>();
@@ -203,7 +204,9 @@ type Grant = { source: string; remaining: number; grantedAt: string; expiresAt: 
 type Cr = { balance: number; lockedTopup?: number; freeImages?: number; expiring?: { amount: number; at: string } | null; grants?: Grant[]; history: { id: string; delta: number; reason: string; note?: string | null; createdAt: string }[] };
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 
-function CancelPlan() {
+// iPhone subscriptions are managed through Apple, so the app has no cancel button there.
+function CancelPlan() { return iap ? null : <CancelPlanWeb />; }
+function CancelPlanWeb() {
   const { t, meta, ghost } = useStyles();
   const api = useApi();
   const [st, setSt] = useState<{ cancellable: boolean; cancelling: boolean } | null>(null);
