@@ -97,18 +97,39 @@ function SpinCube({ cx, cy }: { cx: number; cy: number }) {
     return () => cancelAnimationFrame(raf);
   }, []);
   const S = 45, tilt = (-24 * Math.PI) / 180, th = (deg * Math.PI) / 180;
-  const pt = ([x, y, z]: number[]) => {
+  const pt = ([x, y, z]: number[]): [number, number] => {
     const x1 = x * Math.cos(th) + z * Math.sin(th), z1 = -x * Math.sin(th) + z * Math.cos(th); // rotateY
     const y2 = y * Math.cos(tilt) - z1 * Math.sin(tilt), z2 = y * Math.sin(tilt) + z1 * Math.cos(tilt); // rotateX
     const k = 700 / (700 - z2);
-    return `${cx + x1 * k} ${cy + y2 * k}`;
+    return [cx + x1 * k, cy + y2 * k];
   };
+  // the three planes of the web's cube: front (z), right (x) and top (y)
   const faces = [
     [[-S, -S, S], [S, -S, S], [S, S, S], [-S, S, S]],
     [[S, -S, -S], [S, -S, S], [S, S, S], [S, S, -S]],
-    [[-S, S, -S], [S, S, -S], [S, S, S], [-S, S, S]],
+    [[-S, -S, -S], [S, -S, -S], [S, -S, S], [-S, -S, S]],
   ];
-  return <>{faces.map((f, i) => <Path key={i} d={`M${f.map(pt).join(" L")} Z`} stroke="rgba(214,218,226,.9)" strokeWidth={2} strokeLinejoin="round" fill="rgba(255,255,255,.08)" />)}</>;
+  // a polygon with rounded corners (the web's 6 px radius)
+  const round = (P: [number, number][], r = 6) => {
+    const n = P.length; let d = "";
+    for (let i = 0; i < n; i++) {
+      const p0 = P[(i + n - 1) % n], p1 = P[i], p2 = P[(i + 1) % n];
+      const l1 = Math.hypot(p0[0] - p1[0], p0[1] - p1[1]) || 1, l2 = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) || 1;
+      const r1 = Math.min(r, l1 / 2), r2 = Math.min(r, l2 / 2);
+      const a1 = [p1[0] + ((p0[0] - p1[0]) / l1) * r1, p1[1] + ((p0[1] - p1[1]) / l1) * r1], a2 = [p1[0] + ((p2[0] - p1[0]) / l2) * r2, p1[1] + ((p2[1] - p1[1]) / l2) * r2];
+      d += `${i ? "L" : "M"}${a1[0]} ${a1[1]} Q${p1[0]} ${p1[1]} ${a2[0]} ${a2[1]} `;
+    }
+    return d + "Z";
+  };
+  const paths = faces.map((f) => round(f.map(pt)));
+  return (
+    <>
+      <Defs><LinearGradient id="cubeFill" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor="#fff" stopOpacity={0.14} /><Stop offset="0.6" stopColor="#fff" stopOpacity={0} /></LinearGradient></Defs>
+      {paths.map((d, i) => <Path key={`g${i}`} d={d} stroke="rgba(200,206,218,.10)" strokeWidth={14} strokeLinejoin="round" fill="none" />)}
+      {paths.map((d, i) => <Path key={`h${i}`} d={d} stroke="rgba(200,206,218,.18)" strokeWidth={7} strokeLinejoin="round" fill="none" />)}
+      {paths.map((d, i) => <Path key={i} d={d} stroke="rgba(226,229,236,.95)" strokeWidth={2} strokeLinejoin="round" fill="url(#cubeFill)" />)}
+    </>
+  );
 }
 
 function Design({ W, H }: { W: number; H: number }) {
