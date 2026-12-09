@@ -9,6 +9,8 @@ import { fmtCredits, toLedger } from "@/lib/credit-units";
 import { BEST_VALUE_PACK_ID, planSaving, planValue } from "@/lib/plan-copy";
 import { CUSTOM_PACK_ID, customPrice, plans } from "@/lib/plans";
 import { useAccess } from "@/lib/use-access";
+import { buy as iapBuy, iap, packagesOf } from "@/lib/purchases";
+import type { PurchasesPackage } from "react-native-purchases";
 import { useTheme } from "@/theme";
 
 // Top up credits, Payment methods and the plan cards of Settings > Billing, laid out as on the website. Checkout and card pages open in the browser.
@@ -40,7 +42,55 @@ function Toggle({ on, disabled, onPress }: { on: boolean; disabled?: boolean; on
   );
 }
 
+const PACK_PKG: Record<string, string> = { topup_500: "$rc_custom_credits_40", topup_2000: "$rc_custom_credits_155", topup_6000: "$rc_custom_credits_430", topup_10000: "$rc_custom_credits_730" };
+
+// On iPhone the credit packs are bought in the app (Apple's checkout); a custom amount and automatic top-up are not possible there.
+function IapTopUp() {
+  const { t, h3, sub, meta, err: errStyle } = useStyles();
+  const api = useApi();
+  const [info, setInfo] = useState<Info | null>(null);
+  const [store, setStore] = useState<PurchasesPackage[]>([]);
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const [done, setDone] = useState("");
+  useEffect(() => { api.get<Info>("/api/billing").then(setInfo).catch(() => {}); packagesOf("credits").then(setStore).catch(() => {}); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const gated = info?.subscribed === false;
+  async function add(packId: string) {
+    const pkg = store.find((p) => p.identifier === PACK_PKG[packId]);
+    if (!pkg) { setError("This pack is not available right now. Try again in a moment."); return; }
+    setBusy(packId); setError(""); setDone("");
+    try { if (await iapBuy(pkg)) { setDone("Thank you. Your credits arrive in a few seconds."); } } catch (e) { setError(errText(e, "The purchase did not go through.")); }
+    setBusy("");
+  }
+  return (
+    <View>
+      <Text style={[h3, { marginBottom: 16 }]}>Top up credits</Text>
+      <Text style={[sub, { marginBottom: 14 }]}>Run out before your plan renews? Choose a pack and keep going.</Text>
+      <View style={{ gap: 8, padding: 8, borderWidth: 1, borderColor: t.line2, borderRadius: 22, backgroundColor: t.input }}>
+        {(info?.packs ?? []).map((p) => {
+          const pkg = store.find((x) => x.identifier === PACK_PKG[p.id]);
+          const off = Boolean(busy) || gated || !pkg;
+          return (
+            <Pressable key={p.id} disabled={off} onPress={() => add(p.id)} style={{ minHeight: 52, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 6, paddingHorizontal: 14, borderRadius: 16, opacity: off ? 0.55 : 1 }}>
+              <Text style={{ color: t.fg, fontSize: 15 }}>{p.name}</Text>
+              {p.id === BEST_VALUE_PACK_ID ? <Text style={{ color: "#e5484d", backgroundColor: "rgba(229,72,77,.16)", paddingVertical: 2, paddingHorizontal: 8, borderRadius: 999, overflow: "hidden", fontSize: 11, fontWeight: "600" }}>Best value</Text> : null}
+              <Text style={{ marginLeft: "auto", color: t.fg2, fontSize: 15, fontWeight: "500" }}>{pkg?.product.priceString ?? `$${p.price}`}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {gated ? <Text style={[meta, { marginTop: 8 }]}>Top-ups are available with a plan.</Text> : null}
+      {done ? <Text style={[meta, { marginTop: 10, color: t.fg2 }]}>{done}</Text> : null}
+      {error ? <Text style={[errStyle, { marginTop: 8 }]}>{error}</Text> : null}
+    </View>
+  );
+}
+
 export function TopUp() {
+  return iap ? <IapTopUp /> : <WebTopUp />;
+}
+
+function WebTopUp() {
   const { t, h3, sub, meta, err: errStyle, primary } = useStyles();
   const api = useApi();
   const [info, setInfo] = useState<Info | null>(null);
@@ -167,7 +217,12 @@ export function TopUp() {
 type SavedCard = { id: string; brand: string; last4: string; expMonth?: number; expYear?: number; isDefault: boolean };
 const brandName = (b: string) => (b ? b.charAt(0).toUpperCase() + b.slice(1).toLowerCase() : "Card");
 
+// On iPhone Apple handles the payment method, so the card list is not shown there.
 export function PaymentMethods() {
+  return iap ? null : <WebPaymentMethods />;
+}
+
+function WebPaymentMethods() {
   const { t, h3, meta, err: errStyle } = useStyles();
   const api = useApi();
   const [cards, setCards] = useState<SavedCard[] | null>(null);
@@ -253,8 +308,18 @@ export function UpgradePlans({ cardWidth }: { cardWidth: number }) {
   const { plan } = useAccess();
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [store, setStore] = useState<PurchasesPackage[]>([]);
+  useEffect(() => { if (iap) packagesOf("plans").then(setStore).catch(() => {}); }, []);
   async function go(planId: string) {
     setBusy(planId); setError("");
+    if (iap) {
+      try {
+        const pkg = store.find((p) => p.identifier === `$rc_custom_${planId}`);
+        if (!pkg) setError("This plan is not available right now. Try again in a moment.");
+        else if (await iapBuy(pkg)) { /* the balance refreshes by itself */ }
+      } catch (e) { setError(errText(e, "The purchase did not go through.")); }
+      setBusy(""); return;
+    }
     try { const r = await api.post<{ url?: string }>("/api/billing/checkout", { planId }); if (typeof r.url === "string") await openUrl(r.url); else setError("Could not start the checkout."); }
     catch (e) { setError(errText(e, "Could not reach the checkout. Try again.")); }
     setBusy("");
@@ -269,7 +334,7 @@ export function UpgradePlans({ cardWidth }: { cardWidth: number }) {
               <Text style={{ color: t.fg, fontSize: 20, fontWeight: "700", letterSpacing: -0.4 }}>{p.name}</Text>
               {planSaving(p) > 0 ? <Text style={{ color: "#e5484d", backgroundColor: "rgba(229,72,77,.16)", paddingVertical: 3, paddingHorizontal: 10, borderRadius: 999, overflow: "hidden", fontSize: 12, fontWeight: "600" }}>{`Save ${planSaving(p)}%`}</Text> : null}
             </View>
-            <Text style={{ color: t.fg, fontSize: 48, fontWeight: "700", letterSpacing: -1 }}>{`$${p.price}`}<Text style={{ color: t.muted, fontSize: 16, fontWeight: "400", letterSpacing: 0 }}>{" /month"}</Text></Text>
+            <Text style={{ color: t.fg, fontSize: 48, fontWeight: "700", letterSpacing: -1 }}>{iap ? (store.find((x) => x.identifier === `$rc_custom_${p.id}`)?.product.priceString ?? `$${p.price}`) : `$${p.price}`}<Text style={{ color: t.muted, fontSize: 16, fontWeight: "400", letterSpacing: 0 }}>{" /month"}</Text></Text>
             <Text style={{ color: t.fg2, fontSize: 15, fontWeight: "500" }}>{planValue(p)}</Text>
             <View style={{ gap: 10 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><Check size={15} color="#ff5a5a" /><Text style={{ color: t.fg2, fontSize: 15 }}>{`${fmtCredits(p.credits)} credits every month`}</Text></View>

@@ -10,6 +10,7 @@ import { Text } from "@/components/AppText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useKeyboard } from "@/components/ScaleView";
 import { usePush } from "@/lib/push";
+import { usePurchases } from "@/lib/purchases";
 import { SessionProvider } from "@/lib/session";
 import { useTheme } from "@/theme";
 
@@ -72,7 +73,7 @@ function Bar() {
 
 const HIDDEN = ["image", "video", "audio", "design", "treatment", "prompts", "canvas", "agents", "gallery", "assets", "ingredients", "skills", "tools", "memory", "connectors", "notifications", "settings", "support", "academy", "portfolio", "certificates", "motion", "manual"];
 
-function Push() { usePush(); return null; }
+function Push() { usePush(); usePurchases(); return null; }
 
 // A new account answers the onboarding questions once (the sign-up screen leaves a note, the questions page clears it).
 function OnboardingGate() {
