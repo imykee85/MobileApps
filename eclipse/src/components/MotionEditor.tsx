@@ -7,6 +7,7 @@ import { Sheet } from "@/components/kit";
 import { Bar } from "@/components/tools/kit";
 import { ApiError, errText, useApi } from "@/lib/api";
 import { MOTION_ASPECTS, RUNNING, STEP_OF, SUGGESTIONS, type BrandKitItem, type MotionItem, type MotionSettings, type MotionStatus, type MotionVersionItem } from "@/lib/motion-spec";
+import { setDock } from "@/lib/dock";
 import { useTheme } from "@/theme";
 
 // The motion editor, copied from the website's MotionEditor: the player, versions, progress and sound approval, an edit bar with suggestions, comments pinned to a moment, Remix and Download.
@@ -69,6 +70,10 @@ export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, u
     player.current?.exportMp4({ short: dl.short, fps: dl.fps, blur: dl.blur, name, keep: dl.keep ? (uri, nm) => uploadVideoFile(uri, nm, `${m?.title ?? "Motion"} v${v.n}`) : async () => { throw new Error("skip"); } });
   }
   const sendRef = useRef<() => Promise<string>>(async () => "");
+  const dockRef = useRef<React.ReactNode>(null);
+  const nUnused = v?.comments.filter((c) => !c.used).length ?? 0;
+  useEffect(() => { setDock(dockRef.current); }, [text, busy, v?.id, v?.code, nUnused, t.bg, t.accent]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => setDock(null), []);
   useEffect(() => { register?.({ set: setText, send: () => sendRef.current() }); return () => register?.(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (missing) return <View style={{ gap: 12 }}><Pressable onPress={onBack} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><ArrowLeft size={16} color={t.fg} /><Text style={{ color: t.fg, fontSize: 16 }}>Motion</Text></Pressable><Text style={{ color: t.muted, fontSize: 15 }}>This motion was deleted.</Text></View>;
   if (!m || !v) return <ActivityIndicator color={t.accent} style={{ marginTop: 40 }} />;
@@ -78,6 +83,18 @@ export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, u
   const step = STEP_OF[v.status];
   const chip = (label: string, onPress: () => void, o: { icon?: React.ReactNode; on?: boolean; off?: boolean } = {}) => <Pressable key={label} disabled={o.off} onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: 4, height: 34, paddingHorizontal: 9, borderRadius: 17, borderWidth: 1, borderColor: o.on ? t.accent : t.line2, backgroundColor: t.card, opacity: o.off ? 0.5 : 1 }}>{o.icon}<Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{label}</Text></Pressable>;
 
+  const dockNode = (
+    <View style={{ paddingHorizontal: 9, paddingTop: 8, paddingBottom: 21, backgroundColor: t.bg }}>
+      <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.input, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 8, gap: 8 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }} style={{ flexGrow: 0 }}>{SUGGESTIONS.map((s) => chip(s, () => (s === "Try 9:16" ? newVersion({ action: "adapt", from: v.id, aspect: "9:16" }) : setText(s)), { off: !v.code }))}</ScrollView>
+      <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
+        <TextInput value={text} onChangeText={setText} multiline placeholder="Ask for a change" placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, minHeight: 36, maxHeight: 120 }} />
+        <Pressable accessibilityLabel="Send" disabled={busy || (!text.trim() && !unused.length) || !v.code} onPress={() => newVersion({ action: "edit", from: v.id, text })} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: text.trim() || unused.length ? t.accent : t.line2, alignItems: "center", justifyContent: "center" }}>{busy ? <ActivityIndicator color={t.onAccent} /> : <Send size={16} color={text.trim() || unused.length ? t.onAccent : t.muted} />}</Pressable>
+      </View>
+      </View>
+    </View>
+  );
+  dockRef.current = dockNode;
   return (
     <View style={{ gap: 12 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -134,12 +151,6 @@ export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, u
       {error ? <Text style={{ color: t.danger, fontSize: 14 }}>{error}</Text> : null}
 
       {unused.length ? <Text style={{ color: t.muted, fontSize: 13 }}>{unused.length} comment{unused.length === 1 ? "" : "s"} pinned. They go into your next edit.</Text> : null}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }} style={{ flexGrow: 0 }}>{SUGGESTIONS.map((s) => chip(s, () => (s === "Try 9:16" ? newVersion({ action: "adapt", from: v.id, aspect: "9:16" }) : setText(s)), { off: !v.code }))}</ScrollView>
-      <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, borderWidth: 1, borderColor: t.line2, borderRadius: 22, backgroundColor: t.input, paddingHorizontal: 14, paddingVertical: 8 }}>
-        <TextInput value={text} onChangeText={setText} multiline placeholder="Ask for a change" placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, minHeight: 36, maxHeight: 120 }} />
-        <Pressable accessibilityLabel="Send" disabled={busy || (!text.trim() && !unused.length) || !v.code} onPress={() => newVersion({ action: "edit", from: v.id, text })} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: text.trim() || unused.length ? t.accent : t.line2, alignItems: "center", justifyContent: "center" }}>{busy ? <ActivityIndicator color={t.onAccent} /> : <Send size={16} color={text.trim() || unused.length ? t.onAccent : t.muted} />}</Pressable>
-      </View>
-
       <Sheet open={sheet === "remix"} onClose={() => setSheet("")} title="Remix">
         <Pressable onPress={() => { setSheet(""); onRecreate({ prompt: m.prompt, settings: m.settings }); }} style={{ paddingVertical: 8 }}><Text style={{ color: t.fg, fontSize: 16, fontWeight: "600" }}>Recreate</Text><Text style={{ color: t.muted, fontSize: 13 }}>Loads the prompt, files and settings into the composer to tweak and run again.</Text></Pressable>
         <Text style={{ color: t.muted2, fontSize: 12, fontWeight: "700", letterSpacing: 1.1 }}>ADAPT TO ANOTHER FORMAT</Text>

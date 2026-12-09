@@ -6,6 +6,7 @@ import { File as FsFile } from "expo-file-system";
 import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
 import { Image } from "expo-image";
+import { useDock } from "@/lib/dock";
 import { MotionEditor } from "@/components/MotionEditor";
 import { VideoRefsSheet, type PicPick } from "@/components/VideoRefsSheet";
 import { DEFAULT_SETTINGS, DURATIONS, MOTION_ASPECTS, MOTION_MODELS, TEMPLATES, cleanSettings, type BrandKitItem, type MotionSettings, type MotionSummary } from "@/lib/motion-spec";
@@ -113,6 +114,7 @@ export default function DesignStudio() {
   const [kits, setKits] = useState<BrandKitItem[]>([]);
   const [motions, setMotions] = useState<MotionSummary[] | null>(null);
   const [openMotion, setOpenMotion] = useState<string | null>(null);
+  const dock = useDock();
   const editHost = useRef<{ set: (t: string) => void; send: () => Promise<string> } | null>(null);
   const [kitText, setKitText] = useState(""); const [kitUrl, setKitUrl] = useState(""); const [kitBusy, setKitBusy] = useState(false);
   const loadMotions = useCallback(() => apiRef.current.get<{ items?: MotionSummary[] }>("/api/design/motion").then((r) => setMotions(r.items ?? [])).catch(() => setMotions([])), []);
@@ -239,7 +241,7 @@ export default function DesignStudio() {
   );
 
   return (
-    <Page title="Design Studio" footer={tab === "motion" && openMotion ? undefined : footer}>
+    <Page title="Design Studio" footer={tab === "motion" && openMotion ? dock : footer}>
       <AtlasPanel open={atlasOpen} onClose={() => setAtlasOpen(false)} />
       {tab === "motion" && openMotion ? <MotionEditor atlas={<>{atlas("motion")}</>} register={(h) => { editHost.current = h; }} id={openMotion} token={token} kits={kits} projectId={current?.id} uploadVideoFile={uploadVideoFile} onBack={() => setOpenMotion(null)} onRecreate={(r) => { setPrompt(r.prompt); setMs(cleanSettings(r.settings)); setMpics((r.settings.refs ?? []).map((x) => ({ type: x.type, id: x.id, label: x.label ?? "Picture", url: `${API_URL}/api/${x.type === "upload" ? "uploads" : "generations"}/${x.id}/thumb` }))); setOpenMotion(null); }} /> : <View style={{ alignItems: "center", gap: 16, marginTop: -4 }}>
         <Text style={{ color: t.muted, fontSize: 15 }}>3D models and motion graphics</Text>
