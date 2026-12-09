@@ -1,6 +1,8 @@
 import { useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
-import { ChevronDown, Plus, Trash2 } from "lucide-react-native";
+import * as DocumentPicker from "expo-document-picker";
+import { File as FsFile } from "expo-file-system";
+import { BookOpen, ChevronDown, FileText, Plus, Trash2 } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
@@ -33,6 +35,28 @@ export default function Agents() {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(""), [role, setRole] = useState(""), [instructions, setInstructions] = useState("");
   const [busy, setBusy] = useState(false), [err, setErr] = useState("");
+  const [know, setKnow] = useState<{ id: string; name: string } | null>(null);
+  const [items, setItems] = useState<{ id: string; kind: string; name: string; chars: number }[] | null>(null);
+  const [form, setForm] = useState<"" | "note" | "skill">("");
+  const [kName, setKName] = useState(""), [kText, setKText] = useState(""), [kErr, setKErr] = useState(""), [kBusy, setKBusy] = useState(false);
+  const loadKnow = useCallback((id: string) => api.get<{ items?: { id: string; kind: string; name: string; chars: number }[] }>(`/api/user-agents/${id}/knowledge`).then((r) => setItems(r.items ?? [])).catch(() => setItems([])), [api]);
+  useEffect(() => { if (know) { setItems(null); setForm(""); setKErr(""); void loadKnow(know.id); } }, [know]); // eslint-disable-line react-hooks/exhaustive-deps
+  async function addKnow(body: object) {
+    if (!know) return;
+    setKBusy(true); setKErr("");
+    try { await api.post(`/api/user-agents/${know.id}/knowledge`, body); setForm(""); setKName(""); setKText(""); await loadKnow(know.id); } catch (e) { setKErr(errText(e)); } finally { setKBusy(false); }
+  }
+  async function addFile() {
+    setKErr("");
+    const r = await DocumentPicker.getDocumentAsync({ type: "*/*", copyToCacheDirectory: true }).catch(() => null);
+    if (!r || r.canceled || !r.assets[0]) return;
+    const a = r.assets[0];
+    try {
+      if (/\.pdf$/i.test(a.name)) { if ((a.size ?? 0) > 3 * 1048576) { setKErr("PDFs up to 3 MB can be read."); return; } await addKnow({ kind: "file", name: a.name.slice(0, 60), pdf: new FsFile(a.uri).base64Sync() }); }
+      else if (/\.(txt|md|csv|json|html?|xml|js|ts|py)$/i.test(a.name)) await addKnow({ kind: "file", name: a.name.slice(0, 60), text: new FsFile(a.uri).textSync().slice(0, 40000) });
+      else setKErr("Text, markdown, CSV, JSON, code and PDF files can be added here.");
+    } catch { setKErr("Could not read that file."); }
+  }
   const load = useCallback(() => api.get<{ items?: Agent[]; agents?: Agent[] }>("/api/user-agents").then((r) => setMine(r.items ?? r.agents ?? [])).catch(() => setMine([])), [api]);
   useEffect(() => {
     load();
@@ -73,6 +97,7 @@ export default function Agents() {
                     </Pressable>
                   ) : <Text style={{ color: t.muted, fontSize: 14, fontWeight: "500", marginTop: 8 }}>Select</Text>}
                 </Pressable>
+                {c.id ? <Pressable accessibilityLabel={`Knowledge and skills for ${c.name}`} onPress={() => setKnow({ id: c.id, name: c.name })} style={{ position: "absolute", top: 12, right: 52, width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: t.line2, backgroundColor: t.bg, alignItems: "center", justifyContent: "center" }}><BookOpen size={15} color={t.muted} /></Pressable> : null}
                 {c.id ? <Pressable accessibilityLabel={`Delete ${c.name}`} onPress={() => remove({ id: c.id, name: c.name, role: "" })} style={{ position: "absolute", top: 12, right: 12, width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: t.line2, backgroundColor: t.bg, alignItems: "center", justifyContent: "center" }}><Trash2 size={15} color={t.muted} /></Pressable> : null}
               </View>
             );
@@ -87,6 +112,30 @@ export default function Agents() {
       )}
       <Sheet open={effortOpen} onClose={() => setEffortOpen(false)} title="How hard your agent thinks">
         {EFFORTS.map((e) => <Row key={e.id} label={e.name} sub={e.blurb} selected={e.id === effort} onPress={() => { setEffort(e.id); setAgentChoice({ effort: e.id }); setEffortOpen(false); }} />)}
+      </Sheet>
+      <Sheet open={!!know} onClose={() => setKnow(null)} title={know ? `${know.name}: knowledge and skills` : ""} tall>
+        <Text style={{ color: t.muted, fontSize: 13, lineHeight: 19 }}>Files, notes and skills your agent carries into every reply. They sit inside Eclipse's rules, which always win. More knowledge means more credits per reply.</Text>
+        {items === null ? <Spinner /> : items.map((i) => (
+          <View key={i.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, paddingHorizontal: 12, borderWidth: 1, borderColor: t.line2, borderRadius: 12 }}>
+            <FileText size={16} color={t.muted} /><View style={{ flex: 1 }}><Text numberOfLines={1} style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{i.name}</Text><Text style={{ color: t.muted2, fontSize: 12 }}>{i.kind} · {(i.chars ?? 0).toLocaleString("en-US")} characters</Text></View>
+            <Pressable accessibilityLabel={`Remove ${i.name}`} onPress={async () => { if (know) { await api.del(`/api/user-agents/${know.id}/knowledge/${i.id}`).catch(() => {}); loadKnow(know.id); } }} hitSlop={8}><Trash2 size={15} color={t.muted} /></Pressable>
+          </View>
+        ))}
+        {form ? (
+          <View style={{ gap: 8 }}>
+            <TextInput value={kName} onChangeText={setKName} maxLength={60} placeholder={form === "skill" ? "Skill name" : "Note title"} placeholderTextColor={t.placeholder} style={field} />
+            <TextInput value={kText} onChangeText={setKText} multiline placeholder={form === "skill" ? "The steps this skill follows…" : "What the agent should know…"} placeholderTextColor={t.placeholder} style={[field, { minHeight: 120, textAlignVertical: "top" }]} />
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              <Pressable onPress={() => setForm("")} style={{ flex: 1, height: 42, borderRadius: 21, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg }}>Cancel</Text></Pressable>
+              <Pressable onPress={() => addKnow({ kind: form, name: kName.trim(), text: kText.trim() })} disabled={kBusy || !kName.trim() || !kText.trim()} style={{ flex: 1, height: 42, borderRadius: 21, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: kBusy || !kName.trim() || !kText.trim() ? 0.5 : 1 }}><Text style={{ color: t.onAccent, fontWeight: "600" }}>{kBusy ? "Adding…" : "Add"}</Text></Pressable>
+            </View>
+          </View>
+        ) : (
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            {[["Add a file", () => addFile()], ["Add a note", () => setForm("note")], ["Add a skill", () => setForm("skill")]].map(([l, f]) => <Pressable key={l as string} onPress={f as () => void} style={{ flex: 1, height: 42, borderRadius: 21, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 13, fontWeight: "500" }}>{l as string}</Text></Pressable>)}
+          </View>
+        )}
+        {kErr ? <Text style={{ color: t.danger, fontSize: 13.5 }}>{kErr}</Text> : null}
       </Sheet>
       <Sheet open={open} onClose={() => setOpen(false)} title="Create your own agent" tall>
         <View style={{ gap: 6 }}><Text style={{ color: t.muted, fontSize: 13 }}>Name</Text><TextInput value={name} onChangeText={setName} maxLength={24} placeholder="For example Nova" placeholderTextColor={t.placeholder} style={field} /></View>

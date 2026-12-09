@@ -12,8 +12,11 @@ import { Page } from "@/components/Shell";
 import { VideoRefsSheet, type PicPick } from "@/components/VideoRefsSheet";
 import { API_URL } from "@/lib/config";
 import { errText, useApi } from "@/lib/api";
+import { readKey, writeKey } from "@/lib/chat-sync";
+import { kindOf, uploadAsset } from "@/lib/asset-upload";
 import { useSession } from "@/lib/session";
 import { useDictation } from "@/lib/use-dictation";
+import { useDraftText } from "@/lib/draft";
 import { useTheme } from "@/theme";
 
 type Engine = { id: "master" | "kling" | "seedance"; name: string; blurb: string; forModel: "image" | "video" };
@@ -59,9 +62,11 @@ export default function Prompts() {
   const [pastBy, setPastBy] = useState<Record<string, Past[]>>({});
   const msgs = chats[engineId] ?? [];
   const past = pastBy[engineId] ?? [];
-  const [text, setText] = useState("");
+  const [text, setText] = useDraftText("prompts");
   const [pics, setPics] = useState<PicPick[]>([]);
   const [docs, setDocs] = useState<{ name: string; text?: string; pdf?: string }[]>([]);
+  const [clip, setClip] = useState<{ id: string; label: string } | null>(null);
+  const [clipBusy, setClipBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [copied, setCopied] = useState("");
@@ -71,12 +76,23 @@ export default function Prompts() {
   const mic = useDictation(text, setText, setNote);
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   useEffect(() => { if (handoff) setText(`Write the video prompt for this treatment:\n${handoff}`.slice(0, 4000)); }, [handoff]);
-  const commit = (list: Msg[]) => setChats((c) => ({ ...c, [engineId]: list }));
+  const apiRef = useRef(api); apiRef.current = api;
+  const loaded = useRef(new Set<string>());
+  // The chat and the earlier chats of an engine come back from the account the first time the engine is opened.
+  useEffect(() => {
+    if (loaded.current.has(engineId)) return;
+    loaded.current.add(engineId);
+    const id = engineId;
+    void readKey<Msg[]>(apiRef.current, `eclipse-prompts-${id}`, []).then((m) => { if (Array.isArray(m) && m.length) setChats((c) => (c[id]?.length ? c : { ...c, [id]: m.filter((x) => x && typeof x.text === "string").slice(-40) })); });
+    void readKey<Past[]>(apiRef.current, `eclipse-prompts-history-${id}`, []).then((p) => { if (Array.isArray(p) && p.length) setPastBy((c) => (c[id]?.length ? c : { ...c, [id]: p.slice(0, 30) })); });
+  }, [engineId]);
+  const commit = (list: Msg[]) => { setChats((c) => ({ ...c, [engineId]: list })); writeKey(apiRef.current, `eclipse-prompts-${engineId}`, list.slice(-40)); };
+  const savePast = (list: Past[]) => { setPastBy((p) => ({ ...p, [engineId]: list })); writeKey(apiRef.current, `eclipse-prompts-history-${engineId}`, list.slice(0, 30)); };
 
-  async function ask(history: Msg[], pdfs: { name: string; pdf?: string }[] = []) {
+  async function ask(history: Msg[], pdfs: { name: string; pdf?: string }[] = [], video?: { id: string }) {
     commit(history); setBusy(true);
     try {
-      const r = await api.post<{ text?: string }>("/api/prompts/chat", { engine: engineId, documents: pdfs, messages: history.map((m) => ({ role: m.role, text: m.text })), images: history[history.length - 1]?.pics?.map((p) => ({ type: p.type, id: p.id })) });
+      const r = await api.post<{ text?: string }>("/api/prompts/chat", { engine: engineId, documents: pdfs, messages: history.map((m) => ({ role: m.role, text: m.text })), images: history[history.length - 1]?.pics?.map((p) => ({ type: p.type, id: p.id })), video });
       commit([...history, { id: uid(), role: "assistant", text: String(r.text ?? "") }]);
     } catch (e) { commit([...history, { id: uid(), role: "assistant", text: errText(e), error: true }]); } finally { setBusy(false); }
   }
@@ -87,8 +103,9 @@ export default function Prompts() {
     const docText = docs.filter((d) => d.text).map((d) => `\n\n--- ${d.name} ---\n${d.text}`).join("");
     const sent: Msg = { id: uid(), role: "user", text: v + docText, pics: pics.map((p) => ({ type: p.type, id: p.id, label: p.label })) };
     const pdfs = docs.filter((d) => d.pdf).map((d) => ({ name: d.name, pdf: d.pdf }));
-    setText(""); setPics([]); setDocs([]);
-    await ask([...msgs, sent], pdfs);
+    const sentClip = clip;
+    setText(""); setPics([]); setDocs([]); setClip(null);
+    await ask([...msgs, sent], pdfs, sentClip ? { id: sentClip.id } : undefined);
   }
   async function addFile() {
     setNote("");
@@ -99,7 +116,11 @@ export default function Prompts() {
       try {
         if (/\.pdf$/i.test(a.name)) { if ((a.size ?? 0) > 3 * 1048576) { setNote(`${a.name} is larger than 3 MB.`); continue; } next.push({ name: a.name, pdf: new FsFile(a.uri).base64Sync() }); }
         else if (/\.(txt|md|csv|json)$/i.test(a.name)) next.push({ name: a.name, text: new FsFile(a.uri).textSync().slice(0, 8000) });
-        else setNote("Pictures go in with the layers button. Text and PDF files can be added here.");
+        else if (kindOf(a.name, a.mimeType ?? "") === "video") {
+          setClipBusy(true);
+          try { const r = await uploadAsset(api, { uri: a.uri, name: a.name, size: a.size ?? 0, mime: a.mimeType ?? "", kind: "video" }, a.name.replace(/\.[^.]+$/, "").slice(0, 80) || "Video", current?.id ?? null); if (r && r.id) setClip({ id: r.id, label: a.name }); else setNote("The video could not be added."); } catch (e) { setNote(errText(e)); } finally { setClipBusy(false); }
+        }
+        else setNote("Pictures go in with the layers button. Text, PDF and video files can be added here.");
       } catch { setNote(`Could not read ${a.name}.`); }
     }
     setDocs(next.slice(0, 6));
@@ -114,8 +135,8 @@ export default function Prompts() {
   };
   const titleOf = (l: Msg[]) => (l.find((m) => m.role === "user")?.text ?? "Chat").replace(/\s+/g, " ").trim().slice(0, 60) || "Chat";
   const filed = (cur: Msg[], list: Past[]): Past[] => (cur.length ? [{ id: uid(), at: Date.now(), title: titleOf(cur), messages: cur }, ...list].slice(0, 30) : list);
-  const newChat = () => { if (busy) return; setPastBy((p) => ({ ...p, [engineId]: filed(msgs, past) })); commit([]); setNote(""); setEditing(null); setShowPast(false); };
-  const openPast = (id: string) => { if (busy) return; const hit = past.find((c) => c.id === id); if (!hit) return; setPastBy((p) => ({ ...p, [engineId]: filed(msgs, past.filter((c) => c.id !== id)) })); commit(hit.messages); setShowPast(false); };
+  const newChat = () => { if (busy) return; savePast(filed(msgs, past)); commit([]); setNote(""); setEditing(null); setShowPast(false); };
+  const openPast = (id: string) => { if (busy) return; const hit = past.find((c) => c.id === id); if (!hit) return; savePast(filed(msgs, past.filter((c) => c.id !== id))); commit(hit.messages); setShowPast(false); };
   const copy = (id: string, v: string) => { Clipboard.setStringAsync(v); setCopied(id); setTimeout(() => setCopied(""), 1400); };
   const carry = (v: string) => router.push({ pathname: engine.forModel === "video" ? "/video" : "/image", params: { prompt: v.slice(0, 4000) } });
   const round = { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: t.line2, alignItems: "center" as const, justifyContent: "center" as const };
@@ -123,14 +144,15 @@ export default function Prompts() {
   return (
     <Page title="Prompts" scroll={false} pad={false} footer={
       <PromptDock text={text} onText={setText} placeholder={engine.forModel === "video" ? "Describe the video you want..." : "Describe the image you want..."} onSend={send} busy={busy} error={note}
-        above={(pics.length || docs.length) ? (
+        above={(pics.length || docs.length || clip) ? (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {pics.map((p, i) => <Pressable key={p.id} onPress={() => setPics(pics.filter((x) => x.id !== p.id))}><Image source={{ uri: p.url }} style={{ width: 52, height: 52, borderRadius: 10 }} /><View style={{ position: "absolute", left: 3, top: 3, width: 18, height: 18, borderRadius: 9, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.onAccent, fontSize: 11, fontWeight: "700" }}>{i + 1}</Text></View></Pressable>)}
+            {clip ? <Pressable onPress={() => setClip(null)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 15, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input }}><Text style={{ color: t.fg2, fontSize: 13 }} numberOfLines={1}>Video: {clip.label}</Text><X size={13} color={t.muted} /></Pressable> : null}
             {docs.map((d, i) => <Pressable key={d.name + i} onPress={() => setDocs(docs.filter((_, j) => j !== i))} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 15, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input }}><Text style={{ color: t.fg2, fontSize: 13 }} numberOfLines={1}>{d.name}</Text><X size={13} color={t.muted} /></Pressable>)}
           </View>
         ) : null}
         tools={<>
-          <RoundBtn label="Add a file" onPress={addFile}><Plus size={18} color={t.fg} /></RoundBtn>
+          <RoundBtn label="Add a file" onPress={addFile}>{clipBusy ? <ActivityIndicator size="small" color={t.fg} /> : <Plus size={18} color={t.fg} />}</RoundBtn>
           <RoundBtn label={mic.listening ? "Stop voice input" : "Voice input"} onPress={() => mic.toggle()} on={mic.listening}><Mic size={16} color={t.fg} /></RoundBtn>
           <RoundBtn label={`Ingredients${pics.length ? ` (${pics.length})` : ""}`} onPress={() => setPicking(true)} on={pics.length > 0}><Layers size={16} color={t.fg} /></RoundBtn>
         </>}
@@ -155,7 +177,7 @@ export default function Prompts() {
             {past.length === 0 ? <Text style={{ color: t.muted, fontSize: 14, padding: 10 }}>No earlier chats yet. Press New chat to keep this one and start another.</Text> : past.map((c) => (
               <View key={c.id} style={{ flexDirection: "row", alignItems: "center" }}>
                 <Pressable onPress={() => openPast(c.id)} style={{ flex: 1, padding: 10 }}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }} numberOfLines={1}>{c.title}</Text><Text style={{ color: t.muted2, fontSize: 12 }}>{new Date(c.at).toLocaleDateString(undefined, { day: "numeric", month: "short" })} · {c.messages.filter((m) => m.role === "user").length} messages</Text></Pressable>
-                <Pressable accessibilityLabel="Delete" onPress={() => setPastBy((p) => ({ ...p, [engineId]: past.filter((x) => x.id !== c.id) }))} hitSlop={8} style={{ padding: 10 }}><Trash2 size={14} color={t.muted} /></Pressable>
+                <Pressable accessibilityLabel="Delete" onPress={() => savePast(past.filter((x) => x.id !== c.id))} hitSlop={8} style={{ padding: 10 }}><Trash2 size={14} color={t.muted} /></Pressable>
               </View>
             ))}
           </View>

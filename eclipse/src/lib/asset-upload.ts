@@ -17,7 +17,7 @@ export function kindOf(name: string, mime: string): AssetKind | null {
 
 type Fn = { post: <T>(path: string, body?: unknown) => Promise<T>; upload: <T>(path: string, form: FormData) => Promise<T> };
 
-export async function uploadAsset(api: Fn, f: Picked, name: string, projectId: string | null): Promise<void> {
+export async function uploadAsset(api: Fn, f: Picked, name: string, projectId: string | null): Promise<{ id?: string } | void> {
   const ext = f.name.split(".").pop()?.toLowerCase() ?? "";
   if (f.kind === "picture") {
     // Redrawn to at most 2048 px as a JPEG so it fits the 4 MB request the host allows (the phone cannot assume the storage upload is reachable).
@@ -36,8 +36,7 @@ export async function uploadAsset(api: Fn, f: Picked, name: string, projectId: s
     if (!st.url || !st.key) throw new Error("Could not start the upload.");
     const put = await fetch(st.url, { method: "PUT", headers: { "Content-Type": type }, body: blob });
     if (!put.ok) throw new Error("The upload was refused. Please try again.");
-    await api.post("/api/uploads/direct/finish", { fileKind: "video", key: st.key, name, projectId, rights: true });
-    return;
+    return api.post<{ id?: string }>("/api/uploads/direct/finish", { fileKind: "video", key: st.key, name, projectId, rights: true });
   }
   const type = f.mime.startsWith("audio/") ? f.mime : AUDIO_EXT[ext] ?? "audio/mpeg";
   const st = await api.post<{ url?: string; key?: string }>("/api/audio/upload", { step: "start", contentType: type, size: blob.size });

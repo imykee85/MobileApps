@@ -3,7 +3,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { File as FsFile } from "expo-file-system";
 import { ArrowRight, Copy, Mic, FileText, Lightbulb, Link2, MapPin, MessagesSquare, MoreHorizontal, Package, Palette, Plus, Trash2, User, X } from "lucide-react-native";
 import { useRouter } from "expo-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Share, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { AtlasPanel } from "@/components/AtlasPanel";
@@ -14,8 +14,10 @@ import { errText, useApi } from "@/lib/api";
 import { useAtlasHost } from "@/lib/atlas/store";
 import { usePickPicture } from "@/lib/pick-upload";
 import { useDictation } from "@/lib/use-dictation";
+import { readKey, writeKey } from "@/lib/chat-sync";
 import { useSession } from "@/lib/session";
 import { cleanTreatment, EMPTY_TREATMENT, treatmentText, type Treatment } from "@/lib/treatment";
+import { useDraftText } from "@/lib/draft";
 import { useTheme } from "@/theme";
 
 type Mode = "brief" | "concept" | "guide";
@@ -41,7 +43,7 @@ export default function TreatmentScreen() {
   const [mode, setMode] = useState<Mode>("brief");
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [plan, setPlan] = useState<Treatment>(EMPTY_TREATMENT);
-  const [text, setText] = useState("");
+  const [text, setText] = useDraftText("treatment");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [more, setMore] = useState(false);
@@ -53,6 +55,23 @@ export default function TreatmentScreen() {
   const [agentOn, setAgentOn] = useState(false);
   const [atlasOpen, setAtlasOpen] = useState(false);
   const mic = useDictation(text, setText, setError);
+  // The conversation and plan are kept per project in the account, like the web (eclipse-treatment-<project>).
+  const apiRef = useRef(api); apiRef.current = api;
+  const projectId = current?.id;
+  const ready = useRef<string | null>(null);
+  useEffect(() => {
+    if (!projectId) return;
+    ready.current = null;
+    void readKey<{ mode?: Mode; msgs?: { id?: unknown; role: "user" | "assistant"; text: string; full?: string; error?: boolean }[]; plan?: unknown } | null>(apiRef.current, `eclipse-treatment-${projectId}`, null).then((d) => {
+      if (d && Array.isArray(d.msgs)) {
+        setMsgs(d.msgs.filter((m) => m && typeof m.text === "string").slice(-60).map((m) => ({ id: seq++, role: m.role, text: m.text, full: m.full, error: m.error })));
+        if (d.mode && MODES.some((x) => x.id === d.mode)) setMode(d.mode);
+        if (d.plan) setPlan(cleanTreatment(d.plan));
+      }
+      ready.current = projectId;
+    });
+  }, [projectId]);
+  useEffect(() => { if (projectId && ready.current === projectId) writeKey(apiRef.current, `eclipse-treatment-${projectId}`, { mode, msgs: msgs.slice(-60).map((m) => ({ id: String(m.id), role: m.role, text: m.text, ...(m.full ? { full: m.full } : {}), ...(m.error ? { error: true } : {}) })), plan }); }, [mode, msgs, plan, projectId]);
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const active = MODES.find((m) => m.id === mode)!;
 

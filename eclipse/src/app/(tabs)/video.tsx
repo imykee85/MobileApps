@@ -15,6 +15,7 @@ import { Chip, Muted, Row, Sheet, Tile } from "@/components/kit";
 import { ApiError, errText, useApi } from "@/lib/api";
 import { useRenders } from "@/lib/hooks";
 import { usePickPicture } from "@/lib/pick-upload";
+import { resolveMentions } from "@/lib/mentions";
 import { useSession } from "@/lib/session";
 import type { Render } from "@/lib/types";
 import { DEFAULT_VIDEO_MODEL, PICKER_MODELS as VIDEO_MODELS, capsFor, isLive, routeIdOf, videoModelById, videoPrice, workflowFor } from "@/lib/video-models";
@@ -133,13 +134,18 @@ export default function VideoStudio() {
     if (mc && mcEngine === "eclone") { setError("Eclone edits a video you made. Use its panel."); return; }
     setBusy(true);
     try {
+      // @names in the prompt attach the named pictures and clips as references.
+      const named = mc ? { pics: [], clips: [] } as Awaited<ReturnType<typeof resolveMentions>> : await resolveMentions(api, prompt);
+      if (named.error) { setError(named.error); return; }
+      const namedPics = named.pics.filter((n) => !refs.some((x) => x.id === n.id));
+      const namedClips = named.clips.filter((n) => !vrefs.some((x) => x.id === n.id));
       const r = await api.post<{ id: string; seedNote?: string }>("/api/video", {
         prompt: prompt.trim(), model: m.id, duration: shotList ? shotSum : secs, shots: shotList ?? undefined, projectId: current?.id,
         resolution: caps.qualities.length ? quality : undefined, aspectRatio: caps.ratios.length ? ratio : undefined, audio: caps.audio ? sound : undefined,
         ...(caps.seed && seedLocked ? { lockSeed: true, ...(seedNumber != null ? { seed: seedNumber } : {}) } : {}),
         negativePrompt: caps.negativePrompt != null && negative.trim() ? negative.trim() : undefined, cfgScale: caps.cfgScale && creative != null ? creative : undefined,
         start: start ? { type: start.type, id: start.id } : undefined, end: end ? { type: end.type, id: end.id } : undefined,
-        refs: refs.length ? refs.map((x) => ({ type: x.type, id: x.id })) : undefined, videoRefs: vrefs.length ? vrefs.map((v) => ({ id: v.id })) : undefined, audioRefs: arefs.length ? arefs.map((a) => ({ id: a.id })) : undefined,
+        refs: refs.length || namedPics.length ? [...refs.map((x) => ({ type: x.type, id: x.id })), ...namedPics] : undefined, videoRefs: vrefs.length || namedClips.length ? [...vrefs.map((v) => ({ id: v.id })), ...namedClips] : undefined, audioRefs: arefs.length ? arefs.map((a) => ({ id: a.id })) : undefined,
         motion: mc ? { orientation: mcOrient, keepSound: mcSound, background: mcScene ? mcSceneFrom : undefined } : undefined, confirm: confirm || undefined,
       });
       setSelected(r.id); setPrompt(""); if (r.seedNote) setError(r.seedNote); reload();

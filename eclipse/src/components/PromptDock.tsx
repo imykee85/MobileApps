@@ -1,7 +1,11 @@
-import { ArrowUp, Send } from "lucide-react-native";
-import { type ReactNode } from "react";
+import { ArrowUp, Plus, Send } from "lucide-react-native";
+import { useRouter } from "expo-router";
+import { useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
+import { Row, Sheet } from "@/components/kit";
+import { useApi } from "@/lib/api";
+import { getAgentChoice, setAgentChoice } from "@/lib/atlas/store";
 import { useTheme } from "@/theme";
 
 /** A round 40 px button inside a prompt box (the web's plus, link, microphone and ingredients buttons). */
@@ -10,15 +14,28 @@ export function RoundBtn({ label, onPress, children, on }: { label: string; onPr
   return <Pressable accessibilityLabel={label} onPress={onPress} style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: on ? t.accent : t.line2, alignItems: "center", justifyContent: "center" }}>{children}</Pressable>;
 }
 
-/** The "Atlas" chip and its on/off switch, the same pair every prompt box carries. */
-export function AtlasPair({ on, onChip, onSwitch }: { on: boolean; onChip: () => void; onSwitch: () => void }) {
+/** The agent chip and its on/off switch, the same pair every prompt box carries. The chip opens the agent list (Atlas, your own agents, Create your own) like the web's AgentMenu. */
+export function AtlasPair({ on, onSwitch }: { on: boolean; onChip?: () => void; onSwitch: () => void }) {
   const t = useTheme();
+  const api = useApi();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [mine, setMine] = useState<{ id: string; name: string; role: string }[]>([]);
+  const [picked, setPicked] = useState(getAgentChoice().agent);
+  const label = picked === "atlas" ? "Atlas" : picked;
+  useEffect(() => { if (open) api.get<{ items?: { id: string; name: string; role: string }[]; agents?: { id: string; name: string; role: string }[] }>("/api/user-agents").then((r) => setMine(r.items ?? r.agents ?? [])).catch(() => {}); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pick = (n: string) => { const v = n === "Atlas" ? "atlas" : n; setAgentChoice({ agent: v }); setPicked(v); setOpen(false); };
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-      <Pressable onPress={onChip} style={{ height: 38, borderRadius: 19, borderWidth: 1, borderColor: t.line2, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 7 }}>
-        <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: t.fg }} /><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>Atlas</Text>
+      <Pressable onPress={() => setOpen(true)} style={{ height: 38, borderRadius: 19, borderWidth: 1, borderColor: t.line2, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 7, maxWidth: 150 }}>
+        <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: t.fg }} /><Text numberOfLines={1} style={{ color: t.fg, fontSize: 14, fontWeight: "500", flexShrink: 1 }}>{label}</Text>
       </Pressable>
-      <Pressable accessibilityLabel="Atlas on or off" onPress={onSwitch} style={{ width: 38, height: 22, borderRadius: 11, backgroundColor: on ? t.accent : t.line2, padding: 2, alignItems: on ? "flex-end" : "flex-start" }}><View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: "#fff" }} /></Pressable>
+      <Pressable accessibilityLabel="Agent help on or off" onPress={onSwitch} style={{ width: 38, height: 22, borderRadius: 11, backgroundColor: on ? t.accent : t.line2, padding: 2, alignItems: on ? "flex-end" : "flex-start" }}><View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: "#fff" }} /></Pressable>
+      <Sheet open={open} onClose={() => setOpen(false)} title="Choose your agent">
+        <Row label="Atlas" sub="Your creative partner" selected={picked === "atlas"} onPress={() => pick("Atlas")} />
+        {mine.map((a) => <Row key={a.id} label={a.name} sub={a.role || "Your own agent."} selected={picked === a.name} onPress={() => pick(a.name)} />)}
+        <Row label="Create your own agent" left={<Plus size={16} color={t.fg} />} onPress={() => { setOpen(false); router.push({ pathname: "/agents", params: { new: "1" } }); }} />
+      </Sheet>
     </View>
   );
 }

@@ -25,6 +25,7 @@ import { errText, useApi } from "@/lib/api";
 import { useRenders } from "@/lib/hooks";
 import { RATIOS, TIERS, creditsText, pickModel, price, tierResolution } from "@/lib/image-start";
 import { usePickPicture } from "@/lib/pick-upload";
+import { resolveMentions } from "@/lib/mentions";
 import { useSession } from "@/lib/session";
 import type { ImageModel, Render } from "@/lib/types";
 import { API_URL } from "@/lib/config";
@@ -99,6 +100,10 @@ export default function ImageStudio() {
     if (!prompt.trim() || busy) return;
     setBusy(true); setError("");
     try {
+      // @names in the prompt attach the named pictures as references (sounds do not belong in an image).
+      const named = await resolveMentions(api, prompt);
+      if (named.error) { setError(named.error); return; }
+      const extra = named.pics.filter((n) => !refs.some((r) => r.id === n.id));
       const batchId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const send = async (i: number, base: number | null) => {
         const m = pickModel(models, model, ratio, tier, refs.length);
@@ -107,7 +112,7 @@ export default function ImageStudio() {
         const lock = seedOn && !!sp?.supported;
         const lo = sp?.min ?? 1, hi = sp?.max ?? 1000000;
         const seed = lock && base != null ? lo + ((base - lo + i) % (hi - lo + 1)) : undefined;
-        return api.post<{ id: string; seed?: number }>("/api/generate", { prompt: prompt.trim(), aspectRatio: ratio, model: m.id, batchId, resolution: m.resolutions.length ? tierResolution(m.resolutions, tier) : undefined, projectId: current?.id, references: refs.map((r) => ({ type: r.type ?? "upload", id: r.id })), ...(lock ? { lockSeed: true, ...(seed != null ? { seed } : {}) } : {}) }).then((x) => ({ ok: true as const, x })).catch((e) => ({ ok: false as const, e }));
+        return api.post<{ id: string; seed?: number }>("/api/generate", { prompt: prompt.trim(), aspectRatio: ratio, model: m.id, batchId, resolution: m.resolutions.length ? tierResolution(m.resolutions, tier) : undefined, projectId: current?.id, references: [...refs.map((r) => ({ type: r.type ?? "upload", id: r.id })), ...extra], ...(lock ? { lockSeed: true, ...(seed != null ? { seed } : {}) } : {}) }).then((x) => ({ ok: true as const, x })).catch((e) => ({ ok: false as const, e }));
       };
       let results: Awaited<ReturnType<typeof send>>[] = [];
       if (seedOn && seedNum == null && seedSupported) {

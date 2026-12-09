@@ -16,6 +16,7 @@ import { useCoreChat } from "@/lib/core-chat";
 import { usePickPicture } from "@/lib/pick-upload";
 import { useSession } from "@/lib/session";
 import { useDictation } from "@/lib/use-dictation";
+import { useDraftText } from "@/lib/draft";
 import { useTheme } from "@/theme";
 
 const MODELS = [{ id: "auto", name: "Auto" }, { id: "claude-opus-5-5", name: "Core Max" }, { id: "claude-sonnet-5-5", name: "Core Pro" }, { id: "claude-haiku-5-5", name: "Core Lite" }];
@@ -27,7 +28,7 @@ export default function Core() {
   const pick = usePickPicture();
   const { current } = useSession();
   const chat = useCoreChat(current?.id);
-  const [text, setText] = useState("");
+  const [text, setText] = useDraftText("core");
   const [model, setModel] = useState(MODELS[0]);
   const [sheet, setSheet] = useState<"" | "model" | "history">("");
   const [history, setHistory] = useState<{ id: string; title: string }[]>([]);
