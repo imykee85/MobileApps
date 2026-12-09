@@ -74,10 +74,20 @@ const HIDDEN = ["image", "video", "audio", "design", "treatment", "prompts", "ca
 
 function Push() { usePush(); return null; }
 
+// A new account answers the onboarding questions once (the sign-up screen leaves a note, the questions page clears it).
+function OnboardingGate() {
+  const router = useRouter();
+  useEffect(() => {
+    Promise.all([SecureStore.getItemAsync("eclipse-onboarding-pending"), SecureStore.getItemAsync("eclipse-onboarding-done")]).then(([p, d]) => { if (p && !d) router.replace("/onboarding" as never); }).catch(() => {});
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
 export default function TabsLayout() {
   return (
     <SessionProvider>
       <Push />
+      <OnboardingGate />
       <Tabs tabBar={() => <Bar />} screenOptions={{ headerShown: false, freezeOnBlur: true, sceneStyle: { backgroundColor: "transparent" } }}>
         <Tabs.Screen name="index" />
         <Tabs.Screen name="create" />

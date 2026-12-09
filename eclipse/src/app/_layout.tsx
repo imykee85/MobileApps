@@ -19,7 +19,7 @@ function Routes() {
   if (!isLoaded) return <View style={{ flex: 1, backgroundColor: t.bg, alignItems: "center", justifyContent: "center" }}><ActivityIndicator color={t.accent} /></View>;
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg } }}>
-      <Stack.Protected guard={!!isSignedIn}><Stack.Screen name="(tabs)" /></Stack.Protected>
+      <Stack.Protected guard={!!isSignedIn}><Stack.Screen name="(tabs)" /><Stack.Screen name="onboarding" /></Stack.Protected>
       <Stack.Protected guard={!isSignedIn}><Stack.Screen name="(auth)" /></Stack.Protected>
     </Stack>
   );
