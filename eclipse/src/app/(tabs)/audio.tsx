@@ -8,6 +8,7 @@ import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import Svg, { Circle, Defs, Line, RadialGradient, Stop } from "react-native-svg";
 import { AudioRow } from "@/components/AudioRow";
+import { AudioStage } from "@/components/AudioStage";
 import { VoiceOrb, VoiceSheet, factsOf, type VoiceOpt } from "@/components/VoiceSheet";
 import { MenuPick } from "@/components/MenuPick";
 import { AtlasPanel } from "@/components/AtlasPanel";
@@ -73,6 +74,7 @@ export default function AudioStudio() {
   const [consentText, setConsentText] = useState("I own this voice or have written permission to clone it.");
   const [file, setFile] = useState<{ uri: string; name: string; size: number; type: string } | null>(null);
   const [diarize, setDiarize] = useState(false);
+  const [nowPlaying, setNowPlaying] = useState<{ id: string; playing: boolean; progress: number } | null>(null);
   const [progress, setProgress] = useState(0);
   const [recording, setRecording] = useState(false);
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
@@ -275,7 +277,7 @@ export default function AudioStudio() {
     <Page title="Audio Studio" footer={footer}>
       <AtlasPanel open={atlasOpen} onClose={() => setAtlasOpen(false)} />
       <View style={{ alignItems: "center", marginTop: 0 }}>
-        <Orb mode={mode} size={orbSize} />
+        <AudioStage seed={nowPlaying?.playing ? (takes?.find((x) => x.id === nowPlaying.id) as { voiceId?: string } | undefined)?.voiceId ?? "eclipse" : mode === "speak" ? (voice?.voiceId ?? "eclipse") : mode} mode={nowPlaying?.playing ? "playing" : (takes ?? []).some((x) => x.status === "pending") ? "making" : "idle"} progress={nowPlaying?.progress ?? 0} size={orbSize} />
         <Text style={{ color: t.fg, fontSize: 22, fontWeight: "700", marginTop: 14 }}>{title}</Text>
         {sub ? <Text style={{ color: t.muted, fontSize: 15, marginTop: 6, textAlign: "center" }}>{sub}</Text> : null}
       </View>
@@ -291,11 +293,11 @@ export default function AudioStudio() {
           ))}
         </ScrollView>
       ) : null}
-      {takes === null ? <ActivityIndicator color={t.accent} style={{ marginTop: 30 }} /> : !takes.length ? <Text style={{ color: t.muted, fontSize: 14, textAlign: "center", marginTop: 40 }}>Your takes appear here.</Text> : <View style={{ marginTop: 16 }}>{takes.map((a) => <AudioRow key={a.id} item={a} />)}</View>}
+      {takes === null ? <ActivityIndicator color={t.accent} style={{ marginTop: 30 }} /> : !takes.length ? <Text style={{ color: t.muted, fontSize: 14, textAlign: "center", marginTop: 40 }}>Your takes appear here.</Text> : <View style={{ marginTop: 16 }}>{takes.map((a) => <AudioRow key={a.id} item={a} onPlay={setNowPlaying} />)}</View>}
       <Sheet open={sheet === "model"} onClose={() => setSheet("")} title="Model" tall>{list.map((m) => <Row key={m.id} label={m.label} sub={m.providerLabel} selected={m.id === model?.id} onPress={() => { setMid((x) => ({ ...x, [mode]: m.id })); setSheet(""); }} />)}</Sheet>
       <Sheet open={sheet === "tags"} onClose={() => setSheet("")} title="Delivery tags">{(model?.tags ?? []).map((g) => <Row key={g} label={g} onPress={() => addTag(g)} />)}</Sheet>
       <VoiceCreator open={sheet === "new"} onClose={() => setSheet("")} models={models} provider={model?.provider ?? null} cloneCost={costs.clone} designCost={costs.design} consentText={consentText} onCreated={(v, prov) => { const nv = v as Voice & { id?: string }; const m = models.find((x) => x.provider === prov && x.kind === "tts"); if (m) setMid((x) => ({ ...x, speak: m.id })); const own = { ...nv, voiceId: nv.voiceId ?? nv.id ?? "", own: true } as Voice; setVoices((vs) => [own, ...vs.filter((x) => x.voiceId !== own.voiceId)]); setVoice(own); }} />
-      <VoiceSheet open={sheet === "voice"} onClose={() => setSheet("")} voices={voices} selected={voice?.voiceId} onPick={setVoice} />
+      <VoiceSheet open={sheet === "voice"} onClose={() => setSheet("")} voices={voices} selected={voice?.voiceId} onPick={setVoice} onNew={() => setSheet("new")} />
     </Page>
   );
 }

@@ -2,14 +2,16 @@ import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { Pause, Play } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import { Text } from "@/components/AppText";
+import { useEffect } from "react";
 import type { AudioItem } from "@/lib/types";
 import { useTheme } from "@/theme";
 
 // One voice, sound or music take with a play button.
-export function AudioRow({ item }: { item: AudioItem }) {
+export function AudioRow({ item, onPlay }: { item: AudioItem; onPlay?: (s: { id: string; playing: boolean; progress: number }) => void }) {
   const t = useTheme();
   const player = useAudioPlayer(item.status === "completed" && item.url ? { uri: item.url } : null);
   const status = useAudioPlayerStatus(player);
+  useEffect(() => { onPlay?.({ id: item.id, playing: status.playing, progress: status.duration ? status.currentTime / status.duration : 0 }); }, [status.playing, status.currentTime, status.duration]); // eslint-disable-line react-hooks/exhaustive-deps
   const secs = item.durationMs ? Math.round(item.durationMs / 1000) : null;
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: t.line }}>

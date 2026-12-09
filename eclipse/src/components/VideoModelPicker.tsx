@@ -1,9 +1,11 @@
-import { Check, ChevronDown, Search, X } from "lucide-react-native";
+import { Check, ChevronDown, Lock, Search, X } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { Icon } from "@/components/ModelPicker";
 import { Sheet } from "@/components/kit";
+import { PLAN_NAME, useAccess } from "@/lib/use-access";
+import { videoMinTier } from "@/lib/video-tier";
 import { creditsText } from "@/lib/credit-units";
 import { PICKER_MODELS as VIDEO_MODELS, isLive, routeIdOf, videoPrice, type VideoModel } from "@/lib/video-models";
 import { useTheme } from "@/theme";
@@ -24,6 +26,7 @@ function fromPrice(m: VideoModel, direct: string[]): string | null {
 
 export function VideoModelPicker({ open, onClose, value, onPick, creditsOn = false, direct = [] }: { open: boolean; onClose: () => void; value: string; onPick: (m: VideoModel) => void; creditsOn?: boolean; direct?: string[] }) {
   const t = useTheme();
+  const { below } = useAccess();
   const [q, setQ] = useState("");
   const [fold, setFold] = useState<string | null>(null);
   const makers = useMemo(() => [...new Set(VIDEO_MODELS.map((m) => m.maker))], []);
@@ -41,6 +44,7 @@ export function VideoModelPicker({ open, onClose, value, onPick, creditsOn = fal
           <Text style={{ color: t.muted, fontSize: 13 }} numberOfLines={3}>{m.blurb} {range(m)}</Text>
         </View>
         {!isLive(m) ? <View style={{ borderRadius: 999, borderWidth: 1, borderColor: t.line2, paddingHorizontal: 8, height: 20, justifyContent: "center" }}><Text style={{ color: t.muted, fontSize: 11 }}>Soon</Text></View> : null}
+        {isLive(m) && below(videoMinTier(m)) ? <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}><Lock size={12} color={t.muted} /><Text style={{ color: t.muted, fontSize: 12 }}>{PLAN_NAME[videoMinTier(m)]}</Text></View> : null}
         {from ? <Text numberOfLines={1} style={{ color: t.muted, fontSize: 12, flexShrink: 0 }}>{from}</Text> : null}
         {value === m.id ? <Check size={16} color={t.fg} /> : null}
       </Pressable>

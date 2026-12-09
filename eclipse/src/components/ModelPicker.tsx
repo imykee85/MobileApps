@@ -35,14 +35,8 @@ const GROUPS: { name: string; total: number; match?: (id: string) => boolean }[]
 ];
 const tile = (label: string) => (label.startsWith("Google") ? "Google" : label.startsWith("GPT") ? "GPT" : label.startsWith("Seedream") ? "Seedream" : label);
 
-export function Icon({ name }: { name: string }) {
-  const t = useTheme();
-  return (
-    <View style={{ width: 28, height: 28, borderRadius: 8, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}>
-      {name === "Auto" ? <Shuffle size={15} color={t.fg} /> : <Text style={{ color: t.fg, fontSize: 13, fontWeight: "700" }}>{name.charAt(0)}</Text>}
-    </View>
-  );
-}
+export { ModelIcon as Icon } from "@/components/ModelIcon";
+import { ModelIcon as Icon } from "@/components/ModelIcon";
 
 export function ModelPicker({ open, onClose, models, value, tier, onPick }: { open: boolean; onClose: () => void; models: ImageModel[]; value: string | null; tier: string; onPick: (m: ImageModel | null) => void }) {
   const t = useTheme();

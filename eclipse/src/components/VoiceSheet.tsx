@@ -1,5 +1,5 @@
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
-import { Check, Pause, Play, Search } from "lucide-react-native";
+import { Check, Pause, Play, Plus, Search, X } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
@@ -31,7 +31,7 @@ export function VoiceOrb({ id, size = 40, ring }: { id: string; size?: number; r
   );
 }
 
-export function VoiceSheet({ open, onClose, voices, selected, onPick }: { open: boolean; onClose: () => void; voices: VoiceOpt[]; selected?: string; onPick: (v: VoiceOpt) => void }) {
+export function VoiceSheet({ open, onClose, voices, selected, onPick, onNew }: { open: boolean; onClose: () => void; voices: VoiceOpt[]; selected?: string; onPick: (v: VoiceOpt) => void; onNew?: () => void }) {
   const t = useTheme();
   const [q, setQ] = useState("");
   const [playing, setPlaying] = useState<string | null>(null);
@@ -49,7 +49,14 @@ export function VoiceSheet({ open, onClose, voices, selected, onPick }: { open: 
     setPlaying(v.voiceId);
   }
   return (
-    <Sheet open={open} onClose={onClose} title="Voices" tall>
+    <Sheet open={open} onClose={onClose} tall>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        <Text style={{ color: t.fg, fontSize: 18, fontWeight: "700" }}>Voices</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          {onNew ? <Pressable onPress={onNew} style={{ flexDirection: "row", alignItems: "center", gap: 4, height: 32, paddingHorizontal: 12, borderRadius: 16, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}><Plus size={15} color={t.fg} /><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>New voice</Text></Pressable> : null}
+          <Pressable accessibilityLabel="Close" onPress={onClose} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}><X size={18} color={t.fg} /></Pressable>
+        </View>
+      </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 42, paddingHorizontal: 12, borderRadius: 21, borderWidth: 1, borderColor: t.line, backgroundColor: t.input }}>
         <Search size={16} color={t.muted} />
         <TextInput value={q} onChangeText={setQ} placeholder="Search by name, accent or style" placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16 }} />
