@@ -1,5 +1,5 @@
 import { sidePad, vw } from "@/lib/scale";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Clock, Crown, FolderOpen, LayoutGrid, Rows3, MoreHorizontal, MoreVertical, Plus, Search, Trash2 } from "lucide-react-native";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -74,7 +74,9 @@ export default function Dashboard() {
   const router = useRouter();
   const api = useApi();
   const { projects, loading, error, current, select, refresh, create } = useSession();
-  const [tab, setTab] = useState<"projects" | "bin">("projects");
+  const params = useLocalSearchParams<{ bin?: string }>();
+  const [tab, setTab] = useState<"projects" | "bin">(params.bin ? "bin" : "projects");
+  useEffect(() => { if (params.bin) setTab("bin"); }, [params.bin]);
   const [large, setLarge] = useState(false);
   const [q, setQ] = useState("");
   const [naming, setNaming] = useState(false);

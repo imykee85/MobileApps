@@ -1,6 +1,7 @@
 import * as SecureStore from "expo-secure-store";
 import { cloneElement, useEffect, useState, type ReactElement } from "react";
 import { menuGroups } from "@/components/Shell";
+import { ConnectMark } from "@/components/NavIcons";
 import { Tabs, usePathname, useRouter } from "expo-router";
 import { Home, Library, Network, Plus } from "lucide-react-native";
 import { Pressable, View } from "react-native";
@@ -13,8 +14,8 @@ import { useTheme } from "@/theme";
 // The four tabs of the web app's phone bar. Every other screen is a hidden tab of this group, so the bar stays on every page; the tab it belongs to stays lit.
 const GROUPS: { name: string; label: string; href: "/" | "/create" | "/library" | "/core"; icon: typeof Home; paths: string[] }[] = [
   { name: "index", label: "Home", href: "/", icon: Home, paths: ["/", "/notifications", "/settings", "/academy", "/portfolio", "/certificates", "/motion"] },
-  { name: "create", label: "Create", href: "/create", icon: Plus, paths: ["/create", "/image", "/video", "/audio", "/design", "/treatment", "/prompts", "/canvas", "/agents"] },
-  { name: "library", label: "Library", href: "/library", icon: Library, paths: ["/library", "/gallery", "/assets", "/ingredients"] },
+  { name: "create", label: "Create", href: "/create", icon: Plus, paths: ["/create", "/image", "/video", "/audio", "/design", "/treatment", "/prompts", "/canvas", "/agents", "/gallery", "/assets", "/ingredients"] },
+  { name: "library", label: "Library", href: "/library", icon: Library, paths: ["/library"] },
   { name: "core", label: "Core", href: "/core", icon: Network, paths: ["/core", "/skills", "/tools", "/memory", "/connectors"] },
 ];
 
@@ -43,7 +44,7 @@ function Bar() {
         const label = sl ? sl.label : g.label;
         return (
           <Pressable key={g.name} onPress={() => router.navigate(g.name === "create" && slot ? (slot as never) : g.href)} style={{ flex: 1, alignItems: "center", gap: 3 }}>
-            <View style={{ paddingHorizontal: 18, paddingVertical: 6, borderRadius: 18, backgroundColor: on ? t.active : "transparent" }}>{sl ? cloneElement(sl.icon as ReactElement<{ color?: string }>, { color: on ? t.fg : t.muted }) : <I size={22} color={on ? t.fg : t.muted} />}</View>
+            <View style={{ paddingHorizontal: 18, paddingVertical: 6, borderRadius: 18, backgroundColor: on ? t.active : "transparent" }}>{sl ? cloneElement(sl.icon as ReactElement<{ color?: string }>, { color: on ? t.fg : t.muted }) : g.name === "core" ? <ConnectMark size={22} color={on ? t.fg : t.muted} /> : <I size={22} color={on ? t.fg : t.muted} />}</View>
             <Text style={{ color: on ? t.fg : t.muted, fontSize: 12, fontWeight: on ? "600" : "500" }}>{label}</Text>
           </Pressable>
         );

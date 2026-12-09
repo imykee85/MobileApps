@@ -1,23 +1,208 @@
-import { useState } from "react";
-import { ScrollView, View } from "react-native";
-import { ChatBody, ChatBox, useSimpleChat } from "@/components/SimpleChat";
+import * as Clipboard from "expo-clipboard";
+import * as DocumentPicker from "expo-document-picker";
+import { File as FsFile } from "expo-file-system";
+import { Check, Clapperboard, Mic, Clock, Copy, Layers, Pencil, Plus, RotateCcw, SquarePen, Trash2, X } from "lucide-react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Image, Pressable, ScrollView, View } from "react-native";
+import { Text, TextInput } from "@/components/AppText";
+import { ImageStudioIcon } from "@/components/NavIcons";
+import { PromptDock, RoundBtn } from "@/components/PromptDock";
 import { Page } from "@/components/Shell";
-import { Chip, Muted } from "@/components/kit";
-import { useApi } from "@/lib/api";
+import { VideoRefsSheet, type PicPick } from "@/components/VideoRefsSheet";
+import { API_URL } from "@/lib/config";
+import { errText, useApi } from "@/lib/api";
+import { useSession } from "@/lib/session";
+import { useDictation } from "@/lib/use-dictation";
+import { useTheme } from "@/theme";
 
-const ENGINES = [{ id: "master", name: "AI Master Engine", hint: "Analyze pictures and write, improve and structure image prompts." }, { id: "kling", name: "Kling", hint: "One production-ready Kling video prompt." }, { id: "seedance", name: "Seedance", hint: "Seedance 2.5 storyboard director." }];
+type Engine = { id: "master" | "kling" | "seedance"; name: string; blurb: string; forModel: "image" | "video" };
+// The engine names and blurbs are the web's (src/lib/prompt-engines.ts); the instructions themselves live on the server.
+const ENGINES: Engine[] = [
+  { id: "master", name: "AI Master Engine", forModel: "image", blurb: "Expert in helping you analyze images and write, improve, and structure prompts for AI image generation and editing." },
+  { id: "kling", name: "Kling", forModel: "video", blurb: "One production-ready Kling 4 video prompt: ultra-realistic UGC, with or without a start frame." },
+  { id: "seedance", name: "Seedance", forModel: "video", blurb: "Seedance 2.5 storyboard director: intake, storyboards, character sheets, then the Seedance prompts, step by step with your approval." },
+];
+type Msg = { id: string; role: "user" | "assistant"; text: string; pics?: { type: "upload" | "render"; id: string; label: string }[]; error?: boolean };
+type Past = { id: string; at: number; title: string; messages: Msg[] };
+const uid = () => Math.random().toString(36).slice(2, 10);
+const MAX_PICS = 4;
+
+// An answer is split into the prompts to copy (fenced code blocks; for a one-prompt engine the whole answer) and the words around them.
+function parts(engine: Engine, text: string): { kind: "prompt" | "text"; text: string }[] {
+  const fenced = [...text.matchAll(/```[a-zA-Z]*\n?([\s\S]*?)```/g)];
+  if (fenced.length) {
+    const out: { kind: "prompt" | "text"; text: string }[] = [];
+    let at = 0;
+    for (const m of fenced) {
+      const before = text.slice(at, m.index).trim();
+      if (before) out.push({ kind: "text", text: before });
+      out.push({ kind: "prompt", text: m[1].trim() });
+      at = (m.index ?? 0) + m[0].length;
+    }
+    const rest = text.slice(at).trim();
+    if (rest) out.push({ kind: "text", text: rest });
+    return out;
+  }
+  return [{ kind: engine.id === "kling" ? "prompt" : "text", text: text.trim() }];
+}
 
 export default function Prompts() {
+  const t = useTheme();
   const api = useApi();
-  const [engine, setEngine] = useState(ENGINES[0]);
-  const chat = useSimpleChat(async (h) => (await api.post<{ text: string }>("/api/prompts/chat", { engine: engine.id, messages: h.map((m) => ({ role: m.role, content: m.text })) })).text);
+  const router = useRouter();
+  const { current } = useSession();
+  const { handoff } = useLocalSearchParams<{ handoff?: string }>();
+  const [engineId, setEngineId] = useState<Engine["id"]>("master");
+  const engine = ENGINES.find((e) => e.id === engineId)!;
+  const [chats, setChats] = useState<Record<string, Msg[]>>({});
+  const [pastBy, setPastBy] = useState<Record<string, Past[]>>({});
+  const msgs = chats[engineId] ?? [];
+  const past = pastBy[engineId] ?? [];
+  const [text, setText] = useState("");
+  const [pics, setPics] = useState<PicPick[]>([]);
+  const [docs, setDocs] = useState<{ name: string; text?: string; pdf?: string }[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const [copied, setCopied] = useState("");
+  const [picking, setPicking] = useState(false);
+  const [showPast, setShowPast] = useState(false);
+  const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
+  const mic = useDictation(text, setText, setNote);
+  const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => { if (handoff) setText(`Write the video prompt for this treatment:\n${handoff}`.slice(0, 4000)); }, [handoff]);
+  const commit = (list: Msg[]) => setChats((c) => ({ ...c, [engineId]: list }));
+
+  async function ask(history: Msg[], pdfs: { name: string; pdf?: string }[] = []) {
+    commit(history); setBusy(true);
+    try {
+      const r = await api.post<{ text?: string }>("/api/prompts/chat", { engine: engineId, documents: pdfs, messages: history.map((m) => ({ role: m.role, text: m.text })), images: history[history.length - 1]?.pics?.map((p) => ({ type: p.type, id: p.id })) });
+      commit([...history, { id: uid(), role: "assistant", text: String(r.text ?? "") }]);
+    } catch (e) { commit([...history, { id: uid(), role: "assistant", text: errText(e), error: true }]); } finally { setBusy(false); }
+  }
+  async function send() {
+    const v = text.trim();
+    if (!v || busy) return;
+    setNote("");
+    const docText = docs.filter((d) => d.text).map((d) => `\n\n--- ${d.name} ---\n${d.text}`).join("");
+    const sent: Msg = { id: uid(), role: "user", text: v + docText, pics: pics.map((p) => ({ type: p.type, id: p.id, label: p.label })) };
+    const pdfs = docs.filter((d) => d.pdf).map((d) => ({ name: d.name, pdf: d.pdf }));
+    setText(""); setPics([]); setDocs([]);
+    await ask([...msgs, sent], pdfs);
+  }
+  async function addFile() {
+    setNote("");
+    const r = await DocumentPicker.getDocumentAsync({ type: "*/*", copyToCacheDirectory: true, multiple: true }).catch(() => null);
+    if (!r || r.canceled) return;
+    const next = [...docs];
+    for (const a of r.assets) {
+      try {
+        if (/\.pdf$/i.test(a.name)) { if ((a.size ?? 0) > 3 * 1048576) { setNote(`${a.name} is larger than 3 MB.`); continue; } next.push({ name: a.name, pdf: new FsFile(a.uri).base64Sync() }); }
+        else if (/\.(txt|md|csv|json)$/i.test(a.name)) next.push({ name: a.name, text: new FsFile(a.uri).textSync().slice(0, 8000) });
+        else setNote("Pictures go in with the layers button. Text and PDF files can be added here.");
+      } catch { setNote(`Could not read ${a.name}.`); }
+    }
+    setDocs(next.slice(0, 6));
+  }
+  const retry = (at: number) => { if (busy) return; const before = msgs.slice(0, at); if (before[before.length - 1]?.role === "user") void ask(before); };
+  const resend = () => {
+    if (!editing || busy) return;
+    const at = msgs.findIndex((m) => m.id === editing.id); const v = editing.text.trim();
+    setEditing(null);
+    if (at < 0 || !v) return;
+    void ask([...msgs.slice(0, at), { ...msgs[at], text: v }]);
+  };
+  const titleOf = (l: Msg[]) => (l.find((m) => m.role === "user")?.text ?? "Chat").replace(/\s+/g, " ").trim().slice(0, 60) || "Chat";
+  const filed = (cur: Msg[], list: Past[]): Past[] => (cur.length ? [{ id: uid(), at: Date.now(), title: titleOf(cur), messages: cur }, ...list].slice(0, 30) : list);
+  const newChat = () => { if (busy) return; setPastBy((p) => ({ ...p, [engineId]: filed(msgs, past) })); commit([]); setNote(""); setEditing(null); setShowPast(false); };
+  const openPast = (id: string) => { if (busy) return; const hit = past.find((c) => c.id === id); if (!hit) return; setPastBy((p) => ({ ...p, [engineId]: filed(msgs, past.filter((c) => c.id !== id)) })); commit(hit.messages); setShowPast(false); };
+  const copy = (id: string, v: string) => { Clipboard.setStringAsync(v); setCopied(id); setTimeout(() => setCopied(""), 1400); };
+  const carry = (v: string) => router.push({ pathname: engine.forModel === "video" ? "/video" : "/image", params: { prompt: v.slice(0, 4000) } });
+  const round = { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: t.line2, alignItems: "center" as const, justifyContent: "center" as const };
+
   return (
-    <Page title="Prompts" scroll={false} pad={false} footer={<ChatBox onSend={chat.send} busy={chat.busy} error={chat.error} placeholder="Describe the idea..." />}>
-      <View style={{ paddingHorizontal: 16, paddingTop: 10, gap: 8 }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>{ENGINES.map((e) => <Chip key={e.id} label={e.name} active={e.id === engine.id} onPress={() => { setEngine(e); chat.reset(); }} />)}</ScrollView>
-        <Muted>{engine.hint}</Muted>
-      </View>
-      <ChatBody msgs={chat.msgs} busy={chat.busy} empty={<Muted>Try: a product photo of a perfume bottle on wet stone, soft window light, with the label kept exactly as in my picture.</Muted>} />
+    <Page title="Prompts" scroll={false} pad={false} footer={
+      <PromptDock text={text} onText={setText} placeholder={engine.forModel === "video" ? "Describe the video you want..." : "Describe the image you want..."} onSend={send} busy={busy} error={note}
+        above={(pics.length || docs.length) ? (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            {pics.map((p, i) => <Pressable key={p.id} onPress={() => setPics(pics.filter((x) => x.id !== p.id))}><Image source={{ uri: p.url }} style={{ width: 52, height: 52, borderRadius: 10 }} /><View style={{ position: "absolute", left: 3, top: 3, width: 18, height: 18, borderRadius: 9, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.onAccent, fontSize: 11, fontWeight: "700" }}>{i + 1}</Text></View></Pressable>)}
+            {docs.map((d, i) => <Pressable key={d.name + i} onPress={() => setDocs(docs.filter((_, j) => j !== i))} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 15, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input }}><Text style={{ color: t.fg2, fontSize: 13 }} numberOfLines={1}>{d.name}</Text><X size={13} color={t.muted} /></Pressable>)}
+          </View>
+        ) : null}
+        tools={<>
+          <RoundBtn label="Add a file" onPress={addFile}><Plus size={18} color={t.fg} /></RoundBtn>
+          <RoundBtn label={mic.listening ? "Stop voice input" : "Voice input"} onPress={() => mic.toggle()} on={mic.listening}><Mic size={16} color={t.fg} /></RoundBtn>
+          <RoundBtn label={`Ingredients${pics.length ? ` (${pics.length})` : ""}`} onPress={() => setPicking(true)} on={pics.length > 0}><Layers size={16} color={t.fg} /></RoundBtn>
+        </>}
+      />
+    }>
+      <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 16 }} onContentSizeChange={() => msgs.length && scroller.current?.scrollToEnd({ animated: true })} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        <Text style={{ color: t.muted, fontSize: 16, lineHeight: 24, marginTop: 10 }}>Describe the idea, add reference pictures if you have them, and get a production-ready prompt back.</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 14 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 8 }}>
+            {ENGINES.map((e) => { const on = e.id === engineId; return (
+              <Pressable key={e.id} onPress={() => { setEngineId(e.id); setShowPast(false); setNote(""); }} style={{ height: 40, borderRadius: 20, borderWidth: 1, borderColor: on ? t.accent : t.line2, backgroundColor: t.card, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 7 }}>
+                {e.forModel === "video" ? <Clapperboard size={14} color={t.fg} /> : <ImageStudioIcon size={14} color={t.fg} />}
+                <Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{e.name}</Text>
+              </Pressable>
+            ); })}
+          </ScrollView>
+          <Pressable accessibilityLabel="Chat history" onPress={() => setShowPast((v) => !v)} style={[round, showPast && { borderColor: t.accent }]}><Clock size={15} color={t.fg} /></Pressable>
+          <Pressable accessibilityLabel="New chat" onPress={newChat} disabled={busy || msgs.length === 0} style={[round, (busy || !msgs.length) && { opacity: 0.45 }]}><SquarePen size={15} color={t.fg} /></Pressable>
+        </View>
+        {showPast ? (
+          <View style={{ marginTop: 10, borderWidth: 1, borderColor: t.line2, borderRadius: 18, backgroundColor: t.card, padding: 8 }}>
+            {past.length === 0 ? <Text style={{ color: t.muted, fontSize: 14, padding: 10 }}>No earlier chats yet. Press New chat to keep this one and start another.</Text> : past.map((c) => (
+              <View key={c.id} style={{ flexDirection: "row", alignItems: "center" }}>
+                <Pressable onPress={() => openPast(c.id)} style={{ flex: 1, padding: 10 }}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }} numberOfLines={1}>{c.title}</Text><Text style={{ color: t.muted2, fontSize: 12 }}>{new Date(c.at).toLocaleDateString(undefined, { day: "numeric", month: "short" })} · {c.messages.filter((m) => m.role === "user").length} messages</Text></Pressable>
+                <Pressable accessibilityLabel="Delete" onPress={() => setPastBy((p) => ({ ...p, [engineId]: past.filter((x) => x.id !== c.id) }))} hitSlop={8} style={{ padding: 10 }}><Trash2 size={14} color={t.muted} /></Pressable>
+              </View>
+            ))}
+          </View>
+        ) : null}
+        <Text style={{ color: t.muted, fontSize: 13, lineHeight: 19, marginTop: 12 }}>{engine.blurb}</Text>
+        {msgs.length === 0 ? (
+          <View style={{ marginTop: 16, padding: 18, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, borderRadius: 18 }}>
+            <Text style={{ color: t.muted, fontSize: 14, lineHeight: 21 }}>{engine.forModel === "video" ? "Try: a selfie video of someone showing a new skincare product, with a short line of dialogue." : "Try: a product photo of a perfume bottle on wet stone, soft window light, with the label kept exactly as in my picture."}</Text>
+          </View>
+        ) : msgs.map((m, at) => (
+          <View key={m.id} style={{ marginTop: 16, alignItems: m.role === "user" ? "flex-end" : "flex-start", gap: 6 }}>
+            {m.role === "user" ? (
+              editing?.id === m.id ? (
+                <View style={{ alignSelf: "stretch", gap: 8 }}>
+                  <TextInput value={editing.text} onChangeText={(v) => setEditing({ id: m.id, text: v })} multiline autoFocus style={{ color: t.fg, fontSize: 15, lineHeight: 22, minHeight: 70, padding: 12, borderWidth: 1, borderColor: t.accent, borderRadius: 16, backgroundColor: t.input }} />
+                  <View style={{ flexDirection: "row", gap: 8, justifyContent: "flex-end" }}>
+                    <Pressable onPress={() => setEditing(null)} style={{ height: 36, paddingHorizontal: 16, borderRadius: 18, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg }}>Cancel</Text></Pressable>
+                    <Pressable onPress={resend} disabled={!editing.text.trim()} style={{ height: 36, paddingHorizontal: 16, borderRadius: 18, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: editing.text.trim() ? 1 : 0.5 }}><Text style={{ color: t.onAccent, fontWeight: "600" }}>Send</Text></Pressable>
+                  </View>
+                </View>
+              ) : (
+                <View style={{ maxWidth: "88%", backgroundColor: t.card, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 16, gap: 8 }}>
+                  {m.pics?.length ? <View style={{ flexDirection: "row", gap: 6 }}>{m.pics.map((p, i) => <Image key={p.id + i} source={{ uri: `${API_URL}/api/${p.type === "upload" ? "uploads" : "generations"}/${p.id}/thumb` }} style={{ width: 52, height: 52, borderRadius: 10 }} />)}</View> : null}
+                  <Text style={{ color: t.fg, fontSize: 15, lineHeight: 22 }} selectable>{m.text}</Text>
+                </View>
+              )
+            ) : m.error ? <Text style={{ color: t.danger, fontSize: 15, lineHeight: 22 }}>{m.text}</Text> : (
+              <View style={{ alignSelf: "stretch", gap: 10 }}>
+                {parts(engine, m.text).map((part, i) => part.kind === "prompt" ? (
+                  <View key={i} style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 16, backgroundColor: t.card, overflow: "hidden" }}>
+                    <Text selectable style={{ color: t.fg, fontSize: 14, lineHeight: 21, padding: 14 }}>{part.text}</Text>
+                    <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 10, paddingBottom: 10 }}>
+                      <Pressable onPress={() => copy(`${m.id}-${i}`, part.text)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17, borderWidth: 1, borderColor: t.line2 }}>{copied === `${m.id}-${i}` ? <Check size={14} color={t.fg} /> : <Copy size={14} color={t.fg} />}<Text style={{ color: t.fg, fontSize: 13, fontWeight: "500" }}>{copied === `${m.id}-${i}` ? "Copied" : "Copy"}</Text></Pressable>
+                      <Pressable onPress={() => carry(part.text)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17, borderWidth: 1, borderColor: t.line2 }}>{engine.forModel === "video" ? <Clapperboard size={14} color={t.fg} /> : <ImageStudioIcon size={14} color={t.fg} />}<Text style={{ color: t.fg, fontSize: 13, fontWeight: "500" }}>Use in {engine.forModel === "video" ? "Video Studio" : "Image Studio"}</Text></Pressable>
+                    </View>
+                  </View>
+                ) : <Text key={i} selectable style={{ color: t.fg, fontSize: 15, lineHeight: 22 }}>{part.text}</Text>)}
+              </View>
+            )}
+            {!busy && editing?.id !== m.id ? (m.role === "user"
+              ? <Pressable accessibilityLabel="Edit and resend" onPress={() => setEditing({ id: m.id, text: m.text })} hitSlop={8} style={{ padding: 4 }}><Pencil size={14} color={t.muted} /></Pressable>
+              : (m.error || at === msgs.length - 1) ? <Pressable accessibilityLabel="Try again" onPress={() => retry(at)} hitSlop={8} style={{ padding: 4 }}><RotateCcw size={14} color={t.muted} /></Pressable> : null) : null}
+          </View>
+        ))}
+        {busy ? <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 16 }}><ActivityIndicator size="small" color={t.muted} /><Text style={{ color: t.muted, fontSize: 15 }}>Writing your prompt…</Text></View> : null}
+      </ScrollView>
+      <VideoRefsSheet open={picking} onClose={() => setPicking(false)} title="Ingredients" projectId={current?.id} pics={pics} onPics={(l) => setPics(l.slice(0, MAX_PICS))} picMax={MAX_PICS} clips={[]} onClips={() => {}} clipMax={0} sounds={[]} onSounds={() => {}} soundMax={0} />
     </Page>
   );
 }

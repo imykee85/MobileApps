@@ -1,5 +1,5 @@
 import * as Linking from "expo-linking";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { ArrowRight, ArrowUp, Camera as CameraIcon, Eraser, Pencil, ScanFace, Sun, ZoomIn, ChevronDown, ChevronLeft, ChevronRight, Shuffle, Image as ImageIcon, Layers, Minus, Plus, Sprout, Workflow, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -56,7 +56,9 @@ export default function ImageStudio() {
   const [toolErr, setToolErr] = useState("");
   const [toolNote, setToolNote] = useState("");
   const [qty, setQty] = useState(1);
-  const [prompt, setPrompt] = useState("");
+  const { prompt: carried } = useLocalSearchParams<{ prompt?: string }>();
+  const [prompt, setPrompt] = useState(carried ?? "");
+  useEffect(() => { if (carried) setPrompt(carried); }, [carried]);
   const [refs, setRefs] = useState<Ref[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

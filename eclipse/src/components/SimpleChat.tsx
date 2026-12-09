@@ -23,15 +23,23 @@ export function useSimpleChat(ask: (history: Msg[]) => Promise<string>) {
   return { msgs, busy, error, send, reset: () => { setMsgs([]); setError(""); } };
 }
 
-export function ChatBody({ msgs, busy, empty }: { msgs: Msg[]; busy: boolean; empty?: ReactNode }) {
+export function ChatBody({ msgs, busy, empty, greeting }: { msgs: Msg[]; busy: boolean; empty?: ReactNode; greeting?: string }) {
   const t = useTheme();
   const ref = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  // Copied from the web's Treatment thread: an "AI" circle beside the assistant's plain text, the person's words in a rounded bubble on the right.
+  const ai = (body: ReactNode) => (
+    <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
+      <View style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.muted, fontSize: 11, fontWeight: "600" }}>AI</Text></View>
+      <View style={{ flex: 1, minWidth: 0, paddingTop: 6, gap: 6 }}>{body}</View>
+    </View>
+  );
   return (
-    <ScrollView ref={ref} style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 16, flexGrow: 1 }} onContentSizeChange={() => ref.current?.scrollToEnd({ animated: true })} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+    <ScrollView ref={ref} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 4, paddingBottom: 16, gap: 18, flexGrow: 1 }} onContentSizeChange={() => ref.current?.scrollToEnd({ animated: true })} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+      {greeting ? ai(<Text style={{ color: t.fg, fontSize: 15, lineHeight: 22 }}>{greeting}</Text>) : null}
       {!msgs.length ? empty : msgs.map((m, i) => m.role === "user" ? (
-        <View key={i} style={{ alignSelf: "flex-end", maxWidth: "86%", backgroundColor: t.card, borderRadius: 18, padding: 12, borderWidth: 1, borderColor: t.line }}><Text style={{ color: t.fg, fontSize: 16 }} selectable>{m.text}</Text></View>
+        <View key={i} style={{ alignSelf: "flex-end", maxWidth: "86%", backgroundColor: t.card, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 16 }}><Text style={{ color: t.fg, fontSize: 15, lineHeight: 22 }} selectable>{m.text}</Text></View>
       ) : (
-        <View key={i} style={{ gap: 8 }}><Text style={{ color: t.fg, fontSize: 16, lineHeight: 23 }} selectable>{m.text}</Text><Pressable onPress={() => Clipboard.setStringAsync(m.text)}><Text style={{ color: t.muted2, fontSize: 13 }}>Copy</Text></Pressable></View>
+        <View key={i}>{ai(<><Text style={{ color: t.fg, fontSize: 15, lineHeight: 22 }} selectable>{m.text}</Text><Pressable onPress={() => Clipboard.setStringAsync(m.text)}><Text style={{ color: t.muted2, fontSize: 13 }}>Copy</Text></Pressable></>)}</View>
       ))}
       {busy ? <ActivityIndicator color={t.accent} style={{ alignSelf: "flex-start" }} /> : null}
     </ScrollView>

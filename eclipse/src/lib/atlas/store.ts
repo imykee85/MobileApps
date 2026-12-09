@@ -1,3 +1,4 @@
+import * as SecureStore from "expo-secure-store";
 import { useEffect, useRef, useState } from "react";
 import { buildProposal, type Proposal } from "./proposal";
 import { newPlan, type PlanSpec, type PlanState } from "./plan";
@@ -16,7 +17,7 @@ export type Past = { id: string; at: number; title: string; messages: Msg[] };
 export type ControlPatch = { model?: string; ratio?: string; count?: number; quality?: string; duration?: number; sound?: boolean; fixed_seed?: boolean; prompt?: string } & Record<string, unknown>;
 export type HostPicture = { type: "upload" | "render"; id: string; role?: string; url?: string };
 export type Host = {
-  page: "studio" | "video" | "voice" | "design" | "shotmap";
+  page: "studio" | "video" | "voice" | "design" | "shotmap" | "treatment" | "prompts" | "core";
   context: () => { prompt: string; ratio?: string; qty?: number; model?: string; ingredients?: number; settings?: string[]; message?: string; screen?: string[]; tools?: string[]; pictures?: HostPicture[] };
   setPrompt: (text: string) => void;
   generate: (o: { prompt?: string; count?: number }) => Promise<string>;
@@ -44,6 +45,16 @@ async function runDom(tool: string, p: Record<string, unknown>): Promise<string>
   await c.run(); return "";
 }
 
+// Which agent the prompt boxes talk to and how hard it thinks: chosen on the Agents screen, kept on the phone.
+let choice: { agent: string; effort: string } = { agent: "atlas", effort: "pro" };
+SecureStore.getItemAsync("eclipse-agent").then((v) => { if (v) choice.agent = v; }).catch(() => {});
+SecureStore.getItemAsync("eclipse-agent-effort").then((v) => { if (v) choice.effort = v; }).catch(() => {});
+export function setAgentChoice(p: { agent?: string; effort?: string }) {
+  choice = { ...choice, ...p };
+  if (p.agent) SecureStore.setItemAsync("eclipse-agent", p.agent).catch(() => {});
+  if (p.effort) SecureStore.setItemAsync("eclipse-agent-effort", p.effort).catch(() => {});
+}
+export const getAgentChoice = () => choice;
 const CHAT_KEY = "eclipse-agent-chat-atlas";
 const PAST_KEY = "eclipse-agent-history-atlas";
 type Api = { get: <T>(p: string) => Promise<T>; post: <T>(p: string, b?: unknown) => Promise<T>; put: <T>(p: string, b?: unknown) => Promise<T>; del: <T>(p: string) => Promise<T> };
@@ -131,7 +142,7 @@ async function ask(atts: Attach[], docs: AttachedDoc[] = []) {
     const pdfs = docs.filter((d) => d.pdf !== undefined).map((d) => ({ name: d.name, pdf: d.pdf }));
     const dom = (host?.dom?.() ?? []);
     const videos = atts.filter((a) => a.kind === "video").map((a) => ({ id: a.id, label: a.name, role: "added in the chat" }));
-    const start = await api.post<{ runId?: string; error?: string }>("/api/agent/chat", { agent: "atlas", effort: "pro", background: true, messages: history, documents: pdfs, context: { page: host?.page ?? "studio", ...base, dom: dom.map((c) => domLine(c)).slice(0, 90), tools: [...(base.tools ?? []), ...toolLines(domTools(dom.length > 0))], pictures, videos, options: host?.controls?.options(), make: false } });
+    const start = await api.post<{ runId?: string; error?: string }>("/api/agent/chat", { agent: choice.agent, effort: choice.effort, background: true, messages: history, documents: pdfs, context: { page: host?.page ?? "studio", ...base, dom: dom.map((c) => domLine(c)).slice(0, 90), tools: [...(base.tools ?? []), ...toolLines(domTools(dom.length > 0))], pictures, videos, options: host?.controls?.options(), make: false } });
     if (!start.runId) throw new Error(start.error ?? "The agent couldn't answer. Please try again.");
     runId = start.runId;
     if (stopFlag) { await api.post(`/api/agent/runs/${start.runId}`, { action: "stop" }).catch(() => {}); add({ role: "agent", text: "Stopped.", note: true }); return; }

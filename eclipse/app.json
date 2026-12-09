@@ -41,6 +41,7 @@
       "expo-image",
       ["expo-audio", { "microphonePermission": "Eclipse uses the microphone so you can record audio to transcribe." }],
       "expo-video",
+      ["expo-speech-recognition", { "microphonePermission": "Eclipse uses the microphone so you can talk instead of typing.", "speechRecognitionPermission": "Eclipse uses speech recognition to turn what you say into text.", "androidSpeechServicePackages": ["com.google.android.googlequicksearchbox"] }],
       [
         "expo-image-picker",
         {

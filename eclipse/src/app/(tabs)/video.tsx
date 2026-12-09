@@ -79,7 +79,8 @@ export default function VideoStudio() {
   const [agentOn, setAgentOn] = useState(false);
   const [motionMenu, setMotionMenu] = useState(false);
   const [shotOpen, setShotOpen] = useState(false);
-  const { shotmap: shotParam, name: shotName } = useLocalSearchParams<{ shotmap?: string; name?: string }>();
+  const { shotmap: shotParam, name: shotName, prompt: carried } = useLocalSearchParams<{ shotmap?: string; name?: string; prompt?: string }>();
+  useEffect(() => { if (carried) setPrompt(carried); }, [carried]);
   useEffect(() => { if (shotParam) setShotOpen(true); }, [shotParam]);
   const { below } = useAccess();
   const qLabel = (q: string) => { const need = videoTierFor(m, q); return below(need) ? `${q} · ${PLAN_NAME[need]}` : q; };

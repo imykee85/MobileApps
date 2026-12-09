@@ -1,15 +1,16 @@
 import { sidePad } from "@/lib/scale";
 // The top bar, side menu and avatar menu every screen shares, laid out like the web app's phone shell.
 import { useAuth, useUser } from "@clerk/expo";
-import { useRouter, type Href } from "expo-router";
-import { Bell, ChevronLeft, CircleDollarSign, FolderOpen, Gift, GraduationCap, Layers, LayoutDashboard, Library, LogOut, Menu, Moon, Mic, Image as ImageIcon, Clapperboard, Box, Lightbulb, MessageSquare, Network, Settings, Sun, Users, Wrench, X, Award, Briefcase, Brain, Puzzle, Plug, Film } from "lucide-react-native";
+import { useRouter, usePathname, type Href } from "expo-router";
+import { Bell, ChevronLeft, CircleDollarSign, FolderOpen, Images, GraduationCap, Layers, LayoutDashboard, Library, LogOut, Menu, Moon, Mic, Image as ImageIcon, Clapperboard, Box, Workflow, Lightbulb, MessageSquare, Network, Settings, Sun, Users, Wrench, X, Award, Briefcase, Brain, Puzzle, Plug, Film } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "@/components/AppText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import { IconButton, Row, Sheet } from "@/components/kit";
 import { SideDrawer } from "@/components/SideDrawer";
+import { AgentBall, ConnectMark, ImageStudioIcon } from "@/components/NavIcons";
 import { shortNumber, useCredits, credits } from "@/lib/hooks";
 import { API_URL } from "@/lib/config";
 import { useSession } from "@/lib/session";
@@ -23,9 +24,9 @@ export function menuGroups(c: string): { title: string; items: Item[] }[] {
   return [
     { title: "", items: [{ label: "Dashboard", href: "/", icon: ic(LayoutDashboard, c) }, { label: "Notifications", href: "/notifications", icon: ic(Bell, c) }] },
     { title: "Plan", items: [{ label: "Treatment", href: "/treatment", icon: ic(Lightbulb, c) }, { label: "Prompts", href: "/prompts", icon: ic(MessageSquare, c) }] },
-    { title: "Create", items: [{ label: "Image Studio", href: "/image", icon: ic(ImageIcon, c) }, { label: "Video Studio", href: "/video", icon: ic(Clapperboard, c) }, { label: "Audio Studio", href: "/audio", icon: ic(Mic, c) }, { label: "Design Studio", href: "/design", icon: ic(Box, c) }] },
-    { title: "Files", items: [{ label: "Library", href: "/library", icon: ic(Library, c) }, { label: "Gallery", href: "/gallery", icon: ic(Layers, c) }, { label: "Assets", href: "/assets", icon: ic(FolderOpen, c) }, { label: "Ingredients", href: "/ingredients", icon: ic(Gift, c) }] },
-    { title: "Utilities", items: [{ label: "Core", href: "/core", icon: ic(Network, c) }, { label: "Agents", href: "/agents", icon: ic(Users, c) }, { label: "Canvas", href: "/canvas", icon: ic(Wrench, c) }, { label: "Skills", href: "/skills", icon: ic(Puzzle, c) }, { label: "Tools", href: "/tools", icon: ic(Wrench, c) }, { label: "Memory", href: "/memory", icon: ic(Brain, c) }, { label: "Connectors", href: "/connectors", icon: ic(Plug, c) }] },
+    { title: "Create", items: [{ label: "Image Studio", href: "/image", icon: <ImageStudioIcon size={22} color={c} /> }, { label: "Video Studio", href: "/video", icon: ic(Clapperboard, c) }, { label: "Audio Studio", href: "/audio", icon: ic(Mic, c) }, { label: "Design Studio", href: "/design", icon: ic(Box, c) }] },
+    { title: "Files", items: [{ label: "Library", href: "/library", icon: ic(Library, c) }, { label: "Gallery", href: "/gallery", icon: ic(Images, c) }, { label: "Assets", href: "/assets", icon: ic(FolderOpen, c) }, { label: "Ingredients", href: "/ingredients", icon: ic(Layers, c) }] },
+    { title: "Utilities", items: [{ label: "Core", href: "/core", icon: <ConnectMark size={20} color={c} /> }, { label: "Agents", href: "/agents", icon: <AgentBall size={17} color={c} /> }, { label: "Canvas", href: "/canvas", icon: <Workflow size={17} color={c} /> }, { label: "Skills", href: "/skills", icon: ic(Puzzle, c) }, { label: "Tools", href: "/tools", icon: ic(Wrench, c) }, { label: "Memory", href: "/memory", icon: ic(Brain, c) }, { label: "Connectors", href: "/connectors", icon: ic(Plug, c) }] },
   ];
 }
 
@@ -40,6 +41,9 @@ export function Header({ title, back }: { title: string; back?: boolean }) {
   const [me, setMe] = useState(false);
   const { signOut } = useAuth();
   const { current, projects, select } = useSession();
+  const here = usePathname();
+  // The web shows the "?" only on screens that have a manual page (src/lib/manual.ts sectionFor); Design Studio has one per tab.
+  const manual = ({ "/image": "image", "/video": "video", "/audio": "voice", "/design": "design3d", "/canvas": "canvas", "/treatment": "treatment", "/prompts": "prompts", "/core": "core" } as Record<string, string>)[here] ?? "";
   const home = title === "Dashboard"; // the dashboard header shows the logo (it opens the menu) and a bell, like the web's
   const go = (href: Href) => { setMenu(false); setMe(false); router.push(href); };
   const initials = (user?.firstName?.[0] ?? user?.primaryEmailAddress?.emailAddress?.[0] ?? "E").toUpperCase();
@@ -49,14 +53,14 @@ export function Header({ title, back }: { title: string; back?: boolean }) {
         {home ? (
           <Pressable accessibilityLabel="Menu" onPress={() => setMenu(true)} hitSlop={8}><Image source={{ uri: `${API_URL}/icon.svg` }} style={{ width: 44, height: 44, borderRadius: 10 }} contentFit="contain" /></Pressable>
         ) : (
-          <IconButton label="Menu" size={36} onPress={() => (back ? router.back() : setMenu(true))}>{back ? <ChevronLeft size={20} color={t.fg} /> : <Menu size={20} color={t.fg} />}</IconButton>
+          <Pressable accessibilityLabel={back ? "Back" : "Open menu"} onPress={() => (back ? router.back() : setMenu(true))} hitSlop={4} style={{ width: 44, height: 44, marginRight: -2, alignItems: "center", justifyContent: "center" }}>{back ? <ChevronLeft size={22} color={t.fg} /> : <Menu size={22} color={t.fg} />}</Pressable>
         )}
         <Text style={[s.title, { color: t.fg }]} numberOfLines={1}>{title}</Text>
         <Pressable onPress={() => go("/settings")} style={[s.pill, { borderColor: t.line2 }]}>
           <View style={{ width: 17, height: 17, borderRadius: 9, borderWidth: 1.6, borderColor: t.fg, alignItems: "center", justifyContent: "center" }}><View style={{ width: 8, height: 8, borderRadius: 4, borderWidth: 1.6, borderColor: t.fg }} /></View>
           <Text style={{ color: t.fg, fontSize: 15, fontWeight: "600" }}>{c ? shortNumber(credits(c.balance)) : "..."}</Text>
         </Pressable>
-        {!home ? <IconButton label="Help" onPress={() => go("/academy")}><Text style={{ color: t.fg, fontSize: 17, fontWeight: "600" }}>?</Text></IconButton> : null}
+        {!home && manual ? <IconButton label="Help" onPress={() => Linking.openURL(`${API_URL}/manual/${manual}`)}><Text style={{ color: t.fg, fontSize: 17, fontWeight: "600" }}>?</Text></IconButton> : null}
         <IconButton label="Theme" onPress={() => setPref(pref === "light" || (pref === "system" && t.mode === "light") ? "dark" : "light")}>{t.mode === "dark" ? <Moon size={17} color={t.fg} /> : <Sun size={17} color={t.fg} />}</IconButton>
         {home ? <IconButton label="Notifications" onPress={() => go("/notifications")}><Bell size={17} color={t.fg} /><View style={{ position: "absolute", top: 5, right: 7, width: 8, height: 8, borderRadius: 4, backgroundColor: t.accent }} /></IconButton> : null}
         <Pressable onPress={() => setMe(true)} style={[s.avatar, { backgroundColor: t.card, borderColor: t.line2 }]}>
@@ -98,8 +102,8 @@ export function Page({ title, children, footer, back, scroll = true, pad = true 
 }
 
 const s = StyleSheet.create({
-  bar: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 24, paddingVertical: 12 },
-  title: { flex: 1, fontSize: 17, fontWeight: "600", marginLeft: 6 },
+  bar: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, height: 58 },
+  title: { flex: 1, fontSize: 17, fontWeight: "600", marginLeft: 0 },
   pill: { height: 36, borderRadius: 18, borderWidth: 1, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 6 },
   avatar: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   proj: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, maxWidth: 180 },
