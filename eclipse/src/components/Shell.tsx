@@ -9,6 +9,7 @@ import { Text } from "@/components/AppText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import { IconButton, Row, Sheet } from "@/components/kit";
+import { SideDrawer } from "@/components/SideDrawer";
 import { shortNumber, useCredits, credits } from "@/lib/hooks";
 import { API_URL } from "@/lib/config";
 import { useSession } from "@/lib/session";
@@ -64,21 +65,7 @@ export function Header({ title, back }: { title: string; back?: boolean }) {
       </View>
       {home ? <View style={{ height: 1, backgroundColor: t.line }} /> : null}
 
-      <Sheet open={menu} onClose={() => setMenu(false)} title={current ? `Project: ${current.name}` : "Menu"} tall>
-        {projects.length > 1 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 6 }}>
-            {projects.map((p) => (
-              <Pressable key={p.id} onPress={() => select(p.id)} style={[s.proj, { borderColor: p.id === current?.id ? t.accent : t.line2 }]}><Text style={{ color: t.fg, fontSize: 14 }} numberOfLines={1}>{p.name}</Text></Pressable>
-            ))}
-          </ScrollView>
-        ) : null}
-        {menuGroups(t.fg).map((g) => (
-          <View key={g.title || "top"} style={{ gap: 8 }}>
-            {g.title ? <Text style={{ color: t.muted2, fontSize: 12, fontWeight: "700", letterSpacing: 1.1, textTransform: "uppercase", marginTop: 8 }}>{g.title}</Text> : null}
-            {g.items.map((i) => <Row key={i.label} label={i.label} left={i.icon} onPress={() => go(i.href)} />)}
-          </View>
-        ))}
-      </Sheet>
+      <SideDrawer open={menu} onClose={() => setMenu(false)} />
 
       <Sheet open={me} onClose={() => setMe(false)} title={user?.primaryEmailAddress?.emailAddress ?? "Account"}>
         <Row label="Academy" left={<GraduationCap size={20} color={t.fg} />} onPress={() => go("/academy")} />
