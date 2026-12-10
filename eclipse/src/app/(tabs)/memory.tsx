@@ -1,6 +1,7 @@
 import { Brain, Heart, Package, Palette, Folder, User as UserIcon, Trash2 } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
+import { Text, TextInput } from "@/components/AppText";
 import { Page } from "@/components/Shell";
 import { Chip, Empty, Muted, Row, Spinner } from "@/components/kit";
 import { errText, useApi } from "@/lib/api";

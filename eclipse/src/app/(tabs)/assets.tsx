@@ -1,59 +1,161 @@
-import { Plus } from "lucide-react-native";
+import * as DocumentPicker from "expo-document-picker";
+import { Alert } from "@/components/AppAlert";
+import { AtSign, Check, Music, Play, Plus, Trash2, X } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Modal, Pressable, View } from "react-native";
+import { Text, TextInput } from "@/components/AppText";
 import { AudioRow } from "@/components/AudioRow";
-import { RenderGrid, gridSize } from "@/components/Grid";
+import { gridSize } from "@/components/Grid";
+import { RenderDetails } from "@/components/RenderDetails";
+import { ScaleView } from "@/components/ScaleView";
 import { Page } from "@/components/Shell";
-import { Chip, Empty, Muted, Spinner, Tile } from "@/components/kit";
+import { Chip, Sheet, Spinner, Tile } from "@/components/kit";
 import { errText, useApi } from "@/lib/api";
+import { kindOf, uploadAsset, type Picked } from "@/lib/asset-upload";
 import { useRenders } from "@/lib/hooks";
-import { usePickPicture } from "@/lib/pick-upload";
 import { useSession } from "@/lib/session";
-import type { AudioItem } from "@/lib/types";
+import type { AudioItem, Render } from "@/lib/types";
 import { useTheme } from "@/theme";
 
 type Up = { id: string; name: string; imageUrl: string };
+type Tag = { id: string; name: string; kind: string; targetId: string };
+type Target = { kind: "upload" | "render" | "audio"; id: string; label: string };
 const TABS = ["All", "Pictures", "Videos", "Audio"] as const;
+
+// The web's "Upload an asset" dialog: choose a file, name it, tick the rights box, Upload.
+function UploadDialog({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: () => void }) {
+  const t = useTheme();
+  const api = useApi();
+  const { current } = useSession();
+  const [file, setFile] = useState<Picked | null>(null);
+  const [name, setName] = useState("");
+  const [rights, setRights] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  useEffect(() => { if (open) { setFile(null); setName(""); setRights(false); setErr(""); setBusy(false); } }, [open]);
+  async function choose() {
+    setErr("");
+    const r = await DocumentPicker.getDocumentAsync({ type: ["image/*", "video/*", "audio/*"], copyToCacheDirectory: true }).catch(() => null);
+    if (!r || r.canceled || !r.assets[0]) return;
+    const a = r.assets[0];
+    const k = kindOf(a.name, a.mimeType ?? "");
+    if (!k) { setErr("Assets holds pictures, videos and sounds. Documents go into a chat (Atlas, Core, Prompts or Treatment)."); return; }
+    setFile({ uri: a.uri, name: a.name, size: a.size ?? 0, mime: a.mimeType ?? "", kind: k });
+    if (!name.trim()) setName(a.name.replace(/\.[^.]+$/, "").slice(0, 80));
+  }
+  async function submit() {
+    if (!file || busy) return;
+    setBusy(true); setErr("");
+    try { await uploadAsset(api, file, name.trim() || "Asset", current?.id ?? null); onDone(); onClose(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
+  }
+  const ready = !!file && rights && !busy;
+  return (
+    <Modal visible={open} transparent animationType="fade" onRequestClose={() => { if (!busy) onClose(); }}>
+      <ScaleView>
+        <Pressable style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: "rgba(0,0,0,0.66)" }} onPress={() => !busy && onClose()} />
+        <View pointerEvents="box-none" style={{ flex: 1, justifyContent: "center", padding: 16 }}>
+          <View style={{ gap: 14, padding: 24, borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.bg }}>
+            <Pressable accessibilityLabel="Close" onPress={onClose} disabled={busy} hitSlop={8} style={{ position: "absolute", top: 18, right: 18, zIndex: 2, width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" }}><X size={18} color={t.fg} /></Pressable>
+            <Text style={{ color: t.fg, fontSize: 22, fontWeight: "700", paddingRight: 36 }}>Upload an asset</Text>
+            <Pressable onPress={choose} disabled={busy} style={{ minHeight: 190, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, borderRadius: 20, backgroundColor: t.card, alignItems: "center", justifyContent: "center", gap: 4, padding: 16 }}>
+              {file ? <><Music size={30} strokeWidth={1.5} color={t.muted} /><Text style={{ color: t.muted, fontSize: 13, textAlign: "center" }} numberOfLines={2}>{file.name}</Text></> : <><Text style={{ color: t.muted, fontSize: 15 }}>Choose a file</Text><Text style={{ color: t.muted2, fontSize: 13, textAlign: "center" }}>Pictures (PNG, JPEG, WebP), videos (MP4, MOV, WebM) or sounds (MP3, WAV, M4A, OGG).</Text></>}
+            </Pressable>
+            <View style={{ gap: 6 }}>
+              <Text style={{ color: t.muted, fontSize: 14 }}>Name</Text>
+              <TextInput value={name} onChangeText={setName} maxLength={80} placeholder="e.g. Front view" placeholderTextColor={t.placeholder} style={{ height: 46, paddingHorizontal: 16, borderWidth: 1, borderColor: t.line2, borderRadius: 14, backgroundColor: t.input, color: t.fg, fontSize: 15 }} />
+            </View>
+            <Pressable onPress={() => setRights(!rights)} style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
+              <View style={{ width: 18, height: 18, marginTop: 1, borderRadius: 4, borderWidth: 1, borderColor: rights ? t.accent : t.line2, backgroundColor: rights ? t.accent : "transparent", alignItems: "center", justifyContent: "center" }}>{rights ? <Check size={13} color={t.onAccent} /> : null}</View>
+              <Text style={{ flex: 1, color: t.muted, fontSize: 13, lineHeight: 18 }}>I have the right to use this file, and it is not someone's likeness or voice used to deceive.</Text>
+            </Pressable>
+            {err ? <Text style={{ color: t.danger, fontSize: 14 }}>{err}</Text> : null}
+            <Pressable onPress={submit} disabled={!ready} style={{ minHeight: 46, borderRadius: 23, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: ready ? 1 : 0.45 }}><Text style={{ color: t.onAccent, fontSize: 16, fontWeight: "600" }}>{busy ? "Uploading…" : "Upload"}</Text></Pressable>
+          </View>
+        </View>
+      </ScaleView>
+    </Modal>
+  );
+}
 
 export default function Assets() {
   const t = useTheme();
   const api = useApi();
-  const pick = usePickPicture();
-  const { current } = useSession();
   const [tab, setTab] = useState<(typeof TABS)[number]>("All");
   const [pics, setPics] = useState<Up[] | null>(null);
   const [audio, setAudio] = useState<AudioItem[] | null>(null);
-  const [msg, setMsg] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [find, setFind] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [tags, setTags] = useState<Tag[]>([]);
+  const [naming, setNaming] = useState<Target | null>(null);
+  const [nameDraft, setNameDraft] = useState("");
+  const [nameErr, setNameErr] = useState("");
+  const [openVideo, setOpenVideo] = useState<Render | null>(null);
   const videos = useRenders({ projectId: undefined, uploaded: true, limit: 60 });
   const load = useCallback(() => {
     api.get<{ items: Up[] }>("/api/uploads").then((r) => setPics(r.items ?? [])).catch(() => setPics([]));
     api.get<{ items: AudioItem[] }>("/api/audio?kind=upload").then((r) => setAudio(r.items ?? [])).catch(() => setAudio([]));
   }, [api]);
-  useEffect(() => { load(); }, [load]);
-  async function upload() {
-    setBusy(true); setMsg("");
-    try { await pick(current?.id); load(); } catch (e) { setMsg(errText(e)); } finally { setBusy(false); }
+  const loadTags = useCallback(() => api.get<{ tags?: Tag[] }>("/api/tags").then((r) => setTags(r.tags ?? [])).catch(() => setTags([])), [api]);
+  useEffect(() => { load(); loadTags(); }, [load, loadTags]);
+  const namesOf = (kind: string, id: string) => tags.filter((x) => x.kind === kind && x.targetId === id);
+  async function addName() {
+    if (!naming) return;
+    setNameErr("");
+    try { await api.post("/api/tags", { name: nameDraft.trim().replace(/^@/, "").toLowerCase(), kind: naming.kind, targetId: naming.id }); setNameDraft(""); await loadTags(); } catch (e) { setNameErr(errText(e)); }
   }
+  async function removeName(id: string) { try { await api.del(`/api/tags/${id}`); await loadTags(); } catch (e) { setNameErr(errText(e)); } }
+  function removeAsset() {
+    if (!naming) return;
+    const n = naming;
+    Alert.alert(n.kind === "upload" ? `Delete "${n.label}" for good?` : `Move "${n.label}" to the Bin?`, n.kind === "upload" ? "This cannot be undone." : undefined, [{ text: "Cancel", style: "cancel" }, { text: n.kind === "upload" ? "Delete" : "Move to Bin", style: "destructive", onPress: async () => {
+      try { if (n.kind === "upload") await api.del(`/api/uploads/${n.id}`); else if (n.kind === "render") await api.patch(`/api/generations/${n.id}`, { action: "trash" }); else await api.del(`/api/audio/${n.id}`); setNaming(null); load(); videos.reload(); loadTags(); } catch (e) { setNameErr(errText(e)); }
+    } }]);
+  }
+  const atBadge = (kind: Target["kind"], id: string, label: string) => (
+    <Pressable accessibilityLabel={`Names for ${label}`} onPress={() => { setNameErr(""); setNameDraft(""); setNaming({ kind, id, label }); }} style={{ position: "absolute", left: 5, bottom: 5, flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: "rgba(0,0,0,.62)", borderRadius: 10, paddingVertical: 3, paddingHorizontal: 6 }}>
+      <AtSign size={11} color="#fff" />{namesOf(kind, id).length ? <Text style={{ color: "#fff", fontSize: 11, fontWeight: "600" }}>{namesOf(kind, id).length}</Text> : null}
+    </Pressable>
+  );
   const size = gridSize();
+  const q = find.trim().toLowerCase().replace(/^@/, "");
   const showPics = tab === "All" || tab === "Pictures", showVids = tab === "All" || tab === "Videos", showAud = tab === "All" || tab === "Audio";
-  const empty = (pics?.length ?? 0) + videos.items.length + (audio?.length ?? 0) === 0;
+  const hit = (kind: string, id: string, caption: string) => !q || caption.toLowerCase().includes(q) || namesOf(kind, id).some((x) => x.name.includes(q));
+  const pl = (pics ?? []).filter((u) => hit("upload", u.id, u.name));
+  const vl = videos.items.filter((v) => hit("render", v.id, v.prompt ?? ""));
+  const al = (audio ?? []).filter((a) => hit("audio", a.id, a.text ?? ""));
+  const empty = pl.length + vl.length + al.length === 0;
   return (
     <Page title="Assets">
-      <Muted>Pictures, videos and sounds for your projects. Upload them once and reuse them in every studio.</Muted>
-      <Pressable onPress={upload} disabled={busy} style={{ alignSelf: "flex-start", minHeight: 42, borderRadius: 21, backgroundColor: t.accent, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", gap: 6, opacity: busy ? 0.6 : 1 }}>
-        <Plus size={18} color={t.onAccent} /><Text style={{ color: t.onAccent, fontWeight: "600", fontSize: 16 }}>{busy ? "Uploading..." : "Upload a picture"}</Text>
-      </Pressable>
-      {msg ? <Text style={{ color: t.danger }}>{msg}</Text> : null}
+      <Text style={{ color: t.muted, fontSize: 16, lineHeight: 24, marginTop: -4 }}>Pictures, videos and sounds for your projects. Upload them once and reuse them in every studio.</Text>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <Pressable onPress={() => setAdding(true)} style={{ height: 46, borderRadius: 23, backgroundColor: t.accent, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <Plus size={16} color={t.onAccent} /><Text style={{ color: t.onAccent, fontWeight: "600", fontSize: 16 }}>Upload</Text>
+        </Pressable>
+        <TextInput value={find} onChangeText={setFind} placeholder="Find by name or @name" placeholderTextColor={t.placeholder} style={{ flex: 1, maxWidth: 260, minHeight: 38, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input, color: t.fg, fontSize: 14 }} />
+      </View>
       <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>{TABS.map((x) => <Chip key={x} label={x} active={tab === x} onPress={() => setTab(x)} />)}</View>
-      {pics === null ? <Spinner /> : empty ? <Empty title="No assets yet" body="Pictures, videos and sounds you upload appear here, ready to use in every studio." /> : (
+      {pics === null ? <Spinner /> : empty ? (
+        <View style={{ alignItems: "center", gap: 10, marginTop: 24 }}>
+          <Text style={{ color: t.fg, fontSize: 22, fontWeight: "700", textAlign: "center" }}>No assets yet</Text>
+          <Text style={{ color: t.muted, fontSize: 15, lineHeight: 22, textAlign: "center", marginBottom: 8 }}>Pictures, videos and sounds you upload appear here, ready to use in every studio.</Text>
+        </View>
+      ) : (
         <View style={{ gap: 16 }}>
-          {showPics && pics.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{pics.map((u) => <Tile key={u.id} size={size} uri={u.imageUrl} />)}</View> : null}
-          {showVids && videos.items.length ? <RenderGrid items={videos.items} onChanged={videos.reload} /> : null}
-          {showAud && audio?.length ? <View>{audio.map((a) => <AudioRow key={a.id} item={a} />)}</View> : null}
+          {showPics && pl.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{pl.map((u) => <Tile key={u.id} size={size} uri={u.imageUrl} badge={atBadge("upload", u.id, u.name)} />)}</View> : null}
+          {showVids && vl.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{vl.map((v) => <Tile key={v.id} size={size} uri={null} onPress={() => setOpenVideo(v)} badge={<>{atBadge("render", v.id, v.prompt ?? "Video")}<View style={{ position: "absolute", right: 5, bottom: 5, backgroundColor: "rgba(0,0,0,.6)", borderRadius: 10, padding: 4 }}><Play size={12} color="#fff" /></View></>}><Play size={20} color={t.muted} /></Tile>)}</View> : null}
+          {showAud && al.length ? <View>{al.map((a) => <View key={a.id}><AudioRow item={a} /><Pressable onPress={() => { setNameErr(""); setNameDraft(""); setNaming({ kind: "audio", id: a.id, label: a.text ?? "Sound" }); }} style={{ flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", paddingVertical: 4 }}><AtSign size={13} color={t.muted} /><Text style={{ color: t.muted, fontSize: 13 }}>{namesOf("audio", a.id).map((x) => `@${x.name}`).join(" ") || "Add a name"}</Text></Pressable></View>)}</View> : null}
         </View>
       )}
-      <Muted>Add videos and sounds from the website for now.</Muted>
+      <RenderDetails item={openVideo} onClose={() => setOpenVideo(null)} onChanged={videos.reload} />
+      <Sheet open={!!naming} onClose={() => setNaming(null)} title={naming?.label}>
+        <Text style={{ color: t.muted, fontSize: 13, lineHeight: 19 }}>Type @name in a prompt box to use it. Letters, numbers, _ and -, up to 32 characters.</Text>
+        {naming ? namesOf(naming.kind, naming.id).map((x) => <View key={x.id} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 8, paddingHorizontal: 12, borderWidth: 1, borderColor: t.line2, borderRadius: 12 }}><Text style={{ color: t.fg, fontSize: 15 }}>@{x.name}</Text><Pressable accessibilityLabel={`Remove @${x.name}`} onPress={() => removeName(x.id)} hitSlop={8}><X size={16} color={t.muted} /></Pressable></View>) : null}
+        <TextInput value={nameDraft} onChangeText={setNameDraft} maxLength={40} autoCapitalize="none" placeholder="sophie" placeholderTextColor={t.placeholder} style={{ height: 46, paddingHorizontal: 16, borderWidth: 1, borderColor: t.line2, borderRadius: 14, backgroundColor: t.input, color: t.fg, fontSize: 15 }} />
+        {nameErr ? <Text style={{ color: t.danger, fontSize: 14 }}>{nameErr}</Text> : null}
+        <Pressable onPress={addName} disabled={!nameDraft.trim()} style={{ minHeight: 46, borderRadius: 23, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: nameDraft.trim() ? 1 : 0.45 }}><Text style={{ color: t.onAccent, fontSize: 16, fontWeight: "600" }}>Save name</Text></Pressable>
+        <Pressable onPress={removeAsset} style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 44 }}><Trash2 size={16} color={t.danger} /><Text style={{ color: t.danger, fontSize: 15 }}>{naming?.kind === "upload" ? "Delete" : "Move to Bin"}</Text></Pressable>
+      </Sheet>
+      <UploadDialog open={adding} onClose={() => setAdding(false)} onDone={() => { load(); videos.reload(); }} />
     </Page>
   );
 }

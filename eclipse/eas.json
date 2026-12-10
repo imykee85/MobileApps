@@ -1,9 +1,29 @@
 {
-  "cli": { "version": ">= 16.0.0", "appVersionSource": "remote" },
-  "build": {
-    "development": { "developmentClient": true, "distribution": "internal" },
-    "preview": { "distribution": "internal" },
-    "production": { "autoIncrement": true }
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote"
   },
-  "submit": { "production": {} }
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal"
+    },
+    "preview": {
+      "distribution": "internal"
+    },
+    "production": {
+      "autoIncrement": true,
+      "credentialsSource": "local"
+    }
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "ascAppId": "6844403491",
+        "ascApiKeyPath": "/tmp/claude-0/-home-user-CosmosLabs-Eclipse-Studio/dacc90a0-a2c0-534b-9746-6892646ab098/scratchpad/asc/key.p8",
+        "ascApiKeyIssuerId": "92971ac6-839e-4c10-8eb1-cee9b3833c70",
+        "ascApiKeyId": "MLUAB5Q46X"
+      }
+    }
+  }
 }

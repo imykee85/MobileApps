@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View, type TextInputProps } from "react-native";
+import { Text, TextInput } from "@/components/AppText";
 import { useTheme } from "@/theme";
 
 export function Screen({ children }: { children: ReactNode }) {

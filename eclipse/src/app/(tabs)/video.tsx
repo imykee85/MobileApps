@@ -1,19 +1,40 @@
-import { Clapperboard, Layers, Plus, Volume2, VolumeX, X } from "lucide-react-native";
-import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { useRouter } from "expo-router";
+import { Alert } from "@/components/AppAlert";
+import { ArrowRight, ChevronDown, Clapperboard, Image as ImageIcon, Layers, Plus, Video, Volume2, VolumeX, X } from "lucide-react-native";
+import type { ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import { Text, TextInput } from "@/components/AppText";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { VideoModelPicker } from "@/components/VideoModelPicker";
+import { MenuPick } from "@/components/MenuPick";
+import { AtlasPanel } from "@/components/AtlasPanel";
+import { useAtlasHost, type ControlPatch } from "@/lib/atlas/store";
+import { toolLines } from "@/lib/atlas/tools";
 import { Page } from "@/components/Shell";
 import { RenderDetails, ratioOf } from "@/components/RenderDetails";
 import { Chip, Muted, Row, Sheet, Tile } from "@/components/kit";
 import { ApiError, errText, useApi } from "@/lib/api";
 import { useRenders } from "@/lib/hooks";
 import { usePickPicture } from "@/lib/pick-upload";
+import { resolveMentions } from "@/lib/mentions";
 import { useSession } from "@/lib/session";
 import type { Render } from "@/lib/types";
-import { VIDEO_MODELS } from "@/lib/video-models";
+import { DEFAULT_VIDEO_MODEL, PICKER_MODELS as VIDEO_MODELS, capsFor, isLive, routeIdOf, videoModelById, videoPrice, workflowFor } from "@/lib/video-models";
+import { VideoRefsSheet, type ClipPick, type PicPick, type SoundPick } from "@/components/VideoRefsSheet";
+import { VideoSettingsSheet } from "@/components/VideoSettingsSheet";
+import { Music, Settings } from "lucide-react-native";
+import { PLAN_NAME, useAccess } from "@/lib/use-access";
+import { videoTierFor } from "@/lib/video-tier";
+import { EcloneSheet } from "@/components/EcloneSheet";
+import { ShotMapSheet, type ShotUse } from "@/components/ShotMapSheet";
+import { fmtCredits } from "@/lib/credit-units";
+import { Modal } from "react-native";
+import { ScaleView } from "@/components/ScaleView";
+import { API_URL } from "@/lib/config";
 import { useTheme } from "@/theme";
 
-type Pic = { id: string; imageUrl: string; name: string };
+type Pic = PicPick;
+type Shot = { prompt: string; duration: number };
 
 export default function VideoStudio() {
   const t = useTheme();
@@ -22,28 +43,80 @@ export default function VideoStudio() {
   const pick = usePickPicture();
   const { current } = useSession();
   const { items, reload } = useRenders({ projectId: current?.id, kind: "video", limit: 20, enabled: !!current });
-  const [mid, setMid] = useState(VIDEO_MODELS[0].id);
-  const m = VIDEO_MODELS.find((x) => x.id === mid) ?? VIDEO_MODELS[0];
+  const [mid, setMid] = useState(DEFAULT_VIDEO_MODEL);
+  const pm = VIDEO_MODELS.find((x) => x.id === mid) ?? VIDEO_MODELS[0];
+  const [motion, setMotion] = useState<"subject" | null>(null);
+  const [mcEngine, setMcEngine] = useState<"kling3" | "kling26" | "genjutsu" | "eclone">("kling3");
+  const [mcTier, setMcTier] = useState<"pro" | "std">("pro");
+  const [mcOrient, setMcOrient] = useState<"video" | "image">("video");
+  const [mcSound, setMcSound] = useState(true);
+  const [mcScene, setMcScene] = useState(false);
+  const [mcSceneFrom, setMcSceneFrom] = useState<"video" | "image">("video");
+  const mc = motion === "subject";
+  const m = mc ? videoModelById(mcEngine === "genjutsu" ? "genjutsu_motion" : `kling_mc_${mcEngine === "kling3" ? "3" : "26"}_${mcTier}`) : pm;
+  const [config, setConfig] = useState<{ creditsOn?: boolean; paused?: boolean; direct?: string[] } | null>(null);
+  useEffect(() => { api.get<{ creditsOn?: boolean; paused?: boolean; direct?: string[] }>("/api/video/config").then(setConfig).catch(() => {}); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [ratio, setRatio] = useState("16:9");
   const [secs, setSecs] = useState(5);
   const [quality, setQuality] = useState<string>("");
   const [sound, setSound] = useState(true);
   const [prompt, setPrompt] = useState("");
   const [start, setStart] = useState<Pic | null>(null);
+  const [end, setEnd] = useState<Pic | null>(null);
+  const [refs, setRefs] = useState<PicPick[]>([]);
+  const [vrefs, setVrefs] = useState<ClipPick[]>([]);
+  const [arefs, setArefs] = useState<SoundPick[]>([]);
+  const [seedLocked, setSeedLocked] = useState(false);
+  const [seedText, setSeedText] = useState("");
+  const [negative, setNegative] = useState("");
+  const [creative, setCreative] = useState<number | null>(null);
+  const [shots, setShots] = useState<Shot[] | null>(null);
+  const [rowW, setRowW] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [sheet, setSheet] = useState<"" | "model" | "ratio" | "secs" | "quality" | "pics">("");
+  const [sheet, setSheet] = useState<"" | "model" | "ratio" | "secs" | "quality" | "start" | "end" | "refs" | "settings" | "eclone">("");
   const [open, setOpen] = useState<Render | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const [uploads, setUploads] = useState<Pic[]>([]);
+  const [atlasOpen, setAtlasOpen] = useState(false);
+  const [agentOn, setAgentOn] = useState(false);
+  const [motionMenu, setMotionMenu] = useState(false);
+  const [shotOpen, setShotOpen] = useState(false);
+  const { shotmap: shotParam, name: shotName, prompt: carried } = useLocalSearchParams<{ shotmap?: string; name?: string; prompt?: string }>();
+  useEffect(() => { if (carried) setPrompt(carried); }, [carried]);
+  useEffect(() => { if (shotParam) setShotOpen(true); }, [shotParam]);
+  const { below } = useAccess();
+  const qLabel = (q: string) => { const need = videoTierFor(m, q); return below(need) ? `${q} · ${PLAN_NAME[need]}` : q; };
+  const [finaling, setFinaling] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState<string | null>(null);
+  const caps = capsFor(m, workflowFor(m, !!start, refs.length > 0 || vrefs.length > 0 || arefs.length > 0));
+  const live = isLive(m);
 
   useEffect(() => {
-    if (!m.ratios.includes(ratio)) setRatio(m.ratios[0]);
-    if (secs < m.min || secs > m.max) setSecs(Math.min(m.max, Math.max(m.min, 5)));
-    setQuality(m.qualities.length ? (m.qualities.includes(quality) ? quality : m.qualities[Math.min(1, m.qualities.length - 1)]) : "");
-  }, [m]); // eslint-disable-line react-hooks/exhaustive-deps
-  const durations = useMemo(() => Array.from({ length: m.max - m.min + 1 }, (_, i) => m.min + i), [m]);
-  const shown = items.find((r) => r.id === selected) ?? items[0] ?? null;
+    if (caps.ratios.length && ratio !== "auto" && !caps.ratios.includes(ratio)) setRatio(caps.defaultRatio || caps.ratios[0]);
+    if (caps.durations.length && !caps.durations.includes(secs)) setSecs(caps.defaultDuration);
+    setQuality(caps.qualities.length ? (caps.qualities.includes(quality) ? quality : caps.defaultQuality) : "");
+    setSound(caps.audioDefault);
+    if (!caps.endFrame) setEnd(null);
+    if (!caps.seed) { setSeedLocked(false); setSeedText(""); }
+    if (caps.negativePrompt == null) setNegative("");
+    if (!caps.cfgScale) setCreative(null);
+    if (!m.startFrame) setStart(null);
+    if (!caps.multiShot) setShots(null);
+  }, [m.id, !!start, refs.length > 0, vrefs.length > 0, arefs.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  const durations = caps.durations;
+  const route = config?.direct?.includes(routeIdOf(m)) ? "direct" : "higgsfield";
+  const shotList = caps.multiShot && shots?.length ? shots : null;
+  const shotSum = shotList ? shotList.reduce((a, x) => a + x.duration, 0) : 0;
+  const shotsBad = !!shotList && (shotList.some((x) => !x.prompt.trim()) || !caps.durations.includes(shotSum));
+  const clipSec = vrefs[0]?.sec ?? null;
+  const priceSeconds = mc ? (clipSec != null ? Math.min(Math.ceil(clipSec), 30) : null) : shotList ? shotSum : secs;
+  const seedNumber = seedText.trim() === "" ? undefined : Number(seedText);
+  const seedBad = seedLocked && !!caps.seed && seedNumber != null && (!Number.isInteger(seedNumber) || seedNumber < caps.seed.min || seedNumber > caps.seed.max);
+  const price = live && config?.creditsOn && priceSeconds != null ? videoPrice(m, caps.qualities.length ? quality : undefined, priceSeconds, mc ? false : (caps.audio ? sound : false), route) : null;
+  const motionReady = !mc || (!!start && vrefs.length === 1);
+  const canGo = (!!prompt.trim() || (live && !caps.promptRequired)) && motionReady && !shotsBad && !seedBad;
+  const settingsInUse = seedLocked || !!negative.trim() || creative != null || !!shotList;
+  const shown = items.find((r) => r.id === selected) ?? null;
 
   // Pending videos are finished by asking their status route (the list does not finish videos).
   const pendingIds = items.filter((r) => r.status === "pending").map((r) => r.id).join(",");
@@ -54,57 +127,236 @@ export default function VideoStudio() {
   }, [pendingIds, api, reload]);
 
   async function generate(confirm = false) {
-    if (!prompt.trim() && !start) return;
-    setBusy(true); setError("");
+    setError("");
+    if (!live) { setError(`${m.label} is not connected yet.`); return; }
+    if (config?.paused) { setError("Video generation is paused right now. Please try again later."); return; }
+    if (caps.promptRequired && !prompt.trim()) { setError("Describe the clip first."); return; }
+    if (seedBad) { setError(`The seed must be a whole number from ${caps.seed!.min.toLocaleString("en-US")} to ${caps.seed!.max.toLocaleString("en-US")}.`); return; }
+    if (mc && mcEngine === "eclone") { setError("Eclone edits a video you made. Use its panel."); return; }
+    setBusy(true);
     try {
-      const r = await api.post<{ id: string }>("/api/video", { prompt: prompt.trim(), model: m.id, duration: secs, resolution: quality || undefined, aspectRatio: ratio, audio: m.sound ? sound : undefined, start: start ? { type: "upload", id: start.id } : undefined, projectId: current?.id, confirm: confirm || undefined });
-      setSelected(r.id); setPrompt(""); reload();
+      // @names in the prompt attach the named pictures and clips as references.
+      const named = mc ? { pics: [], clips: [] } as Awaited<ReturnType<typeof resolveMentions>> : await resolveMentions(api, prompt);
+      if (named.error) { setError(named.error); return; }
+      const namedPics = named.pics.filter((n) => !refs.some((x) => x.id === n.id));
+      const namedClips = named.clips.filter((n) => !vrefs.some((x) => x.id === n.id));
+      const r = await api.post<{ id: string; seedNote?: string }>("/api/video", {
+        prompt: prompt.trim(), model: m.id, duration: shotList ? shotSum : secs, shots: shotList ?? undefined, projectId: current?.id,
+        resolution: caps.qualities.length ? quality : undefined, aspectRatio: caps.ratios.length ? ratio : undefined, audio: caps.audio ? sound : undefined,
+        ...(caps.seed && seedLocked ? { lockSeed: true, ...(seedNumber != null ? { seed: seedNumber } : {}) } : {}),
+        negativePrompt: caps.negativePrompt != null && negative.trim() ? negative.trim() : undefined, cfgScale: caps.cfgScale && creative != null ? creative : undefined,
+        start: start ? { type: start.type, id: start.id } : undefined, end: end ? { type: end.type, id: end.id } : undefined,
+        refs: refs.length || namedPics.length ? [...refs.map((x) => ({ type: x.type, id: x.id })), ...namedPics] : undefined, videoRefs: vrefs.length || namedClips.length ? [...vrefs.map((v) => ({ id: v.id })), ...namedClips] : undefined, audioRefs: arefs.length ? arefs.map((a) => ({ id: a.id })) : undefined,
+        motion: mc ? { orientation: mcOrient, keepSound: mcSound, background: mcScene ? mcSceneFrom : undefined } : undefined, confirm: confirm || undefined,
+      });
+      setSelected(r.id); setPrompt(""); if (r.seedNote) setError(r.seedNote); reload();
     } catch (e) {
       if (e instanceof ApiError && e.status === 409 && e.data?.needsConfirm) {
-        const cost = typeof e.data.cost === "number" ? ` ${Math.round((e.data.cost as number) / 10 * 10) / 10} credits` : "";
-        Alert.alert("Confirm", `This video costs${cost || " more than usual"}. Go ahead?`, [{ text: "Cancel", style: "cancel" }, { text: "Confirm", onPress: () => generate(true) }]);
+        const cost = typeof e.data.cost === "number" ? ` ${fmtCredits(e.data.cost as number)} credits` : "";
+        Alert.alert("Confirm", `This video costs${cost || " more than usual"}. Start it?`, [{ text: "Cancel", style: "cancel" }, { text: "Start video", onPress: () => generate(true) }]);
       } else setError(errText(e));
     } finally { setBusy(false); }
   }
-  async function addStart() {
-    try { const u = await pick(current?.id); if (u) { setStart({ id: u.id, imageUrl: u.imageUrl, name: u.name }); setSheet(""); } } catch (e) { setError(errText(e)); }
+  async function makeFinal(g: Render, resolution: "1080p" | "4k" = "1080p") {
+    setError(""); setFinaling(g.id);
+    try {
+      let confirm = false;
+      for (;;) {
+        try { const d = await api.post<{ id: string }>("/api/video/draft", { draftId: g.id, confirm: confirm || undefined, resolution }); setSelected(d.id); reload(); return; }
+        catch (e) {
+          if (e instanceof ApiError && e.status === 409 && e.data?.needsConfirm && !confirm) {
+            const ok = await new Promise<boolean>((res) => Alert.alert("Confirm", `The final ${resolution === "4k" ? "4K" : "1080p"} video costs ${fmtCredits(Number(e.data?.cost ?? 0))} credits. Start it?`, [{ text: "Cancel", style: "cancel", onPress: () => res(false) }, { text: "Start final video", onPress: () => res(true) }]));
+            if (!ok) return; confirm = true; continue;
+          }
+          throw e;
+        }
+      }
+    } catch (e) { setError(errText(e)); } finally { setFinaling(null); }
   }
-  const loadUploads = () => api.get<{ items: Pic[] }>("/api/uploads").then((r) => setUploads(r.items ?? [])).catch(() => {});
+  async function cancelVideo(g: Render) {
+    setCancelling(g.id); setError("");
+    try { await api.post(`/api/generations/${g.id}/cancel`); reload(); } catch (e) { setError(errText(e)); } finally { setCancelling(null); }
+  }
+  const genRef = useRef<() => void>(() => {});
+  genRef.current = () => { void generate(); };
+  useAtlasHost({
+    page: "video",
+    context: () => ({
+      prompt, ratio, qty: 1, model: m.label, ingredients: start ? 1 : 0,
+      settings: [`Length: ${secs} s`, caps.qualities.length ? `Quality: ${quality}` : "Quality: fixed for this model", caps.audio ? `Sound: ${sound ? "on" : "off"}` : "Sound: not available for this model", `Agent: Atlas (${agentOn ? "on" : "off"})`],
+      screen: [busy ? "A video is being made." : shown?.status === "completed" ? "The preview shows a finished clip." : "The preview is empty.", start ? "A start frame is attached." : "No start frame is attached."],
+      tools: toolLines([{ id: "clear_attachments", label: "Clear attachments", does: "Takes the start frame out of the prompt box.", ready: !!start, reason: "nothing is attached" }, { id: "show_clip", label: "Show a clip", params: "id: one of the recent clip ids", does: "Puts an earlier clip from the row under the preview into the preview.", ready: items.length > 0, reason: "there are no clips yet" }]),
+      pictures: start ? [{ type: "upload" as const, id: start.id, role: "start frame", url: start.url }] : [],
+    }),
+    setPrompt,
+    generate: async (o) => { if (o.prompt) setPrompt(o.prompt); await new Promise((r) => setTimeout(r, 200)); genRef.current(); return ""; },
+    runTool: (id, p) => {
+      if (id === "clear_attachments") { setStart(null); return ""; }
+      if (id === "show_clip") { const hit = items.find((g) => g.id === (typeof p.id === "string" ? p.id : "")); if (!hit) return "I couldn't find that clip."; setSelected(hit.id); return ""; }
+      return "That tool isn't on this screen.";
+    },
+    useFrame: async (f, as) => {
+      if (as === "ingredient") return "Video Studio on the phone takes a frame as the start frame. Use that button.";
+      if (!m.startFrame) return `${m.label} has no start frame.`;
+      try { const r = await api.get<{ items: { id: string; name: string; imageUrl: string }[] }>("/api/uploads"); const u = (r.items ?? []).find((x) => x.id === f.id); if (!u) return "I couldn't find that frame in Assets."; setStart({ type: "upload", id: u.id, label: u.name, url: u.imageUrl }); return ""; } catch (e) { return errText(e); }
+    },
+    dom: () => [
+      { name: "Aspect ratio", kind: "select", value: ratio, options: caps.ratios, run: (v) => setRatio(v ?? ratio) },
+      { name: "Length", kind: "select", value: `${secs} s`, options: durations.map((d) => `${d} s`), run: (v) => setSecs(parseInt(v ?? "5", 10) || 5) },
+      ...(caps.qualities.length ? [{ name: "Quality", kind: "select" as const, value: quality, options: caps.qualities, run: (v?: string) => setQuality(v ?? quality) }] : []),
+      { name: "Model", kind: "select", value: m.label, options: VIDEO_MODELS.map((x) => x.label), run: (v) => { const hit = VIDEO_MODELS.find((x) => x.label === v); if (hit) setMid(hit.id); } },
+      ...(caps.audio ? [{ name: "Sound", kind: "press" as const, state: sound, run: () => setSound((x) => !x) }] : []),
+      ...(m.startFrame ? [{ name: "Start frame", kind: "press" as const, run: () => setSheet("start") }] : []),
+      { name: "Describe the clip you imagine", kind: "field", value: prompt, run: (v) => setPrompt(v ?? "") },
+    ],
+    controls: {
+      options: () => [
+        `Models (id = name): ${VIDEO_MODELS.map((x) => `${x.id} = ${x.label}`).join("; ")}`,
+        `Aspect ratios for the chosen model: ${caps.ratios.join(", ") || "follows the start frame"}. Now: ${ratio}`,
+        `Length: ${caps.durations[0]} to ${caps.durations[caps.durations.length - 1]} seconds. Now: ${secs}`,
+        `Quality: ${caps.qualities.length ? caps.qualities.join(", ") : "fixed for this model"}. Now: ${quality || "fixed"}`,
+        `Sound: ${caps.audio ? "can be on or off" : "not available"}. Now: ${sound ? "on" : "off"}`,
+      ],
+      apply: (p: ControlPatch) => {
+        const set: string[] = [], refused: string[] = [];
+        let mm = m; let cc = caps;
+        if (p.model) { const hit = VIDEO_MODELS.find((x) => x.id === p.model!.trim().toLowerCase() || x.label.toLowerCase() === p.model!.trim().toLowerCase()); if (hit) { setMid(hit.id); mm = hit; cc = capsFor(hit, workflowFor(hit, !!start, refs.length > 0 || vrefs.length > 0 || arefs.length > 0)); set.push(`Model ${hit.label}`); } else refused.push(`The model "${p.model}" isn't in the list.`); }
+        if (p.ratio) { if (cc.ratios.includes(p.ratio)) { setRatio(p.ratio); set.push(`Aspect ratio ${p.ratio}`); } else refused.push(`${p.ratio} isn't an aspect ratio this model makes.`); }
+        if (p.duration != null) { const n = Math.round(p.duration); if (cc.durations.includes(n)) { setSecs(n); set.push(`Length ${n} s`); } else refused.push(`This model makes ${cc.durations[0]} to ${cc.durations[cc.durations.length - 1]} seconds.`); }
+        if (p.quality) { if (cc.qualities.includes(p.quality)) { setQuality(p.quality); set.push(`Quality ${p.quality}`); } else refused.push(`${p.quality} quality isn't available for this model.`); }
+        if (p.sound != null) { if (cc.audio) { setSound(!!p.sound); set.push(`Sound ${p.sound ? "on" : "off"}`); } else refused.push("This model has no sound option."); }
+        if (p.prompt) { setPrompt(p.prompt); set.push("Prompt"); }
+        return { set, refused };
+      },
+    },
+  });
 
+  const chip = (label: string, opts: { icon?: ReactNode; chevron?: boolean; faded?: boolean; active?: boolean; grow?: boolean; prefix?: string; onPress?: () => void } = {}) => (
+    <Pressable key={label} onPress={opts.onPress} style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 3, height: 36, paddingHorizontal: 6, borderRadius: 18, borderWidth: 1, borderColor: opts.active ? t.accent : t.line2, backgroundColor: t.card, opacity: opts.faded ? 0.55 : 1, ...(opts.grow ? { flexGrow: 1, flexShrink: 0 } : null) }}>
+      {opts.icon ? <View style={{ flexShrink: 0 }}>{opts.icon}</View> : null}
+      <Text numberOfLines={1} style={{ color: t.fg, fontSize: 14, fontWeight: "500", flexShrink: 1 }}>{opts.prefix ? <Text style={{ color: t.muted }}>{opts.prefix}</Text> : null}{label}</Text>
+      {opts.chevron ? <ChevronDown size={12} color={t.fg} /> : null}
+    </Pressable>
+  );
+  const sw = <View style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: t.line2, padding: 2 }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></View>;
+
+  // The web's stage: a dashed card the size of the clip's shape, with the history row under it once there are clips.
+  const PW: [number, number][] = [[1, 215], [9 / 16, 134], [16 / 9, 304]];
+  const wantR = shown ? ratioOf(shown) : (() => { const [a, b] = ratio.split(":").map(Number); return a && b ? a / b : 16 / 9; })();
+  const stageW = PW.reduce((best, c) => (Math.abs(Math.log(c[0] / wantR)) < Math.abs(Math.log(best[0] / wantR)) ? c : best), PW[0])[1];
   const preview = (
-    <View style={{ alignItems: "center", gap: 12 }}>
-      <Muted>{shown ? "" : "Describe the clip you imagine."}</Muted>
-      <Pressable disabled={shown?.status !== "completed"} onPress={() => shown && setOpen(shown)} style={{ width: shown ? Math.min(300, 300 * Math.min(1, ratioOf(shown))) : 300, aspectRatio: shown ? ratioOf(shown) : 16 / 9, borderRadius: 18, overflow: "hidden", backgroundColor: t.card, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}>
-        {shown?.status === "pending" ? <View style={{ alignItems: "center", gap: 10 }}><ActivityIndicator color={t.accent} /><Muted>Making your video...</Muted></View> :
-          shown?.status === "failed" ? <Text style={{ color: t.danger, padding: 16, textAlign: "center" }}>{shown.error ?? "This one did not finish."}</Text> :
-          shown ? <View style={{ alignItems: "center", gap: 8 }}><Clapperboard size={32} color={t.fg} /><Text style={{ color: t.fg }}>Tap to watch</Text></View> :
-          <View style={{ alignItems: "center", gap: 8 }}><Clapperboard size={30} color={t.muted} /><Muted>Your video appears here</Muted></View>}
+    <View style={{ alignItems: "center", gap: 18, marginTop: -14 }}>
+      <Text style={{ color: t.muted, fontSize: 15 }}>{shown ? "" : "Describe the clip you imagine."}</Text>
+      <Pressable disabled={shown?.status !== "completed"} onPress={() => shown && setOpen(shown)} style={{ width: stageW, aspectRatio: shown ? ratioOf(shown) : 16 / 9, borderRadius: 20, overflow: "hidden", borderWidth: 1, borderStyle: shown ? "solid" : "dashed", borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: t.mode === "dark" ? 0.5 : 0.12, shadowRadius: 30, shadowOffset: { width: 0, height: 18 } }}>
+        {shown?.status === "pending" ? <View style={{ alignItems: "center", gap: 10 }}><ActivityIndicator color={t.accent} /><Text style={{ color: t.muted, fontSize: 13 }}>Making your video...</Text></View> :
+          shown?.status === "failed" ? <Text style={{ color: t.danger, padding: 16, textAlign: "center", fontSize: 13 }}>{shown.error ?? "This one did not finish."}</Text> :
+          shown ? <View style={{ alignItems: "center", gap: 8 }}><Clapperboard size={30} color={t.fg} strokeWidth={1.4} /><Text style={{ color: t.fg, fontSize: 13 }}>Tap to watch</Text></View> :
+          <View style={{ alignItems: "center", gap: 8, paddingHorizontal: 4 }}><Clapperboard size={30} color={t.muted} strokeWidth={1.4} /><Text style={{ color: t.muted, fontSize: 13, textAlign: "center" }}>Your video appears here</Text></View>}
       </Pressable>
+      {shown?.status === "pending" ? <Pressable disabled={cancelling === shown.id} onPress={() => cancelVideo(shown)} style={{ height: 34, paddingHorizontal: 16, borderRadius: 17, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>Cancel</Text></Pressable> : null}
+      {shown?.status === "completed" && shown.draft ? (
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          {(["1080p", "4k"] as const).map((r) => <Pressable key={r} disabled={finaling === shown.id} onPress={() => makeFinal(shown, r)} style={{ height: 34, paddingHorizontal: 16, borderRadius: 17, backgroundColor: t.accent, justifyContent: "center" }}><Text style={{ color: t.onAccent, fontSize: 14, fontWeight: "600" }}>{finaling === shown.id ? "Starting…" : `Generate in ${r === "4k" ? "4K" : "1080p"}`}</Text></Pressable>)}
+        </View>
+      ) : null}
       {items.length ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-          {items.slice(0, 10).map((r) => <Tile key={r.id} size={56} onPress={() => setSelected(r.id)}>{r.status === "pending" ? <ActivityIndicator color={t.accent} /> : <Clapperboard size={18} color={t.muted} />}</Tile>)}
-          <Pressable onPress={() => router.navigate("/gallery")} style={{ width: 56, height: 56, borderRadius: 12, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Layers size={20} color={t.fg} /></Pressable>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+          {items.slice(0, 10).map((r) => <Tile key={r.id} size={32} onPress={() => setSelected(r.id === selected ? null : r.id)}>{r.status === "pending" ? <ActivityIndicator color={t.accent} /> : <Clapperboard size={14} color={t.muted} />}</Tile>)}
+          <Pressable onPress={() => router.navigate("/gallery")} style={{ width: 32, height: 32, borderRadius: 8, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><ArrowRight size={16} color={t.fg} /></Pressable>
         </ScrollView>
       ) : null}
     </View>
   );
 
   const footer = (
-    <View style={{ padding: 12, gap: 8, borderTopWidth: 1, borderTopColor: t.line, backgroundColor: t.bg }}>
-      {error ? <Text style={{ color: t.danger, fontSize: 14 }}>{error}</Text> : null}
-      <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 22, backgroundColor: t.input, padding: 10, gap: 8 }}>
-        {start ? <View><Tile size={52} uri={start.imageUrl} /><Pressable onPress={() => setStart(null)} style={{ position: "absolute", top: -4, left: 44, backgroundColor: t.card, borderRadius: 10, borderWidth: 1, borderColor: t.line2 }}><X size={14} color={t.fg} /></Pressable></View> : null}
-        <TextInput value={prompt} onChangeText={setPrompt} multiline placeholder="Describe the clip you imagine..." placeholderTextColor={t.placeholder} style={{ color: t.fg, fontSize: 16, maxHeight: 96, minHeight: 34 }} />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, alignItems: "center" }}>
-          {m.sound ? <Chip icon={sound ? <Volume2 size={16} color={t.fg} /> : <VolumeX size={16} color={t.muted} />} onPress={() => setSound((s) => !s)} /> : null}
-          <Chip label={ratio} onPress={() => setSheet("ratio")} />
-          <Chip label={`${secs} s`} onPress={() => setSheet("secs")} />
-          {m.qualities.length ? <Chip label={quality} onPress={() => setSheet("quality")} /> : null}
-          <Chip label={m.label} onPress={() => setSheet("model")} />
-          {m.startFrame ? <Chip label="Start frame" icon={<Plus size={15} color={t.fg} />} active={!!start} onPress={() => { loadUploads(); setSheet("pics"); }} /> : null}
+    <View style={{ paddingHorizontal: 9, paddingTop: 8, paddingBottom: 21, backgroundColor: t.bg }}>
+      {error ? <Text style={{ color: t.danger, fontSize: 14, marginBottom: 6 }}>{error}</Text> : null}
+      <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.input, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10, gap: 10 }}>
+        {start || end || refs.length || vrefs.length || arefs.length ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingTop: 6 }} style={{ flexGrow: 0 }}>
+            {[...(start ? [{ k: "start", tag: mc ? "Picture" : "Start", url: start.url, rm: () => setStart(null) }] : []), ...(end ? [{ k: "end", tag: "End", url: end.url, rm: () => setEnd(null) }] : []),
+              ...refs.map((r, n) => ({ k: `r${r.id}`, tag: String(n + 1), url: r.url, rm: () => setRefs((l) => l.filter((x) => x.id !== r.id)) })),
+              ...vrefs.map((v, n) => ({ k: `v${v.id}`, tag: mc ? "Motion" : `V${n + 1}`, url: v.url, rm: () => setVrefs((l) => l.filter((x) => x.id !== v.id)) }))].map((a) => (
+              <View key={a.k} style={{ width: 54 }}>
+                <Tile size={54} uri={a.url || null} />
+                <View style={{ position: "absolute", left: 3, bottom: 3, paddingHorizontal: 5, height: 16, borderRadius: 8, backgroundColor: "rgba(0,0,0,0.65)", justifyContent: "center" }}><Text style={{ color: "#fff", fontSize: 10, fontWeight: "700" }}>{a.tag}</Text></View>
+                <Pressable onPress={a.rm} style={{ position: "absolute", top: -4, right: -4, backgroundColor: t.card, borderRadius: 10, borderWidth: 1, borderColor: t.line2, padding: 3 }}><X size={10} color={t.fg} /></Pressable>
+              </View>
+            ))}
+            {arefs.map((a, n) => (
+              <View key={a.id} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignSelf: "center" }}>
+                <Music size={13} color={t.fg} /><Text style={{ color: t.fg, fontSize: 13, fontWeight: "700" }}>A{n + 1}</Text><Text numberOfLines={1} style={{ color: t.muted, fontSize: 13, maxWidth: 90 }}>{a.label}</Text>
+                <Pressable onPress={() => setArefs((l) => l.filter((x) => x.id !== a.id))}><X size={12} color={t.fg} /></Pressable>
+              </View>
+            ))}
+          </ScrollView>
+        ) : null}
+        {shotList ? (
+          <View style={{ gap: 8 }}>
+            {shotList.map((sh, n) => (
+              <View key={n} style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
+                <Text style={{ color: t.muted, fontSize: 13, fontWeight: "700", width: 18, paddingTop: 8 }}>{n + 1}</Text>
+                <TextInput value={sh.prompt} onChangeText={(v) => setShots((l) => (l ?? []).map((x, j) => (j === n ? { ...x, prompt: v } : x)))} maxLength={caps.multiShot?.promptMax} placeholder="What happens in this shot" placeholderTextColor={t.placeholder} multiline style={{ flex: 1, color: t.fg, fontSize: 15, borderWidth: 1, borderColor: t.line, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6 }} />
+                <MenuPick options={Array.from({ length: (caps.multiShot?.maxSec ?? 15) - (caps.multiShot?.minSec ?? 1) + 1 }, (_, k) => ({ id: String(k + (caps.multiShot?.minSec ?? 1)), label: `${k + (caps.multiShot?.minSec ?? 1)} s` }))} value={String(sh.duration)} onChange={(v) => setShots((l) => (l ?? []).map((x, j) => (j === n ? { ...x, duration: Number(v) } : x)))}>{chip(`${sh.duration} s`, { chevron: true })}</MenuPick>
+                <Pressable onPress={() => setShots((l) => { const r = (l ?? []).filter((_, j) => j !== n); return r.length ? r : null; })} style={{ paddingTop: 8 }}><X size={14} color={t.fg} /></Pressable>
+              </View>
+            ))}
+            {!caps.durations.includes(shotSum) ? <Text style={{ color: t.danger, fontSize: 13 }}>{`The shots add up to ${shotSum} s; ${m.label} makes clips of ${caps.durations[0]} to ${caps.durations[caps.durations.length - 1]} seconds.`}</Text> : null}
+            {shotList.length < (caps.multiShot?.max ?? 6) ? <Pressable onPress={() => setShots((l) => [...(l ?? []), { prompt: "", duration: 3 }])} style={{ flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start" }}><Plus size={13} color={t.fg} /><Text style={{ color: t.fg, fontSize: 14 }}>Add a shot</Text></Pressable> : null}
+          </View>
+        ) : null}
+        {mc ? (
+          <View style={{ gap: 8, borderWidth: 1, borderColor: t.line, borderRadius: 16, padding: 12 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}><Text style={{ color: t.fg, fontSize: 15, fontWeight: "600" }}>Motion + subject</Text><Pressable onPress={() => setMotion(null)}><X size={16} color={t.fg} /></Pressable></View>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+              <Text style={{ color: t.muted, fontSize: 14 }}>Engine</Text>
+              <MenuPick options={[{ id: "kling3", label: "Kling 3.0 Motion Control" }, { id: "kling26", label: "Kling 2.6 Motion Control" }, { id: "genjutsu", label: "Genjutsu Motion transfer" }, { id: "eclone", label: "Eclone: change what is in a video you made" }]} value={mcEngine} onChange={(v) => { setMcEngine(v as typeof mcEngine); setQuality(""); }}>{chip({ kling3: "Kling 3.0 Motion Control", kling26: "Kling 2.6 Motion Control", genjutsu: "Genjutsu Motion transfer", eclone: "Eclone" }[mcEngine], { chevron: true })}</MenuPick>
+            </View>
+            {mcEngine === "eclone" ? <Pressable disabled={!vrefs[0]} onPress={() => setSheet("eclone")} style={{ height: 38, borderRadius: 19, backgroundColor: vrefs[0] ? t.accent : t.line2, alignItems: "center", justifyContent: "center" }}><Text style={{ color: vrefs[0] ? t.onAccent : t.muted, fontSize: 14, fontWeight: "600" }}>{vrefs[0] ? "Open Eclone" : "Choose a video in Ingredients first"}</Text></Pressable> : null}
+            {mcEngine === "kling3" ? (
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Text style={{ color: t.muted, fontSize: 14 }}>Scene control</Text><Pressable onPress={() => setMcScene((v) => !v)} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: mcScene ? t.accent : t.line2, padding: 2, alignItems: mcScene ? "flex-end" : "flex-start" }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable></View>
+                <MenuPick disabled={!mcScene} options={[{ id: "video", label: "From the video" }, { id: "image", label: "From the picture" }]} value={mcSceneFrom} onChange={(v) => setMcSceneFrom(v as "video" | "image")}>{chip(mcSceneFrom === "video" ? "From the video" : "From the picture", { chevron: true, faded: !mcScene })}</MenuPick>
+              </View>
+            ) : null}
+            {mcEngine === "kling3" || mcEngine === "kling26" ? (
+              <>
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}><Text style={{ color: t.muted, fontSize: 14 }}>Orientation</Text>
+                  <MenuPick options={[{ id: "video", label: "From the video" }, { id: "image", label: "From the picture" }]} value={mcOrient} onChange={(v) => setMcOrient(v as "video" | "image")}>{chip(mcOrient === "video" ? "From the video" : "From the picture", { chevron: true })}</MenuPick></View>
+                <Pressable onPress={() => setMcSound((v) => !v)} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><View style={{ width: 20, height: 20, borderRadius: 5, borderWidth: 1.5, borderColor: mcSound ? t.accent : t.line2, backgroundColor: mcSound ? t.accent : "transparent", alignItems: "center", justifyContent: "center" }}>{mcSound ? <Text style={{ color: t.onAccent, fontSize: 12, fontWeight: "700" }}>✓</Text> : null}</View><Text style={{ color: t.fg, fontSize: 14 }}>Keep the clip’s sound</Text></Pressable>
+              </>
+            ) : null}
+          </View>
+        ) : null}
+        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, marginBottom: 5 }}>
+          <Pressable onPress={() => setSheet(mc ? "refs" : (caps.refMax > 0 && !start) ? "refs" : m.startFrame ? "start" : "refs")} style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", marginTop: 2 }}><Plus size={16} color={t.fg} /></Pressable>
+          <TextInput value={prompt} onChangeText={setPrompt} multiline placeholder="Describe the clip you imagine..." placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, lineHeight: 24, minHeight: 48, paddingTop: 4 }} />
+        </View>
+        {!mc ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          {caps.audio ? <Pressable onPress={() => setSound((x) => !x)} style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}>{sound ? <Volume2 size={14} color={t.fg} /> : <VolumeX size={14} color={t.muted} />}</Pressable> : null}
+          {caps.ratios.length ? <MenuPick options={caps.ratios.map((r) => ({ id: r, label: r }))} value={ratio} onChange={setRatio}>{chip(ratio, { chevron: true })}</MenuPick> : null}
+          {durations.length ? <MenuPick options={durations.map((d) => ({ id: String(d), label: `${d} s` }))} value={String(secs)} onChange={(v) => setSecs(Number(v))}>{chip(`${secs} s`, { chevron: true })}</MenuPick> : null}
+          <MenuPick disabled={!caps.qualities.length} options={caps.qualities.map((q) => ({ id: q, label: qLabel(q) }))} value={quality} onChange={setQuality}>{chip(caps.qualities.length ? quality : "Fixed", { chevron: true, faded: !caps.qualities.length })}</MenuPick>
+          <Pressable onPress={() => setSheet("model")} style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
+            <Text numberOfLines={1} style={{ color: t.fg, fontSize: 14, fontWeight: "500", flexShrink: 1 }}><Text style={{ color: t.muted, fontWeight: "400" }}>Model: </Text>{m.label}</Text>
+            <ChevronDown size={12} color={t.fg} />
+          </Pressable>
+        </View> : null}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} onLayout={(e) => setRowW(e.nativeEvent.layout.width)} contentContainerStyle={{ gap: 6 }} style={{ flexGrow: 0 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 4, minWidth: rowW || undefined }}>
+          {mc ? <MenuPick options={mcEngine === "genjutsu" ? caps.qualities.map((q) => ({ id: q, label: q })) : [{ id: "pro", label: "Pro" }, { id: "std", label: "Standard" }]} value={mcEngine === "genjutsu" ? quality : mcTier} onChange={(v) => (mcEngine === "genjutsu" ? setQuality(v) : setMcTier(v as "pro" | "std"))}>{chip(mcEngine === "genjutsu" ? quality : mcTier === "pro" ? "Pro" : "Standard", { chevron: true })}</MenuPick> : <>
+          {chip("Start frame", { icon: <ImageIcon size={14} color={t.fg} />, grow: true, faded: !m.startFrame || refs.length > 0 || vrefs.length > 0 || arefs.length > 0, onPress: m.startFrame && !(refs.length > 0 || vrefs.length > 0 || arefs.length > 0) ? () => setSheet("start") : undefined })}
+          {chip(end ? "End frame (1)" : "End frame", { icon: <ImageIcon size={14} color={t.fg} />, grow: true, faded: !caps.endFrame, onPress: caps.endFrame ? () => setSheet("end") : undefined })}
+          </>}
+          {chip(refs.length + vrefs.length + arefs.length ? `Ingredients (${refs.length + vrefs.length + arefs.length})` : "Ingredients", { icon: <Layers size={14} color={t.fg} />, grow: true, faded: !mc && ((!caps.refMax && !caps.refVideoMax) || !!start || !!end), onPress: (mc || ((caps.refMax || caps.refVideoMax) && !start && !end)) ? () => setSheet("refs") : undefined })}
+          {chip(motion ? "Motion: subject" : "Motion", { icon: <Video size={14} color={t.fg} />, grow: true, active: !!motion, onPress: () => setMotionMenu(true) })}
+          {chip("Atlas", { icon: <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.fg }} />, grow: true, onPress: () => { setAgentOn(true); setAtlasOpen(true); } })}
+          <Pressable onPress={() => { const on = !agentOn; setAgentOn(on); if (on) setAtlasOpen(true); }} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: agentOn ? t.accent : t.line2, padding: 2, alignItems: agentOn ? "flex-end" : "flex-start" }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>
+        </View>
+          <Pressable accessibilityLabel="Settings" onPress={() => setSheet("settings")} style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: settingsInUse ? t.accent : t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}><Settings size={16} color={t.fg} />{settingsInUse ? <View style={{ position: "absolute", top: 5, right: 5, width: 7, height: 7, borderRadius: 4, backgroundColor: t.accent }} /> : null}</Pressable>
         </ScrollView>
-        <Pressable onPress={() => generate()} disabled={busy || (!prompt.trim() && !start)} style={{ minHeight: 48, borderRadius: 24, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: busy || (!prompt.trim() && !start) ? 0.5 : 1 }}>
-          {busy ? <ActivityIndicator color={t.onAccent} /> : <Text style={{ color: t.onAccent, fontSize: 17, fontWeight: "600" }}>Generate</Text>}
+        <Pressable onPress={() => generate()} disabled={busy || !canGo || (mc && mcEngine === "eclone")} style={{ height: 42, borderRadius: 21, backgroundColor: canGo ? t.accent : t.line2, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 }}>
+          {busy ? <ActivityIndicator color={t.onAccent} /> : <><Text style={{ color: canGo ? t.onAccent : t.muted, fontSize: 16, fontWeight: "600" }}>Generate</Text>{price != null ? <><View style={{ width: 1, height: 16, backgroundColor: canGo ? t.onAccent : t.muted, opacity: 0.5 }} /><Text style={{ color: canGo ? t.onAccent : t.muted, fontSize: 14, fontWeight: "600" }}>◎ {fmtCredits(price)}</Text></> : null}</>}
         </Pressable>
       </View>
     </View>
@@ -112,15 +364,39 @@ export default function VideoStudio() {
 
   return (
     <Page title="Video Studio" footer={footer}>
+      <AtlasPanel open={atlasOpen} onClose={() => setAtlasOpen(false)} />
       {!current ? <Muted>Create a project on the Dashboard first.</Muted> : preview}
       <Sheet open={sheet === "ratio"} onClose={() => setSheet("")} title="Aspect ratio"><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{m.ratios.map((r) => <Chip key={r} label={r} active={r === ratio} onPress={() => { setRatio(r); setSheet(""); }} />)}</View></Sheet>
       <Sheet open={sheet === "secs"} onClose={() => setSheet("")} title="Length"><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{durations.map((d) => <Chip key={d} label={`${d} s`} active={d === secs} onPress={() => { setSecs(d); setSheet(""); }} />)}</View></Sheet>
       <Sheet open={sheet === "quality"} onClose={() => setSheet("")} title="Quality"><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{m.qualities.map((q) => <Chip key={q} label={q} active={q === quality} onPress={() => { setQuality(q); setSheet(""); }} />)}</View></Sheet>
-      <Sheet open={sheet === "model"} onClose={() => setSheet("")} title="Model" tall>{VIDEO_MODELS.map((x) => <Row key={x.id} label={x.label} sub={x.blurb} selected={x.id === mid} onPress={() => { setMid(x.id); setSheet(""); }} />)}</Sheet>
-      <Sheet open={sheet === "pics"} onClose={() => setSheet("")} title="Start frame" tall>
-        <Row label="Upload from your phone" onPress={addStart} />
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{uploads.filter((u) => u.imageUrl).slice(0, 60).map((u) => <Tile key={u.id} size={92} uri={u.imageUrl} onPress={() => { setStart(u); setSheet(""); }} />)}</View>
-      </Sheet>
+      <VideoModelPicker open={sheet === "model"} onClose={() => setSheet("")} value={mid} onPick={(x) => setMid(x.id)} creditsOn={!!config?.creditsOn} direct={config?.direct ?? []} />
+      <Modal visible={motionMenu} transparent animationType="fade" onRequestClose={() => setMotionMenu(false)}>
+        <ScaleView>
+          <Pressable style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} onPress={() => setMotionMenu(false)} />
+          <View style={{ position: "absolute", left: 244, width: 317, bottom: 201, backgroundColor: t.card, borderWidth: 1, borderColor: t.line2, borderRadius: 16, paddingVertical: 6 }}>
+            {([[Video, "Motion + subject", "Moves your subject picture like the person in one of your clips (Kling Motion Control or Genjutsu), or changes what is in a video you made (Eclone)."], [Clapperboard, "ShotMap", "Direct the shot yourself: build the set, pick the camera move, then generate from the guide video."]] as const).map(([Ic, title, text]) => (
+              <Pressable key={title} onPress={() => { setMotionMenu(false); setError(""); if (title === "ShotMap") { setMotion(null); setShotOpen(true); return; } if (motion === "subject") setMotion(null); else { setMotion("subject"); setVrefs([]); setStart(null); } }} style={{ paddingHorizontal: 14, paddingVertical: 9, gap: 2 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Ic size={14} color={t.fg} /><Text style={{ color: t.fg, fontSize: 15, fontWeight: "600" }}>{title}</Text></View>
+                <Text style={{ color: t.muted, fontSize: 13 }}>{text}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </ScaleView>
+      </Modal>
+      <VideoRefsSheet open={sheet === "start"} onClose={() => setSheet("")} title="Start frame" projectId={current?.id} pics={start ? [start] : []} onPics={(l) => { setStart(l[0] ?? null); }} picMax={1} clips={[]} onClips={() => {}} clipMax={0} sounds={[]} onSounds={() => {}} soundMax={0} />
+      <VideoRefsSheet open={sheet === "end"} onClose={() => setSheet("")} title="End frame" projectId={current?.id} pics={end ? [end] : []} onPics={(l) => { setEnd(l[0] ?? null); }} picMax={1} clips={[]} onClips={() => {}} clipMax={0} sounds={[]} onSounds={() => {}} soundMax={0} />
+      <VideoRefsSheet open={sheet === "refs"} onClose={() => setSheet("")} title="Ingredients" projectId={current?.id}
+        pics={mc ? (start ? [start] : []) : refs} onPics={(l) => (mc ? setStart(l[l.length - 1] ?? null) : setRefs(l))} picMax={mc ? 1 : Math.max(caps.refMax, 0)}
+        clips={vrefs} onClips={setVrefs} clipMax={mc ? caps.refVideoMax || 1 : caps.refVideoMax} sounds={arefs} onSounds={setArefs} soundMax={mc ? 0 : caps.refAudioMax} />
+      {vrefs[0] ? <EcloneSheet open={sheet === "eclone"} onClose={() => setSheet("")} sourceId={vrefs[0].id} sourceLabel={vrefs[0].label} pictureIds={refs.filter((r) => r.type === "upload").map((r) => r.id)} onStarted={(id) => { setSelected(id); reload(); }} /> : null}
+      <ShotMapSheet open={shotOpen} onClose={() => setShotOpen(false)} projectId={current?.id} model={shotParam ? { id: String(shotParam), name: String(shotName ?? "Model") } : null} onUse={(u: ShotUse) => {
+        setShotOpen(false); setMid("seedance_2_5"); setStart(null); setEnd(null); setMotion(null);
+        setRefs(u.refs.slice(0, 8).map((r) => ({ type: r.type, id: r.id, label: r.label ?? "Picture", url: r.url.startsWith("/") ? `${API_URL}${r.url}` : r.url })));
+        setVrefs([{ type: "render", id: u.guide.id, label: "ShotMap guide", url: "", sec: u.guide.seconds }]);
+        if (u.aspect) setRatio(u.aspect);
+        setPrompt(u.prompt); setSecs(Math.min(30, Math.max(4, Math.round(u.seconds))));
+      }} />
+      <VideoSettingsSheet open={sheet === "settings"} onClose={() => setSheet("")} label={m.label} seed={caps.seed} seedLocked={seedLocked} onSeedLocked={setSeedLocked} seedText={seedText} onSeedText={setSeedText} seedBad={seedBad} negMax={caps.negativePrompt} negative={negative} onNegative={setNegative} cfg={caps.cfgScale} creative={creative} onCreative={setCreative} multiShot={!!caps.multiShot} shotsOn={!!shotList} onShots={(on) => setShots(on ? [{ prompt: "", duration: 3 }, { prompt: "", duration: 3 }] : null)} />
       <RenderDetails item={open} onClose={() => setOpen(null)} onChanged={reload} />
     </Page>
   );

@@ -1,6 +1,7 @@
 import * as Linking from "expo-linking";
 import { ExternalLink } from "lucide-react-native";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/components/AppText";
 import { Page } from "@/components/Shell";
 import { Card, Muted } from "@/components/kit";
 import { Button } from "@/components/ui";

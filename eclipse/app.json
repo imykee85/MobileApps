@@ -9,7 +9,7 @@
     "scheme": "eclipse",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/images/icon.png",
       "supportsTablet": false,
       "bundleIdentifier": "com.cosmoslabsai.eclipse",
       "infoPlist": {
@@ -31,22 +31,44 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#000000",
+          "image": "./assets/images/splash-logo.png",
+          "imageWidth": 80
         }
       ],
       "@clerk/expo",
       "expo-secure-store",
       "expo-image",
-      "expo-audio",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Eclipse uses the microphone so you can record audio to transcribe."
+        }
+      ],
       "expo-video",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Eclipse uses the microphone so you can talk instead of typing.",
+          "speechRecognitionPermission": "Eclipse uses speech recognition to turn what you say into text.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox"
+          ]
+        }
+      ],
       [
         "expo-image-picker",
         {
           "photosPermission": "Eclipse needs your photos so you can add pictures to your projects.",
           "cameraPermission": false,
           "microphonePermission": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#c00707",
+          "defaultChannel": "default"
         }
       ]
     ],

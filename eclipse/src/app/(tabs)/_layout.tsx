@@ -1,18 +1,30 @@
+import * as SecureStore from "expo-secure-store";
+import { cloneElement, useEffect, useState, type ReactElement } from "react";
+import { menuGroups } from "@/components/Shell";
+import { ConnectMark } from "@/components/NavIcons";
 import { Tabs, usePathname, useRouter } from "expo-router";
 import { Home, Library, Network, Plus } from "lucide-react-native";
-import { Pressable, Text, View } from "react-native";
+import { Animated, Platform, Pressable, View } from "react-native";
+import { GlassView } from "expo-glass-effect";
+import { Text } from "@/components/AppText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useKeyboard } from "@/components/ScaleView";
+import { usePush } from "@/lib/push";
+import { usePurchases } from "@/lib/purchases";
 import { SessionProvider } from "@/lib/session";
 import { useTheme } from "@/theme";
 
 // The four tabs of the web app's phone bar. Every other screen is a hidden tab of this group, so the bar stays on every page; the tab it belongs to stays lit.
 const GROUPS: { name: string; label: string; href: "/" | "/create" | "/library" | "/core"; icon: typeof Home; paths: string[] }[] = [
   { name: "index", label: "Home", href: "/", icon: Home, paths: ["/", "/notifications", "/settings", "/academy", "/portfolio", "/certificates", "/motion"] },
-  { name: "create", label: "Create", href: "/create", icon: Plus, paths: ["/create", "/image", "/video", "/audio", "/design", "/treatment", "/prompts", "/canvas", "/agents"] },
-  { name: "library", label: "Library", href: "/library", icon: Library, paths: ["/library", "/gallery", "/assets", "/ingredients"] },
+  { name: "create", label: "Create", href: "/create", icon: Plus, paths: ["/create", "/image", "/video", "/audio", "/design", "/treatment", "/prompts", "/canvas", "/agents", "/gallery", "/assets", "/ingredients"] },
+  { name: "library", label: "Library", href: "/library", icon: Library, paths: ["/library"] },
   { name: "core", label: "Core", href: "/core", icon: Network, paths: ["/core", "/skills", "/tools", "/memory", "/connectors"] },
 ];
+
+// The Create tab, copied from the website's CreateTab: a plus with "Create" on the chooser (and until a studio has been used); inside a studio it shows that studio's icon and name and keeps the last one on other pages.
+const SLOT_PATHS = ["/image", "/agents", "/canvas", "/ingredients", "/gallery", "/assets", "/treatment", "/prompts", "/video", "/audio", "/design"];
+const SLOT_KEY = "eclipse-create-slot";
 
 function Bar() {
   const t = useTheme();
@@ -20,34 +32,69 @@ function Bar() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const kb = useKeyboard();
-  if (kb > 0) return null;
+  const [slot, setSlot] = useState<string | null>(null);
+  const [w, setW] = useState(0);
+  const [x] = useState(() => new Animated.Value(0));
+  const cur = GROUPS.findIndex((g) => g.paths.includes(path === "" ? "/" : path));
+  useEffect(() => { if (w > 0 && cur >= 0) Animated.spring(x, { toValue: (cur * w) / GROUPS.length, useNativeDriver: true, damping: 16, stiffness: 180, mass: 0.8 }).start(); }, [cur, w]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (SLOT_PATHS.includes(path)) { setSlot(path); SecureStore.setItemAsync(SLOT_KEY, path).catch(() => {}); return; }
+    SecureStore.getItemAsync(SLOT_KEY).then((v) => { if (v && SLOT_PATHS.includes(v)) setSlot((c) => c ?? v); }).catch(() => {});
+  }, [path]);
+  // The account pages (settings, portfolio, certificates, support, academy, motion) have no bottom bar on the web either.
+  if (kb > 0 || path === "/" || path === "" || ["/settings", "/paywall", "/portfolio", "/certificates", "/support", "/academy", "/motion", "/manual"].includes(path) || path.startsWith("/motion/")) return null;
+  const idx = GROUPS.findIndex((g) => g.paths.includes(path === "" ? "/" : path));
   return (
-    <View style={{ flexDirection: "row", backgroundColor: t.bg, paddingBottom: Math.max(insets.bottom, 8), paddingTop: 8, borderTopWidth: 1, borderTopColor: t.line }}>
-      {GROUPS.map((g) => {
-        const on = g.paths.includes(path === "" ? "/" : path);
-        const I = g.icon;
-        return (
-          <Pressable key={g.name} onPress={() => router.navigate(g.href)} style={{ flex: 1, alignItems: "center", gap: 3 }}>
-            <View style={{ paddingHorizontal: 18, paddingVertical: 6, borderRadius: 18, backgroundColor: on ? t.active : "transparent" }}><I size={22} color={on ? t.fg : t.muted} /></View>
-            <Text style={{ color: on ? t.fg : t.muted, fontSize: 12, fontWeight: on ? "600" : "500" }}>{g.label}</Text>
-          </Pressable>
-        );
-      })}
+    <View style={{ paddingHorizontal: 14, paddingBottom: Math.max(insets.bottom, 8), paddingTop: 6 }}>
+      <GlassView glassEffectStyle="regular" style={{ borderRadius: 36, overflow: "hidden", backgroundColor: Platform.OS === "ios" ? undefined : t.card, borderWidth: 1, borderColor: t.line }}>
+        <View style={{ flexDirection: "row", padding: 6 }} onLayout={(e) => setW(e.nativeEvent.layout.width - 12)}>
+          {w > 0 && idx >= 0 ? (
+            <Animated.View pointerEvents="none" style={{ position: "absolute", top: 6, bottom: 6, left: 6, width: w / GROUPS.length, transform: [{ translateX: x }] }}>
+              <GlassView glassEffectStyle="regular" isInteractive tintColor={t.mode === "dark" ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.07)"} style={{ flex: 1, borderRadius: 30, backgroundColor: Platform.OS === "ios" ? undefined : t.active }} />
+            </Animated.View>
+          ) : null}
+          {GROUPS.map((g) => {
+            const on = g.paths.includes(path === "" ? "/" : path);
+            const I = g.icon;
+            const sl = g.name === "create" && slot && path !== "/create" ? menuGroups("").flatMap((x) => x.items).find((i) => i.href === slot) : null;
+            const label = sl ? sl.label : g.label;
+            return (
+              <Pressable key={g.name} onPress={() => router.navigate(g.name === "create" && slot ? (slot as never) : g.href)} style={{ flex: 1, alignItems: "center", gap: 3, paddingVertical: 9 }}>
+                {sl ? cloneElement(sl.icon as ReactElement<{ color?: string }>, { color: on ? t.fg : t.muted }) : g.name === "core" ? <ConnectMark size={24} color={on ? t.fg : t.muted} /> : <I size={24} color={on ? t.fg : t.muted} />}
+                <Text style={{ color: on ? t.fg : t.muted, fontSize: 12, fontWeight: on ? "600" : "500" }}>{label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </GlassView>
     </View>
   );
 }
 
-const HIDDEN = ["image", "video", "audio", "design", "treatment", "prompts", "canvas", "agents", "gallery", "assets", "ingredients", "skills", "tools", "memory", "connectors", "notifications", "settings", "academy", "portfolio", "certificates", "motion"];
+const HIDDEN = ["image", "video", "audio", "design", "treatment", "prompts", "canvas", "agents", "gallery", "assets", "ingredients", "skills", "tools", "memory", "connectors", "notifications", "settings", "support", "academy", "portfolio", "certificates", "motion", "manual", "paywall"];
+
+function Push() { usePush(); usePurchases(); return null; }
+
+// A new account answers the onboarding questions once (the sign-up screen leaves a note, the questions page clears it).
+function OnboardingGate() {
+  const router = useRouter();
+  useEffect(() => {
+    Promise.all([SecureStore.getItemAsync("eclipse-onboarding-pending"), SecureStore.getItemAsync("eclipse-onboarding-done")]).then(([p, d]) => { if (p && !d) router.replace("/onboarding" as never); }).catch(() => {});
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
 
 export default function TabsLayout() {
   return (
     <SessionProvider>
-      <Tabs tabBar={() => <Bar />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: "transparent" } }}>
+      <Push />
+      <OnboardingGate />
+      <Tabs tabBar={() => <Bar />} screenOptions={{ headerShown: false, freezeOnBlur: true, sceneStyle: { backgroundColor: "transparent" } }}>
         <Tabs.Screen name="index" />
         <Tabs.Screen name="create" />
         <Tabs.Screen name="library" />
         <Tabs.Screen name="core" />
-        {HIDDEN.map((n) => <Tabs.Screen key={n} name={n} options={{ href: null }} />)}
+        {HIDDEN.map((n) => <Tabs.Screen key={n} name={n} />)}
       </Tabs>
     </SessionProvider>
   );

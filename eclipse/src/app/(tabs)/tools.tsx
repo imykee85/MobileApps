@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 import { Image } from "expo-image";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/AppText";
 import { Page } from "@/components/Shell";
 import { Heading, Muted } from "@/components/kit";
 import { TOOLS } from "@/lib/catalog";

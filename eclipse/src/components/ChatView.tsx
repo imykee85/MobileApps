@@ -1,6 +1,7 @@
 import { Image } from "expo-image";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import { Text } from "@/components/AppText";
 import * as Clipboard from "expo-clipboard";
 import { Muted } from "@/components/kit";
 import { useApi } from "@/lib/api";

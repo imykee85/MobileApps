@@ -1,7 +1,8 @@
 import { Check } from "lucide-react-native";
 import * as Linking from "expo-linking";
 import { useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/components/AppText";
 import { Page } from "@/components/Shell";
 import { Muted, Row, Spinner } from "@/components/kit";
 import { useApi } from "@/lib/api";

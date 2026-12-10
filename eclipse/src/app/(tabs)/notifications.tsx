@@ -1,24 +1,17 @@
-import { Bell, Check, X } from "lucide-react-native";
-import { useEffect, useState } from "react";
-import { View } from "react-native";
+import { useRouter, type Href } from "expo-router";
 import { Page } from "@/components/Shell";
-import { Empty, Muted, Row, Spinner } from "@/components/kit";
-import { useApi } from "@/lib/api";
-import { useTheme } from "@/theme";
+import { NotificationsList } from "@/components/NotificationsList";
+import { useNotifications } from "@/lib/notifications";
+import { useEffect } from "react";
 
-type Note = { id: string; ok: boolean; title: string; body?: string; at: string };
-
+// The full-page notifications, opened from the panel's expand button or the side menu.
 export default function Notifications() {
-  const t = useTheme();
-  const api = useApi();
-  const [items, setItems] = useState<Note[] | null>(null);
-  useEffect(() => { api.get<{ items: Note[] }>("/api/notifications").then((r) => setItems(r.items ?? [])).catch(() => setItems([])); }, [api]);
+  const router = useRouter();
+  const n = useNotifications();
+  useEffect(() => { n.markSeen(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <Page title="Notifications">
-      {items === null ? <Spinner /> : !items.length ? <Empty title="You're all caught up" icon={<Bell size={30} color={t.muted} />} /> : items.map((n) => (
-        <Row key={n.id} label={n.title} sub={n.body ?? new Date(n.at).toLocaleString()} left={n.ok ? <Check size={20} color="#2e9e5b" /> : <X size={20} color={t.danger} />} />
-      ))}
-      <View />
+    <Page title="Notifications" account>
+      <NotificationsList items={n.items} invites={n.invites} seen={n.seen} onJoin={async (i) => { await i.join(); }} onOpen={(p) => router.push(p as Href)} />
     </Page>
   );
 }

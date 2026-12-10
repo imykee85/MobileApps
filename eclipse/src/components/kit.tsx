@@ -1,6 +1,7 @@
 // Small shared pieces the screens are built from, in the web app's look (outlined pills, cards, bottom sheets).
 import { useEffect, useState, type ReactNode } from "react";
-import { ActivityIndicator, Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { ActivityIndicator, Animated, Modal, Pressable, ScrollView, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { Text } from "@/components/AppText";
 import { Image } from "expo-image";
 import { ScaleView } from "@/components/ScaleView";
 import { useTheme } from "@/theme";

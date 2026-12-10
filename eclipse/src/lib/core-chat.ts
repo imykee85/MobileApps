@@ -21,14 +21,14 @@ export function useCoreChat(projectId?: string | null) {
     setLines(r.lines ?? []); setChatId(r.id); chat.current = r.id; setError("");
   }, [api]);
 
-  const send = useCallback(async (message: string, model?: string) => {
+  const send = useCallback(async (message: string, model?: string, images?: string[]) => {
     if (busy || !message.trim()) return;
     setBusy(true); setError("");
     setLines((l) => [...l, { role: "user", parts: [{ kind: "text", text: message }] }, { role: "assistant", parts: [] }]);
     const patch = (fn: (p: Part[]) => Part[]) => setLines((l) => { const c = l.slice(); const last = c[c.length - 1]; if (last?.role === "assistant") c[c.length - 1] = { ...last, parts: fn(last.parts) }; return c; });
     try {
       const token = await api.getToken();
-      const res = await streamFetch(`${API_URL}/api/connect/chat`, { method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ message, chatId: chat.current, projectId, model }) });
+      const res = await streamFetch(`${API_URL}/api/connect/chat`, { method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ message, chatId: chat.current, projectId, model, images }) });
       if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(typeof d?.error === "string" ? d.error : `Request failed (${res.status})`); }
       const reader = res.body?.getReader();
       if (!reader) throw new Error("No answer came back.");

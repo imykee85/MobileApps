@@ -1,10 +1,12 @@
+import { Text } from "@/components/AppText";
 import { useSignUp } from "@clerk/expo";
 import { Link, useRouter } from "expo-router";
+import * as SecureStore from "expo-secure-store";
 import { useState } from "react";
 import { View } from "react-native";
 import * as Linking from "expo-linking";
 import { Eye, EyeOff } from "lucide-react-native";
-import { Pressable, Text } from "react-native";
+import { Pressable } from "react-native";
 import { AuthShell, Divider } from "@/components/AuthShell";
 import { Body, Button, Field } from "@/components/ui";
 import { API_URL } from "@/lib/config";
@@ -36,7 +38,7 @@ export default function SignUp() {
     setError("");
     const r = await signUp.verifications.verifyEmailCode({ code });
     if (r.error) { setError(r.error.longMessage || r.error.message || "That code did not work."); return; }
-    if (signUp.status === "complete") await signUp.finalize({ navigate: () => router.replace("/") });
+    if (signUp.status === "complete") { await SecureStore.setItemAsync("eclipse-onboarding-pending", "1").catch(() => {}); await signUp.finalize({ navigate: () => router.replace("/onboarding") }); }
   }
 
   const label = (text: string) => <Text style={{ color: t.fg, fontSize: 15 }}>{text}</Text>;
