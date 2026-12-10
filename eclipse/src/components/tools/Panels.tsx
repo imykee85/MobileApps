@@ -60,7 +60,7 @@ export function RelightPanel({ open, uri, tiers, unit, freeLeft, busy, error, on
     <ToolSheet open={open} onClose={onClose} title={LIGHT_NAME} subtitle="The same picture, lit from somewhere else" thumb={uri}>
       <Label>Light preview</Label>
       <View>
-        <Stage uri={uri} kind="light" items={lights} sel={sel} onSelect={setSel} onMove={(i, rotate, elevation) => setLights((l) => l.map((x, k) => (k === i ? cleanLight({ ...x, rotate, elevation }) : x)))} />
+        <Stage uri={uri} kind="light" items={lights} sel={sel} onSelect={setSel} onMove={(i, p) => setLights((l) => l.map((x, k) => (k === i ? cleanLight({ ...x, ...p }) : x)))} />
         {changed ? <Pressable accessibilityLabel="Reset the lights" onPress={() => { setLights([DEFAULT_LIGHT]); setSel(0); }} style={{ position: "absolute", right: 8, bottom: 8, width: 30, height: 30, borderRadius: 9, borderWidth: 1, borderColor: t.line, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}><RotateCcw size={14} color={t.fg} /></Pressable> : null}
       </View>
       <Label>Quick select</Label>
@@ -115,7 +115,7 @@ export function CameraPanel({ open, uri, tiers, unit, freeLeft, busy, error, onR
     <ToolSheet open={open} onClose={onClose} title={CAM_NAME} subtitle="The same picture from a new camera position" thumb={uri}>
       <Label>Camera preview</Label>
       <View>
-        <Stage uri={uri} kind="camera" items={cams.map((c) => ({ rotate: c.rotate, elevation: c.vertical, color: "#4f6bff" }))} sel={sel} onSelect={setSel} onMove={(i, rotate, elevation) => setCams((l) => moveCams(l, i, cleanCam({ ...l[i], rotate, vertical: elevation }), locked))} />
+        <Stage uri={uri} kind="camera" items={cams} sel={sel} onSelect={setSel} onMove={(i, p) => setCams((l) => moveCams(l, i, cleanCam({ ...l[i], ...p }), locked))} />
         {changed ? <Pressable accessibilityLabel="Reset the cameras" onPress={() => { setCams(startCams(1)); setSel(0); }} style={{ position: "absolute", left: 8, bottom: 8, width: 30, height: 30, borderRadius: 9, borderWidth: 1, borderColor: t.line, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}><RotateCcw size={14} color={t.fg} /></Pressable> : null}
         <View style={{ position: "absolute", top: 8, right: 8, width: 64, height: 76, backgroundColor: "#1a1a20", borderRadius: 10, overflow: "hidden", alignItems: "center", justifyContent: "center" }}>
           <Image source={{ uri }} style={{ width: "70%", height: "70%", transform: [{ perspective: 180 }, { rotateY: `${-Math.round(rot)}deg` }, { rotateX: `${Math.round(cam.vertical * 0.5)}deg` }, { scale: ZOOM_SCALE[cam.zoom] }] }} contentFit="contain" />
