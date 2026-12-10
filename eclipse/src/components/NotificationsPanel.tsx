@@ -1,6 +1,6 @@
-import { Maximize2 } from "lucide-react-native";
-import { useEffect } from "react";
-import { Modal, Pressable, ScrollView, View } from "react-native";
+import { X } from "lucide-react-native";
+import { useEffect, useState } from "react";
+import { Animated, Modal, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/AppText";
 import { NotificationsList } from "@/components/NotificationsList";
@@ -9,25 +9,29 @@ import { type Invite, type NotifItem } from "@/lib/notifications";
 import { SCALE } from "@/lib/scale";
 import { useTheme } from "@/theme";
 
-// The small panel under the bell (the web's nt-pop): title, a button that opens the full page, then the list.
+// The notifications panel: rises from the bottom the same way the account panel does (rounded top, close button at the top left), with the list inside.
 export function NotificationsPanel({ open, onClose, go, data }: { open: boolean; onClose: () => void; go: (path: string) => void; data: { items: NotifItem[]; invites: Invite[]; seen: number; markSeen: () => void; reload: () => Promise<void> } }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  useEffect(() => { if (open) data.markSeen(); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
-  const top = insets.top / SCALE + 58 + 10;
+  const [shown, setShown] = useState(open);
+  const [y] = useState(() => new Animated.Value(900));
+  const [fade] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (open) { setShown(true); data.markSeen(); Animated.parallel([Animated.timing(y, { toValue: 0, duration: 300, useNativeDriver: true }), Animated.timing(fade, { toValue: 1, duration: 240, useNativeDriver: true })]).start(); }
+    else Animated.parallel([Animated.timing(y, { toValue: 900, duration: 240, useNativeDriver: true }), Animated.timing(fade, { toValue: 0, duration: 200, useNativeDriver: true })]).start(() => setShown(false));
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const top = insets.top / SCALE + 8, bottom = insets.bottom / SCALE;
   return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={shown} transparent animationType="none" onRequestClose={onClose}>
       <ScaleView insets>
-        <Pressable style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0 }} onPress={onClose} accessibilityLabel="Close" />
-        <View style={{ position: "absolute", top, right: 14, width: 320, maxHeight: "72%", padding: 18, paddingBottom: 14, borderRadius: 22, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, shadowColor: "#000", shadowOpacity: 0.5, shadowRadius: 30, shadowOffset: { width: 0, height: 18 } }}>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-            <Text style={{ color: t.fg, fontSize: 15, fontWeight: "700", letterSpacing: -0.15 }}>Notifications</Text>
-            <Pressable accessibilityLabel="Open notifications as a full page" onPress={() => { onClose(); go("/notifications"); }} hitSlop={8} style={{ width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" }}><Maximize2 size={15} color={t.muted} /></Pressable>
-          </View>
-          <ScrollView showsVerticalScrollIndicator={false}>
+        <Animated.View style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: "rgba(0,0,0,0.5)", opacity: fade }}><Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Close" /></Animated.View>
+        <Animated.View style={{ position: "absolute", top, bottom: 0, left: 0, right: 0, backgroundColor: t.bg, borderTopLeftRadius: 36, borderTopRightRadius: 36, borderWidth: 1, borderBottomWidth: 0, borderColor: t.line2, overflow: "hidden", transform: [{ translateY: y }] }}>
+          <Pressable accessibilityLabel="Close" onPress={onClose} style={{ position: "absolute", top: 18, left: 18, zIndex: 3, width: 48, height: 48, borderRadius: 24, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}><X size={22} color={t.fg} /></Pressable>
+          <ScrollView contentContainerStyle={{ paddingTop: 40, paddingHorizontal: 22, paddingBottom: 30 + bottom }} showsVerticalScrollIndicator={false}>
+            <Text style={{ color: t.fg, fontSize: 28, fontWeight: "700", letterSpacing: -0.5, textAlign: "center", marginBottom: 22 }}>Notifications</Text>
             <NotificationsList items={data.items} invites={data.invites} seen={data.seen} onJoin={async (i) => { await i.join(); onClose(); }} onOpen={(p) => { onClose(); go(p); }} />
           </ScrollView>
-        </View>
+        </Animated.View>
       </ScaleView>
     </Modal>
   );

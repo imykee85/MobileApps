@@ -397,7 +397,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
                 </View>
               ) : null}
               <View style={{ padding: 12, paddingBottom: 24, borderTopWidth: 1, borderTopColor: t.line }}>
-                <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 22, backgroundColor: t.input, padding: 8, flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
+                <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 22, backgroundColor: t.box, padding: 8, flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
                   <Pressable accessibilityLabel="Add a file" disabled={busy || !room} onPress={() => setAddMenu((v) => !v)} style={{ width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", opacity: busy ? 0.5 : 1 }}><Plus size={17} color={t.muted} /></Pressable>
                   <TextInput value={text} onChangeText={setText} multiline placeholder="Message Atlas…" placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, maxHeight: 100, minHeight: 32 }} />
                   {busy

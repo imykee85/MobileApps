@@ -1,7 +1,7 @@
 // Calls the Eclipse server the way the website does, but signed with the Clerk session token (Authorization: Bearer ...) instead of a cookie.
 // The server's routes are unchanged. A native request carries no browser Origin, so the cross-site write wall (src/lib/cross-site.ts on the web side) lets it through.
 import { useAuth } from "@clerk/expo";
-import { useCallback, useMemo } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { API_URL } from "@/lib/config";
 
 export class ApiError extends Error {
@@ -46,3 +46,19 @@ export function useApi() {
 }
 
 export const errText = (e: unknown, fallback = "Something went wrong. Please try again.") => (e instanceof Error && e.message ? e.message : fallback);
+
+/** The sign-in header as a value, kept fresh, so a picture's source can carry it straight from render (expo-image takes `headers`). One provider near the root refreshes it; every tile just reads it. */
+const AuthHeadersCtx = createContext<Record<string, string> | undefined>(undefined);
+export function AuthHeadersProvider({ children }: { children: ReactNode }) {
+  const { getToken } = useAuth();
+  const [h, setH] = useState<Record<string, string> | undefined>();
+  useEffect(() => {
+    let live = true;
+    const load = () => getToken().then((tk) => { if (live && tk) setH((c) => (c?.Authorization === `Bearer ${tk}` ? c : { Authorization: `Bearer ${tk}` })); }).catch(() => {});
+    load();
+    const id = setInterval(load, 45_000);
+    return () => { live = false; clearInterval(id); };
+  }, [getToken]);
+  return <AuthHeadersCtx.Provider value={h}>{children}</AuthHeadersCtx.Provider>;
+}
+export const useAuthHeaders = () => useContext(AuthHeadersCtx);

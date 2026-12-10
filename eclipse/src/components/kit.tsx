@@ -1,9 +1,12 @@
 // Small shared pieces the screens are built from, in the web app's look (outlined pills, cards, bottom sheets).
 import { useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, Animated, Modal, Pressable, ScrollView, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { X } from "lucide-react-native";
 import { Text } from "@/components/AppText";
 import { Image } from "expo-image";
-import { ScaleView } from "@/components/ScaleView";
+import { ScaleView, useKeyboard } from "@/components/ScaleView";
+import { useAuthHeaders } from "@/lib/api";
+import { API_URL } from "@/lib/config";
 import { useTheme } from "@/theme";
 
 export function Chip({ label, icon, active, onPress, disabled, right, style }: { label?: string; icon?: ReactNode; active?: boolean; onPress?: () => void; disabled?: boolean; right?: ReactNode; style?: StyleProp<ViewStyle> }) {
@@ -46,20 +49,28 @@ export function Empty({ title, body, icon }: { title: string; body?: string; ico
 export function Spinner({ pad = 24 }: { pad?: number }) { const t = useTheme(); return <View style={{ padding: pad, alignItems: "center" }}><ActivityIndicator color={t.accent} /></View>; }
 
 // A bottom sheet over the page (full width, only the top corners round), the same as the phone pop-ups on the web.
-export function Sheet({ open, onClose, title, children, tall }: { open: boolean; onClose: () => void; title?: string; children: ReactNode; tall?: boolean }) {
+function SheetBody({ onClose, title, children, tall, open }: { onClose: () => void; title?: string; children: ReactNode; tall?: boolean; open: boolean }) {
   const t = useTheme();
+  const kb = useKeyboard(); // a sheet with a text box rises above the keyboard instead of hiding behind it
   const [y] = useState(() => new Animated.Value(40));
   useEffect(() => { if (open) { y.setValue(40); Animated.timing(y, { toValue: 0, duration: 180, useNativeDriver: true }).start(); } }, [open, y]);
   return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-      <ScaleView>
+    <>
       <Pressable style={s.scrim} onPress={onClose} />
-      <Animated.View style={[s.sheet, { backgroundColor: t.card, borderColor: t.line, transform: [{ translateY: y }], maxHeight: tall ? "92%" : "75%" }]}>
+      <Animated.View style={[s.sheet, { backgroundColor: t.card, borderColor: t.line, bottom: kb, transform: [{ translateY: y }], maxHeight: tall ? "92%" : "75%" }]}>
         <View style={[s.grab, { backgroundColor: t.line2 }]} />
+        {tall ? <Pressable accessibilityLabel="Close" onPress={onClose} hitSlop={10} style={{ position: "absolute", top: 12, right: 14, zIndex: 5, width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: t.hover, borderWidth: 1, borderColor: t.line2 }}><X size={17} color={t.fg} /></Pressable> : null}
         {title ? <Text style={{ color: t.fg, fontSize: 18, fontWeight: "700", paddingHorizontal: 18, paddingBottom: 8 }}>{title}</Text> : null}
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 18, paddingTop: 6, gap: 10 }}>{children}</ScrollView>
       </Animated.View>
-      </ScaleView>
+    </>
+  );
+}
+
+export function Sheet({ open, onClose, title, children, tall }: { open: boolean; onClose: () => void; title?: string; children: ReactNode; tall?: boolean }) {
+  return (
+    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
+      <ScaleView><SheetBody open={open} onClose={onClose} title={title} tall={tall}>{children}</SheetBody></ScaleView>
     </Modal>
   );
 }
@@ -78,11 +89,13 @@ export function Row({ label, sub, onPress, selected, right, left }: { label: str
   );
 }
 
-export function Tile({ uri, size, onPress, badge, children }: { uri?: string | null; size: number; onPress?: () => void; badge?: ReactNode; children?: ReactNode }) {
+export function Tile({ uri, size, onPress, badge, children, thumb }: { uri?: string | null; size: number; onPress?: () => void; badge?: ReactNode; children?: ReactNode; thumb?: { type: "render" | "upload"; id: string } }) {
   const t = useTheme();
+  const headers = useAuthHeaders();
+  const [full, setFull] = useState(false);
   return (
     <Pressable onPress={onPress} style={{ width: size, height: size, borderRadius: 12, overflow: "hidden", backgroundColor: t.card, borderWidth: 1, borderColor: t.line }}>
-      {uri ? <Image source={{ uri }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={150} /> : <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>{children}</View>}
+      {uri ? <Image source={thumb && !full ? { uri: `${API_URL}/api/${thumb.type === "render" ? "generations" : "uploads"}/${thumb.id}/thumb`, headers } : { uri }} onError={() => setFull(true)} recyclingKey={thumb?.id} cachePolicy="disk" style={{ width: "100%", height: "100%" }} contentFit="cover" transition={0} /> : <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>{children}</View>}
       {badge}
     </Pressable>
   );

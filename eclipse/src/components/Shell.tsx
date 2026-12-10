@@ -3,7 +3,8 @@ import { sidePad } from "@/lib/scale";
 import { useAuth, useUser } from "@clerk/expo";
 import { useRouter, usePathname, type Href } from "expo-router";
 import { Bell, ChevronLeft, CircleDollarSign, FolderOpen, Images, GraduationCap, Layers, LayoutDashboard, Library, LogOut, Menu, Moon, Mic, Image as ImageIcon, Clapperboard, Box, Workflow, Lightbulb, MessageSquare, Network, Settings, Sun, Users, Wrench, X, Award, Briefcase, Brain, Puzzle, Plug, Film } from "lucide-react-native";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ScrollTickCtx } from "@/lib/viewport";
 import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "@/components/AppText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -46,6 +47,10 @@ export function Header({ title, back, account }: { title: string; back?: boolean
   const [menu, setMenu] = useState(false);
   const [me, setMe] = useState(false);
   const [bell, setBell] = useState(false);
+  const [everMenu, setEverMenu] = useState(false), [everBell, setEverBell] = useState(false), [everMe, setEverMe] = useState(false);
+  useEffect(() => { if (menu) setEverMenu(true); }, [menu]);
+  useEffect(() => { if (bell) setEverBell(true); }, [bell]);
+  useEffect(() => { if (me) setEverMe(true); }, [me]);
   const nt = useNotifications();
   const api = useApi();
   const { signOut } = useAuth();
@@ -83,28 +88,34 @@ export function Header({ title, back, account }: { title: string; back?: boolean
       </View>
       {home ? <View style={{ height: 1, backgroundColor: t.line }} /> : null}
 
-      <SideDrawer open={menu} onClose={() => setMenu(false)} />
-
-      <NotificationsPanel open={bell} onClose={() => setBell(false)} go={(p) => go(p as Href)} data={nt} />
-      <AvatarMenu open={me} onClose={() => setMe(false)} go={go} onSignOut={async () => { setMe(false); await unregisterPush(api); signOut(); }} />
+      {/* the panels are built the first time they are opened, so a screen does not start three of them (and their network calls) just to show the header */}
+      {everMenu ? <SideDrawer open={menu} onClose={() => setMenu(false)} /> : null}
+      {everBell ? <NotificationsPanel open={bell} onClose={() => setBell(false)} go={(p) => go(p as Href)} data={nt} /> : null}
+      {everMe ? <AvatarMenu open={me} onClose={() => setMe(false)} go={go} onSignOut={async () => { setMe(false); await unregisterPush(api); signOut(); }} /> : null}
     </View>
   );
 }
 
 // A screen: header, a scrolling body, and an optional docked footer (a prompt box) that rides above the keyboard.
-export function Page({ title, children, footer, back, scroll = true, pad = true, account }: { title: string; children: ReactNode; footer?: ReactNode; back?: boolean; scroll?: boolean; pad?: boolean; account?: boolean }) {
+export function Page({ title, children, footer, back, scroll = true, pad = true, account, onScrollWindow }: { title: string; children: ReactNode; footer?: ReactNode; back?: boolean; scroll?: boolean; pad?: boolean; account?: boolean; onScrollWindow?: (top: number, bottom: number, contentHeight: number) => void }) {
   const t = useTheme();
   const kb = useKeyboard();
+  const [vh, setVh] = useState(900);
+  const [tick, setTick] = useState(0);
+  const lastTick = useRef(0);
   const body = scroll
-    ? <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: pad ? sidePad() : 0, paddingBottom: 28, gap: 16 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">{account ? <Text style={{ color: t.fg, fontSize: 31, fontWeight: "700", letterSpacing: -1, marginTop: 31 }}>{title}</Text> : null}{children}</ScrollView>
+    ? <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: pad ? sidePad() : 0, paddingBottom: 28, gap: 16 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" onLayout={(e) => { setVh(e.nativeEvent.layout.height); onScrollWindow?.(0, e.nativeEvent.layout.height, 0); }} scrollEventThrottle={120} onScroll={(e) => { const y = e.nativeEvent.contentOffset.y; onScrollWindow?.(y, y + vh, e.nativeEvent.contentSize.height); if (Math.abs(y - lastTick.current) > 120) { lastTick.current = y; setTick((n) => n + 1); } }} onMomentumScrollEnd={() => setTick((n) => n + 1)}>{account ? <Text style={{ color: t.fg, fontSize: 31, fontWeight: "700", letterSpacing: -1, marginTop: 31 }}>{title}</Text> : null}{children}</ScrollView>
     : <View style={{ flex: 1, padding: pad ? 16 : 0 }}>{children}</View>;
+  const tickValue = scroll ? tick : null;
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <Header title={title} back={back} account={account} />
-      <View style={{ flex: 1, paddingBottom: kb }}>
-        {body}
-        {footer}
-      </View>
+      <ScrollTickCtx.Provider value={tickValue}>
+        <View style={{ flex: 1, paddingBottom: kb }}>
+          {body}
+          {footer}
+        </View>
+      </ScrollTickCtx.Provider>
     </View>
   );
 }

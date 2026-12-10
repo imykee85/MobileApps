@@ -81,7 +81,8 @@ export default function VideoStudio() {
   const [agentOn, setAgentOn] = useState(false);
   const [motionMenu, setMotionMenu] = useState(false);
   const [shotOpen, setShotOpen] = useState(false);
-  const { shotmap: shotParam, name: shotName, prompt: carried } = useLocalSearchParams<{ shotmap?: string; name?: string; prompt?: string }>();
+  const { shotmap: shotParam, name: shotName, prompt: carried, tool: toolParam } = useLocalSearchParams<{ shotmap?: string; name?: string; prompt?: string; tool?: string }>();
+  useEffect(() => { if (toolParam) setSelected(toolParam); }, [toolParam]);
   useEffect(() => { if (carried) setPrompt(carried); }, [carried]);
   useEffect(() => { if (shotParam) setShotOpen(true); }, [shotParam]);
   const { below } = useAccess();
@@ -271,7 +272,7 @@ export default function VideoStudio() {
   const footer = (
     <View style={{ paddingHorizontal: 9, paddingTop: 8, paddingBottom: 21, backgroundColor: t.bg }}>
       {error ? <Text style={{ color: t.danger, fontSize: 14, marginBottom: 6 }}>{error}</Text> : null}
-      <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.input, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10, gap: 10 }}>
+      <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.box, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10, gap: 10 }}>
         {start || end || refs.length || vrefs.length || arefs.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingTop: 6 }} style={{ flexGrow: 0 }}>
             {[...(start ? [{ k: "start", tag: mc ? "Picture" : "Start", url: start.url, rm: () => setStart(null) }] : []), ...(end ? [{ k: "end", tag: "End", url: end.url, rm: () => setEnd(null) }] : []),

@@ -54,7 +54,7 @@ export function ChatBox({ onSend, busy, placeholder, error, top }: { onSend: (t:
     <View style={{ padding: 12, gap: 8, borderTopWidth: 1, borderTopColor: t.line, backgroundColor: t.bg }}>
       {error ? <Text style={{ color: t.danger, fontSize: 14 }}>{error}</Text> : null}
       {top}
-      <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 22, backgroundColor: t.input, padding: 10, flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
+      <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 22, backgroundColor: t.box, padding: 10, flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
         <TextInput value={text} onChangeText={setText} multiline placeholder={placeholder} placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, maxHeight: 110, minHeight: 36 }} />
         <Pressable onPress={go} disabled={busy || !text.trim()} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: busy || !text.trim() ? 0.5 : 1 }}><ArrowUp size={20} color={t.onAccent} /></Pressable>
       </View>

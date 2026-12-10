@@ -57,7 +57,7 @@ export default function ImageStudio() {
   const [toolErr, setToolErr] = useState("");
   const [toolNote, setToolNote] = useState("");
   const [qty, setQty] = useState(1);
-  const { prompt: carried } = useLocalSearchParams<{ prompt?: string }>();
+  const { prompt: carried, tool: toolParam } = useLocalSearchParams<{ prompt?: string; tool?: string }>();
   const [prompt, setPrompt] = useState(carried ?? "");
   useEffect(() => { if (carried) setPrompt(carried); }, [carried]);
   const [refs, setRefs] = useState<Ref[]>([]);
@@ -65,6 +65,7 @@ export default function ImageStudio() {
   const [error, setError] = useState("");
   const [sheet, setSheet] = useState<"" | "model" | "ratio" | "refs">("");
   const [selected, setSelected] = useState<string | null>(null);
+  useEffect(() => { if (toolParam) setSelected(toolParam); }, [toolParam]);
   const [open, setOpen] = useState<Render | null>(null);
   const [uploads, setUploads] = useState<Ref[]>([]);
 
@@ -298,7 +299,7 @@ export default function ImageStudio() {
       </Pressable>
       {items.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-          {items.slice(0, 12).map((r) => <Tile key={r.id} size={32} uri={r.status === "completed" ? r.imageUrl : null} onPress={() => setSelected(r.id === selected ? null : r.id)}>{r.status === "pending" ? <ActivityIndicator color={t.accent} /> : null}</Tile>)}
+          {items.slice(0, 12).map((r) => <Tile key={r.id} size={32} thumb={{ type: "render", id: r.id }} uri={r.status === "completed" ? r.imageUrl : null} onPress={() => setSelected(r.id === selected ? null : r.id)}>{r.status === "pending" ? <ActivityIndicator color={t.accent} /> : null}</Tile>)}
           <Pressable onPress={() => router.navigate("/gallery")} style={{ width: 32, height: 32, borderRadius: 8, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><ArrowRight size={16} color={t.fg} /></Pressable>
         </ScrollView>
       ) : null}
@@ -332,7 +333,7 @@ export default function ImageStudio() {
         </ScrollView>
       ) : null}
       {toolNote && toolPic ? <Text style={{ color: t.muted, fontSize: 14, marginBottom: 6 }}>{toolNote}</Text> : null}
-      <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.input, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10, gap: 10 }}>
+      <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.box, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10, gap: 10 }}>
         {refs.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {refs.map((r, i) => (

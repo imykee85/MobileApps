@@ -5,13 +5,14 @@ import { ConnectMark } from "@/components/NavIcons";
 import { Tabs, usePathname, useRouter } from "expo-router";
 import { Home, Library, Network, Plus } from "lucide-react-native";
 import { Animated, Platform, Pressable, View } from "react-native";
-import { GlassView } from "expo-glass-effect";
+import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import { Text } from "@/components/AppText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useKeyboard } from "@/components/ScaleView";
 import { usePush } from "@/lib/push";
 import { usePurchases } from "@/lib/purchases";
 import { SessionProvider } from "@/lib/session";
+import { AuthHeadersProvider } from "@/lib/api";
 import { useTheme } from "@/theme";
 
 // The four tabs of the web app's phone bar. Every other screen is a hidden tab of this group, so the bar stays on every page; the tab it belongs to stays lit.
@@ -25,6 +26,8 @@ const GROUPS: { name: string; label: string; href: "/" | "/create" | "/library" 
 // The Create tab, copied from the website's CreateTab: a plus with "Create" on the chooser (and until a studio has been used); inside a studio it shows that studio's icon and name and keeps the last one on other pages.
 const SLOT_PATHS = ["/image", "/agents", "/canvas", "/ingredients", "/gallery", "/assets", "/treatment", "/prompts", "/video", "/audio", "/design"];
 const SLOT_KEY = "eclipse-create-slot";
+
+const glass = Platform.OS === "ios" && isLiquidGlassAvailable();
 
 function Bar() {
   const t = useTheme();
@@ -46,11 +49,11 @@ function Bar() {
   const idx = GROUPS.findIndex((g) => g.paths.includes(path === "" ? "/" : path));
   return (
     <View style={{ paddingHorizontal: 14, paddingBottom: Math.max(insets.bottom, 8), paddingTop: 6 }}>
-      <GlassView glassEffectStyle="regular" style={{ borderRadius: 36, overflow: "hidden", backgroundColor: Platform.OS === "ios" ? undefined : t.card, borderWidth: 1, borderColor: t.line }}>
+      <GlassView glassEffectStyle="regular" colorScheme={t.mode} style={{ borderRadius: 36, overflow: "hidden", backgroundColor: glass ? undefined : t.card, borderWidth: 1, borderColor: t.line }}>
         <View style={{ flexDirection: "row", padding: 6 }} onLayout={(e) => setW(e.nativeEvent.layout.width - 12)}>
           {w > 0 && idx >= 0 ? (
             <Animated.View pointerEvents="none" style={{ position: "absolute", top: 6, bottom: 6, left: 6, width: w / GROUPS.length, transform: [{ translateX: x }] }}>
-              <GlassView glassEffectStyle="regular" isInteractive tintColor={t.mode === "dark" ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.07)"} style={{ flex: 1, borderRadius: 30, backgroundColor: Platform.OS === "ios" ? undefined : t.active }} />
+              <GlassView glassEffectStyle="regular" colorScheme={t.mode} isInteractive tintColor={t.mode === "dark" ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.07)"} style={{ flex: 1, borderRadius: 30, backgroundColor: glass ? undefined : t.active }} />
             </Animated.View>
           ) : null}
           {GROUPS.map((g) => {
@@ -87,6 +90,7 @@ function OnboardingGate() {
 export default function TabsLayout() {
   return (
     <SessionProvider>
+      <AuthHeadersProvider>
       <Push />
       <OnboardingGate />
       <Tabs tabBar={() => <Bar />} screenOptions={{ headerShown: false, freezeOnBlur: true, sceneStyle: { backgroundColor: "transparent" } }}>
@@ -96,6 +100,7 @@ export default function TabsLayout() {
         <Tabs.Screen name="core" />
         {HIDDEN.map((n) => <Tabs.Screen key={n} name={n} />)}
       </Tabs>
+      </AuthHeadersProvider>
     </SessionProvider>
   );
 }

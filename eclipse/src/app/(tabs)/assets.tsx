@@ -141,7 +141,7 @@ export default function Assets() {
         </View>
       ) : (
         <View style={{ gap: 16 }}>
-          {showPics && pl.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{pl.map((u) => <Tile key={u.id} size={size} uri={u.imageUrl} badge={atBadge("upload", u.id, u.name)} />)}</View> : null}
+          {showPics && pl.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{pl.map((u) => <Tile key={u.id} size={size} thumb={{ type: "upload", id: u.id }} uri={u.imageUrl} badge={atBadge("upload", u.id, u.name)} />)}</View> : null}
           {showVids && vl.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{vl.map((v) => <Tile key={v.id} size={size} uri={null} onPress={() => setOpenVideo(v)} badge={<>{atBadge("render", v.id, v.prompt ?? "Video")}<View style={{ position: "absolute", right: 5, bottom: 5, backgroundColor: "rgba(0,0,0,.6)", borderRadius: 10, padding: 4 }}><Play size={12} color="#fff" /></View></>}><Play size={20} color={t.muted} /></Tile>)}</View> : null}
           {showAud && al.length ? <View>{al.map((a) => <View key={a.id}><AudioRow item={a} /><Pressable onPress={() => { setNameErr(""); setNameDraft(""); setNaming({ kind: "audio", id: a.id, label: a.text ?? "Sound" }); }} style={{ flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", paddingVertical: 4 }}><AtSign size={13} color={t.muted} /><Text style={{ color: t.muted, fontSize: 13 }}>{namesOf("audio", a.id).map((x) => `@${x.name}`).join(" ") || "Add a name"}</Text></Pressable></View>)}</View> : null}
         </View>

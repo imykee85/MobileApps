@@ -4,6 +4,7 @@ export type Render = {
   width: number | null; height: number | null; resolution: string | null; projectId: string | null; aspectRatio: string | null; seed: number | null;
   status: "pending" | "completed" | "failed"; error: string | null; imageUrl: string | null; kind: "image" | "video"; durationSec: number | null;
   hasAudio: boolean | null; uploaded: boolean; credits: number | null; createdAt: string; deletedAt: string | null; draft?: boolean;
+  finalMade?: boolean; finalCredits?: number | null; final4k?: boolean; final4kCredits?: number | null; references?: { type: string; id: string }[] | null;
 };
 export type Project = { id: string; name: string; createdAt: string; updatedAt: string; deletedAt: string | null; hasWork?: boolean };
 export type ImageModel = {
