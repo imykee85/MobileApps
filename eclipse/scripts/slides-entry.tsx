@@ -57,7 +57,7 @@ function show(i: number) {
   (window as unknown as { ReactNativeWebView?: { postMessage: (s: string) => void } }).ReactNativeWebView?.postMessage(JSON.stringify({ k: "slide", i, scale: scale.toFixed(3), natural, scrolls }));
 }
 // The whole page for the "Why Eclipse?" screen: the sections one under the other (the website's own order and curves), every text on Apple's standard sizes, no buttons.
-const PAGE = ["#examples", ".audience-section", ".atl-section", ".results-section", ".try-cta", ".core-section"];
+const PAGE = ["#examples", ".audience-section", ".atl-section", "#try-it", ".results-section", ".try-cta", ".core-section"];
 function showPage() {
   const main = document.querySelector("main.site-shell") as HTMLElement | null;
   if (!main) return;

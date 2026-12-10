@@ -34,5 +34,10 @@ const inter = readFileSync(resolve(WEB, "src/app/fonts/Inter-latin.woff2")).toSt
 const fonts = "@font-face{font-family:'Inter';src:url(data:font/woff2;base64," + inter + ") format('woff2');font-weight:100 900;font-display:block}:root{--font-sans:'Inter',sans-serif;--font-display:'Inter',sans-serif}";
 // the site sets these on <body> with Tailwind classes (bg-black, text-neutral-100); the slides page needs them too
 css = fonts + "body{background:#000;color:#f5f5f5;}" + css + ".site-shell .pill-btn,.site-shell .create-btn{display:none!important}.site-shell textarea{resize:none!important}.site-shell [data-w]{opacity:1!important}"; // the app slides carry no buttons, and the sentence that fades in on scroll is shown solid
+// the red glowing orb of the Core section lives in the website's global stylesheet (globals.css); its rules are copied in here
+const globals = readFileSync(resolve(WEB, "src/app/globals.css"), "utf8");
+css += (globals.match(/^\.glow-orb[^\n]*|^html\[data-app-theme="light"\] \.glow-orb[^\n]*|^@keyframes glow-breathe[^\n]*/gm) ?? []).join("\n");
+// the Core orbit is sized by the viewport (62vw); the page's viewport is narrower than the website's phone layout, so it is set to the website's own 500 px
+css += ".site-shell .core-circles{width:500px!important}";
 writeFileSync(resolve(here, "../src/generated/slides-page.ts"), body.replace(/SLIDES_CSS = .*$/m, "SLIDES_CSS = " + JSON.stringify(css) + ";"));
 console.log("slides-page.ts", Math.round(body.length / 1024), "KB", "css", Math.round(css.length / 1024), "KB");
