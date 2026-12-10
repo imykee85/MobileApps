@@ -24,7 +24,7 @@ export function useRenders(opts: { projectId?: string | null; kind?: "image" | "
   const enabled = opts.enabled !== false;
   const q = new URLSearchParams();
   if (opts.projectId) q.set("projectId", opts.projectId);
-  q.set("limit", String(opts.limit ?? 40));
+  q.set("limit", String(opts.kind ? 100 : opts.limit ?? 40)); // the list holds both kinds, so a video or image screen reads the full page and filters
   if (opts.uploaded) q.set("uploaded", "1");
   const path = `/api/generations?${q.toString()}`;
   const pending = useRef(false);

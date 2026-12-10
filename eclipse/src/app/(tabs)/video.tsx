@@ -7,6 +7,7 @@ import { Text, TextInput } from "@/components/AppText";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { VideoModelPicker } from "@/components/VideoModelPicker";
 import { MenuPick } from "@/components/MenuPick";
+import { LoopClip } from "@/components/LoopClip";
 import { AtlasPanel } from "@/components/AtlasPanel";
 import { useAtlasHost, type ControlPatch } from "@/lib/atlas/store";
 import { toolLines } from "@/lib/atlas/tools";
@@ -262,7 +263,7 @@ export default function VideoStudio() {
       ) : null}
       {items.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-          {items.slice(0, 5).map((r) => <Tile key={r.id} size={32} onPress={() => setSelected(r.id === selected ? null : r.id)}>{r.status === "pending" ? <ActivityIndicator color={t.accent} /> : <Clapperboard size={14} color={t.muted} />}</Tile>)}
+          {items.slice(0, 5).map((r) => <Tile key={r.id} size={32} onPress={() => setSelected(r.id === selected ? null : r.id)}>{r.status === "pending" ? <ActivityIndicator color={t.accent} /> : r.imageUrl ? <LoopClip src={r.imageUrl} style={{ width: 32, height: 32 }} /> : <Clapperboard size={14} color={t.muted} />}</Tile>)}
           <Pressable onPress={() => router.navigate("/gallery")} style={{ width: 32, height: 32, borderRadius: 8, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><ArrowRight size={16} color={t.fg} /></Pressable>
         </ScrollView>
       ) : null}
