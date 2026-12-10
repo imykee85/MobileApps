@@ -27,6 +27,21 @@ function Spin({ seconds, reverse, children }: { seconds: number; reverse?: boole
   return <Animated.View style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, transform: [{ rotate: rot }] }}>{children(back)}</Animated.View>;
 }
 
+// The glowing orb of the web (.glow-orb): a flat radial glow, red at the middle fading to the page edge colour, with a red halo, breathing every 5 s.
+function Breathe({ size, left, top, light }: { size: number; left: number; top: number; light: boolean }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => { const a = Animated.loop(Animated.sequence([Animated.timing(v, { toValue: 1, duration: 2500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }), Animated.timing(v, { toValue: 0, duration: 2500, easing: Easing.inOut(Easing.sin), useNativeDriver: true })])); a.start(); return () => a.stop(); }, [v]);
+  const edge = light ? "rgba(255,255,255,0.95)" : "rgba(230,226,220,0.9)";
+  return (
+    <Animated.View style={{ position: "absolute", left, top, width: size, height: size, borderRadius: size / 2, shadowColor: "#c00707", shadowOpacity: 0.55, shadowRadius: size * 0.22, shadowOffset: { width: 0, height: 0 }, transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] }) }] }}>
+      <Svg width={size} height={size} viewBox="0 0 100 100">
+        <Defs><RadialGradient id="mmorb" cx="50" cy="50" r="50" gradientUnits="userSpaceOnUse"><Stop offset="0" stopColor="#ff3b3b" /><Stop offset="0.38" stopColor="#c00707" /><Stop offset="0.62" stopColor="#c00707" stopOpacity="0.35" /><Stop offset="1" stopColor={edge} /></RadialGradient></Defs>
+        <Circle cx="50" cy="50" r="50" fill="url(#mmorb)" />
+      </Svg>
+    </Animated.View>
+  );
+}
+
 export default function Memory() {
   const t = useTheme();
   const api = useApi();
@@ -101,12 +116,7 @@ export default function Memory() {
           <View style={{ width: SIZE, height: SIZE }}>
             <View style={{ position: "absolute", left: 0, top: 0, width: SIZE, height: SIZE, borderRadius: SIZE / 2, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2 }} />
             <View style={{ position: "absolute", left: SIZE * 0.19, top: SIZE * 0.19, width: SIZE * 0.62, height: SIZE * 0.62, borderRadius: SIZE, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, opacity: 0.75 }} />
-            <View style={{ position: "absolute", left: SIZE * 0.27, top: SIZE * 0.27 }}>
-              <Svg width={SIZE * 0.46} height={SIZE * 0.46} viewBox="0 0 100 100">
-                <Defs><RadialGradient id="mmorb" cx="38%" cy="32%" r="75%"><Stop offset="0" stopColor="#ff6b6b" /><Stop offset="0.45" stopColor={t.accent} /><Stop offset="1" stopColor="#3a0000" /></RadialGradient></Defs>
-                <Circle cx="50" cy="50" r="50" fill="url(#mmorb)" />
-              </Svg>
-            </View>
+            <Breathe size={SIZE * 0.46} left={SIZE * 0.27} top={SIZE * 0.27} light={t.mode === "light"} />
             <Spin seconds={60}>{(back) => TOPICS.filter((x) => x.ring === 0).map((x) => node(x, back))}</Spin>
             <Spin seconds={44} reverse>{(back) => TOPICS.filter((x) => x.ring === 1).map((x) => node(x, back))}</Spin>
           </View>
