@@ -52,7 +52,7 @@ export default function Welcome() {
       </View>
       <View style={{ flex: 1, justifyContent: "flex-end", paddingHorizontal: 43, paddingBottom: insets.bottom + 56 }}>
         <SocialButtons welcome />
-        <Link href="/sign-in" style={{ textAlign: "center", marginTop: 18, paddingVertical: 8 }}><Text style={{ color: t.fg, fontSize: 27, fontFamily: "Inter_600SemiBold" }}>Continue with email</Text></Link>
+        <Link href="/sign-in" style={{ textAlign: "center", marginTop: 18, paddingVertical: 8 }}><Text style={{ color: t.fg, fontSize: 23, fontFamily: "Inter_600SemiBold" }}>Continue with email</Text></Link>
         <Text style={{ color: t.muted, fontSize: 20, lineHeight: 28, textAlign: "center", marginTop: 14 }}>
           By continuing, you agree to our <Text style={{ textDecorationLine: "underline", color: t.fg, fontSize: 20, lineHeight: 28 }} onPress={() => Linking.openURL(`${API_URL}/terms`)}>Terms of Use</Text> and <Text style={{ textDecorationLine: "underline", color: t.fg, fontSize: 20, lineHeight: 28 }} onPress={() => Linking.openURL(`${API_URL}/privacy`)}>Privacy Policy</Text>.
         </Text>
