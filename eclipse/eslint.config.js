@@ -5,7 +5,7 @@ const expoConfig = require('eslint-config-expo/flat');
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ['dist/*'],
+    ignores: ['dist/*', 'scripts/*-entry.tsx'],
   },
   {
     // Loading data when a screen opens sets state inside an effect; that is the normal pattern here, so these React Compiler hints are warnings, not errors.
