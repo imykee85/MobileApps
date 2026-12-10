@@ -23,7 +23,7 @@ export default function Welcome() {
           <Defs><LinearGradient id="w" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#000" stopOpacity="0.48" /><Stop offset="0.45" stopColor="#000" stopOpacity="0.28" /><Stop offset="1" stopColor="#000" stopOpacity="0.55" /></LinearGradient></Defs>
           <Rect x="0" y="0" width="100%" height="100%" fill="url(#w)" />
         </Svg>
-        <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, top: "22%", alignItems: "center", paddingHorizontal: 38 }}>
+        <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, justifyContent: "center", alignItems: "center", paddingHorizontal: 38 }}>
           <Text adjustsFontSizeToFit numberOfLines={1} style={{ color: "#fff", fontSize: 82, lineHeight: 86, fontFamily: "Inter_700Bold", letterSpacing: -4.5, textAlign: "center" }}>Eclipse Studio</Text>
           <Text style={{ color: "#f2efea", fontSize: 29, fontFamily: "Inter_500Medium", textAlign: "center", marginTop: 14 }}>AI Creative Suite</Text>
           <Text style={{ color: "#d1cec9", fontSize: 24, lineHeight: 34, fontFamily: "Inter_400Regular", textAlign: "center", marginTop: 14 }}>Turn your ideas into premium content, from a simple thought to finished work, with control over every detail, all in one place.</Text>
