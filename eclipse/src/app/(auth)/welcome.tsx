@@ -5,6 +5,7 @@ import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/AppText";
 import { LoopClip } from "@/components/LoopClip";
+import { SectionSlide } from "@/components/SectionSlide";
 import { WhyEclipse } from "@/components/WhyEclipse";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { SocialButtons } from "@/components/SocialButtons";
@@ -13,6 +14,8 @@ import { API_URL } from "@/lib/config";
 
 // The first screen when signed out: a panel at the top with a curved bottom (like the website's hero) and a plain area below with the sign-in buttons.
 // The homepage sections that follow the hero; their slides are empty until the content is added.
+// Which of those slides have a light background (the dots turn dark on them).
+const LIGHT = [true, false, true, false, true, false, true];
 const SLIDES = ["One canvas", "What do you want to create", "Meet Atlas", "Got an idea", "Made to look like you meant it", "Start creating", "Core"];
 
 export default function Welcome() {
@@ -40,11 +43,11 @@ export default function Welcome() {
         <View style={{ position: "absolute", left: 0, right: 0, bottom: 44, alignItems: "center" }}><WhyEclipse /></View>
           </View>
           {/* the other sections of the homepage, empty for now */}
-          {SLIDES.map((name) => <View key={name} accessibilityLabel={name} style={{ width: w || 1, height: "100%" }} />)}
+          {SLIDES.map((name, i) => <View key={name} accessibilityLabel={name} style={{ width: w || 1, height: "100%" }}>{i === 0 && Math.abs(index - 1) <= 1 ? <SectionSlide index={0} /> : null}</View>)}
         </ScrollView>
         {/* the dots sit just above the curve */}
         <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 14, flexDirection: "row", justifyContent: "center", gap: 10 }}>
-          {Array.from({ length: SLIDES.length + 1 }, (_, i) => <View key={i} style={{ width: i === index ? 26 : 10, height: 10, borderRadius: 5, backgroundColor: i === index ? t.accent : "rgba(255,255,255,0.45)" }} />)}
+          {Array.from({ length: SLIDES.length + 1 }, (_, i) => <View key={i} style={{ width: i === index ? 26 : 10, height: 10, borderRadius: 5, backgroundColor: i === index ? t.accent : index > 0 && LIGHT[index - 1] ? "rgba(0,0,0,0.28)" : "rgba(255,255,255,0.45)" }} />)}
         </View>
       </View>
       <View style={{ flex: 1, justifyContent: "flex-end", paddingHorizontal: 51, paddingBottom: insets.bottom + 56 }}>
