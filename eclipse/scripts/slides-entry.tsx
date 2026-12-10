@@ -8,7 +8,8 @@ const SLIDES = ["#examples", ".audience-section", ".atl-section", "#try-it", ".r
 const PANEL_W = 570;
 const PANEL_H = 861;
 const LAYOUT_W = 856; // the width the site lays its landing page out at on a 428 pt phone (Page Zoom 50%)
-const MIN_SCALE = 0.62; // the smallest a section may be drawn; taller ones scroll inside the panel
+const MIN_SCALE = 0.45; // the smallest a section may be drawn; taller ones scroll inside the panel
+const APPLE = [11, 12, 13, 15, 16, 17, 20, 22, 28, 34]; // Apple's standard text sizes in points
 
 function show(i: number) {
   const main = document.querySelector("main.site-shell") as HTMLElement | null;
@@ -22,9 +23,28 @@ function show(i: number) {
   Array.from(main.children).forEach((el) => { const h = el as HTMLElement; h.style.display = h === want ? "" : "none"; h.style.marginTop = "auto"; h.style.marginBottom = "auto"; h.style.flex = "none"; h.style.position = "relative"; h.style.top = "0px"; h.style.zoom = ""; });
   let scale = 1, natural = 0;
   if (want) {
-    natural = want.scrollHeight;
-    // shrink only when the slide is taller than the panel, and never below MIN_SCALE; a taller slide scrolls inside the panel
-    scale = Math.max(MIN_SCALE, Math.min(1, (PANEL_H / k) / natural));
+    want.style.zoom = "";
+    want.style.boxSizing = "border-box"; want.style.width = LAYOUT_W + "px"; want.style.margin = "auto 0"; want.style.flex = "none";
+    // Every text is set to Apple's nearest standard size (11 pt at the smallest), then the section is shrunk around the text to fit the panel.
+    // One layout px is 0.5 pt at scale 1, so a text of `pt` points needs pt / (0.5 * scale) px.
+    const els = Array.from(want.querySelectorAll<HTMLElement>("*")).filter((el) => Array.from(el.childNodes).some((n) => n.nodeType === 3 && (n.textContent || "").trim()) && !el.closest("svg") && !el.closest(".wow-slide"));  // the text over the carousel pictures keeps the website's own size
+    els.forEach((el) => { if (!el.dataset.o) el.dataset.o = String(parseFloat(getComputedStyle(el).fontSize)); });
+    const apply = (sc: number) => els.forEach((el) => {
+      const pt0 = parseFloat(el.dataset.o || "16") * 0.5;
+      if (pt0 > APPLE[APPLE.length - 1]) { el.style.fontSize = ""; return; } // display headings keep their size
+      const pt = pt0 < APPLE[0] ? APPLE[0] : APPLE.reduce((best, a) => (Math.abs(a - pt0) < Math.abs(best - pt0) ? a : best), APPLE[0]);
+      el.style.fontSize = pt / (0.5 * sc) + "px";
+    });
+    for (let i = 0; i < 8; i++) {
+      apply(scale);
+      want.style.zoom = "";
+      want.style.width = LAYOUT_W / scale + "px"; // drawn at the scale, so widen the layout by the same factor to fill the panel
+      natural = want.scrollHeight;
+      const next = Math.max(MIN_SCALE, Math.min(1, (PANEL_H / k) / natural));
+      if (Math.abs(next - scale) < 0.01) { scale = next; break; }
+      scale = next;
+    }
+    apply(scale);
     want.style.zoom = scale < 1 ? String(scale) : "";
   }
   // the panel takes the slide's own background, so the space under a short slide matches it
