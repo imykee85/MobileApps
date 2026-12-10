@@ -123,6 +123,8 @@ export function RenderDetails({ item, onClose, onChanged }: { item: Render | nul
             {item.kind === "video" && item.draft && !item.finalMade && item.final4k ? <Chip label={finalBusy ? "Starting…" : `Generate in 4K${item.final4kCredits != null ? ` · ${creditsText(item.final4kCredits)}` : ""}`} icon={<Film size={15} color={t.fg} />} onPress={() => void makeFinal("4k")} disabled={finalBusy} /> : null}
             {item.status === "completed" ? <Chip label="Tools" icon={<Wrench size={15} color={t.fg} />} onPress={() => { onClose(); router.push({ pathname: item.kind === "video" ? "/video" : "/image", params: { tool: item.id } }); }} /> : null}
             <Chip label={cert.busy ? "Issuing…" : cert.code ? "View certificate" : "Certificate"} icon={<Award size={15} color={t.fg} />} onPress={certify} disabled={cert.busy} />
+            {item.seed != null ? <Chip label="Re-run with this seed" icon={<RotateCcw size={15} color={t.fg} />} onPress={() => void again(true)} /> : null}
+            {item.seed != null ? <Chip label="New variation" icon={<Shuffle size={15} color={t.fg} />} onPress={() => void again(false)} /> : null}
             <Chip label="Delete" icon={<Trash2 size={15} color={t.danger} />} onPress={del} />
           </View>
           {note ? <Text style={{ color: t.muted }}>{note}</Text> : null}
@@ -132,10 +134,6 @@ export function RenderDetails({ item, onClose, onChanged }: { item: Render | nul
           {item.seed != null ? (
             <View style={{ gap: 8 }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}><Text style={{ color: t.muted }}>Seed</Text><Text style={{ color: t.fg }} selectable>{item.seed}</Text></View>
-              <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
-                <Chip label="Re-run with this seed" icon={<RotateCcw size={14} color={t.fg} />} onPress={() => void again(true)} />
-                <Chip label="New variation" icon={<Shuffle size={14} color={t.fg} />} onPress={() => void again(false)} />
-              </View>
               <Text style={{ color: t.muted2, fontSize: 12 }}>Similar results with the same seed, not identical.</Text>
             </View>
           ) : null}
