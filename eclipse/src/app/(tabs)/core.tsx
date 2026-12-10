@@ -66,7 +66,7 @@ export default function Core() {
   const footer = (
     <PromptDock text={text} onText={setText} placeholder={chat.lines.length ? "Reply…" : "Ask for an image, run a skill, or send something to an app..."} onSend={go} busy={chat.busy} error={chat.error || note}
       above={<>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, flexGrow: 1, justifyContent: "center" }}>
           <Pressable onPress={() => router.push("/skills")} style={chip}><Puzzle size={15} color={t.fg} /><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>Skills</Text></Pressable>
           <Pressable onPress={() => router.push("/tools")} style={chip}><Wrench size={15} color={t.fg} /><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>Tools</Text></Pressable>
           <Pressable onPress={() => router.push("/memory")} style={chip}><Brain size={15} color={t.fg} /><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>Memory</Text></Pressable>

@@ -8,7 +8,7 @@ import { API_URL } from "@/lib/config";
 
 // A muted clip that loops and plays by itself (the home feed's cards), with its picture underneath until the first frame shows.
 // It starts again whenever the system pauses it (scrolling away and back, switching apps, a call). `tall` (the clip's height / width) with `anchorY` (0 to 1) does what object-position does: the clip fills the width and keeps that fraction of the overflow above the box.
-type Props = { src?: string; poster?: string; local?: number; localPoster?: number; style?: StyleProp<ViewStyle>; anchorY?: number; tall?: number };
+type Props = { hold?: boolean; src?: string; poster?: string; local?: number; localPoster?: number; style?: StyleProp<ViewStyle>; anchorY?: number; tall?: number };
 
 // A page of clips only plays the ones near the screen: the others are not even loaded, so a dashboard full of cards stays smooth.
 export function LoopClip(props: Props) {
@@ -20,7 +20,7 @@ export function LoopClip(props: Props) {
     const id = setTimeout(() => ref.current?.measureInWindow((_x: number, y: number, _w: number, h: number) => { const H = Dimensions.get("window").height; setNear(h === 0 || (y + h > -350 && y < H + 350)); }), 30);
     return () => clearTimeout(id);
   }, [tick]);
-  if (!near) return <View ref={ref} collapsable={false} style={[{ overflow: "hidden", backgroundColor: "transparent" }, props.style]}>{props.poster || props.localPoster ? <Image source={props.localPoster ?? { uri: `${API_URL}${props.poster}` }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}</View>;
+  if (!near || props.hold) return <View ref={ref} collapsable={false} style={[{ overflow: "hidden", backgroundColor: "transparent" }, props.style]}>{props.poster || props.localPoster ? <Image source={props.localPoster ?? { uri: /^https?:/.test(props.poster ?? "") ? props.poster! : `${API_URL}${props.poster}` }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}</View>;
   return <View ref={ref} collapsable={false} style={[{ overflow: "hidden", backgroundColor: "transparent" }, props.style]}><ClipPlayer {...props} style={StyleSheet.absoluteFill} /></View>;
 }
 
@@ -40,7 +40,7 @@ function ClipPlayer({ src, poster, local, localPoster, style, anchorY, tall }: P
   return (
     <View style={[{ overflow: "hidden", backgroundColor: "transparent" }, style]} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       <VideoView player={player} style={place} contentFit="cover" nativeControls={false} allowsPictureInPicture={false} onFirstFrameRender={() => setShown(true)} />
-      {(poster || localPoster) && !shown ? <Image source={localPoster ?? { uri: `${API_URL}${poster}` }} style={place} contentFit="cover" /> : null}
+      {(poster || localPoster) && !shown ? <Image source={localPoster ?? { uri: /^https?:/.test(poster ?? "") ? poster! : `${API_URL}${poster}` }} style={place} contentFit="cover" /> : null}
     </View>
   );
 }

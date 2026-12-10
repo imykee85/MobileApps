@@ -21,7 +21,7 @@ import type { Project } from "@/lib/types";
 import { useTheme } from "@/theme";
 
 const site = (p: string) => `${API_URL}${p}`;
-const web = (p: string) => Linking.openURL(site(p));
+
 
 // Pieces of the home feed, sized like the web's home-feed.css (section gap 44, headings 22/600, pills 42 high, rows scroll sideways).
 const Sec = ({ children }: { children: ReactNode }) => <View style={{ marginTop: 28 }}>{children}</View>;
@@ -168,7 +168,7 @@ export default function Dashboard() {
         <Pill label="Explore collections" />
         <Row2 gap={16}>
           {COLLECTIONS.map((c) => (
-            <Pressable key={c.name} onPress={() => web(`/collections/${slug(c.name)}`)} style={{ width: 240 * K() }}>
+            <Pressable key={c.name} onPress={() => router.push({ pathname: "/collection", params: { slug: slug(c.name) } })} style={{ width: 240 * K() }}>
               <View style={{ width: 240 * K(), height: 228 * K(), flexDirection: "row", flexWrap: "wrap", gap: 3, borderRadius: 18, overflow: "hidden" }}>
                 {c.pics.map((p, i) => p ? <Image key={i} source={{ uri: site(`/dashboard/${p}.jpg`) }} style={{ width: 118.5 * K(), height: 112.5 * K() }} contentFit="cover" /> : <View key={i} style={{ width: 118.5 * K(), height: 112.5 * K(), backgroundColor: t.card, borderWidth: 1, borderColor: t.line }} />)}
               </View>
@@ -184,8 +184,8 @@ export default function Dashboard() {
         <Sub>Find footage, templates and motion to power up your projects.</Sub>
         <Pill label="Discover all videos" onPress={() => router.push("/motion")} mt />
         <Row2 gap={16}>
-          <Wide label="Filmmaking" onPress={() => web("/collections/filmmaking")}><LoopClip src="/dashboard/templates-card.mp4" poster="/dashboard/templates-card-poster.jpg" style={StyleSheet.absoluteFill} /></Wide>
-          <Wide label="Influencer Marketing" onPress={() => web("/collections/influencer-marketing")}>
+          <Wide label="Filmmaking" onPress={() => router.push({ pathname: "/collection", params: { slug: "filmmaking" } })}><LoopClip src="/dashboard/templates-card.mp4" poster="/dashboard/templates-card-poster.jpg" style={StyleSheet.absoluteFill} /></Wide>
+          <Wide label="Influencer Marketing" onPress={() => router.push({ pathname: "/collection", params: { slug: "influencer-marketing" } })}>
             <View style={[StyleSheet.absoluteFill, { flexDirection: "row" }]}>{[1, 2, 3].map((n) => <LoopClip key={n} src={`/landing/influencer-${n}.mp4`} poster={`/landing/influencer-${n}-poster.jpg`} style={{ flex: 1 }} />)}</View>
           </Wide>
           <Wide label="Motion graphics" onPress={() => router.push("/motion")}><LoopClip src="/dashboard/motion-card.mp4" poster="/dashboard/motion-card-poster.jpg" style={StyleSheet.absoluteFill} /></Wide>
@@ -198,7 +198,7 @@ export default function Dashboard() {
         <Pill label="Discover all looks" mt />
         <Row2 gap={16}>
           {["Photography", "Illustration"].map((n) => (
-            <Pressable key={n} onPress={() => web(`/collections/${n.toLowerCase()}`)} style={{ width: 330 * K(), padding: 24, borderRadius: 20, backgroundColor: t.card, borderWidth: 1, borderColor: t.line }}>
+            <Pressable key={n} onPress={() => router.push({ pathname: "/collection", params: { slug: n.toLowerCase() } })} style={{ width: 330 * K(), padding: 24, borderRadius: 20, backgroundColor: t.card, borderWidth: 1, borderColor: t.line }}>
               <Text style={{ color: t.fg, fontSize: 20, fontWeight: "500" }}>{n}</Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 18, marginTop: 22 }}>
                 {Array.from({ length: 9 }, (_, i) => <Image key={i} source={{ uri: site(`/dashboard/look-${n.toLowerCase()}-${i + 1}.jpg`) }} style={{ width: (330 * K() - 48 - 2 - 36) / 3, height: (330 * K() - 48 - 2 - 36) / 3, borderRadius: 16, backgroundColor: t.input }} contentFit="cover" />)}

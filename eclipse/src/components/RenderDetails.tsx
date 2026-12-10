@@ -5,12 +5,12 @@ import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { Award, Check, Copy, Download, Film, Link2Off, RotateCcw, Share2, Shuffle, Trash2, Wrench } from "lucide-react-native";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Linking, Share, View } from "react-native";
 import { Text } from "@/components/AppText";
 import { Chip, Muted, Sheet } from "@/components/kit";
 import { errText, useApi } from "@/lib/api";
-import { creditsText } from "@/lib/credit-units";
+import { creditsText, fmtCredits } from "@/lib/credit-units";
 import type { Render } from "@/lib/types";
 import { useTheme } from "@/theme";
 
@@ -108,33 +108,33 @@ export function RenderDetails({ item, onClose, onChanged }: { item: Render | nul
     ["Model", item.modelLabel],
     ["Created", new Date(item.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "medium" })],
   ] : [];
+  const chips: ReactNode[] = [];
+  if (item) {
+    const flex = { flex: 1, justifyContent: "center" as const, paddingHorizontal: 8 };
+    const add = (key: string, label: string, icon: ReactNode, onPress: () => void, disabled?: boolean) => chips.push(<Chip key={key} label={label} icon={icon} onPress={onPress} disabled={disabled} style={flex} />);
+    add("copy", copied ? "Copied" : "Copy prompt", copied ? <Check size={15} color={t.fg} /> : <Copy size={15} color={t.fg} />, copyPrompt);
+    if (item.imageUrl) add("dl", "Download", <Download size={15} color={t.fg} />, () => Linking.openURL(item.imageUrl!));
+    add("share", "Share", <Share2 size={15} color={t.fg} />, share);
+    if (linked) add("stop", "Stop sharing", <Link2Off size={15} color={t.fg} />, stopSharing);
+    if (item.status === "completed") add("tools", "Tools", <Wrench size={15} color={t.fg} />, () => { onClose(); router.push({ pathname: item.kind === "video" ? "/video" : "/image", params: { tool: item.id } }); });
+    add("cert", cert.busy ? "Issuing…" : cert.code ? "Certificate ✓" : "Certificate", <Award size={15} color={t.fg} />, certify, cert.busy);
+    if (item.seed != null) add("same", "Same seed", <RotateCcw size={15} color={t.fg} />, () => void again(true));
+    if (item.seed != null) add("var", "Variation", <Shuffle size={15} color={t.fg} />, () => void again(false));
+    if (item.kind === "video" && item.draft && !item.finalMade) add("f1080", finalBusy ? "Starting…" : `1080p${item.finalCredits != null ? ` · ${fmtCredits(item.finalCredits)}` : ""}`, <Film size={15} color={t.fg} />, () => void makeFinal("1080p"), finalBusy);
+    if (item.kind === "video" && item.draft && !item.finalMade && item.final4k) add("f4k", finalBusy ? "Starting…" : `4K${item.final4kCredits != null ? ` · ${fmtCredits(item.final4kCredits)}` : ""}`, <Film size={15} color={t.fg} />, () => void makeFinal("4k"), finalBusy);
+    add("del", "Delete", <Trash2 size={15} color={t.danger} />, del);
+  }
+  // equal rows: as few rows as fit four to a line, the chips shared out evenly and stretched to the full width
+  const perRow = chips.length ? Math.ceil(chips.length / Math.ceil(chips.length / 4)) : 1;
+  const rows: ReactNode[][] = [];
+  for (let i = 0; i < chips.length; i += perRow) rows.push(chips.slice(i, i + perRow));
   return (
     <Sheet open={!!item} onClose={onClose} tall>
       {item ? (
         <View style={{ gap: 14 }}>
+          <View style={{ gap: 8 }}>{rows.map((r, i) => <View key={i} style={{ flexDirection: "row", gap: 8 }}>{r}</View>)}</View>
           {item.status === "failed" ? <Muted>{item.error ?? "This one did not finish."}</Muted> :
             item.imageUrl ? (item.kind === "video" ? <Video uri={item.imageUrl} ratio={ratioOf(item)} /> : <Image source={{ uri: item.imageUrl }} style={{ width: "100%", aspectRatio: ratioOf(item), borderRadius: 14 }} contentFit="contain" />) : <Muted>Still being made...</Muted>}
-          <View style={{ gap: 8 }}>
-            <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
-              <Chip label={copied ? "Copied" : "Copy prompt"} icon={copied ? <Check size={15} color={t.fg} /> : <Copy size={15} color={t.fg} />} onPress={copyPrompt} />
-              {item.imageUrl ? <Chip label="Download" icon={<Download size={15} color={t.fg} />} onPress={() => Linking.openURL(item.imageUrl!)} /> : null}
-              <Chip label="Share" icon={<Share2 size={15} color={t.fg} />} onPress={share} />
-              {linked ? <Chip label="Stop sharing" icon={<Link2Off size={15} color={t.fg} />} onPress={stopSharing} /> : null}
-              {item.status === "completed" ? <Chip label="Tools" icon={<Wrench size={15} color={t.fg} />} onPress={() => { onClose(); router.push({ pathname: item.kind === "video" ? "/video" : "/image", params: { tool: item.id } }); }} /> : null}
-            </View>
-            <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
-              <Chip label={cert.busy ? "Issuing…" : cert.code ? "View certificate" : "Certificate"} icon={<Award size={15} color={t.fg} />} onPress={certify} disabled={cert.busy} />
-              {item.seed != null ? <Chip label="Same seed" icon={<RotateCcw size={15} color={t.fg} />} onPress={() => void again(true)} /> : null}
-              {item.seed != null ? <Chip label="Variation" icon={<Shuffle size={15} color={t.fg} />} onPress={() => void again(false)} /> : null}
-              <Chip label="Delete" icon={<Trash2 size={15} color={t.danger} />} onPress={del} />
-            </View>
-            {item.kind === "video" && item.draft && !item.finalMade ? (
-              <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
-                <Chip label={finalBusy ? "Starting…" : `Generate in 1080p${item.finalCredits != null ? ` · ${creditsText(item.finalCredits)}` : ""}`} icon={<Film size={15} color={t.fg} />} onPress={() => void makeFinal("1080p")} disabled={finalBusy} />
-                {item.final4k ? <Chip label={finalBusy ? "Starting…" : `Generate in 4K${item.final4kCredits != null ? ` · ${creditsText(item.final4kCredits)}` : ""}`} icon={<Film size={15} color={t.fg} />} onPress={() => void makeFinal("4k")} disabled={finalBusy} /> : null}
-              </View>
-            ) : null}
-          </View>
           {note ? <Text style={{ color: t.muted }}>{note}</Text> : null}
           <View style={{ gap: 8 }}>
             {facts.filter((r): r is [string, string] => !!r[1]).map(([k, v]) => <View key={k} style={{ flexDirection: "row", justifyContent: "space-between", gap: 16 }}><Text style={{ color: t.muted }}>{k}</Text><Text style={{ color: t.fg, flexShrink: 1, textAlign: "right" }}>{v}</Text></View>)}

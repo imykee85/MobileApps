@@ -59,9 +59,9 @@ function SheetBody({ onClose, title, children, tall, open }: { onClose: () => vo
       <Pressable style={s.scrim} onPress={onClose} />
       <Animated.View style={[s.sheet, { backgroundColor: t.card, borderColor: t.line, bottom: kb, transform: [{ translateY: y }], maxHeight: tall ? "92%" : "75%" }]}>
         <View style={[s.grab, { backgroundColor: t.line2 }]} />
-        {tall ? <Pressable accessibilityLabel="Close" onPress={onClose} hitSlop={10} style={{ position: "absolute", top: 12, right: 14, zIndex: 5, width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: t.hover, borderWidth: 1, borderColor: t.line2 }}><X size={17} color={t.fg} /></Pressable> : null}
-        {title ? <Text style={{ color: t.fg, fontSize: 18, fontWeight: "700", paddingHorizontal: 18, paddingBottom: 8 }}>{title}</Text> : null}
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 18, paddingTop: 6, gap: 10 }}>{children}</ScrollView>
+        <Pressable accessibilityLabel="Close" onPress={onClose} hitSlop={10} style={{ position: "absolute", top: 12, right: 14, zIndex: 5, width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: t.hover, borderWidth: 1, borderColor: t.line2 }}><X size={17} color={t.fg} /></Pressable>
+        {title ? <Text style={{ color: t.fg, fontSize: 18, fontWeight: "700", paddingLeft: 18, paddingRight: 64, paddingBottom: 8 }}>{title}</Text> : null}
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 18, paddingTop: title ? 6 : 44, gap: 10 }}>{children}</ScrollView>
       </Animated.View>
     </>
   );

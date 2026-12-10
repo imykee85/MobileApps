@@ -88,13 +88,13 @@ export default function ImageStudio() {
   const tierDisabled = !!model && !model.resolutions.length;
   async function openCanvas() {
     const text = prompt.trim();
-    if (!text || !current) { Linking.openURL(`${API_URL}/canvas`); return; }
+    if (!text || !current) { router.push("/canvas"); return; }
     try {
       const textId = `n-${Date.now().toString(36)}a`, genId = `n-${Date.now().toString(36)}b`;
       const data = { nodes: [{ id: textId, type: "text", position: { x: 0, y: 0 }, data: { text } }, { id: genId, type: "generator", position: { x: 420, y: 0 }, data: { ratio } }], edges: [{ id: `e-${textId}-${genId}-description`, source: textId, sourceHandle: "out", target: genId, targetHandle: "description" }], viewport: null };
       const r = await api.post<{ item: { id: string } }>("/api/canvases", { projectId: current.id, name: text.replace(/\s+/g, " ").slice(0, 40), data, thumbId: null });
-      Linking.openURL(`${API_URL}/canvas?c=${r.item.id}`);
-    } catch { Linking.openURL(`${API_URL}/canvas`); }
+      router.push({ pathname: "/canvas", params: { c: r.item.id } });
+    } catch { router.push("/canvas"); }
   }
 
   async function generate() {

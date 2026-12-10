@@ -17,7 +17,7 @@ import { useTheme } from "@/theme";
 
 // The four tabs of the web app's phone bar. Every other screen is a hidden tab of this group, so the bar stays on every page; the tab it belongs to stays lit.
 const GROUPS: { name: string; label: string; href: "/" | "/create" | "/library" | "/core"; icon: typeof Home; paths: string[] }[] = [
-  { name: "index", label: "Home", href: "/", icon: Home, paths: ["/", "/notifications", "/settings", "/academy", "/portfolio", "/certificates", "/motion"] },
+  { name: "index", label: "Home", href: "/", icon: Home, paths: ["/", "/notifications", "/settings", "/academy", "/portfolio", "/certificates", "/motion", "/collection"] },
   { name: "create", label: "Create", href: "/create", icon: Plus, paths: ["/create", "/image", "/video", "/audio", "/design", "/treatment", "/prompts", "/canvas", "/agents", "/gallery", "/assets", "/ingredients"] },
   { name: "library", label: "Library", href: "/library", icon: Library, paths: ["/library"] },
   { name: "core", label: "Core", href: "/core", icon: Network, paths: ["/core", "/skills", "/tools", "/memory", "/connectors"] },
@@ -45,7 +45,7 @@ function Bar() {
     SecureStore.getItemAsync(SLOT_KEY).then((v) => { if (v && SLOT_PATHS.includes(v)) setSlot((c) => c ?? v); }).catch(() => {});
   }, [path]);
   // The account pages (settings, portfolio, certificates, support, academy, motion) have no bottom bar on the web either.
-  if (kb > 0 || path === "/" || path === "" || ["/settings", "/paywall", "/portfolio", "/certificates", "/support", "/academy", "/motion", "/manual"].includes(path) || path.startsWith("/motion/")) return null;
+  if (kb > 0 || path === "/" || path === "" || ["/settings", "/paywall", "/portfolio", "/certificates", "/support", "/academy", "/manual"].includes(path) || path.startsWith("/motion/")) return null;
   const idx = GROUPS.findIndex((g) => g.paths.includes(path === "" ? "/" : path));
   return (
     <View style={{ paddingHorizontal: 14, paddingBottom: Math.max(insets.bottom, 8), paddingTop: 6 }}>
@@ -74,7 +74,7 @@ function Bar() {
   );
 }
 
-const HIDDEN = ["image", "video", "audio", "design", "treatment", "prompts", "canvas", "agents", "gallery", "assets", "ingredients", "skills", "tools", "memory", "connectors", "notifications", "settings", "support", "academy", "portfolio", "certificates", "motion", "manual", "paywall"];
+const HIDDEN = ["image", "video", "audio", "design", "treatment", "prompts", "canvas", "agents", "gallery", "assets", "ingredients", "skills", "tools", "memory", "connectors", "notifications", "settings", "support", "academy", "portfolio", "certificates", "motion", "collection", "manual", "paywall"];
 
 function Push() { usePush(); usePurchases(); return null; }
 
