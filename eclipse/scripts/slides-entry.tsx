@@ -68,6 +68,7 @@ function showPage() {
   Array.from(main.children).forEach((el) => { (el as HTMLElement).style.display = want.includes(el as HTMLElement) ? "" : "none"; });
   want.forEach((sec) => {
     sec.style.boxSizing = "border-box";
+    if (sec.matches(".audience-section")) return; // this section keeps the website's own text sizes
     const els = Array.from(sec.querySelectorAll<HTMLElement>("*")).filter((el) => (el.tagName === "TEXTAREA" || el.tagName === "INPUT" || Array.from(el.childNodes).some((n) => n.nodeType === 3 && (n.textContent || "").trim())) && !el.closest("svg") && !el.closest(".wow-slide"));
     els.forEach((el) => {
       if (!el.dataset.o) el.dataset.o = String(parseFloat(getComputedStyle(el).fontSize));
