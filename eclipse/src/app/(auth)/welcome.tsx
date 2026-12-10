@@ -1,6 +1,8 @@
 import { Link } from "expo-router";
 import * as Linking from "expo-linking";
-import { View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
+import { SCALE } from "@/lib/scale";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/AppText";
 import { LoopClip } from "@/components/LoopClip";
@@ -11,7 +13,22 @@ import { useTheme } from "@/theme";
 import { API_URL } from "@/lib/config";
 
 // The first screen when signed out: a panel at the top with a curved bottom (like the website's hero) and a plain area below with the sign-in buttons.
+// This screen was designed on a layout 1/SCALE wider than the app's 570 units, so it is drawn at that width and shrunk to fit, the same way the root shrinks everything.
 export default function Welcome() {
+  const { width, height } = useWindowDimensions();
+  const real = useSafeAreaInsets();
+  const w = width / SCALE / SCALE, h = height / SCALE / SCALE;
+  const k = SCALE;
+  return (
+    <View style={{ flex: 1, overflow: "hidden" }}>
+      <View style={{ width: w, height: h, transform: [{ translateX: -(w - width / SCALE) / 2 }, { translateY: -(h - height / SCALE) / 2 }, { scale: k }] }}>
+        <SafeAreaInsetsContext.Provider value={{ top: real.top / SCALE, bottom: real.bottom / SCALE, left: 0, right: 0 }}><Inner /></SafeAreaInsetsContext.Provider>
+      </View>
+    </View>
+  );
+}
+
+function Inner() {
   const insets = useSafeAreaInsets();
   const t = useTheme();
   return (
