@@ -18,7 +18,7 @@ export function Stage<T extends { rotate: number }>({ uri, items, sel, kind, onS
   const live = useRef({ onSelect, onMove });
   live.current = { onSelect, onMove };
   const source = useMemo(() => ({
-    html: `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:${t.input};--a-input:${t.input}}#root{position:fixed;inset:0}.cr-cam-3d{position:relative;width:100%;height:100%}</style></head><body><div id="root"></div><script>${STAGE_JS}</script></body></html>`,
+    html: `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%}*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:${t.input};--a-input:${t.input}}#root{position:fixed;inset:0}.cr-cam-3d{position:relative;width:100%;height:100%}</style></head><body><div id="root"></div><script>${STAGE_JS}</script></body></html>`,
     baseUrl: API_URL,
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [t.input]);

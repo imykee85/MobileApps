@@ -1,9 +1,9 @@
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { Check, Pause, Play, Plus, Search, X } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { Pressable, View } from "react-native";
 import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
-import { Text } from "@/components/AppText";
+import { Text, TextInput } from "@/components/AppText";
 import { Sheet } from "@/components/kit";
 import { useTheme } from "@/theme";
 

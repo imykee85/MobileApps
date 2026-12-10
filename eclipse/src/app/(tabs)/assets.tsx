@@ -1,8 +1,8 @@
 import * as DocumentPicker from "expo-document-picker";
 import { AtSign, Check, Music, Play, Plus, Trash2, X } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Modal, Pressable, TextInput, View } from "react-native";
-import { Text } from "@/components/AppText";
+import { Alert, Modal, Pressable, View } from "react-native";
+import { Text, TextInput } from "@/components/AppText";
 import { AudioRow } from "@/components/AudioRow";
 import { gridSize } from "@/components/Grid";
 import { RenderDetails } from "@/components/RenderDetails";

@@ -1,3 +1,4 @@
+import { Text } from "@/components/AppText";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Platform, View } from "react-native";
@@ -5,7 +6,7 @@ import * as WebBrowser from "expo-web-browser";
 import { useSSO } from "@clerk/expo/experimental";
 import { useSignInWithApple } from "@clerk/expo/apple";
 import { Image } from "expo-image";
-import { Pressable, Text, ActivityIndicator } from "react-native";
+import { Pressable, ActivityIndicator } from "react-native";
 import { Body } from "@/components/ui";
 import { useTheme } from "@/theme";
 

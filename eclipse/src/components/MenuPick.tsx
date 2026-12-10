@@ -1,7 +1,8 @@
+import { Text } from "@/components/AppText";
 import { MenuView } from "@react-native-menu/menu";
 import { Check } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
-import { Platform, Pressable, Text, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 import { useTheme } from "@/theme";
 
 // A chip that opens the phone's own pop-up list, like the website's <select> does on an iPhone: the system menu with a check next to the chosen one.

@@ -1,6 +1,7 @@
+import { Text, TextInput } from "@/components/AppText";
 import { Check, ChevronDown, Coins, Search, Shuffle } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { Sheet } from "@/components/kit";
 import { creditsText, price } from "@/lib/image-start";
 import type { ImageModel } from "@/lib/types";
