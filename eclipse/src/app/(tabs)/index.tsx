@@ -1,8 +1,9 @@
+import { Alert } from "@/components/AppAlert";
 import { sidePad, vw } from "@/lib/scale";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Clock, Crown, FolderOpen, LayoutGrid, Rows3, MoreHorizontal, MoreVertical, Plus, Search, Trash2 } from "lucide-react-native";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import * as Linking from "expo-linking";
 import { ArrowRight } from "lucide-react-native";

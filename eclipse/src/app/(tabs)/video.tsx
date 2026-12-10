@@ -1,7 +1,8 @@
+import { Alert } from "@/components/AppAlert";
 import { ArrowRight, ChevronDown, Clapperboard, Image as ImageIcon, Layers, Plus, Video, Volume2, VolumeX, X } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { VideoModelPicker } from "@/components/VideoModelPicker";

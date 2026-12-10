@@ -1,7 +1,8 @@
+import { Alert } from "@/components/AppAlert";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Copy, ImageIcon, MoreHorizontal, Pencil, Plus, RotateCcw, Trash2, Workflow } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Image, Pressable, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { CanvasEditorView } from "@/components/CanvasEditorView";
 import { Page } from "@/components/Shell";

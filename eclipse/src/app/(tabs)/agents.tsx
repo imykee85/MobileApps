@@ -1,10 +1,11 @@
+import { Alert } from "@/components/AppAlert";
 import { useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import * as DocumentPicker from "expo-document-picker";
 import { File as FsFile } from "expo-file-system";
 import { BookOpen, ChevronDown, FileText, Plus, Trash2 } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { AgentBall } from "@/components/NavIcons";
 import { Page } from "@/components/Shell";
