@@ -13,7 +13,7 @@ export default function Welcome() {
   const t = useTheme();
   return (
     <View style={{ flex: 1, backgroundColor: t.mode === "dark" ? "#000" : "#ffffff" }}>
-      <View style={{ width: "100%", aspectRatio: 1 / 1.37, backgroundColor: t.mode === "dark" ? "#1a1a1a" : "#000", borderBottomLeftRadius: 40, borderBottomRightRadius: 40 }} />
+      <View style={{ width: "100%", aspectRatio: 1 / 1.51, backgroundColor: t.mode === "dark" ? "#1a1a1a" : "#000", borderBottomLeftRadius: 40, borderBottomRightRadius: 40 }} />
       <View style={{ flex: 1, justifyContent: "flex-end", paddingHorizontal: 51, paddingBottom: insets.bottom + 56 }}>
         <SocialButtons welcome />
         <Link href="/sign-in" style={{ textAlign: "center", marginTop: 18, paddingVertical: 8 }}><Text style={{ color: t.fg, fontSize: 25, fontFamily: "Inter_600SemiBold" }}>Continue with email</Text></Link>
