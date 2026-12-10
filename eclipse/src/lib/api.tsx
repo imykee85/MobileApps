@@ -1,7 +1,7 @@
 // Calls the Eclipse server the way the website does, but signed with the Clerk session token (Authorization: Bearer ...) instead of a cookie.
 // The server's routes are unchanged. A native request carries no browser Origin, so the cross-site write wall (src/lib/cross-site.ts on the web side) lets it through.
 import { useAuth } from "@clerk/expo";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { API_URL } from "@/lib/config";
 
 export class ApiError extends Error {
@@ -12,7 +12,11 @@ export class ApiError extends Error {
 }
 
 export function useApi() {
-  const { getToken } = useAuth();
+  const { getToken: gt } = useAuth();
+  // The helper object below must keep one identity for the life of the screen: screens list it in effect dependencies, and a new object each render made them reload in a loop.
+  const tokenRef = useRef(gt);
+  tokenRef.current = gt;
+  const getToken = useCallback(() => tokenRef.current(), []);
   const headers = useCallback(async (extra?: Record<string, string>) => {
     const token = await getToken();
     return { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...extra };

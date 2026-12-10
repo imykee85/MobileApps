@@ -13,6 +13,6 @@ export type ImageModel = {
 };
 export type AudioItem = {
   id: string; kind: string; status: "pending" | "completed" | "failed"; error: string | null; text: string; model: string; modelLabel: string; voiceName: string | null;
-  createdAt: string; durationMs: number | null; url: string | null;
+  createdAt: string; durationMs: number | null; url: string | null; deletedAt?: string | null;
 };
 export type Credits = { balance: number; subscribed?: boolean; freeImages?: number; lockedTopup?: number };

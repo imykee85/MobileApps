@@ -11,6 +11,7 @@ import { LoopClip } from "@/components/LoopClip";
 import { Image } from "expo-image";
 import { Page } from "@/components/Shell";
 import { FirstRun } from "@/components/FirstRun";
+import { BinView } from "@/components/BinView";
 import { Empty, Muted, Row, Sheet, Spinner } from "@/components/kit";
 import { Button, Field } from "@/components/ui";
 import { errText, useApi } from "@/lib/api";
@@ -78,7 +79,9 @@ export default function Dashboard() {
   const api = useApi();
   const { projects, loading, error, current, select, refresh, create } = useSession();
   const { folder } = useAppearance();
-  const params = useLocalSearchParams<{ bin?: string }>();
+  const params = useLocalSearchParams<{ bin?: string; project?: string }>();
+  const [binProject, setBinProject] = useState<string | null>(null);
+  useEffect(() => { if (params.project) setBinProject(String(params.project)); }, [params.project]);
   const [tab, setTab] = useState<"projects" | "bin">(params.bin ? "bin" : "projects");
   useEffect(() => { if (params.bin) setTab("bin"); }, [params.bin]);
   const [large, setLarge] = useState(false);
@@ -89,11 +92,8 @@ export default function Dashboard() {
   const [msg, setMsg] = useState("");
   const [menu, setMenu] = useState<Project | null>(null);
   const [rename, setRename] = useState("");
-  const [bin, setBin] = useState<Project[]>([]);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
-  const loadBin = useCallback(() => api.get<Project[]>("/api/projects").then((l) => setBin((Array.isArray(l) ? l : []).filter((p) => p.deletedAt))).catch(() => {}), [api]);
-  useEffect(() => { if (tab === "bin") loadBin(); }, [tab, loadBin]);
 
   async function make() {
     setBusy(true); setMsg("");
@@ -149,19 +149,11 @@ export default function Dashboard() {
           </View>
         )
       ) : (
-        !bin.length ? <Empty title="The Bin is empty" body="Projects you delete wait here until you remove them for good." /> : (
-          <View style={{ gap: 10 }}>
-            {bin.map((p) => (
-              <Row key={p.id} label={p.name} sub={`Deleted ${ago(p.deletedAt ?? p.updatedAt)}`} right={
-                <View style={{ flexDirection: "row", gap: 8 }}>
-                  <Pressable onPress={async () => { await api.patch(`/api/projects/${p.id}`, { action: "restore" }).catch(() => {}); loadBin(); refresh(); }}><Text style={{ color: t.fg }}>Restore</Text></Pressable>
-                  <Pressable onPress={() => Alert.alert("Delete forever?", `"${p.name}" will be removed for good.`, [{ text: "Cancel", style: "cancel" }, { text: "Delete", style: "destructive", onPress: async () => { await api.del(`/api/projects/${p.id}`).catch(() => {}); loadBin(); } }])}><Text style={{ color: t.danger }}>Delete</Text></Pressable>
-                </View>} />
-            ))}
-          </View>
-        )
+        <BinView query={q} projects={projects} onChanged={refresh} initialSection={params.bin === "images" ? "media" : undefined} projectFilter={binProject} onClearFilter={() => setBinProject(null)} />
       )}
 
+      {tab === "projects" && !q.trim() ? (
+        <>
       <View style={{ height: 1, backgroundColor: t.line, marginTop: 16 }} />
 
       <Sec>
@@ -233,6 +225,9 @@ export default function Dashboard() {
           ))}
         </View>
       </Sec>
+
+        </>
+      ) : null}
 
       <Sheet open={naming} onClose={() => setNaming(false)} title="New project">
         <Field value={name} onChangeText={setName} placeholder="Project name" maxLength={60} autoFocus />
