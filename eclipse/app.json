@@ -2,7 +2,7 @@
   "expo": {
     "name": "Eclipse",
     "slug": "eclipse",
-    "owner": "securion-labs",
+    "owner": "jazzydrille",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -13,7 +13,9 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.cosmoslabsai.eclipse",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSSpeechRecognitionUsageDescription": "Eclipse uses speech recognition to turn what you say into text.",
+        "NSMicrophoneUsageDescription": "Eclipse uses the microphone so you can talk instead of typing."
       }
     },
     "android": {
@@ -24,7 +26,12 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.cosmoslabsai.eclipse"
+      "package": "com.cosmoslabsai.eclipse",
+      "permissions": [
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+      ]
     },
     "plugins": [
       "expo-router",
@@ -87,7 +94,7 @@
         }
       },
       "eas": {
-        "projectId": "281dee2c-a1ad-491b-a37a-974f53899f3b"
+        "projectId": "1352dcda-d386-452f-9adf-27676e73a7e3"
       }
     }
   }
