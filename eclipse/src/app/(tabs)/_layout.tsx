@@ -42,7 +42,7 @@ function Bar() {
     SecureStore.getItemAsync(SLOT_KEY).then((v) => { if (v && SLOT_PATHS.includes(v)) setSlot((c) => c ?? v); }).catch(() => {});
   }, [path]);
   // The account pages (settings, portfolio, certificates, support, academy, motion) have no bottom bar on the web either.
-  if (kb > 0 || path === "/" || path === "" || ["/settings", "/portfolio", "/certificates", "/support", "/academy", "/motion", "/manual"].includes(path) || path.startsWith("/motion/")) return null;
+  if (kb > 0 || path === "/" || path === "" || ["/settings", "/paywall", "/portfolio", "/certificates", "/support", "/academy", "/motion", "/manual"].includes(path) || path.startsWith("/motion/")) return null;
   const idx = GROUPS.findIndex((g) => g.paths.includes(path === "" ? "/" : path));
   return (
     <View style={{ paddingHorizontal: 14, paddingBottom: Math.max(insets.bottom, 8), paddingTop: 6 }}>
@@ -71,7 +71,7 @@ function Bar() {
   );
 }
 
-const HIDDEN = ["image", "video", "audio", "design", "treatment", "prompts", "canvas", "agents", "gallery", "assets", "ingredients", "skills", "tools", "memory", "connectors", "notifications", "settings", "support", "academy", "portfolio", "certificates", "motion", "manual"];
+const HIDDEN = ["image", "video", "audio", "design", "treatment", "prompts", "canvas", "agents", "gallery", "assets", "ingredients", "skills", "tools", "memory", "connectors", "notifications", "settings", "support", "academy", "portfolio", "certificates", "motion", "manual", "paywall"];
 
 function Push() { usePush(); usePurchases(); return null; }
 

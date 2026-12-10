@@ -1,6 +1,7 @@
 import { Check, ChevronDown, Clock, CreditCard, Lock, Plus, Trash2 } from "lucide-react-native";
 import * as Linking from "expo-linking";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "expo-router";
 import { AppState, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { BENEFITS, PLAN_RANK, type PlanId } from "@/lib/access-table";
@@ -278,7 +279,7 @@ function WebPaymentMethods() {
   );
 }
 
-function Benefits({ planId }: { planId: PlanId }) {
+export function Benefits({ planId }: { planId: PlanId }) {
   const { t } = useStyles();
   const [open, setOpen] = useState(false);
   const list = BENEFITS.filter((b) => !b.soon || planId === "scale");
@@ -303,6 +304,25 @@ function Benefits({ planId }: { planId: PlanId }) {
 }
 
 export function UpgradePlans({ cardWidth }: { cardWidth: number }) {
+  const { t, h3, err: errStyle } = useStyles();
+  const api = useApi();
+  const { plan } = useAccess();
+  const router = useRouter();
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  // iPhone: the plans, the Apple terms and Restore live on the paywall panel, opened from this button.
+  if (iap) return (
+    <View>
+      <Text style={[h3, { marginBottom: 16 }]}>Upgrade your plan</Text>
+      <Pressable onPress={() => router.push("/paywall")} style={{ height: 52, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: t.accent }}>
+        <Text style={{ color: t.onAccent, fontSize: 16, fontWeight: "500" }}>{plan ? "View plans" : "Upgrade your plan"}</Text>
+      </Pressable>
+    </View>
+  );
+  return <WebUpgradePlans cardWidth={cardWidth} />;
+}
+
+function WebUpgradePlans({ cardWidth }: { cardWidth: number }) {
   const { t, h3, err: errStyle } = useStyles();
   const api = useApi();
   const { plan } = useAccess();
@@ -348,29 +368,7 @@ export function UpgradePlans({ cardWidth }: { cardWidth: number }) {
         ))}
       </ScrollView>
       {error ? <Text style={[errStyle, { marginTop: 8 }]}>{error}</Text> : null}
-      {iap ? <AppleSubscriptionInfo /> : null}
     </View>
   );
 }
 
-// iPhone only: the terms Apple requires next to a subscription, and the restore button Apple requires for purchases.
-function AppleSubscriptionInfo() {
-  const { t, meta } = useStyles();
-  const [note, setNote] = useState("");
-  const [busy, setBusy] = useState(false);
-  async function doRestore() {
-    setBusy(true); setNote("");
-    try { await restore(); setNote("Your purchases are restored."); }
-    catch (e) { setNote(errText(e, "Restoring did not work. Try again.")); }
-    finally { setBusy(false); }
-  }
-  return (
-    <View style={{ marginTop: 14, gap: 12 }}>
-      <Text style={meta}>Payment is charged to your Apple ID when you confirm. The subscription renews every month at the price shown until you cancel. Cancel at least 24 hours before the end of the period in your iPhone&apos;s Settings, under your name, Subscriptions. Credits in a plan do not roll over. Top-up credits last 90 days.</Text>
-      <Pressable disabled={busy} onPress={doRestore} style={{ height: 46, borderRadius: 999, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}>
-        <Text style={{ color: t.fg, fontSize: 15, fontWeight: "500" }}>{busy ? "Restoring…" : "Restore purchases"}</Text>
-      </Pressable>
-      {note ? <Text style={meta}>{note}</Text> : null}
-    </View>
-  );
-}
