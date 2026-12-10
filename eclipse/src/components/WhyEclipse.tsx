@@ -12,16 +12,16 @@ function Film({ onClose }: { onClose: () => void }) {
   const player = useVideoPlayer(`${API_URL}/landing/why-eclipse.mp4`, (p) => { p.play(); });
   return (
     <ScaleView insets>
-      <View style={{ flex: 1, backgroundColor: "#000" }}>
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ backgroundColor: "#000" }}>
-          {/* the film alone on top; the One canvas section starts straight under it, with no curve */}
-          <View style={{ backgroundColor: "#000", paddingTop: 96 }}>
-            <VideoView player={player} style={{ width: "100%", aspectRatio: 16 / 9 }} contentFit="contain" nativeControls />
+      <View style={{ flex: 1, backgroundColor: "#f0ede8" }}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ backgroundColor: "#f0ede8" }}>
+          {/* the screen starts with the One canvas section: the film sits inside it, above its heading, on the section's own background */}
+          <View style={{ paddingTop: 84, paddingHorizontal: 28 }}>
+            <VideoView player={player} style={{ width: "100%", aspectRatio: 16 / 9, borderRadius: 24, overflow: "hidden", backgroundColor: "#000" }} contentFit="cover" nativeControls />
           </View>
           <HomePage />
         </ScrollView>
-        <Pressable accessibilityLabel="Close" onPress={onClose} hitSlop={10} style={{ position: "absolute", top: 20, right: 20, width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center", zIndex: 5 }}>
-          <X size={24} color="#fff" />
+        <Pressable accessibilityLabel="Close" onPress={onClose} hitSlop={10} style={{ position: "absolute", top: 20, right: 20, width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(0,0,0,0.12)", alignItems: "center", justifyContent: "center", zIndex: 5 }}>
+          <X size={24} color="#111" />
         </Pressable>
       </View>
     </ScaleView>
