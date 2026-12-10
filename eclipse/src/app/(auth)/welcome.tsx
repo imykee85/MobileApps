@@ -25,9 +25,9 @@ function Inner() {
   const router = useRouter();
   const link = { textDecorationLine: "underline" as const, color: "#f5f5f5", fontSize: s(20), lineHeight: s(28), fontFamily: "Inter_400Regular" };
   return (
-    <View style={{ flex: 1, backgroundColor: "#000" }}>
+    <View style={{ flex: 1, backgroundColor: "#000", overflow: "hidden" }}>
       <StatusBar style="light" />
-      <View style={{ width: "100%", aspectRatio: 1 / 1.51, backgroundColor: "#000", borderBottomLeftRadius: s(40), borderBottomRightRadius: s(40), overflow: "hidden" }}>
+      <View style={{ width: "100%", marginTop: -s(6), paddingTop: s(6), aspectRatio: 1 / 1.51, backgroundColor: "#000", borderBottomLeftRadius: s(40), borderBottomRightRadius: s(40), overflow: "hidden" }}>
         <LoopClip local={require("../../../assets/video/hero.mp4")} localPoster={require("../../../assets/video/hero-poster.jpg")} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
         {/* the website's soft dark wash over the picture, so the words read */}
         <Svg style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} width="100%" height="100%" preserveAspectRatio="none" pointerEvents="none">
