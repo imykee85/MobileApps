@@ -35,7 +35,7 @@ export default function Welcome() {
         <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, justifyContent: "center", alignItems: "center", paddingHorizontal: 38 }}>
           <Text adjustsFontSizeToFit numberOfLines={1} style={{ color: "#fff", fontSize: 82, lineHeight: 86, fontFamily: "Inter_700Bold", letterSpacing: -4.5, textAlign: "center" }}>Eclipse Studio</Text>
           <Text style={{ color: "#f2efea", fontSize: 29, fontFamily: "Inter_500Medium", textAlign: "center", marginTop: 14 }}>AI Creative Suite</Text>
-          <Text style={{ color: "#d1cec9", fontSize: 24, lineHeight: 34, fontFamily: "Inter_400Regular", textAlign: "center", marginTop: 14 }}>Turn your ideas into premium content, from a simple thought to finished work, with control over every detail, all in one place.</Text>
+          <Text style={{ color: "#d1cec9", fontSize: 23, lineHeight: 32, fontFamily: "Inter_400Regular", textAlign: "center", marginTop: 14 }}>Turn your ideas into premium content, from a simple thought to finished work, with control over every detail, all in one place.</Text>
         </View>
         <View style={{ position: "absolute", left: 0, right: 0, bottom: 44, alignItems: "center" }}><WhyEclipse /></View>
           </View>
@@ -49,7 +49,7 @@ export default function Welcome() {
       </View>
       <View style={{ flex: 1, justifyContent: "flex-end", paddingHorizontal: 51, paddingBottom: insets.bottom + 56 }}>
         <SocialButtons welcome />
-        <Link href="/sign-in" style={{ textAlign: "center", marginTop: 18, paddingVertical: 8 }}><Text style={{ color: t.fg, fontSize: 25, fontFamily: "Inter_600SemiBold" }}>Continue with email</Text></Link>
+        <Link href="/sign-in" style={{ textAlign: "center", marginTop: 18, paddingVertical: 8 }}><Text style={{ color: t.fg, fontSize: 27, fontFamily: "Inter_600SemiBold" }}>Continue with email</Text></Link>
         <Text style={{ color: t.muted, fontSize: 20, lineHeight: 28, textAlign: "center", marginTop: 14 }}>
           By continuing, you agree to our <Text style={{ textDecorationLine: "underline", color: t.fg, fontSize: 20, lineHeight: 28 }} onPress={() => Linking.openURL(`${API_URL}/terms`)}>Terms of Use</Text> and <Text style={{ textDecorationLine: "underline", color: t.fg, fontSize: 20, lineHeight: 28 }} onPress={() => Linking.openURL(`${API_URL}/privacy`)}>Privacy Policy</Text>.
         </Text>

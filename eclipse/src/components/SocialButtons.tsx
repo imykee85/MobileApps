@@ -63,12 +63,12 @@ export function SocialButtons({ welcome }: { welcome?: boolean } = {}) {
     return (
       <View style={{ gap: 30 }}>
         {Platform.OS === "ios" ? (
-          <Pressable onPress={apple} disabled={!!busy} style={[big, { height: 117, backgroundColor: t.accent }]}>
-            {busy === "apple" ? <ActivityIndicator color={t.onAccent} /> : <><Text style={{ color: t.onAccent, fontSize: 25, fontFamily: "Inter_600SemiBold" }}>Continue with Apple</Text><Image source={{ uri: APPLE(t.onAccent) }} style={{ width: 22, height: 22 }} contentFit="contain" /></>}
+          <Pressable onPress={apple} disabled={!!busy} style={[big, { height: 117, backgroundColor: "#ffffff" }]}>
+            {busy === "apple" ? <ActivityIndicator color="#000" /> : <><Image source={{ uri: APPLE("#000000") }} style={{ width: 24, height: 24 }} contentFit="contain" /><Text style={{ color: "#000000", fontSize: 27, fontFamily: "Inter_600SemiBold" }}>Continue with Apple</Text></>}
           </Pressable>
         ) : null}
         <Pressable onPress={google} disabled={!!busy} style={[big, { height: 117 }, t.mode === "dark" ? { backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.22)" } : { backgroundColor: "#f1ede7", borderWidth: 1, borderColor: "rgba(0,0,0,0.1)" }]}>
-          {busy === "google" ? <ActivityIndicator color={t.fg} /> : <><Image source={{ uri: GOOGLE_G }} style={{ width: 26, height: 26 }} contentFit="contain" /><Text style={{ color: t.fg, fontSize: 25, fontFamily: "Inter_600SemiBold" }}>Continue with Google</Text></>}
+          {busy === "google" ? <ActivityIndicator color={t.fg} /> : <><Image source={{ uri: GOOGLE_G }} style={{ width: 26, height: 26 }} contentFit="contain" /><Text style={{ color: t.fg, fontSize: 27, fontFamily: "Inter_600SemiBold" }}>Continue with Google</Text></>}
         </Pressable>
         {error ? <Body danger>{error}</Body> : null}
       </View>

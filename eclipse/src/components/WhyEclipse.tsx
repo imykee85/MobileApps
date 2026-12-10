@@ -27,7 +27,7 @@ export function WhyEclipse() {
     <>
       <Pressable onPress={() => setOpen(true)} style={{ flexDirection: "row", alignItems: "center", gap: 10, height: 64, paddingHorizontal: 30, borderRadius: 32, borderWidth: 1, borderColor: "rgba(255,255,255,0.4)", backgroundColor: "rgba(0,0,0,0.25)" }}>
         <Play size={18} color="#fff" fill="#fff" strokeWidth={0} />
-        <Text style={{ color: "#fff", fontSize: 24, fontFamily: "Inter_500Medium" }}>Why Eclipse?</Text>
+        <Text style={{ color: "#fff", fontSize: 27, fontFamily: "Inter_500Medium" }}>Why Eclipse?</Text>
       </Pressable>
       <Modal visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>{open ? <Film onClose={() => setOpen(false)} /> : null}</Modal>
     </>
