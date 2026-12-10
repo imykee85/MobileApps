@@ -114,18 +114,26 @@ export function RenderDetails({ item, onClose, onChanged }: { item: Render | nul
         <View style={{ gap: 14 }}>
           {item.status === "failed" ? <Muted>{item.error ?? "This one did not finish."}</Muted> :
             item.imageUrl ? (item.kind === "video" ? <Video uri={item.imageUrl} ratio={ratioOf(item)} /> : <Image source={{ uri: item.imageUrl }} style={{ width: "100%", aspectRatio: ratioOf(item), borderRadius: 14 }} contentFit="contain" />) : <Muted>Still being made...</Muted>}
-          <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
-            <Chip label={copied ? "Copied" : "Copy prompt"} icon={copied ? <Check size={15} color={t.fg} /> : <Copy size={15} color={t.fg} />} onPress={copyPrompt} />
-            {item.imageUrl ? <Chip label="Download" icon={<Download size={15} color={t.fg} />} onPress={() => Linking.openURL(item.imageUrl!)} /> : null}
-            <Chip label="Share" icon={<Share2 size={15} color={t.fg} />} onPress={share} />
-            {linked ? <Chip label="Stop sharing" icon={<Link2Off size={15} color={t.fg} />} onPress={stopSharing} /> : null}
-            {item.kind === "video" && item.draft && !item.finalMade ? <Chip label={finalBusy ? "Starting…" : `Generate in 1080p${item.finalCredits != null ? ` · ${creditsText(item.finalCredits)}` : ""}`} icon={<Film size={15} color={t.fg} />} onPress={() => void makeFinal("1080p")} disabled={finalBusy} /> : null}
-            {item.kind === "video" && item.draft && !item.finalMade && item.final4k ? <Chip label={finalBusy ? "Starting…" : `Generate in 4K${item.final4kCredits != null ? ` · ${creditsText(item.final4kCredits)}` : ""}`} icon={<Film size={15} color={t.fg} />} onPress={() => void makeFinal("4k")} disabled={finalBusy} /> : null}
-            {item.status === "completed" ? <Chip label="Tools" icon={<Wrench size={15} color={t.fg} />} onPress={() => { onClose(); router.push({ pathname: item.kind === "video" ? "/video" : "/image", params: { tool: item.id } }); }} /> : null}
-            <Chip label={cert.busy ? "Issuing…" : cert.code ? "View certificate" : "Certificate"} icon={<Award size={15} color={t.fg} />} onPress={certify} disabled={cert.busy} />
-            {item.seed != null ? <Chip label="Re-run with this seed" icon={<RotateCcw size={15} color={t.fg} />} onPress={() => void again(true)} /> : null}
-            {item.seed != null ? <Chip label="New variation" icon={<Shuffle size={15} color={t.fg} />} onPress={() => void again(false)} /> : null}
-            <Chip label="Delete" icon={<Trash2 size={15} color={t.danger} />} onPress={del} />
+          <View style={{ gap: 8 }}>
+            <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+              <Chip label={copied ? "Copied" : "Copy prompt"} icon={copied ? <Check size={15} color={t.fg} /> : <Copy size={15} color={t.fg} />} onPress={copyPrompt} />
+              {item.imageUrl ? <Chip label="Download" icon={<Download size={15} color={t.fg} />} onPress={() => Linking.openURL(item.imageUrl!)} /> : null}
+              <Chip label="Share" icon={<Share2 size={15} color={t.fg} />} onPress={share} />
+              {linked ? <Chip label="Stop sharing" icon={<Link2Off size={15} color={t.fg} />} onPress={stopSharing} /> : null}
+              {item.status === "completed" ? <Chip label="Tools" icon={<Wrench size={15} color={t.fg} />} onPress={() => { onClose(); router.push({ pathname: item.kind === "video" ? "/video" : "/image", params: { tool: item.id } }); }} /> : null}
+            </View>
+            <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+              <Chip label={cert.busy ? "Issuing…" : cert.code ? "View certificate" : "Certificate"} icon={<Award size={15} color={t.fg} />} onPress={certify} disabled={cert.busy} />
+              {item.seed != null ? <Chip label="Same seed" icon={<RotateCcw size={15} color={t.fg} />} onPress={() => void again(true)} /> : null}
+              {item.seed != null ? <Chip label="Variation" icon={<Shuffle size={15} color={t.fg} />} onPress={() => void again(false)} /> : null}
+              <Chip label="Delete" icon={<Trash2 size={15} color={t.danger} />} onPress={del} />
+            </View>
+            {item.kind === "video" && item.draft && !item.finalMade ? (
+              <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+                <Chip label={finalBusy ? "Starting…" : `Generate in 1080p${item.finalCredits != null ? ` · ${creditsText(item.finalCredits)}` : ""}`} icon={<Film size={15} color={t.fg} />} onPress={() => void makeFinal("1080p")} disabled={finalBusy} />
+                {item.final4k ? <Chip label={finalBusy ? "Starting…" : `Generate in 4K${item.final4kCredits != null ? ` · ${creditsText(item.final4kCredits)}` : ""}`} icon={<Film size={15} color={t.fg} />} onPress={() => void makeFinal("4k")} disabled={finalBusy} /> : null}
+              </View>
+            ) : null}
           </View>
           {note ? <Text style={{ color: t.muted }}>{note}</Text> : null}
           <View style={{ gap: 8 }}>
