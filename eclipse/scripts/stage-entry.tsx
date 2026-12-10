@@ -4,6 +4,12 @@ import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import ThreeCamera from "@/components/create/ThreeCamera";
 import ThreeLight from "@/components/create/ThreeLight";
+// @ts-expect-error bundled as a data address by the build
+import CAMERA_GLB from "@/../public/shot-models/camera.glb";
+
+// The camera model is carried inside the page, so the real 3D camera shows even when the site cannot be reached for it.
+const realFetch = window.fetch.bind(window);
+window.fetch = (input: RequestInfo | URL, init?: RequestInit) => (String(input instanceof Request ? input.url : input).includes("/shot-models/camera.glb") ? realFetch(CAMERA_GLB as string) : realFetch(input, init));
 
 const post = (m: unknown) => (window as unknown as { ReactNativeWebView?: { postMessage: (s: string) => void } }).ReactNativeWebView?.postMessage(JSON.stringify(m));
 type State = { kind: "light" | "camera"; thumb: string; items: any[]; sel: number };

@@ -9,6 +9,7 @@ const { build } = await import(pathToFileURL(resolve(WEB, "node_modules/esbuild/
 const r = await build({
   entryPoints: [resolve(here, "stage-entry.tsx")], bundle: true, write: false, outdir: "out", format: "iife", minify: true, jsx: "automatic", target: "es2020",
   alias: { "@": resolve(WEB, "src"), react: resolve(WEB, "node_modules/react"), "react-dom": resolve(WEB, "node_modules/react-dom"), three: resolve(WEB, "node_modules/three") }, nodePaths: [resolve(WEB, "node_modules")],
+  loader: { ".glb": "dataurl" },
   banner: { js: "var process={env:{NODE_ENV:\"production\"},versions:{},browser:true};" },
   define: { "process.env.NODE_ENV": '"production"' },
 });
