@@ -50,7 +50,7 @@ export default function Welcome() {
           {Array.from({ length: SLIDES.length + 1 }, (_, i) => <View key={i} style={{ width: i === index ? 26 : 10, height: 10, borderRadius: 5, backgroundColor: i === index ? t.accent : index > 0 && LIGHT[index - 1] ? "rgba(0,0,0,0.28)" : "rgba(255,255,255,0.45)" }} />)}
         </View>
       </View>
-      <View style={{ flex: 1, justifyContent: "flex-end", paddingHorizontal: 51, paddingBottom: insets.bottom + 56 }}>
+      <View style={{ flex: 1, justifyContent: "flex-end", paddingHorizontal: 43, paddingBottom: insets.bottom + 56 }}>
         <SocialButtons welcome />
         <Link href="/sign-in" style={{ textAlign: "center", marginTop: 18, paddingVertical: 8 }}><Text style={{ color: t.fg, fontSize: 27, fontFamily: "Inter_600SemiBold" }}>Continue with email</Text></Link>
         <Text style={{ color: t.muted, fontSize: 20, lineHeight: 28, textAlign: "center", marginTop: 14 }}>
