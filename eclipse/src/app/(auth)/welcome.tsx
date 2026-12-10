@@ -3,6 +3,7 @@ import * as Linking from "expo-linking";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/AppText";
+import { LoopClip } from "@/components/LoopClip";
 import { SocialButtons } from "@/components/SocialButtons";
 import { useTheme } from "@/theme";
 import { API_URL } from "@/lib/config";
@@ -13,7 +14,9 @@ export default function Welcome() {
   const t = useTheme();
   return (
     <View style={{ flex: 1, backgroundColor: t.mode === "dark" ? "#000" : "#ffffff" }}>
-      <View style={{ width: "100%", aspectRatio: 1 / 1.51, backgroundColor: t.mode === "dark" ? "#1a1a1a" : "#000", borderBottomLeftRadius: 40, borderBottomRightRadius: 40 }} />
+      <View style={{ width: "100%", aspectRatio: 1 / 1.51, backgroundColor: t.mode === "dark" ? "#1a1a1a" : "#000", borderBottomLeftRadius: 40, borderBottomRightRadius: 40, overflow: "hidden" }}>
+        <LoopClip local={require("../../../assets/video/hero.mp4")} localPoster={require("../../../assets/video/hero-poster.jpg")} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+      </View>
       <View style={{ flex: 1, justifyContent: "flex-end", paddingHorizontal: 51, paddingBottom: insets.bottom + 56 }}>
         <SocialButtons welcome />
         <Link href="/sign-in" style={{ textAlign: "center", marginTop: 18, paddingVertical: 8 }}><Text style={{ color: t.fg, fontSize: 25, fontFamily: "Inter_600SemiBold" }}>Continue with email</Text></Link>
