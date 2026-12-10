@@ -45,3 +45,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
 export const useTheme = (): Theme => useContext(ThemeCtx).theme;
 export const useThemePref = () => { const c = useContext(ThemeCtx); return { pref: c.pref, setPref: c.setPref, theme: c.theme }; };
+
+/** Draws its children in the dark theme with the Eclipse red, whatever the person chose (the sign-in screen is always black with the red Apple button). */
+export function ForceDark({ children }: { children: ReactNode }) {
+  const value = useMemo<Ctx>(() => ({ theme: { ...dark, accent: ACCENT, onAccent: "#ffffff" }, pref: "dark", setPref: () => {} }), []);
+  return <ThemeCtx.Provider value={value}>{children}</ThemeCtx.Provider>;
+}

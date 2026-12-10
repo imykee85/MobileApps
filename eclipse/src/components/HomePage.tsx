@@ -25,8 +25,12 @@ export function HomePage() {
         scrollEnabled={false}
         bounces={false}
         javaScriptEnabled
+        allowsInlineMediaPlayback
+        mediaPlaybackRequiresUserAction={false}
+        allowsFullscreenVideo={false}
+        allowsPictureInPictureMediaPlayback={false}
         onMessage={(e: { nativeEvent: { data: string } }) => { try { const m = JSON.parse(e.nativeEvent.data) as { k: string; h?: number }; if (m.k === "height" && m.h) setH(m.h); } catch { /* ignore */ } }}
-        injectedJavaScript={`(function(){var n=0;var t=setInterval(function(){if(window.__page||n++>60){clearInterval(t);window.__page&&window.__page();setTimeout(function(){window.__page&&window.__page();},1500);}},100);})();true;`}
+        injectedJavaScript={`(function(){var st=document.createElement("style");st.textContent="video{pointer-events:none!important}video::-webkit-media-controls,video::-webkit-media-controls-panel,video::-webkit-media-controls-start-playback-button{display:none!important;-webkit-appearance:none}";document.head.appendChild(st);var fix=function(){document.querySelectorAll("video").forEach(function(v){v.controls=false;v.setAttribute("playsinline","");v.setAttribute("webkit-playsinline","");v.setAttribute("disablepictureinpicture","");v.setAttribute("controlslist","nodownload nofullscreen noremoteplayback");v.muted=true;});};fix();new MutationObserver(fix).observe(document.body,{childList:true,subtree:true});var n=0;var t=setInterval(function(){if(window.__page||n++>60){clearInterval(t);window.__page&&window.__page();setTimeout(function(){window.__page&&window.__page();},1500);}},100);})();true;`}
         style={{ flex: 1, backgroundColor: "transparent" }}
       />
     </View>
