@@ -77,6 +77,8 @@ function showPage() {
       el.style.fontSize = pt / 0.5 + "px";
     });
   });
+  // the line under each section heading is 15 pt, so it reads as large as the "ALL CREATED WITH ECLIPSE." line (capitals look bigger than small letters at the same size)
+  main.querySelectorAll<HTMLElement>("#examples .wow-reveal, .audience-sub, .atl-sub, .results-head p, .core-head p").forEach((el) => { el.style.fontSize = "30px"; el.style.lineHeight = "1.4"; });
   const h = Math.ceil(main.getBoundingClientRect().height);
   (window as unknown as { ReactNativeWebView?: { postMessage: (s: string) => void } }).ReactNativeWebView?.postMessage(JSON.stringify({ k: "height", h }));
 }
