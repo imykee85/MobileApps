@@ -16,7 +16,8 @@
         "ITSAppUsesNonExemptEncryption": false,
         "NSSpeechRecognitionUsageDescription": "Eclipse uses speech recognition to turn what you say into text.",
         "NSMicrophoneUsageDescription": "Eclipse uses the microphone so you can talk instead of typing."
-      }
+      },
+      "buildNumber": "30"
     },
     "android": {
       "adaptiveIcon": {
