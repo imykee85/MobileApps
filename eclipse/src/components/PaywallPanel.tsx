@@ -2,13 +2,14 @@ import { Linking, Pressable, View } from "react-native";
 import { useEffect, useState } from "react";
 import type { PurchasesPackage } from "react-native-purchases";
 import { Text } from "@/components/AppText";
-import { Benefits } from "@/components/BillingSections";
+import { Benefits, PACK_PKG } from "@/components/BillingSections";
 import { errText } from "@/lib/api";
 import { API_URL } from "@/lib/config";
 import { fmtCredits } from "@/lib/credit-units";
 import { planValue } from "@/lib/plan-copy";
-import { plans } from "@/lib/plans";
+import { creditPacks, plans } from "@/lib/plans";
 import { buy, packagesOf, restore } from "@/lib/purchases";
+import { BEST_VALUE_PACK_ID } from "@/lib/plan-copy";
 import { useAccess } from "@/lib/use-access";
 import type { PlanId } from "@/lib/access-table";
 import { useTheme } from "@/theme";
@@ -19,10 +20,12 @@ export function PaywallPanel() {
   const t = useTheme();
   const { plan } = useAccess();
   const [store, setStore] = useState<PurchasesPackage[]>([]);
+  const [packStore, setPackStore] = useState<PurchasesPackage[]>([]);
   const [busy, setBusy] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
 
+  useEffect(() => { packagesOf("credits").then(setPackStore).catch(() => {}); }, []);
   useEffect(() => { packagesOf("plans").then(setStore).catch(() => setError("The plans could not be loaded. Check your connection and try again.")); }, []);
 
   async function choose(planId: string) {
@@ -30,6 +33,15 @@ export function PaywallPanel() {
     try {
       const pkg = store.find((p) => p.identifier === `$rc_custom_${planId}`);
       if (!pkg) { setError("This plan is not available right now. Try again in a moment."); return; }
+      if (await buy(pkg)) setNote("Thank you. Your credits arrive in a few seconds.");
+    } catch (e) { setError(errText(e, "The purchase did not go through.")); }
+    finally { setBusy(""); }
+  }
+  async function buyPack(packId: string) {
+    setBusy(packId); setError(""); setNote("");
+    try {
+      const pkg = packStore.find((p) => p.identifier === PACK_PKG[packId]);
+      if (!pkg) { setError("This pack is not available right now. Try again in a moment."); return; }
       if (await buy(pkg)) setNote("Thank you. Your credits arrive in a few seconds.");
     } catch (e) { setError(errText(e, "The purchase did not go through.")); }
     finally { setBusy(""); }
@@ -60,6 +72,22 @@ export function PaywallPanel() {
           </View>
         );
       })}
+      <View style={{ gap: 12 }}>
+        <Text style={{ color: t.fg, fontSize: 20, fontWeight: "700", letterSpacing: -0.4 }}>Top up credits</Text>
+        <Text style={{ color: t.fg2, fontSize: 15, lineHeight: 22 }}>Run out before your plan renews? Buy a pack and keep going. Top-up credits last 90 days and can be used while you are subscribed.</Text>
+        <View style={{ gap: 8, padding: 8, borderWidth: 1, borderColor: t.line2, borderRadius: 22, backgroundColor: t.input }}>
+          {creditPacks.map((p) => {
+            const price = packStore.find((x) => x.identifier === PACK_PKG[p.id])?.product.priceString;
+            return (
+              <Pressable key={p.id} disabled={!!busy || !price} onPress={() => buyPack(p.id)} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 14, paddingHorizontal: 14, gap: 10 }}>
+                <Text style={{ color: t.fg, fontSize: 16 }}>{p.name}</Text>
+                {p.id === BEST_VALUE_PACK_ID ? <Text style={{ color: "#ff7b7b", backgroundColor: "rgba(192,7,7,.16)", paddingVertical: 2, paddingHorizontal: 8, borderRadius: 999, overflow: "hidden", fontSize: 12, fontWeight: "600" }}>Best value</Text> : null}
+                <Text style={{ marginLeft: "auto", color: t.fg2, fontSize: 16 }}>{busy === p.id ? "Working…" : price ?? "…"}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
       <Pressable disabled={!!busy} onPress={doRestore} style={{ height: 50, borderRadius: 999, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}>
         <Text style={{ color: t.fg, fontSize: 16, fontWeight: "500" }}>{busy === "restore" ? "Restoring…" : "Restore purchases"}</Text>
       </Pressable>

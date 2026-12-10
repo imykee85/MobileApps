@@ -43,7 +43,7 @@ function Toggle({ on, disabled, onPress }: { on: boolean; disabled?: boolean; on
   );
 }
 
-const PACK_PKG: Record<string, string> = { topup_500: "$rc_custom_credits_40", topup_2000: "$rc_custom_credits_155", topup_6000: "$rc_custom_credits_430", topup_10000: "$rc_custom_credits_730" };
+export const PACK_PKG: Record<string, string> = { topup_500: "$rc_custom_credits_40", topup_2000: "$rc_custom_credits_155", topup_6000: "$rc_custom_credits_430", topup_10000: "$rc_custom_credits_730" };
 
 // On iPhone the credit packs are bought in the app (Apple's checkout); a custom amount and automatic top-up are not possible there.
 function IapTopUp() {
