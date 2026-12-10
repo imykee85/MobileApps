@@ -40,6 +40,8 @@ function Inner() {
           <Text style={{ color: "#d1cec9", fontSize: s(23), lineHeight: s(32), fontFamily: "Inter_400Regular", textAlign: "center", marginTop: s(14) }}>Turn your ideas into premium content, from a simple thought to finished work, with control over every detail, all in one place.</Text>
         </View>
         <View style={{ position: "absolute", left: 0, right: 0, bottom: s(44), alignItems: "center" }}><WhyEclipse /></View>
+        {/* a solid black band across the top of the panel, level with the status bar */}
+        <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, height: insets.top + s(6), backgroundColor: "#000" }} />
       </View>
       <View style={{ flex: 1, justifyContent: "flex-end", paddingHorizontal: s(43), paddingBottom: insets.bottom + s(56) }}>
         <SocialButtons welcome />
