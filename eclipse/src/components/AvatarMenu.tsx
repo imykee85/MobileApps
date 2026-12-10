@@ -61,10 +61,10 @@ export function AvatarMenu({ open, onClose, go, onSignOut }: { open: boolean; on
           <Pressable accessibilityLabel="Close" onPress={onClose} style={{ position: "absolute", top: 18, left: 18, zIndex: 3, width: 48, height: 48, borderRadius: 24, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}><X size={22} color={t.fg} /></Pressable>
           <ScrollView contentContainerStyle={{ paddingTop: 40, paddingHorizontal: 22, paddingBottom: 30 + bottom }} showsVerticalScrollIndicator={false}>
             <View style={{ alignItems: "center" }}>
-              <View style={{ width: 106, height: 106, borderRadius: 53, borderWidth: 5, borderColor: t.line2, backgroundColor: t.input, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-                {user?.hasImage && user.imageUrl ? <Image source={{ uri: user.imageUrl }} style={{ width: "100%", height: "100%" }} /> : <Text style={{ color: t.fg, fontSize: 40, fontWeight: "600" }}>{initials}</Text>}
+              <View style={{ width: 106, height: 106, borderRadius: 53, backgroundColor: t.input, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+                {user?.hasImage && user.imageUrl ? <Image source={{ uri: user.imageUrl }} style={{ width: 106, height: 106 }} contentFit="cover" /> : <Text style={{ color: t.fg, fontSize: 40, fontWeight: "600" }}>{initials}</Text>}
               </View>
-              <Pressable onPress={() => setWs(true)} style={{ flexDirection: "row", alignItems: "center", gap: 9, marginTop: -16, paddingVertical: 9, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
+              <Pressable onPress={() => setWs(true)} style={{ flexDirection: "row", alignItems: "center", gap: 9, marginTop: 14, paddingVertical: 9, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
                 <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: t.fg, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.bg, fontSize: 11, fontWeight: "700" }}>{wsName[0]?.toUpperCase()}</Text></View>
                 <Text numberOfLines={1} style={{ color: t.fg, fontSize: 17, fontWeight: "500", maxWidth: 220 }}>{wsName}</Text><ChevronDown size={18} color={t.fg} />
               </Pressable>
