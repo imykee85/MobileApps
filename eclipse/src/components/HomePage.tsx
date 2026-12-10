@@ -1,0 +1,34 @@
+import { type ComponentType, type Ref, useMemo, useState } from "react";
+import { View } from "react-native";
+import { WebView } from "react-native-webview";
+import { SLIDES_CSS, SLIDES_JS } from "@/generated/slides-page";
+import { API_URL } from "@/lib/config";
+
+// The website's homepage sections under the "Why Eclipse?" film: One canvas, What would you like to make, Meet Atlas, Made to look like you meant it,
+// Your studio is waiting, Core. The website's own sections (scripts/build-slides.mjs) with their curves, no buttons, every text on Apple's standard sizes.
+// The page is as tall as its content; the screen around it scrolls.
+const WV = WebView as unknown as ComponentType<Record<string, unknown> & { ref?: Ref<WebView> }>;
+const PAGE_W = 570;
+
+export function HomePage() {
+  const [width, setWidth] = useState(PAGE_W);
+  const [h, setH] = useState(0);
+  const source = useMemo(() => ({
+    html: `<!doctype html><html><head><meta name="viewport" content="width=${PAGE_W}"><style>${SLIDES_CSS}</style><style>html,body{margin:0;overflow:hidden;background:#000}</style></head><body><div id="root"></div><script>${SLIDES_JS}</script></body></html>`,
+    baseUrl: API_URL,
+  }), []);
+  return (
+    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width || PAGE_W)} style={{ width: "100%", height: h ? Math.round((h * width) / PAGE_W) : 1200, backgroundColor: "#000" }}>
+      <WV
+        source={source}
+        originWhitelist={["*"]}
+        scrollEnabled={false}
+        bounces={false}
+        javaScriptEnabled
+        onMessage={(e: { nativeEvent: { data: string } }) => { try { const m = JSON.parse(e.nativeEvent.data) as { k: string; h?: number }; if (m.k === "height" && m.h) setH(m.h); } catch { /* ignore */ } }}
+        injectedJavaScript={`(function(){var n=0;var t=setInterval(function(){if(window.__page||n++>60){clearInterval(t);window.__page&&window.__page();setTimeout(function(){window.__page&&window.__page();},1500);}},100);})();true;`}
+        style={{ flex: 1, backgroundColor: "transparent" }}
+      />
+    </View>
+  );
+}
