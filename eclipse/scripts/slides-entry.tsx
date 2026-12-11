@@ -79,6 +79,11 @@ function showPage() {
   });
   // the line under each section heading is 15 pt, so it reads as large as the "ALL CREATED WITH ECLIPSE." line (capitals look bigger than small letters at the same size)
   main.querySelectorAll<HTMLElement>("#examples .wow-reveal, .audience-sub, .atl-sub, .results-head p, .core-head p").forEach((el) => { el.style.fontSize = "30px"; el.style.lineHeight = "1.4"; });
+  // Owner's markup: the "One canvas" heading takes the size of "What would you like to make?", and its paragraph the size of the line under that heading.
+  const makeH2 = main.querySelector<HTMLElement>(".audience-section h2");
+  const makeSub = main.querySelector<HTMLElement>(".audience-sub");
+  if (makeH2) main.querySelectorAll<HTMLElement>("#examples .section-kicker span").forEach((el) => { el.style.fontSize = getComputedStyle(makeH2).fontSize; });
+  if (makeSub) main.querySelectorAll<HTMLElement>("#examples .wow-reveal").forEach((el) => { el.style.fontSize = getComputedStyle(makeSub).fontSize; });
   const h = Math.ceil(main.getBoundingClientRect().height);
   (window as unknown as { ReactNativeWebView?: { postMessage: (s: string) => void } }).ReactNativeWebView?.postMessage(JSON.stringify({ k: "height", h }));
 }
