@@ -14,7 +14,7 @@ export function HomePage() {
   const [width, setWidth] = useState(PAGE_W);
   const [h, setH] = useState(0);
   const source = useMemo(() => ({
-    html: `<!doctype html><html><head><meta name="viewport" content="width=${PAGE_W}"><style>${SLIDES_CSS}</style><style>html,body{margin:0;overflow:hidden;background:#000}.club-back,.creators-club{display:none!important}</style></head><body><div id="root"></div><script>${SLIDES_JS}</script></body></html>`,
+    html: `<!doctype html><html><head><meta name="viewport" content="width=${PAGE_W}"><style>${SLIDES_CSS}</style><style>html,body{margin:0;overflow:hidden;background:#000}.club-back,.creators-club{display:none!important}.audience-section h2,.section-kicker.kicker-center span{font-size:44px!important}.audience-sub,#examples .wow-reveal{font-size:30px!important}</style></head><body><div id="root"></div><script>${SLIDES_JS}</script></body></html>`,
     baseUrl: API_URL,
   }), []);
   return (

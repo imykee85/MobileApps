@@ -59,5 +59,5 @@ export function AuthShell({ title, subtitle, children, back, photo }: { title: s
 
 export const Divider = ({ label }: { label: string }) => {
   const t = useTheme();
-  return <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ flex: 1, height: 1, backgroundColor: t.line }} /><Text style={{ color: t.muted, fontSize: pt(13) }}>{label}</Text><View style={{ flex: 1, height: 1, backgroundColor: t.line }} /></View>;
+  return <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ flex: 1, height: 1, backgroundColor: t.line }} /><Text style={{ color: t.muted, fontSize: pt(15) }}>{label}</Text><View style={{ flex: 1, height: 1, backgroundColor: t.line }} /></View>;
 };
