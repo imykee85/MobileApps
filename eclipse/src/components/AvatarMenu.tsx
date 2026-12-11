@@ -11,7 +11,9 @@ import { Row, Sheet } from "@/components/kit";
 import { ScaleView } from "@/components/ScaleView";
 import { useApi } from "@/lib/api";
 import { credits as toCredits } from "@/lib/hooks";
-import { SCALE } from "@/lib/scale";
+import { pt, SCALE } from "@/lib/scale";
+import { LogoMark } from "@/components/LogoMark";
+import Constants from "expo-constants";
 import { PLAN_NAME, useAccess } from "@/lib/use-access";
 import { useTheme } from "@/theme";
 
@@ -103,6 +105,12 @@ export function AvatarMenu({ open, onClose, go, onSignOut }: { open: boolean; on
             {row("Settings", ic(Settings), { onPress: () => go("/settings") })}
             {line}
             {row("Log out", <LogOut size={22} color={t.muted} />, { onPress: onSignOut })}
+            <View style={{ alignItems: "center", marginTop: 28, gap: 8 }}>
+              <LogoMark size={56} />
+              <Text style={{ color: t.fg, fontSize: pt(17), fontWeight: "600" }}>Eclipse</Text>
+              <Text style={{ color: t.muted, fontSize: pt(13) }}>Copyright © 2026 Cosmos Labs AI</Text>
+              <Text style={{ color: t.muted, fontSize: pt(13) }}>Version {Constants.expoConfig?.version ?? ""}</Text>
+            </View>
           </ScrollView>
         </Animated.View>
       </ScaleView>
