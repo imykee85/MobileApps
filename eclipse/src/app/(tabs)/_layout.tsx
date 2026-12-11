@@ -5,7 +5,7 @@ import { menuGroups } from "@/components/Shell";
 import { ConnectMark } from "@/components/NavIcons";
 import { Tabs, usePathname, useRouter } from "expo-router";
 import { Home, Library, Network, Plus } from "lucide-react-native";
-import { Animated, Platform, Pressable, View } from "react-native";
+import { AccessibilityInfo, Animated, Platform, Pressable, View } from "react-native";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import { Text } from "@/components/AppText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -43,8 +43,23 @@ function Bar() {
   const [shortcuts, setShortcuts] = useState(false);
   const createItems = menuGroups("").find((g) => g.title === "Create")?.items ?? [];
   const [x] = useState(() => new Animated.Value(0));
+  // The glass pill stretches a little while it travels and settles back, so it reads as one liquid piece rather than a sliding box.
+  const [stretch] = useState(() => new Animated.Value(0));
+  const [reduceMotion, setReduceMotion] = useState(false);
+  useEffect(() => { AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion).catch(() => {}); const sub = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduceMotion); return () => sub.remove(); }, []);
   const cur = GROUPS.findIndex((g) => g.paths.includes(path === "" ? "/" : path));
-  useEffect(() => { if (w > 0 && cur >= 0) Animated.spring(x, { toValue: (cur * w) / GROUPS.length, useNativeDriver: true, damping: 16, stiffness: 180, mass: 0.8 }).start(); }, [cur, w]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (w <= 0 || cur < 0) return;
+    const to = (cur * w) / GROUPS.length;
+    if (reduceMotion) { x.setValue(to); return; } // Reduce Motion: jump to the tab, no travel or stretch
+    Animated.parallel([
+      Animated.spring(x, { toValue: to, useNativeDriver: true, damping: 22, stiffness: 190, mass: 0.9, overshootClamping: true }),
+      Animated.sequence([
+        Animated.timing(stretch, { toValue: 1, duration: 120, useNativeDriver: true }),
+        Animated.spring(stretch, { toValue: 0, useNativeDriver: true, damping: 18, stiffness: 200, mass: 0.7, overshootClamping: true }),
+      ]),
+    ]).start();
+  }, [cur, w, reduceMotion]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (SLOT_PATHS.includes(path)) { setSlot(path); SecureStore.setItemAsync(SLOT_KEY, path).catch(() => {}); return; }
     SecureStore.getItemAsync(SLOT_KEY).then((v) => { if (v && SLOT_PATHS.includes(v)) setSlot((c) => c ?? v); }).catch(() => {});
@@ -57,7 +72,7 @@ function Bar() {
       <GlassView glassEffectStyle="regular" colorScheme={t.mode} style={{ borderRadius: 36, overflow: "hidden", backgroundColor: glass ? undefined : t.card, borderWidth: 1, borderColor: t.line }}>
         <View style={{ flexDirection: "row", padding: 6 }} onLayout={(e) => setW(e.nativeEvent.layout.width - 12)}>
           {w > 0 && idx >= 0 ? (
-            <Animated.View pointerEvents="none" style={{ position: "absolute", top: 6, bottom: 6, left: 6, width: w / GROUPS.length, transform: [{ translateX: x }] }}>
+            <Animated.View pointerEvents="none" style={{ position: "absolute", top: 6, bottom: 6, left: 6, width: w / GROUPS.length, transform: [{ translateX: x }, { scaleX: stretch.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) }] }}>
               <GlassView glassEffectStyle="regular" colorScheme={t.mode} isInteractive tintColor={t.mode === "dark" ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.07)"} style={{ flex: 1, borderRadius: 30, backgroundColor: glass ? undefined : t.active }} />
             </Animated.View>
           ) : null}
@@ -67,7 +82,7 @@ function Bar() {
             const sl = g.name === "create" && slot && path !== "/create" ? menuGroups("").flatMap((x) => x.items).find((i) => i.href === slot) : null;
             const label = sl ? sl.label : g.label;
             return (
-              <Pressable key={g.name} onPress={() => {
+              <Pressable key={g.name} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} onPress={() => {
                 const now = Date.now(), double = g.name === "create" && lastTap.current.name === "create" && now - lastTap.current.at < 450;
                 lastTap.current = { name: g.name, at: now };
                 if (double) { lastTap.current = { name: "", at: 0 }; setShortcuts(true); return; }
