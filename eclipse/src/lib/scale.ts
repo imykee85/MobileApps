@@ -6,3 +6,5 @@ export const vw = () => Dimensions.get("window").width / SCALE;
 export const vh = () => Dimensions.get("window").height / SCALE;
 // The web pages pad their sides with clamp(16px, 4%, 48px) of the page width.
 export const sidePad = () => Math.min(48, Math.max(16, vw() * 0.04));
+// An iOS point size written as the CSS value the scaled app needs (Apple's sizes stay exact after the snap in AppText).
+export const pt = (n: number) => n / SCALE;

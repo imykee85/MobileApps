@@ -1,3 +1,4 @@
+import { pt } from "@/lib/scale";
 // The sign-in / sign-up card, laid out like the web app's login: faint creative icons on the page, a centred card with the logo, a lower-case heading, Google first, then email.
 import { Image } from "expo-image";
 import { Camera, ChevronLeft, Moon, Palette, Satellite, Sun } from "lucide-react-native";
@@ -42,8 +43,8 @@ export function AuthShell({ title, subtitle, children, back }: { title: string; 
           <View style={{ backgroundColor: card, borderRadius: 26, padding: 22, gap: 14, borderWidth: 1, borderColor: t.line, shadowColor: "#000", shadowOpacity: t.mode === "dark" ? 0 : 0.08, shadowRadius: 24, shadowOffset: { width: 0, height: 10 } }}>
             <View style={{ alignItems: "center", gap: 8 }}>
               <Image source={{ uri: `${API_URL}/icon.svg` }} style={{ width: 56, height: 56, borderRadius: 14 }} contentFit="contain" />
-              <Text style={{ color: t.fg, fontSize: 32, fontWeight: "700", letterSpacing: -0.6, textTransform: "lowercase" }}>{title}</Text>
-              <Text style={{ color: t.muted, fontSize: 15, textAlign: "center", lineHeight: 21 }}>{subtitle}</Text>
+              <Text style={{ color: t.fg, fontSize: pt(34), fontWeight: "700", letterSpacing: -0.6, textTransform: "lowercase" }}>{title}</Text>
+              <Text style={{ color: t.muted, fontSize: pt(17), textAlign: "center", lineHeight: pt(22) }}>{subtitle}</Text>
             </View>
             {children}
           </View>
@@ -55,5 +56,5 @@ export function AuthShell({ title, subtitle, children, back }: { title: string; 
 
 export const Divider = ({ label }: { label: string }) => {
   const t = useTheme();
-  return <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ flex: 1, height: 1, backgroundColor: t.line }} /><Text style={{ color: t.muted, fontSize: 13 }}>{label}</Text><View style={{ flex: 1, height: 1, backgroundColor: t.line }} /></View>;
+  return <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ flex: 1, height: 1, backgroundColor: t.line }} /><Text style={{ color: t.muted, fontSize: pt(13) }}>{label}</Text><View style={{ flex: 1, height: 1, backgroundColor: t.line }} /></View>;
 };
