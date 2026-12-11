@@ -11,7 +11,7 @@ import { API_URL } from "@/lib/config";
 import { useKeyboard } from "@/components/ScaleView";
 import { useTheme, useThemePref } from "@/theme";
 
-export function AuthShell({ title, subtitle, children, back }: { title: string; subtitle: string; children: ReactNode; back?: boolean }) {
+export function AuthShell({ title, subtitle, children, back, photo }: { title: string; subtitle: string; children: ReactNode; back?: boolean; photo?: number }) {
   const t = useTheme();
   const { pref, setPref } = useThemePref();
   const router = useRouter();
@@ -22,7 +22,9 @@ export function AuthShell({ title, subtitle, children, back }: { title: string; 
   const card = t.mode === "dark" ? "#141414" : "#ffffff";
   return (
     <View style={{ flex: 1, backgroundColor: page }}>
-      {/* faint background icons */}
+      {photo != null ? <Image source={photo} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" pointerEvents="none" /> : null}
+      {/* faint background icons (not drawn over a photo) */}
+      {photo == null ? (<>
       <View pointerEvents="none" style={{ position: "absolute", top: insets.top + 30, left: "50%", marginLeft: -50, width: 100, height: 100, borderRadius: 50, backgroundColor: faint }}>
         <View style={{ position: "absolute", top: 26, left: 30, width: 7, height: 22, borderRadius: 4, backgroundColor: page, transform: [{ rotate: "-20deg" }] }} />
         <View style={{ position: "absolute", top: 26, left: 56, width: 7, height: 22, borderRadius: 4, backgroundColor: page, transform: [{ rotate: "-20deg" }] }} />
@@ -30,6 +32,7 @@ export function AuthShell({ title, subtitle, children, back }: { title: string; 
       <View pointerEvents="none" style={{ position: "absolute", right: -40, top: "26%" }}><Palette size={150} color={faint} strokeWidth={1.4} /></View>
       <View pointerEvents="none" style={{ position: "absolute", left: -50, top: "58%" }}><Camera size={170} color={faint} strokeWidth={1.4} /></View>
       <View pointerEvents="none" style={{ position: "absolute", bottom: 20, left: "30%" }}><Satellite size={120} color={faint} strokeWidth={1.4} /></View>
+      </>) : null}
 
       <View style={{ position: "absolute", top: insets.top + 10, left: 18, right: 18, flexDirection: "row", justifyContent: "space-between", zIndex: 5 }}>
         {back ? <Pressable hitSlop={12} onPress={() => router.back()} style={{ padding: 6 }}><ChevronLeft size={26} color={t.fg} /></Pressable> : <View />}

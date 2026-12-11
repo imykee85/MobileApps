@@ -12,6 +12,9 @@ import { useTheme } from "@/theme";
 
 type Step = "form" | "code" | "forgot" | "reset-code" | "reset-new";
 
+// The email sign-in background: one of these is picked at random each time the screen opens.
+const PHOTOS = [require("../../../assets/signin/bg-1.png"), require("../../../assets/signin/bg-2.jpg"), require("../../../assets/signin/bg-3.png"), require("../../../assets/signin/bg-4.png"), require("../../../assets/signin/bg-5.png")];
+
 // The website's sign-in card: Google first, then email and password, the one-more-step email code on a new device, and "Forgot password?".
 export default function SignIn() {
   const t = useTheme();
@@ -22,6 +25,7 @@ export default function SignIn() {
   const [show, setShow] = useState(false);
   const [code, setCode] = useState("");
   const [step, setStep] = useState<Step>("form");
+  const [photo] = useState(() => PHOTOS[Math.floor(Math.random() * PHOTOS.length)]);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const busy = fetchStatus === "fetching";
@@ -99,7 +103,7 @@ export default function SignIn() {
   );
 
   return (
-    <AuthShell title="sign in" subtitle="Welcome back. Enter your credentials to continue.">
+    <AuthShell title="sign in" subtitle="Welcome back. Enter your credentials to continue." photo={photo}>
       <SocialButtons />
       <Divider label="or continue with email" />
       <View style={{ gap: 6 }}>{label("Email")}<Field value={emailAddress} onChangeText={setEmail} placeholder="you@studio.com" keyboardType="email-address" autoComplete="email" /></View>
