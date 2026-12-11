@@ -1,5 +1,6 @@
 import * as SecureStore from "expo-secure-store";
-import { cloneElement, useEffect, useState, type ReactElement } from "react";
+import { cloneElement, useEffect, useRef, useState, type ReactElement } from "react";
+import { Sheet } from "@/components/kit";
 import { menuGroups } from "@/components/Shell";
 import { ConnectMark } from "@/components/NavIcons";
 import { Tabs, usePathname, useRouter } from "expo-router";
@@ -37,6 +38,10 @@ function Bar() {
   const kb = useKeyboard();
   const [slot, setSlot] = useState<string | null>(null);
   const [w, setW] = useState(0);
+  // Double tap on Create: the first tap opens the studio as before, a quick second tap lists the Create studios (as the web's double-tap menu).
+  const lastTap = useRef<{ name: string; at: number }>({ name: "", at: 0 });
+  const [shortcuts, setShortcuts] = useState(false);
+  const createItems = menuGroups("").find((g) => g.title === "Create")?.items ?? [];
   const [x] = useState(() => new Animated.Value(0));
   const cur = GROUPS.findIndex((g) => g.paths.includes(path === "" ? "/" : path));
   useEffect(() => { if (w > 0 && cur >= 0) Animated.spring(x, { toValue: (cur * w) / GROUPS.length, useNativeDriver: true, damping: 16, stiffness: 180, mass: 0.8 }).start(); }, [cur, w]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -62,7 +67,12 @@ function Bar() {
             const sl = g.name === "create" && slot && path !== "/create" ? menuGroups("").flatMap((x) => x.items).find((i) => i.href === slot) : null;
             const label = sl ? sl.label : g.label;
             return (
-              <Pressable key={g.name} onPress={() => router.navigate(g.name === "create" && slot ? (slot as never) : g.href)} style={{ flex: 1, alignItems: "center", gap: 3, paddingVertical: 9 }}>
+              <Pressable key={g.name} onPress={() => {
+                const now = Date.now(), double = g.name === "create" && lastTap.current.name === "create" && now - lastTap.current.at < 450;
+                lastTap.current = { name: g.name, at: now };
+                if (double) { lastTap.current = { name: "", at: 0 }; setShortcuts(true); return; }
+                router.navigate(g.name === "create" && slot ? (slot as never) : g.href);
+              }} style={{ flex: 1, alignItems: "center", gap: 3, paddingVertical: 9 }}>
                 {sl ? cloneElement(sl.icon as ReactElement<{ color?: string }>, { color: on ? t.fg : t.muted }) : g.name === "core" ? <ConnectMark size={24} color={on ? t.fg : t.muted} /> : <I size={24} color={on ? t.fg : t.muted} />}
                 <Text style={{ color: on ? t.fg : t.muted, fontSize: 12, fontWeight: on ? "600" : "500" }}>{label}</Text>
               </Pressable>
@@ -70,6 +80,14 @@ function Bar() {
           })}
         </View>
       </GlassView>
+      <Sheet open={shortcuts} onClose={() => setShortcuts(false)} title="Create">
+        {createItems.map((it) => (
+          <Pressable key={String(it.href)} onPress={() => { setShortcuts(false); router.navigate(it.href as never); }} style={{ flexDirection: "row", alignItems: "center", gap: 14, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input }}>
+            {cloneElement(it.icon as ReactElement<{ color?: string }>, { color: t.fg })}
+            <Text style={{ color: t.fg, fontSize: 16, fontWeight: "500" }}>{it.label}</Text>
+          </Pressable>
+        ))}
+      </Sheet>
     </View>
   );
 }

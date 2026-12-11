@@ -16,10 +16,10 @@ export type ViewerApi = { still: () => void; download: (f: Format) => void };
 const WV = WebView as unknown as ComponentType<Record<string, unknown> & { ref?: Ref<WebView> }>;
 const BG: Record<Bg, string> = { dark: "radial-gradient(80% 80% at 50% 30%, #2a2a31, #0d0d10)", light: "#efece8", studio: "radial-gradient(80% 80% at 50% 30%, #6b3a3a, #1a0c0c)" };
 
-const html = (path: string, token: string, label: string, b64?: string) => `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+const html = (path: string, token: string, label: string, local: boolean) => `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}#h{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head>
-<body><div id="h"></div><script type="module">
+<body><div id="h"></div><script>window.__parts = []; window.__done = false;</script><script type="module">
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -57,7 +57,9 @@ window.cmd = async (c) => {
 };
 try {
   let blob;
-  if (${JSON.stringify(b64 ?? "")}) { const bin = atob(${JSON.stringify(b64 ?? "")}); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); blob = new Blob([u8]); }
+  if (${local}) { // a file on this phone: its bytes arrive in pieces after the page loads (a whole model in the page itself is too large for the web view)
+    while (!window.__done) await new Promise((r) => setTimeout(r, 50));
+    const bin = atob(window.__parts.join("")); window.__parts = null; const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); blob = new Blob([u8]); }
   else { const res = await fetch(${JSON.stringify(path)}, { headers: { Authorization: "Bearer " + ${JSON.stringify(token)} } }); if (!res.ok) throw new Error("load"); blob = await res.blob(); }
   const url = URL.createObjectURL(blob);
   new GLTFLoader().load(url, (gltf) => {
@@ -79,7 +81,7 @@ export const Viewer3D = forwardRef<ViewerApi, { path: string; label: string; wir
     const t = useTheme();
     const web = useRef<WebView>(null);
     const [state, setState] = useState<"loading" | "ready" | "error">("loading");
-    const source = useMemo(() => ({ html: html(`${API_URL}${path}`, token, label, b64), baseUrl: API_URL }), [path, token, label, b64]);
+    const source = useMemo(() => ({ html: html(`${API_URL}${path}`, token, label, !!b64), baseUrl: API_URL }), [path, token, label, b64 ? 1 : 0]);
     useEffect(() => { setState("loading"); onInfo?.(null); }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
     const push = () => web.current?.injectJavaScript(`window.__v=${JSON.stringify({ wire, grid, bright })};window.setView&&window.setView(window.__v);true;`);
     useEffect(() => { if (state === "ready") push(); }, [wire, grid, bright, state]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -104,7 +106,7 @@ export const Viewer3D = forwardRef<ViewerApi, { path: string; label: string; wir
     }
     return (
       <View style={{ flex: 1, backgroundColor: bg === "light" ? "#efece8" : bg === "studio" ? "#2a1212" : "#16161a" }}>
-        <WV ref={web} source={source} originWhitelist={["*"]} onMessage={onMessage} javaScriptEnabled style={{ flex: 1, backgroundColor: "transparent" }} scrollEnabled={false} bounces={false} />
+        <WV ref={web} source={source} originWhitelist={["*"]} onMessage={onMessage} onLoadEnd={() => { if (!b64) return; const CH = 180000; for (let i = 0; i < b64.length; i += CH) web.current?.injectJavaScript(`window.__parts.push(${JSON.stringify(b64.slice(i, i + CH))});true;`); web.current?.injectJavaScript("window.__done=true;true;"); }} javaScriptEnabled style={{ flex: 1, backgroundColor: "transparent" }} scrollEnabled={false} bounces={false} />
         {state !== "ready" ? <View pointerEvents="none" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: 8 }}>{state === "error" ? <Text style={{ color: t.muted, fontSize: 14 }}>The model could not be shown.</Text> : <><ActivityIndicator color={t.accent} /><Text style={{ color: t.muted, fontSize: 14 }}>Loading model…</Text></>}</View> : null}
       </View>
     );

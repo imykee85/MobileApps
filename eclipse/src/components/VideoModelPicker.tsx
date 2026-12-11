@@ -54,7 +54,6 @@ export function VideoModelPicker({ open, onClose, value, onPick, creditsOn = fal
     <Sheet open={open} onClose={close} tall>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <Text style={{ color: t.fg, fontSize: 18, fontWeight: "700" }}>Model</Text>
-        <Pressable accessibilityLabel="Close" onPress={close} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}><X size={18} color={t.fg} /></Pressable>
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 42, paddingHorizontal: 12, borderRadius: 21, borderWidth: 1, borderColor: t.line, backgroundColor: t.input }}>
         <Search size={16} color={t.muted} />

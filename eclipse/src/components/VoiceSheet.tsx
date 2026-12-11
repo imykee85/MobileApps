@@ -54,7 +54,6 @@ export function VoiceSheet({ open, onClose, voices, selected, onPick, onNew }: {
         <Text style={{ color: t.fg, fontSize: 18, fontWeight: "700" }}>Voices</Text>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           {onNew ? <Pressable onPress={onNew} style={{ flexDirection: "row", alignItems: "center", gap: 4, height: 32, paddingHorizontal: 12, borderRadius: 16, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}><Plus size={15} color={t.fg} /><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>New voice</Text></Pressable> : null}
-          <Pressable accessibilityLabel="Close" onPress={onClose} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}><X size={18} color={t.fg} /></Pressable>
         </View>
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 42, paddingHorizontal: 12, borderRadius: 21, borderWidth: 1, borderColor: t.line, backgroundColor: t.input }}>

@@ -65,7 +65,6 @@ export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, 
     <Sheet open={open} onClose={onClose} tall>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <Text style={{ color: t.fg, fontSize: 18, fontWeight: "700" }}>{title}</Text>
-        <Pressable accessibilityLabel="Close" onPress={onClose} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}><X size={18} color={t.fg} /></Pressable>
       </View>
       {tabs.length > 1 ? (
         <View style={{ flexDirection: "row", padding: 3, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
