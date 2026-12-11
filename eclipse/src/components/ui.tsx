@@ -37,5 +37,5 @@ const s = StyleSheet.create({
   body: { fontSize: pt(13), lineHeight: pt(18) },
   btn: { minHeight: 50, borderRadius: 999, alignItems: "center", justifyContent: "center", paddingHorizontal: 18 },
   btnText: { fontSize: pt(13), fontWeight: "600" },
-  field: { minHeight: 50, borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, fontSize: pt(17) },
+  field: { minHeight: 50, borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, fontSize: pt(13) },
 });
