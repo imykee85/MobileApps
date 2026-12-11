@@ -1,6 +1,7 @@
 import { Play, X } from "lucide-react-native";
 import { useVideoPlayer, VideoView } from "expo-video";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { File as FsFile, Paths } from "expo-file-system";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 import { Text } from "@/components/AppText";
 import { HomePage } from "@/components/HomePage";
@@ -11,10 +12,21 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const u = (n: number) => Math.round(n * SCALE * 10) / 10; // sizes drawn on the website's 760-unit layout, shown at their real size
 
+const FILM_URL = `${API_URL}/landing/why-eclipse.mp4`;
+// The film is downloaded as soon as the welcome screen opens, so tapping the button plays it at once.
+const film = new FsFile(Paths.cache, "why-eclipse.mp4");
+let filmReady: Promise<string | null> | null = null;
+function fetchFilm(): Promise<string | null> {
+  if (!filmReady) filmReady = FsFile.downloadFileAsync(FILM_URL, film).then((f) => f.uri).catch(() => null);
+  return filmReady;
+}
+
 // The "Why Eclipse?" button of the website's hero: an outlined pill with a play icon that opens the film in a pop-up and plays it.
 function Film({ onClose }: { onClose: () => void }) {
   const insets = useSafeAreaInsets();
-  const player = useVideoPlayer(`${API_URL}/landing/why-eclipse.mp4`, (p) => { p.play(); });
+  const [src, setSrc] = useState(FILM_URL);
+  useEffect(() => { let live = true; fetchFilm().then((uri) => { if (live && uri) setSrc(uri); }); return () => { live = false; }; }, []);
+  const player = useVideoPlayer(src, (p) => { p.play(); });
   return (
     <ScaleView insets>
       <View style={{ flex: 1, backgroundColor: "#f0ede8" }}>
@@ -35,8 +47,11 @@ function Film({ onClose }: { onClose: () => void }) {
 
 export function WhyEclipse() {
   const [open, setOpen] = useState(false);
+  useEffect(() => { fetchFilm(); }, []);
   return (
     <>
+      {/* the homepage is loaded in the background (out of sight) so its pictures are ready when the pop-up opens */}
+      <View pointerEvents="none" style={{ position: "absolute", width: 1, height: 1, opacity: 0, overflow: "hidden" }}><HomePage /></View>
       <Pressable onPress={() => setOpen(true)} style={{ flexDirection: "row", alignItems: "center", gap: u(10), height: u(64), paddingHorizontal: u(30), borderRadius: u(32), borderWidth: 1, borderColor: "rgba(255,255,255,0.4)", backgroundColor: "rgba(0,0,0,0.25)" }}>
         <Play size={u(18)} color="#fff" fill="#fff" strokeWidth={0} />
         <Text style={{ color: "#fff", fontSize: u(23), fontFamily: "Inter_500Medium" }}>Why Eclipse?</Text>

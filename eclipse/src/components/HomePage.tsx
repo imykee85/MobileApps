@@ -18,7 +18,7 @@ export function HomePage() {
     baseUrl: API_URL,
   }), []);
   return (
-    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width || PAGE_W)} style={{ width: "100%", height: h ? Math.round((h * width) / PAGE_W) : 1200, backgroundColor: "#000" }}>
+    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width || PAGE_W)} style={{ width: "100%", height: h ? Math.round((h * width) / PAGE_W) : 1, backgroundColor: "#000" }}>
       <WV
         source={source}
         originWhitelist={["*"]}
