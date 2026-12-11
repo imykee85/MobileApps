@@ -18,7 +18,7 @@ function Pill({ label, onPress, busy, disabled, icon }: { label: string; onPress
   const t = useTheme();
   return (
     <Pressable onPress={onPress} disabled={disabled} style={{ minHeight: 52, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.mode === "dark" ? "#1a1a1a" : "#ffffff", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, opacity: disabled && !busy ? 0.5 : 1 }}>
-      {busy ? <ActivityIndicator color={t.fg} /> : <><Image source={{ uri: icon }} style={{ width: 20, height: 20 }} contentFit="contain" /><Text style={{ color: t.fg, fontSize: pt(17), fontWeight: "500" }}>{label}</Text></>}
+      {busy ? <ActivityIndicator color={t.fg} /> : <><Image source={{ uri: icon }} style={{ width: 20, height: 20 }} contentFit="contain" /><Text style={{ color: t.fg, fontSize: pt(13), fontWeight: "500" }}>{label}</Text></>}
     </Pressable>
   );
 }

@@ -47,7 +47,7 @@ export function AuthShell({ title, subtitle, children, back, photo }: { title: s
             <View style={{ alignItems: "center", gap: 8 }}>
               <Image source={{ uri: `${API_URL}/icon.svg` }} style={{ width: 56, height: 56, borderRadius: 14 }} contentFit="contain" />
               <Text style={{ color: t.fg, fontSize: pt(34), fontWeight: "700", letterSpacing: -0.6, textTransform: "lowercase" }}>{title}</Text>
-              <Text style={{ color: t.muted, fontSize: pt(17), textAlign: "center", lineHeight: pt(22) }}>{subtitle}</Text>
+              <Text style={{ color: t.muted, fontSize: pt(13), textAlign: "center", lineHeight: pt(18) }}>{subtitle}</Text>
             </View>
             {children}
           </View>
@@ -59,5 +59,5 @@ export function AuthShell({ title, subtitle, children, back, photo }: { title: s
 
 export const Divider = ({ label }: { label: string }) => {
   const t = useTheme();
-  return <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ flex: 1, height: 1, backgroundColor: t.line }} /><Text style={{ color: t.muted, fontSize: pt(15) }}>{label}</Text><View style={{ flex: 1, height: 1, backgroundColor: t.line }} /></View>;
+  return <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ flex: 1, height: 1, backgroundColor: t.line }} /><Text style={{ color: t.muted, fontSize: pt(11) }}>{label}</Text><View style={{ flex: 1, height: 1, backgroundColor: t.line }} /></View>;
 };

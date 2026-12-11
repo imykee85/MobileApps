@@ -34,8 +34,8 @@ export function Field(props: TextInputProps) {
 const s = StyleSheet.create({
   screen: { flex: 1, paddingHorizontal: 20, paddingTop: 64, gap: 14 },
   title: { fontSize: 28, fontWeight: "700", letterSpacing: -0.4 },
-  body: { fontSize: pt(17), lineHeight: pt(22) },
+  body: { fontSize: pt(13), lineHeight: pt(18) },
   btn: { minHeight: 50, borderRadius: 999, alignItems: "center", justifyContent: "center", paddingHorizontal: 18 },
-  btnText: { fontSize: pt(17), fontWeight: "600" },
+  btnText: { fontSize: pt(13), fontWeight: "600" },
   field: { minHeight: 50, borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, fontSize: pt(17) },
 });

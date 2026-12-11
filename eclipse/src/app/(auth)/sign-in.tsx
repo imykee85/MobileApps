@@ -68,7 +68,7 @@ export default function SignIn() {
     await done();
   }
 
-  const label = (text: string) => <Text style={{ color: t.fg, fontSize: pt(17), fontWeight: "600" }}>{text}</Text>;
+  const label = (text: string) => <Text style={{ color: t.fg, fontSize: pt(13), fontWeight: "600" }}>{text}</Text>;
   const err = error ? <Body danger>{error}</Body> : null;
 
   if (step === "code") return (
@@ -107,7 +107,7 @@ export default function SignIn() {
       <Divider label="or continue with email" />
       <View style={{ gap: 6 }}>{label("Email")}<Field value={emailAddress} onChangeText={setEmail} placeholder="you@studio.com" keyboardType="email-address" autoComplete="email" /></View>
       <View style={{ gap: 6 }}>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>{label("Password")}<Pressable onPress={() => { setError(""); setStep("forgot"); }}><Text style={{ color: t.muted, fontSize: pt(17), fontWeight: "600" }}>Forgot password?</Text></Pressable></View>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>{label("Password")}<Pressable onPress={() => { setError(""); setStep("forgot"); }}><Text style={{ color: t.muted, fontSize: pt(13), fontWeight: "600" }}>Forgot password?</Text></Pressable></View>
         <View>
           <Field value={password} onChangeText={setPassword} placeholder="••••••••" secureTextEntry={!show} autoComplete="password" style={{ paddingRight: 46 }} />
           <Pressable hitSlop={10} onPress={() => setShow((s) => !s)} style={{ position: "absolute", right: 14, top: 15 }}>{show ? <EyeOff size={20} color={t.muted} /> : <Eye size={20} color={t.muted} />}</Pressable>
@@ -116,7 +116,7 @@ export default function SignIn() {
       <Button label="Sign in" onPress={submit} busy={busy} disabled={!emailAddress || !password} />
       {notice ? <Body muted>{notice}</Body> : null}
       {err}
-      <Link href="/sign-up" style={{ textAlign: "center" }}><Text style={{ color: t.muted, fontSize: pt(15) }}>Don&apos;t have an account? <Text style={{ color: t.fg, textDecorationLine: "underline", fontWeight: "600", fontSize: pt(17) }}>Create one</Text></Text></Link>
+      <Link href="/sign-up" style={{ textAlign: "center" }}><Text style={{ color: t.muted, fontSize: pt(11) }}>Don&apos;t have an account? <Text style={{ color: t.fg, textDecorationLine: "underline", fontWeight: "600", fontSize: pt(13) }}>Create one</Text></Text></Link>
     </AuthShell>
   );
 }
