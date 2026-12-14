@@ -16,13 +16,20 @@ export type ViewerApi = { still: () => void; download: (f: Format) => void };
 const WV = WebView as unknown as ComponentType<Record<string, unknown> & { ref?: Ref<WebView> }>;
 const BG: Record<Bg, string> = { dark: "radial-gradient(80% 80% at 50% 30%, #2a2a31, #0d0d10)", light: "#efece8", studio: "radial-gradient(80% 80% at 50% 30%, #6b3a3a, #1a0c0c)" };
 
-const html = (path: string, token: string, label: string, local: boolean) => `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+const html = (path: string, token: string, label: string, local: boolean, ext: string) => `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}#h{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head>
 <body><div id="h"></div><script>window.__parts = []; window.__done = false;</script><script type="module">
+const EXT = ${JSON.stringify(ext)};
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
+import { STLLoader } from "three/addons/loaders/STLLoader.js";
+import { PLYLoader } from "three/addons/loaders/PLYLoader.js";
+import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
+import { ColladaLoader } from "three/addons/loaders/ColladaLoader.js";
+import { ThreeMFLoader } from "three/addons/loaders/3MFLoader.js";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
 import { OBJExporter } from "three/addons/exporters/OBJExporter.js";
 import { STLExporter } from "three/addons/exporters/STLExporter.js";
@@ -62,8 +69,21 @@ try {
     const bin = atob(window.__parts.join("")); window.__parts = null; const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); blob = new Blob([u8]); }
   else { const res = await fetch(${JSON.stringify(path)}, { headers: { Authorization: "Bearer " + ${JSON.stringify(token)} } }); if (!res.ok) throw new Error("load"); blob = await res.blob(); }
   const url = URL.createObjectURL(blob);
-  new GLTFLoader().load(url, (gltf) => {
-    obj = gltf.scene; const box = new THREE.Box3().setFromObject(obj), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+  const fail = () => post({ k: "error" });
+  const plain = () => new THREE.MeshStandardMaterial({ color: 0xbfbfc4, roughness: 0.6, metalness: 0.05 });
+  const mesh = (g) => { if (!g.attributes.normal) g.computeVertexNormals(); return new THREE.Mesh(g, plain()); };
+  const parseAny = async (buf, kind) => {
+    if (kind === "gltf") return (await new GLTFLoader().parseAsync(new TextDecoder().decode(buf), "")).scene;
+    if (kind === "obj") { const o = new OBJLoader().parse(new TextDecoder().decode(buf)); o.traverse((c) => { if (c.isMesh) { if (!c.geometry.attributes.normal) c.geometry.computeVertexNormals(); c.material = plain(); } }); return o; }
+    if (kind === "stl") return mesh(new STLLoader().parse(buf));
+    if (kind === "ply") return mesh(new PLYLoader().parse(buf));
+    if (kind === "fbx") return new FBXLoader().parse(buf, "");
+    if (kind === "dae") { const d = new ColladaLoader().parse(new TextDecoder().decode(buf), ""); if (!d) throw new Error("empty"); return d.scene; }
+    if (kind === "3mf") return new ThreeMFLoader().parse(buf);
+    throw new Error("unsupported");
+  };
+  const show = (root) => {
+    obj = root; const box = new THREE.Box3().setFromObject(obj), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
     obj.position.sub(c); scene.add(obj);
     const r = Math.max(s.x, s.y, s.z) || 1, d = r * 1.9;
     grid = new THREE.GridHelper(r * 4, 20, 0x5a5a66, 0x33333b); grid.position.y = -s.y / 2; scene.add(grid);
@@ -71,17 +91,19 @@ try {
     obj.traverse((o) => { if (o.isMesh) { parts++; const g = o.geometry; faces += Math.round((g.index ? g.index.count : g.attributes.position.count) / 3); } });
     camera.position.set(d * 0.8, d * 0.5, d); camera.near = r / 100; camera.far = r * 100; camera.updateProjectionMatrix(); controls.update();
     post({ k: "ready", info: { faces, parts, w: s.x, h: s.y, d: s.z } }); if (window.__v) window.setView(window.__v);
-  }, undefined, () => post({ k: "error" }));
+  };
+  if (EXT === "glb") new GLTFLoader().load(url, (gltf) => show(gltf.scene), undefined, fail);
+  else blob.arrayBuffer().then((buf) => parseAny(buf, EXT)).then(show).catch(fail);
 } catch (e) { post({ k: "error" }); }
 (function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); })();
 </script></body></html>`;
 
-export const Viewer3D = forwardRef<ViewerApi, { path: string; label: string; wire?: boolean; grid?: boolean; bg?: Bg; bright?: boolean; token: string; b64?: string; onInfo?: (i: ModelInfo | null) => void; onNote?: (t: string) => void }>(
-  function Viewer3D({ b64, path, label, wire = false, grid = true, bg = "dark", bright = false, token, onInfo, onNote }, ref) {
+export const Viewer3D = forwardRef<ViewerApi, { path: string; label: string; wire?: boolean; grid?: boolean; bg?: Bg; bright?: boolean; token: string; b64?: string; ext?: string; onInfo?: (i: ModelInfo | null) => void; onNote?: (t: string) => void }>(
+  function Viewer3D({ b64, ext = "glb", path, label, wire = false, grid = true, bg = "dark", bright = false, token, onInfo, onNote }, ref) {
     const t = useTheme();
     const web = useRef<WebView>(null);
     const [state, setState] = useState<"loading" | "ready" | "error">("loading");
-    const source = useMemo(() => ({ html: html(`${API_URL}${path}`, token, label, !!b64), baseUrl: API_URL }), [path, token, label, b64 ? 1 : 0]);
+    const source = useMemo(() => ({ html: html(`${API_URL}${path}`, token, label, !!b64, ext), baseUrl: API_URL }), [path, token, label, b64 ? 1 : 0, ext]);
     useEffect(() => { setState("loading"); onInfo?.(null); }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
     const push = () => web.current?.injectJavaScript(`window.__v=${JSON.stringify({ wire, grid, bright })};window.setView&&window.setView(window.__v);true;`);
     useEffect(() => { if (state === "ready") push(); }, [wire, grid, bright, state]); // eslint-disable-line react-hooks/exhaustive-deps

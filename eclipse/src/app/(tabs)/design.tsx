@@ -11,6 +11,7 @@ import { useDock } from "@/lib/dock";
 import { MotionEditor } from "@/components/MotionEditor";
 import { VideoRefsSheet, type PicPick } from "@/components/VideoRefsSheet";
 import { DEFAULT_SETTINGS, DURATIONS, MOTION_ASPECTS, MOTION_MODELS, TEMPLATES, cleanSettings, type BrandKitItem, type MotionSettings, type MotionSummary } from "@/lib/motion-spec";
+import { MODEL_EXTENSIONS } from "@/lib/model-formats";
 import { Viewer3D, FORMATS, type Bg, type ModelInfo, type ViewerApi } from "@/components/Viewer3D";
 import { ScaleView } from "@/components/ScaleView";
 import { Row, Sheet, Tile } from "@/components/kit";
@@ -180,15 +181,16 @@ export default function DesignStudio() {
     const put = await fetch(st.url, { method: "PUT", headers: { "Content-Type": "video/mp4" }, body: blob }); if (!put.ok) throw new Error("The upload was refused.");
     await apiRef.current.post("/api/uploads/direct/finish", { fileKind: "video", key: st.key, name: title, projectId: current?.id ?? null, rights: true });
   }
-  const [local, setLocal] = useState<{ b64: string; name: string } | null>(null);
+  const [local, setLocal] = useState<{ b64: string; name: string; ext: string } | null>(null);
   async function openOwn() {
     setError("");
     try {
       const r = await DocumentPicker.getDocumentAsync({ type: "*/*", copyToCacheDirectory: true });
       if (r.canceled || !r.assets[0]) return;
       const a = r.assets[0];
-      if (!/\.glb$/i.test(a.name)) { setError("Only .glb files can be opened here for now."); return; }
-      setLocal({ b64: new FsFile(a.uri).base64Sync(), name: a.name.replace(/\.[^.]+$/, "") });
+      const ext = (a.name.split(".").pop() ?? "").toLowerCase();
+      if (!MODEL_EXTENSIONS.includes(ext as (typeof MODEL_EXTENSIONS)[number])) { setError(`${ext ? "." + ext : "That file"} is not supported. Use ${MODEL_EXTENSIONS.map((e) => "." + e).join(", ")}.`); return; }
+      setLocal({ b64: new FsFile(a.uri).base64Sync(), name: a.name.replace(/\.[^.]+$/, ""), ext });
     } catch { setError("That file could not be opened."); }
   }
   const [rename, setRename] = useState<string | null>(null), [sure, setSure] = useState(false);
@@ -300,7 +302,7 @@ export default function DesignStudio() {
           ))}
         </View>
         <View style={{ width: "100%", aspectRatio: 16 / 9, borderRadius: 20, borderWidth: 1, borderStyle: tab === "3d" && !making && !shown?.fileUrl ? "dashed" : "solid", borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", gap: 10, marginTop: 18, overflow: "hidden", shadowColor: "#000", shadowOpacity: t.mode === "dark" ? 0.5 : 0.12, shadowRadius: 30, shadowOffset: { width: 0, height: 18 } }}>
-          {tab === "3d" && local && !making ? <Viewer3D ref={viewer} path="" b64={local.b64} label={local.name} wire={wire} grid={grid} bg={bg} bright={bright} token="" onInfo={setInfo} onNote={setNote} />
+          {tab === "3d" && local && !making ? <Viewer3D ref={viewer} path="" b64={local.b64} ext={local.ext} label={local.name} wire={wire} grid={grid} bg={bg} bright={bright} token="" onInfo={setInfo} onNote={setNote} />
             : tab === "3d" && making ? <><ActivityIndicator color={t.accent} /><Text style={{ color: t.muted, fontSize: 13 }}>Making your model…</Text></>
             : tab === "3d" && shown?.fileUrl ? <Viewer3D ref={viewer} path={shown.fileUrl.startsWith("/") ? shown.fileUrl : new URL(shown.fileUrl).pathname} label={shown.name} wire={wire} grid={grid} bg={bg} bright={bright} token={token} onInfo={setInfo} onNote={setNote} />
             : <>{tab === "3d" ? <Box size={30} color={t.muted} strokeWidth={1.4} /> : <MonitorPlay size={30} color={t.muted} strokeWidth={1.4} />}<Text style={{ color: t.muted, fontSize: 13 }}>{tab === "3d" ? "Your model appears here" : "Your motion appears here"}</Text></>}
