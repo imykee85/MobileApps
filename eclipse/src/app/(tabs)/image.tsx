@@ -1,3 +1,4 @@
+import * as SecureStore from "expo-secure-store";
 import * as Linking from "expo-linking";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import type { ReactNode } from "react";
@@ -25,6 +26,7 @@ import { errText, useApi } from "@/lib/api";
 import { useRenders } from "@/lib/hooks";
 import { RATIOS, TIERS, creditsText, pickModel, price, tierResolution } from "@/lib/image-start";
 import { IngredientDialog } from "@/components/IngredientDialog";
+import { SoulIdSheet, type SoulVersion } from "@/components/SoulIdSheet";
 import { resolveMentions } from "@/lib/mentions";
 import { useSession } from "@/lib/session";
 import type { ImageModel, Render } from "@/lib/types";
@@ -68,6 +70,20 @@ export default function ImageStudio() {
   useEffect(() => { if (toolParam) setSelected(toolParam); }, [toolParam]);
   const [open, setOpen] = useState<Render | null>(null);
   const [uploads, setUploads] = useState<(Ref & { kind: string })[]>([]);
+  // Soul ID (Soul models only): the trained character and how closely to follow it, kept per Soul version like the website's localStorage.
+  const soulVersion: SoulVersion | null = model?.id === "soul" ? "v1" : model?.id === "soul_v2" ? "v2" : model?.id === "soul_cinema" ? "cinema" : null;
+  const [soul, setSoul] = useState<{ id: string; name: string } | null>(null);
+  const [soulStrength, setSoulStrength] = useState(1);
+  const [soulOpen, setSoulOpen] = useState(false);
+  useEffect(() => {
+    if (!soulVersion) { setSoul(null); return; }
+    SecureStore.getItemAsync(`eclipse-soul-id-${soulVersion}`).then((v) => { try { const x = v ? JSON.parse(v) : null; setSoul(x && typeof x.id === "string" ? x : null); } catch { setSoul(null); } }).catch(() => setSoul(null));
+  }, [soulVersion]);
+  const pickSoul = (id: string | null, name?: string) => {
+    const v = id ? { id, name: name ?? "Soul ID" } : null;
+    setSoul(v);
+    if (soulVersion) (v ? SecureStore.setItemAsync(`eclipse-soul-id-${soulVersion}`, JSON.stringify(v)) : SecureStore.deleteItemAsync(`eclipse-soul-id-${soulVersion}`)).catch(() => {});
+  };
   const [refTab, setRefTab] = useState<"ingredients" | "assets" | "images">("ingredients");
   const toggleRef = (u: Ref) => setRefs((r) => (r.some((x) => x.id === u.id) ? r.filter((x) => x.id !== u.id) : r.length >= Math.max(1, model?.maxReferences ?? 8) ? r : [...r, u]));
 
@@ -115,7 +131,7 @@ export default function ImageStudio() {
         const lock = seedOn && !!sp?.supported;
         const lo = sp?.min ?? 1, hi = sp?.max ?? 1000000;
         const seed = lock && base != null ? lo + ((base - lo + i) % (hi - lo + 1)) : undefined;
-        return api.post<{ id: string; seed?: number }>("/api/generate", { prompt: prompt.trim(), aspectRatio: ratio, model: m.id, batchId, resolution: m.resolutions.length ? tierResolution(m.resolutions, tier) : undefined, projectId: current?.id, references: [...refs.map((r) => ({ type: r.type ?? "upload", id: r.id })), ...extra], ...(lock ? { lockSeed: true, ...(seed != null ? { seed } : {}) } : {}) }).then((x) => ({ ok: true as const, x })).catch((e) => ({ ok: false as const, e }));
+        return api.post<{ id: string; seed?: number }>("/api/generate", { prompt: prompt.trim(), aspectRatio: ratio, model: m.id, batchId, resolution: m.resolutions.length ? tierResolution(m.resolutions, tier) : undefined, projectId: current?.id, references: [...refs.map((r) => ({ type: r.type ?? "upload", id: r.id })), ...extra], ...(soul && soulVersion && /^soul/.test(m.id) ? { soulId: soul.id, soulStrength } : {}), ...(lock ? { lockSeed: true, ...(seed != null ? { seed } : {}) } : {}) }).then((x) => ({ ok: true as const, x })).catch((e) => ({ ok: false as const, e }));
       };
       let results: Awaited<ReturnType<typeof send>>[] = [];
       if (seedOn && seedNum == null && seedSupported) {
@@ -312,8 +328,8 @@ export default function ImageStudio() {
     </View>
   );
 
-  const chip = (label: string, onPress?: () => void, extra?: { disabled?: boolean; h?: number; grow?: boolean }, icon?: ReactNode) => (
-    <Pressable key={label} onPress={onPress} disabled={extra?.disabled} style={{ flexDirection: "row", alignItems: "center", gap: 3, height: extra?.h ?? 36, paddingHorizontal: 6, justifyContent: "center", ...(extra?.grow ? { flexGrow: 1, flexShrink: 0 } : null), borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, opacity: extra?.disabled ? 0.55 : 1 }}>
+  const chip = (label: string, onPress?: () => void, extra?: { disabled?: boolean; h?: number; grow?: boolean; active?: boolean }, icon?: ReactNode) => (
+    <Pressable key={label} onPress={onPress} disabled={extra?.disabled} style={{ flexDirection: "row", alignItems: "center", gap: 3, height: extra?.h ?? 36, paddingHorizontal: 6, justifyContent: "center", ...(extra?.grow ? { flexGrow: 1, flexShrink: 0 } : null), borderRadius: 18, borderWidth: 1, borderColor: extra?.active ? t.accent : t.line2, backgroundColor: t.card, opacity: extra?.disabled ? 0.55 : 1 }}>
       <View style={{ flexShrink: 0 }}>{icon}</View>
       <Text numberOfLines={1} style={{ color: t.fg, fontSize: 14, fontWeight: "500", flexShrink: 1 }}>{label}</Text>
     </Pressable>
@@ -386,6 +402,7 @@ export default function ImageStudio() {
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           {chip(refs.length ? `Ingredients (${refs.length})` : "Ingredients", () => { loadUploads(); setSheet("refs"); }, { grow: true }, <Layers size={14} color={t.fg} />)}
+          {soulVersion ? chip(soul ? `Soul ID: ${soul.name}` : "Soul ID", () => setSoulOpen(true), { grow: true, active: !!soul }, <ScanFace size={14} color={t.fg} />) : null}
           {chip("Canvas", openCanvas, { grow: true }, <Workflow size={14} color={t.fg} />)}
           {chip("Fixed seed", seedSupported ? () => setSeedOn((v) => !v) : undefined, { grow: true, disabled: !seedSupported }, <Sprout size={14} color={t.fg} />)}
           <Pressable onPress={() => { if (seedSupported) setSeedOn((v) => !v); }} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: seedLive ? t.accent : t.line2, padding: 2, alignItems: seedLive ? "flex-end" : "flex-start", opacity: seedSupported ? 1 : 0.4 }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>
@@ -450,6 +467,7 @@ export default function ImageStudio() {
         </View>
         <Row label="Upload a new picture" onPress={addFromPhone} />
       </Sheet>
+      {soulVersion ? <SoulIdSheet open={soulOpen} version={soulVersion} selected={soul?.id ?? null} strength={soulStrength} onPick={pickSoul} onStrength={setSoulStrength} onClose={() => setSoulOpen(false)} /> : null}
       <IngredientDialog open={addingPic} initial="product" onClose={() => setAddingPic(false)} onDone={pictureAdded} />
       <RenderDetails item={open} onClose={() => setOpen(null)} onChanged={reload} />
     </Page>
