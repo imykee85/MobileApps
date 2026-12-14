@@ -3,7 +3,7 @@ import { sidePad, vw } from "@/lib/scale";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Clock, Crown, FolderOpen, LayoutGrid, Rows3, MoreHorizontal, MoreVertical, Plus, Search, Trash2 } from "lucide-react-native";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text as RNText, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import * as Linking from "expo-linking";
 import { ArrowRight } from "lucide-react-native";
@@ -142,7 +142,7 @@ export default function Dashboard() {
                     <Pressable hitSlop={10} onPress={() => { setMenu(p); setRename(p.name); }}><MoreHorizontal size={20} color={fInk} /></Pressable>
                   </View>
                   <View style={{ height: 1, backgroundColor: "rgba(11,58,92,.25)" }} />
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><Clock size={13} color={fInk} /><Text style={{ color: fInk, fontSize: 14 }}>Last edited {ago(p.updatedAt)}</Text></View>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><Clock size={13} color={fInk} /><RNText style={{ color: fInk, fontSize: 10.5 }}>Last edited {ago(p.updatedAt)}</RNText></View>
                 </View>
               </Pressable>
             ))}
