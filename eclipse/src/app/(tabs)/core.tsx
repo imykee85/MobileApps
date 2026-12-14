@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Brain, ChevronDown, Clock, Layers, Mic, Plug, Plus, Puzzle, SquarePen, Wrench } from "lucide-react-native";
+import { Brain, ChevronDown, Clock, Layers, Mic, Plug, Plus, Puzzle, SquarePen, Wrench, X } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Image, Pressable, ScrollView, View } from "react-native";
 import { Text } from "@/components/AppText";
@@ -14,6 +14,7 @@ import { errText, useApi } from "@/lib/api";
 import { useAtlasHost } from "@/lib/atlas/store";
 import { useCoreChat } from "@/lib/core-chat";
 import { usePickPicture } from "@/lib/pick-upload";
+import { pickDocument, pickVideo } from "@/lib/atlas/attach";
 import { useSession } from "@/lib/session";
 import { useDictation } from "@/lib/use-dictation";
 import { useDraftText } from "@/lib/draft";
@@ -30,10 +31,14 @@ export default function Core() {
   const chat = useCoreChat(current?.id);
   const [text, setText] = useDraftText("core");
   const [model, setModel] = useState(MODELS[0]);
-  const [sheet, setSheet] = useState<"" | "model" | "history">("");
+  const [sheet, setSheet] = useState<"" | "model" | "history" | "add">("");
   const [history, setHistory] = useState<{ id: string; title: string }[]>([]);
   const [pics, setPics] = useState<PicPick[]>([]);
   const [picking, setPicking] = useState(false);
+  // Add a file, like the website: a picture, a video (kept as one of your videos, watched by Core) or a text document (kept with the message, up to 4).
+  const [docs, setDocs] = useState<{ name: string; text: string }[]>([]);
+  const [clip, setClip] = useState<{ id: string; name: string } | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [note, setNote] = useState("");
   const [agentOn, setAgentOn] = useState(false);
   const [atlasOpen, setAtlasOpen] = useState(false);
@@ -43,7 +48,30 @@ export default function Core() {
   useEffect(() => { if (start && !chat.busy && !chat.lines.length) chat.send(start, model.id); }, [start]); // eslint-disable-line react-hooks/exhaustive-deps
   // Pictures go to the assistant as ids: a finished render's id, or "up:<id>" for a picture added from the device.
   const ids = () => pics.map((p) => (p.type === "upload" ? `up:${p.id}` : p.id));
-  const go = () => { const m = text.trim(); if (m && !chat.busy) { const im = ids(); setText(""); setPics([]); setNote(""); chat.send(m, model.id, im.length ? im : undefined); } };
+  const go = () => {
+    const m = text.trim();
+    if (m && !chat.busy) {
+      const im = ids();
+      const docText = docs.map((d) => `\n\n[Attached file: ${d.name}]\n${d.text}`).join("");
+      const sentClip = clip?.id ?? null;
+      setText(""); setPics([]); setDocs([]); setClip(null); setNote("");
+      chat.send(m + docText, model.id, im.length ? im : undefined, sentClip);
+    }
+  };
+  async function addVideo() {
+    setNote(""); setUploading(true);
+    try { const v = await pickVideo(api, current?.id); if (v) setClip({ id: v.id, name: v.name }); } catch (e) { setNote(errText(e)); } finally { setUploading(false); }
+  }
+  async function addFile() {
+    setNote("");
+    try {
+      const r = await pickDocument();
+      if (!r) return;
+      if (!r.ok) { setNote(r.error); return; }
+      if (r.doc.text === undefined) { setNote("PDFs are read in Atlas, Prompts and Treatment for now."); return; }
+      setDocs((d) => [...d, { name: r.doc.name, text: r.doc.text as string }].slice(-4));
+    } catch (e) { setNote(errText(e)); }
+  }
   async function addPicture() {
     setNote("");
     try { const u = await pick(current?.id, "asset"); if (u) setPics((l) => [...l, { type: "upload" as const, id: u.id, label: u.name, url: u.imageUrl }].slice(0, 4)); } catch (e) { setNote(errText(e)); }
@@ -76,9 +104,16 @@ export default function Core() {
           </Pressable>
         </ScrollView>
         {pics.length ? <View style={{ flexDirection: "row", gap: 8 }}>{pics.map((p) => <Pressable key={p.id} onPress={() => setPics(pics.filter((x) => x.id !== p.id))}><View style={{ width: 52, height: 52, borderRadius: 10, backgroundColor: t.card, overflow: "hidden" }}><View style={{ flex: 1, backgroundColor: t.input }} />{p.url ? <PicImg uri={p.url} /> : null}</View></Pressable>)}</View> : null}
+        {docs.length || clip || uploading ? (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            {uploading ? <Muted>Adding the video…</Muted> : null}
+            {clip ? <Pressable accessibilityLabel={`Remove ${clip.name}`} onPress={() => setClip(null)} style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}><Text style={{ color: t.fg, fontSize: 14 }} numberOfLines={1}>{`Video: ${clip.name}`}</Text><X size={12} color={t.muted} /></Pressable> : null}
+            {docs.map((d, k) => <Pressable key={`${d.name}-${k}`} accessibilityLabel={`Remove ${d.name}`} onPress={() => setDocs((l) => l.filter((_, n) => n !== k))} style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}><Text style={{ color: t.fg, fontSize: 14 }} numberOfLines={1}>{d.name}</Text><X size={12} color={t.muted} /></Pressable>)}
+          </View>
+        ) : null}
       </>}
       tools={<>
-        <RoundBtn label="Add a picture" onPress={addPicture}><Plus size={18} color={t.fg} /></RoundBtn>
+        <RoundBtn label="Add a file" onPress={() => setSheet("add")}><Plus size={18} color={t.fg} /></RoundBtn>
         <RoundBtn label={mic.listening ? "Stop voice input" : "Voice input"} onPress={() => mic.toggle()} on={mic.listening}><Mic size={16} color={t.fg} /></RoundBtn>
         <RoundBtn label={`Ingredients${pics.length ? ` (${pics.length})` : ""}`} onPress={() => setPicking(true)} on={pics.length > 0}><Layers size={17} color={t.fg} /></RoundBtn>
         <Pressable onPress={() => setSheet("model")} style={[chip, { backgroundColor: t.input }]}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{model.name}</Text><ChevronDown size={14} color={t.muted} /></Pressable>
@@ -94,6 +129,11 @@ export default function Core() {
         <Pressable accessibilityLabel="New chat" onPress={chat.reset} style={round}><SquarePen size={18} color={t.fg} /></Pressable>
       </View>
       <ChatView lines={chat.lines} busy={chat.busy} empty={empty} />
+      <Sheet open={sheet === "add"} onClose={() => setSheet("")} title="Add a file">
+        <Row label="Picture" sub="From your photos" onPress={() => { setSheet(""); void addPicture(); }} />
+        <Row label="Video" sub="Kept as one of your videos; Core can watch it" onPress={() => { setSheet(""); void addVideo(); }} />
+        <Row label="Document" sub="Text, Word or notes; read with your message" onPress={() => { setSheet(""); void addFile(); }} />
+      </Sheet>
       <Sheet open={sheet === "model"} onClose={() => setSheet("")} title="Model">{MODELS.map((m) => <Row key={m.id} label={m.name} selected={m.id === model.id} onPress={() => { setModel(m); setSheet(""); }} />)}</Sheet>
       <Sheet open={sheet === "history"} onClose={() => setSheet("")} title="Chats" tall>{history.length ? history.map((h) => <Row key={h.id} label={h.title || "Untitled chat"} onPress={() => { chat.open(h.id); setSheet(""); }} />) : <Muted>No chats yet.</Muted>}</Sheet>
       <VideoRefsSheet open={picking} onClose={() => setPicking(false)} title="Ingredients" projectId={current?.id} pics={pics} onPics={(l) => setPics(l.slice(0, 4))} picMax={4} clips={[]} onClips={() => {}} clipMax={0} sounds={[]} onSounds={() => {}} soundMax={0} />
