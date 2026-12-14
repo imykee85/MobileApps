@@ -2,15 +2,15 @@ import { useFloatingAtlas } from "@/lib/atlas/float";
 import { Alert } from "@/components/AppAlert";
 import { ArrowRight, ChevronDown, Clapperboard, Image as ImageIcon, Layers, Plus, Video, Volume2, VolumeX, X } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
 import { VideoModelPicker } from "@/components/VideoModelPicker";
 import { MenuPick } from "@/components/MenuPick";
 import { LoopClip } from "@/components/LoopClip";
 import { AtlasPanel } from "@/components/AtlasPanel";
-import { useAtlasHost, type ControlPatch } from "@/lib/atlas/store";
+import { getAgentChoice, useAtlasHost, type ControlPatch } from "@/lib/atlas/store";
 import { toolLines } from "@/lib/atlas/tools";
 import { Page } from "@/components/Shell";
 import { RenderDetails, ratioOf } from "@/components/RenderDetails";
@@ -23,6 +23,7 @@ import { useSession } from "@/lib/session";
 import type { Render } from "@/lib/types";
 import { DEFAULT_VIDEO_MODEL, PICKER_MODELS as VIDEO_MODELS, capsFor, isLive, routeIdOf, videoModelById, videoPrice, workflowFor } from "@/lib/video-models";
 import { VideoRefsSheet, type ClipPick, type PicPick, type SoundPick } from "@/components/VideoRefsSheet";
+import { AgentMenu } from "@/components/AgentMenu";
 import { VideoSettingsSheet } from "@/components/VideoSettingsSheet";
 import { Music, Settings } from "lucide-react-native";
 import { PLAN_NAME, useAccess } from "@/lib/use-access";
@@ -81,6 +82,9 @@ export default function VideoStudio() {
   const [selected, setSelected] = useState<string | null>(null);
   const [atlasOpen, setAtlasOpen] = useState(false);
   const [agentOn, setAgentOn] = useState(false);
+  const [agentName, setAgentName] = useState(getAgentChoice().agent); // the chosen agent (Atlas or one of yours); the chip shows its name and opens the agent menu
+  const [agentMenu, setAgentMenu] = useState(false);
+  useFocusEffect(useCallback(() => { setAgentName(getAgentChoice().agent); const k = setTimeout(() => setAgentName(getAgentChoice().agent), 400); return () => clearTimeout(k); }, [])); // pick up a choice made on the Agents page
   useFloatingAtlas(agentOn && !atlasOpen, () => setAtlasOpen(true));
   const [motionMenu, setMotionMenu] = useState(false);
   const [shotOpen, setShotOpen] = useState(false);
@@ -354,7 +358,7 @@ export default function VideoStudio() {
           </>}
           {chip(refs.length + vrefs.length + arefs.length ? `Ingredients (${refs.length + vrefs.length + arefs.length})` : "Ingredients", { icon: <Layers size={14} color={t.fg} />, grow: true, faded: !mc && ((!caps.refMax && !caps.refVideoMax) || !!start || !!end), onPress: (mc || ((caps.refMax || caps.refVideoMax) && !start && !end)) ? () => setSheet("refs") : undefined })}
           {chip(motion ? "Motion: subject" : "Motion", { icon: <Video size={14} color={t.fg} />, grow: true, active: !!motion, onPress: () => setMotionMenu(true) })}
-          {chip("Atlas", { icon: <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.fg }} />, grow: true, onPress: () => { setAgentOn(true); setAtlasOpen(true); } })}
+          {chip(agentName, { icon: <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.fg }} />, grow: true, onPress: () => setAgentMenu(true) })}
           <Pressable onPress={() => { const on = !agentOn; setAgentOn(on); if (on) setAtlasOpen(true); }} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: agentOn ? t.accent : t.line2, padding: 2, alignItems: agentOn ? "flex-end" : "flex-start" }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>
         </View>
           <Pressable accessibilityLabel="Settings" onPress={() => setSheet("settings")} style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: settingsInUse ? t.accent : t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}><Settings size={16} color={t.fg} />{settingsInUse ? <View style={{ position: "absolute", top: 5, right: 5, width: 7, height: 7, borderRadius: 4, backgroundColor: t.accent }} /> : null}</Pressable>
@@ -400,6 +404,7 @@ export default function VideoStudio() {
         if (u.aspect) setRatio(u.aspect);
         setPrompt(u.prompt); setSecs(Math.min(30, Math.max(4, Math.round(u.seconds))));
       }} />
+      <AgentMenu open={agentMenu} onClose={() => setAgentMenu(false)} onPick={setAgentName} />
       <VideoSettingsSheet open={sheet === "settings"} onClose={() => setSheet("")} label={m.label} seed={caps.seed} seedLocked={seedLocked} onSeedLocked={setSeedLocked} seedText={seedText} onSeedText={setSeedText} seedBad={seedBad} negMax={caps.negativePrompt} negative={negative} onNegative={setNegative} cfg={caps.cfgScale} creative={creative} onCreative={setCreative} multiShot={!!caps.multiShot} shotsOn={!!shotList} onShots={(on) => setShots(on ? [{ prompt: "", duration: 3 }, { prompt: "", duration: 3 }] : null)} />
       <RenderDetails item={open} onClose={() => setOpen(null)} onChanged={reload} />
     </Page>
