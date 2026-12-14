@@ -26,3 +26,17 @@ export function usePickPicture() {
     return api.upload<UploadedPicture>("/api/uploads", form);
   }, [api]);
 }
+
+// Send a picture that was already chosen (the Ingredients dialog picks first, names it, then uploads). Same shrinking and /api/uploads call as usePickPicture.
+export function useSendPicture() {
+  const api = useApi();
+  return useCallback(async (uri: string, name: string, kind: "character" | "product" | "scene", projectId?: string | null, width?: number, height?: number): Promise<UploadedPicture> => {
+    const long = Math.max(width ?? 2048, height ?? 2048);
+    const out = await ImageManipulator.manipulateAsync(uri, long > 2048 && width && height ? [{ resize: width >= height ? { width: 2048 } : { height: 2048 } }] : [], { compress: 0.85, format: ImageManipulator.SaveFormat.JPEG });
+    const form = new FormData();
+    form.append("file", { uri: out.uri, name: `${(name || "picture").replace(/[^\w.-]+/g, "_").slice(0, 60)}.jpg`, type: "image/jpeg" } as unknown as Blob);
+    form.append("kind", kind); form.append("rights", "1"); form.append("name", name || "Ingredient");
+    if (projectId) form.append("projectId", projectId);
+    return api.upload<UploadedPicture>("/api/uploads", form);
+  }, [api]);
+}
