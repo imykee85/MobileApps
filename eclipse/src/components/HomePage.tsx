@@ -38,7 +38,7 @@ export function HomePage({ film }: { film?: ReactNode } = {}) {
         opaque={false}
         style={{ flex: 1, backgroundColor: "#f0ede8" }}
       />
-      {film && slot && h ? <View style={{ position: "absolute", left: slot.l * width, top: slot.t * Math.round((h * width) / PAGE_W), width: slot.w * width, height: (slot.w * width * 9) / 16, borderRadius: 24, overflow: "hidden", backgroundColor: "#f0ede8" }}>{film}</View> : null}
+      {film && slot && h ? <View style={{ position: "absolute", left: slot.l * width, top: slot.t * Math.round((h * width) / PAGE_W), width: slot.w * width, height: (slot.w * width * 9) / 16, borderRadius: 24, overflow: "hidden", backgroundColor: "#000" }}>{film}</View> : null}
     </View>
   );
 }

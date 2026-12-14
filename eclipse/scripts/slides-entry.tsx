@@ -89,8 +89,9 @@ function showPage() {
   let slot = main.querySelector<HTMLElement>("#film-slot");
   if (ex && !slot) { slot = document.createElement("div"); slot.id = "film-slot"; ex.insertBefore(slot, ex.firstChild); }
   if (slot) {
-    const m = 28 / k;
-    Object.assign(slot.style, { aspectRatio: "16 / 9", width: "100%", margin: "0 0 " + m + "px", boxSizing: "border-box" });
+    // exactly where the separate player was: 28 pt in from each side (the section's own padding is 28.5, so widen by half a point each way) and 32 pt above the heading
+    const e = 0.5 / k, gap = 32 / k;
+    Object.assign(slot.style, { aspectRatio: "16 / 9", width: "calc(100% + " + 2 * e + "px)", margin: "0 0 " + gap + "px " + -e + "px", boxSizing: "border-box" });
   }
   const h = Math.ceil(main.getBoundingClientRect().height);
   const rn = (window as unknown as { ReactNativeWebView?: { postMessage: (s: string) => void } }).ReactNativeWebView;
