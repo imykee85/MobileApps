@@ -138,11 +138,11 @@ export default function Dashboard() {
                 <Image source={{ uri: site(folder === "default" ? (p.hasWork ? "/dashboard/folder-paper.webp" : "/dashboard/folder.webp") : `/dashboard/folders/${folder}${p.hasWork || folder === "collage" ? "" : "-empty"}.webp`) }} style={{ width: "100%", height: "100%" }} contentFit="contain" />
                 <View style={{ position: "absolute", left: "6%", right: "6%", top: "34%", bottom: "8%", justifyContent: "center", gap: 6 }}>
                   <View style={{ flexDirection: "row", alignItems: "center" }}>
-                    <Text style={{ flex: 1, color: fInk, fontWeight: "700", fontSize: 14, textTransform: "uppercase" }} numberOfLines={1}>{p.name}</Text>
+                    <Text style={{ flex: 1, color: fInk, fontWeight: "600", fontSize: 17, textTransform: "uppercase" }} numberOfLines={1}>{p.name}</Text>
                     <Pressable hitSlop={10} onPress={() => { setMenu(p); setRename(p.name); }}><MoreHorizontal size={20} color={fInk} /></Pressable>
                   </View>
                   <View style={{ height: 1, backgroundColor: "rgba(11,58,92,.25)" }} />
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><Clock size={13} color={fInk} /><Text style={{ color: fInk, fontSize: 11 }}>Last edited {ago(p.updatedAt)}</Text></View>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><Clock size={13} color={fInk} /><Text style={{ color: fInk, fontSize: 14 }}>Last edited {ago(p.updatedAt)}</Text></View>
                 </View>
               </Pressable>
             ))}
