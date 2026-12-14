@@ -46,10 +46,13 @@ async function runDom(tool: string, p: Record<string, unknown>): Promise<string>
 }
 
 // Which agent the prompt boxes talk to and how hard it thinks: chosen on the Agents screen, kept on the phone.
-let choice: { agent: string; effort: string } = { agent: "atlas", effort: "pro" };
-SecureStore.getItemAsync("eclipse-agent").then((v) => { if (v) choice.agent = v; }).catch(() => {});
+// The server knows Atlas as "Atlas" (capital A); older builds saved "atlas", which the server refused with "Choose an agent first."
+const agentName = (a: string) => (a.toLowerCase() === "atlas" ? "Atlas" : a);
+let choice: { agent: string; effort: string } = { agent: "Atlas", effort: "pro" };
+SecureStore.getItemAsync("eclipse-agent").then((v) => { if (v) choice.agent = agentName(v); }).catch(() => {});
 SecureStore.getItemAsync("eclipse-agent-effort").then((v) => { if (v) choice.effort = v; }).catch(() => {});
-export function setAgentChoice(p: { agent?: string; effort?: string }) {
+export function setAgentChoice(input: { agent?: string; effort?: string }) {
+  const p = input.agent ? { ...input, agent: agentName(input.agent) } : input;
   choice = { ...choice, ...p };
   if (p.agent) SecureStore.setItemAsync("eclipse-agent", p.agent).catch(() => {});
   if (p.effort) SecureStore.setItemAsync("eclipse-agent-effort", p.effort).catch(() => {});
