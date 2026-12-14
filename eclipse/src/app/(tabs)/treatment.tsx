@@ -10,6 +10,7 @@ import { AtlasPanel } from "@/components/AtlasPanel";
 import { PromptDock, AtlasPair, RoundBtn } from "@/components/PromptDock";
 import { Page } from "@/components/Shell";
 import { Sheet, Row } from "@/components/kit";
+import { VideoRefsSheet } from "@/components/VideoRefsSheet";
 import { errText, useApi } from "@/lib/api";
 import { useAtlasHost } from "@/lib/atlas/store";
 import { usePickPicture } from "@/lib/pick-upload";
@@ -22,7 +23,7 @@ import { useTheme } from "@/theme";
 
 type Mode = "brief" | "concept" | "guide";
 type Msg = { id: number; role: "user" | "assistant"; text: string; full?: string; error?: boolean };
-type Pic = { type: "upload"; id: string; role: string; label: string };
+type Pic = { type: "upload" | "render"; id: string; role: string; label: string; url?: string };
 
 // The wording is the web's TreatmentView.
 const MODES: { id: Mode; label: string; start: string; greeting: string; media: boolean; icon: typeof FileText }[] = [
@@ -49,6 +50,7 @@ export default function TreatmentScreen() {
   const [more, setMore] = useState(false);
   const [files, setFiles] = useState<{ name: string; text?: string; pdf?: string }[]>([]);
   const [pics, setPics] = useState<Pic[]>([]);
+  const [pickRole, setPickRole] = useState<string | null>(null); // Character, Product, Location or Style: opens the website's picker for that role
   const [links, setLinks] = useState<string[]>([]);
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkDraft, setLinkDraft] = useState("");
@@ -167,7 +169,7 @@ export default function TreatmentScreen() {
         </View>
         <Text style={{ color: t.muted, fontSize: 13, marginTop: 12, marginHorizontal: 4 }}>{active.start}</Text>
         <Ai t={t}><Text style={{ color: t.fg, fontSize: 15, lineHeight: 22 }}>{active.greeting}</Text>
-          {active.media ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 }}>{MEDIA.map((x) => { const I = x.icon; return <Pressable key={x.label} onPress={() => addPicture(x.label)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 14, borderWidth: 1, borderColor: t.line2, borderRadius: 16, backgroundColor: t.input }}><I size={14} color={t.fg2} /><Text style={{ color: t.fg2, fontSize: 13, fontWeight: "500" }}>{x.label}</Text></Pressable>; })}</View> : null}
+          {active.media ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 }}>{MEDIA.map((x) => { const I = x.icon; return <Pressable key={x.label} onPress={() => setPickRole(x.label)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 14, borderWidth: 1, borderColor: t.line2, borderRadius: 16, backgroundColor: t.input }}><I size={14} color={t.fg2} /><Text style={{ color: t.fg2, fontSize: 13, fontWeight: "500" }}>{x.label}</Text></Pressable>; })}</View> : null}
         </Ai>
         {msgs.map((m) => m.role === "user" ? (
           <View key={m.id} style={{ alignSelf: "flex-end", maxWidth: "86%", marginTop: 18, backgroundColor: t.card, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 16 }}><Text style={{ color: t.fg, fontSize: 15, lineHeight: 22 }} selectable>{m.text}</Text></View>
@@ -187,6 +189,10 @@ export default function TreatmentScreen() {
           </View>
         ) : null}
       </ScrollView>
+      <VideoRefsSheet open={!!pickRole} onClose={() => setPickRole(null)} title={pickRole ? `${pickRole}: pictures for the planner` : "Pictures"} projectId={current?.id}
+        pics={pics.filter((p) => p.role === pickRole).map((p) => ({ type: p.type as "upload" | "render", id: p.id, label: p.label, url: p.url ?? "" }))}
+        onPics={(next) => setPics((cur) => [...cur.filter((p) => p.role !== pickRole), ...next.map((n) => ({ type: n.type, id: n.id, role: pickRole ?? "", label: n.label, url: n.url }))].slice(0, 4))}
+        picMax={Math.max(1, 4 - pics.filter((p) => p.role !== pickRole).length)} clips={[]} onClips={() => {}} clipMax={0} sounds={[]} onSounds={() => {}} soundMax={0} />
       <Sheet open={more} onClose={() => setMore(false)} title="More options">
         <Row label="Copy the treatment" onPress={() => { if (hasPlan(plan)) Clipboard.setStringAsync(treatmentText(plan)); setMore(false); }} left={<Copy size={18} color={t.fg} />} />
         <Row label="Share as a text file" onPress={() => { if (hasPlan(plan)) Share.share({ message: treatmentText(plan), title: plan.title || "Treatment" }); setMore(false); }} left={<FileText size={18} color={t.fg} />} />
