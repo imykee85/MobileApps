@@ -34,6 +34,32 @@ type Pic = { id: string; imageUrl: string; name: string; type: "upload" | "rende
 // Design Studio, copied from the web page at its phone layout (design.css + the 3D and Motion docks). Two tabs, an empty stage, and the prompt box at the bottom.
 type Tab = "3d" | "motion";
 
+// The web's Templates popup: each template has a small 16:9 preview (the same shapes as the website's mt-tpl-art, drawn still).
+function TemplateArt({ id }: { id: string }) {
+  const t = useTheme();
+  const WHITE = "#f4f1ed", DARK = "#3a3a40";
+  const box = (style: object, color: string, round = false) => <View style={[{ position: "absolute", borderRadius: round ? 999 : 4, backgroundColor: color }, style]} />;
+  return (
+    <View style={{ width: 120, aspectRatio: 16 / 9, borderRadius: 10, overflow: "hidden", backgroundColor: "#111" }}>
+      {id === "loop" ? <View style={{ flex: 1, backgroundColor: "#2a1212" }} /> : null}
+      {id === "chart" ? <>
+        {box({ left: "15%", bottom: "14%", width: "14%", height: "40%" }, WHITE)}
+        {box({ left: "38%", bottom: "14%", width: "14%", height: "60%" }, t.accent)}
+        {box({ left: "61%", bottom: "14%", width: "14%", height: "72%" }, WHITE)}
+      </> : null}
+      {id === "logo" ? <>
+        {box({ left: "39%", top: "22%", width: "22%", aspectRatio: 1 }, t.accent, true)}
+        {box({ left: "30%", top: "70%", width: "40%", height: "9%" }, WHITE)}
+      </> : null}
+      {id !== "loop" && id !== "chart" && id !== "logo" ? <>
+        {box({ left: "12%", top: "32%", width: "46%", height: "14%" }, WHITE)}
+        {box({ left: "12%", top: "54%", width: "30%", height: "9%" }, t.accent)}
+        {box({ right: "12%", top: "26%", width: "22%", aspectRatio: 1 }, DARK, true)}
+      </> : null}
+    </View>
+  );
+}
+
 export default function DesignStudio() {
   const t = useTheme();
   const [tab, setTab] = useState<Tab>("3d");
@@ -310,7 +336,16 @@ export default function DesignStudio() {
         {([["voice", "Voiceover"], ["music", "Music"], ["sfx", "Sound effects"]] as const).map(([k, l]) => <Row key={k} label={l} selected={ms.audio[k]} onPress={() => setMs({ ...ms, audio: { ...ms.audio, [k]: !ms.audio[k] } })} />)}
       </Sheet>
       <Sheet open={sheet === "m-templates"} onClose={() => setSheet("")} title="Templates">
-        {TEMPLATES.map((x) => <Row key={x.id} label={x.name} sub={`${x.aspect} · ${x.duration} s`} onPress={() => { setPrompt(x.prompt); setMs({ ...ms, aspect: x.aspect, duration: x.duration, loop: x.id === "loop" }); setSheet(""); }} />)}
+        <Text style={{ color: t.muted, fontSize: 15 }}>Start from a template</Text>
+        {TEMPLATES.map((x) => (
+          <Pressable key={x.id} accessibilityRole="menuitem" onPress={() => { setPrompt(x.prompt); setMs({ ...ms, aspect: x.aspect, duration: x.duration, loop: x.id === "loop" }); setSheet(""); }} style={{ flexDirection: "row", alignItems: "center", gap: 14, minHeight: 44, paddingVertical: 6 }}>
+            <TemplateArt id={x.id} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ color: t.fg, fontSize: 17, fontWeight: "600" }}>{x.name}</Text>
+              <Text style={{ color: t.muted, fontSize: 15 }}>{`${x.aspect} · ${x.duration}s`}</Text>
+            </View>
+          </Pressable>
+        ))}
       </Sheet>
       <Sheet open={sheet === "m-settings"} onClose={() => setSheet("")} title="Motion settings">
         <Text style={{ color: t.muted2, fontSize: 12, fontWeight: "700", letterSpacing: 1.1 }}>MODEL</Text>
