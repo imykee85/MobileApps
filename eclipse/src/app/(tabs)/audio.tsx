@@ -22,7 +22,7 @@ import type { AudioItem } from "@/lib/types";
 import { useTheme } from "@/theme";
 
 // Audio Studio, copied from the web page at its phone layout: an orb on a ring, the voice strip, takes, then the mode switch and the console.
-type Model = { id: string; label: string; providerLabel: string; kind: string; maxChars: number; ready: boolean; supports: { speed?: boolean; emotionTags?: boolean }; tags?: string[]; options?: { diarize?: boolean; maxInputBytes?: number } } & CreatorModel;
+type Model = { id: string; label: string; providerLabel: string; kind: string; maxChars: number; ready: boolean; supports: { speed?: boolean; emotionTags?: boolean }; tags?: string[]; options?: { diarize?: boolean; maxInputBytes?: number; maxVariants?: number; negativePrompt?: boolean; durationRequired?: boolean; formats?: string[]; loop?: boolean; instrumental?: boolean; minSeconds?: number; maxSeconds?: number } } & CreatorModel;
 type Voice = VoiceOpt;
 type Mode = "speak" | "transcribe" | "effects" | "music";
 const MODES: { id: Mode; label: string; kind: string }[] = [{ id: "speak", label: "Speak", kind: "tts" }, { id: "transcribe", label: "Transcribe", kind: "stt" }, { id: "effects", label: "Effects", kind: "sfx" }, { id: "music", label: "Music", kind: "music" }];
@@ -35,7 +35,11 @@ const HEAD: Record<Mode, { title?: string; sub: string }> = {
 const ORB: Record<Mode, [string, string, string]> = { speak: ["#f58a8a", "#d02020", "#7a1630"], transcribe: ["#f5a58a", "#e0572a", "#8f2a1a"], effects: ["#f5a878", "#e06a1a", "#7a3a14"], music: ["#f58a9a", "#e0245e", "#8a1a3a"] };
 const PLACEHOLDER: Record<Mode, string> = { speak: "Write the script...", transcribe: "", effects: "Rain on a tin roof with distant thunder", music: "Warm, slow piano with soft strings, for a quiet morning" };
 const GO: Record<Mode, string> = { speak: "Generate", transcribe: "Transcribe", effects: "Make sound", music: "Make music" };
-const SFX_LEN = [0, 5, 10, 20, 30], MUSIC_LEN = [30, 60, 120, 180];
+// The same length lists as the website's Effects and Music consoles; a model's own minimum and maximum trim them.
+const SFX_LENGTHS = [1, 2, 3, 5, 8, 10, 15, 20, 30];
+const SFX_LONG_LENGTHS = [1, 2, 3, 5, 8, 10, 15, 20, 30, 60, 120, 300, 600];
+const MUSIC_LENGTHS = [15, 30, 60, 90, 120, 180, 240, 300, 420, 600];
+const lengthLabel = (n: number) => (n < 60 ? `${n} s` : n % 60 === 0 ? `${n / 60} min` : `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`);
 
 function Orb({ mode, size }: { mode: Mode; size: number }) {
   const t = useTheme();
@@ -63,9 +67,12 @@ export default function AudioStudio() {
   const [takes, setTakes] = useState<AudioItem[] | null>(null);
   const [text, setText] = useState("");
   const [speed, setSpeed] = useState(1);
-  const [sfxLen, setSfxLen] = useState(0);
+  const [sfxSec, setSfxSec] = useState<number | null>(null); // null = Auto
+  const [variants, setVariants] = useState(1);
+  const [leaveOut, setLeaveOut] = useState("");
+  const [format, setFormat] = useState("wav");
   const [loop, setLoop] = useState(false);
-  const [musicLen, setMusicLen] = useState(1);
+  const [musicSec, setMusicSec] = useState(60);
   const [instrumental, setInstrumental] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -89,6 +96,22 @@ export default function AudioStudio() {
   useEffect(() => { apiRef.current.get<{ models: Model[]; voiceCosts?: { clone: number | null; design: number | null }; consentText?: string }>("/api/audio/models").then((r) => { setModels(r.models ?? []); if (r.voiceCosts) setCosts(r.voiceCosts); if (typeof r.consentText === "string") setConsentText(r.consentText); }).catch((e) => setError(errText(e))); }, []);
   const list = models.filter((m) => m.kind === kind);
   const model = list.find((m) => m.id === mid[mode]) ?? list[0] ?? null;
+  // Lengths and options follow the chosen model, like the website's Effects and Music consoles.
+  const lengthsOf = (music: boolean) => (music ? MUSIC_LENGTHS : (model?.options?.maxSeconds ?? 30) > 30 ? SFX_LONG_LENGTHS : SFX_LENGTHS).filter((n) => n >= (model?.options?.minSeconds ?? 0) && n <= (model?.options?.maxSeconds ?? 9999));
+  const sfxLengths = lengthsOf(false), musicLengths = lengthsOf(true);
+  useEffect(() => {
+    if (!model || (mode !== "effects" && mode !== "music")) return;
+    if (mode === "effects") {
+      if (model.options?.durationRequired && sfxSec == null) setSfxSec(5);
+      else if (sfxSec != null && sfxLengths.length && !sfxLengths.includes(sfxSec)) setSfxSec(sfxLengths.includes(60) ? 60 : sfxLengths[sfxLengths.length - 1]);
+      if (!model.options?.loop && loop) setLoop(false);
+    } else {
+      if (musicLengths.length && !musicLengths.includes(musicSec)) setMusicSec(musicLengths.includes(60) ? 60 : musicLengths[musicLengths.length - 1]);
+      if (!model.options?.instrumental && instrumental) setInstrumental(false);
+    }
+    if (variants > (model.options?.maxVariants ?? 1)) setVariants(1);
+    if (model.options?.formats && !model.options.formats.includes(format)) setFormat(model.options.formats[0]);
+  }, [model?.id, mode]); // eslint-disable-line react-hooks/exhaustive-deps
   const loadTakes = useCallback(() => api.get<{ items: AudioItem[] }>("/api/audio?scope=studio").then((r) => { setTakes(r.items ?? []); pending.current = (r.items ?? []).some((x) => x.status === "pending"); }).catch(() => setTakes([])), [api]);
   useEffect(() => { loadTakes(); const iv = setInterval(() => { if (pending.current) loadTakes(); }, 4000); return () => clearInterval(iv); }, [loadTakes]);
   useEffect(() => {
@@ -151,7 +174,8 @@ export default function AudioStudio() {
     try {
       await api.post("/api/audio/generate", mode === "speak"
         ? { kind: "tts", text: text.trim(), model: model.id, voiceId: voice?.voiceId, voiceName: voice?.name, speed: model.supports.speed ? speed : undefined, projectId: current?.id }
-        : { kind, text: text.trim(), model: model.id, durationSec: mode === "effects" ? (SFX_LEN[sfxLen] || undefined) : MUSIC_LEN[musicLen], projectId: current?.id });
+        : { kind, text: text.trim(), model: model.id, durationSec: mode === "effects" ? (sfxSec ?? undefined) : musicSec, ...(mode === "music" ? { instrumental } : { loop }),
+            ...(model.options?.maxVariants ? { variants, format, ...(leaveOut.trim() ? { negativePrompt: leaveOut.trim() } : {}) } : {}), projectId: current?.id });
       setText(""); pending.current = true; loadTakes();
     } catch (e) { setError(errText(e)); } finally { setBusy(false); }
   }
@@ -252,14 +276,17 @@ export default function AudioStudio() {
             {chip("Speakers", { icon: <Users size={14} color={diarize ? t.accent : model?.options?.diarize ? t.fg : t.muted} />, onPress: () => { if (model?.options?.diarize) setDiarize((d) => !d); } })}
             {atlas}
           </>) : mode === "effects" ? row(<>
+            {model?.options?.negativePrompt ? <TextInput value={leaveOut} onChangeText={setLeaveOut} maxLength={1000} placeholder="Leave out (experimental): music, voices" placeholderTextColor={t.placeholder} style={{ flexBasis: "100%", minHeight: 44, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, color: t.fg, fontSize: 16 }} /> : null}
             {modelChip}
-            <MenuPick options={SFX_LEN.map((n, i) => ({ id: String(i), label: n ? `${n} s` : "Auto" }))} value={String(sfxLen)} onChange={(v) => setSfxLen(Number(v))}>{chip(SFX_LEN[sfxLen] ? `${SFX_LEN[sfxLen]} s` : "Auto", { chevron: true })}</MenuPick>
-            {chip("Loop", { icon: <Repeat size={14} color={loop ? t.accent : t.fg} />, onPress: () => setLoop((l) => !l) })}
+            <MenuPick options={[...(model?.options?.durationRequired ? [] : [{ id: "auto", label: "Auto" }]), ...sfxLengths.map((n) => ({ id: String(n), label: lengthLabel(n) }))]} value={sfxSec == null ? "auto" : String(sfxSec)} onChange={(v) => setSfxSec(v === "auto" ? null : Number(v))}>{chip(sfxSec == null ? "Auto" : lengthLabel(sfxSec), { chevron: true })}</MenuPick>
+            {model?.options?.maxVariants ? <MenuPick options={Array.from({ length: model.options.maxVariants }, (_, i) => ({ id: String(i + 1), label: `${i + 1} ${i === 0 ? "variant" : "variants"}` }))} value={String(variants)} onChange={(v) => setVariants(Number(v))}>{chip(`${variants} ${variants === 1 ? "variant" : "variants"}`, { chevron: true })}</MenuPick> : null}
+            {model?.options?.formats && model.options.formats.length > 1 ? <MenuPick options={model.options.formats.map((f) => ({ id: f, label: f.toUpperCase() }))} value={format} onChange={setFormat}>{chip(format.toUpperCase(), { chevron: true })}</MenuPick> : null}
+            {chip("Loop", { icon: <Repeat size={14} color={loop ? t.accent : model?.options?.loop ? t.fg : t.muted} />, onPress: () => { if (model?.options?.loop) setLoop((l) => !l); } })}
             {atlas}
           </>) : row(<>
             {modelChip}
-            <MenuPick options={MUSIC_LEN.map((n, i) => ({ id: String(i), label: n >= 60 ? `${n / 60} min` : `${n} s` }))} value={String(musicLen)} onChange={(v) => setMusicLen(Number(v))}>{chip(MUSIC_LEN[musicLen] >= 60 ? `${MUSIC_LEN[musicLen] / 60} min` : `${MUSIC_LEN[musicLen]} s`, { chevron: true })}</MenuPick>
-            {chip("Instrumental", { onPress: () => setInstrumental((v) => !v) })}
+            <MenuPick options={musicLengths.map((n) => ({ id: String(n), label: lengthLabel(n) }))} value={String(musicSec)} onChange={(v) => setMusicSec(Number(v))}>{chip(lengthLabel(musicSec), { chevron: true })}</MenuPick>
+            {chip("Instrumental", { icon: <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: instrumental ? t.accent : t.line2 }} />, onPress: () => { if (model?.options?.instrumental) setInstrumental((v) => !v); } })}
             {atlas}
           </>)}
           {goBtn}
