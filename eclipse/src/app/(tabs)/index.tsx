@@ -1,7 +1,7 @@
 import { Alert } from "@/components/AppAlert";
-import { sidePad, vw } from "@/lib/scale";
+import { pt, sidePad, vw } from "@/lib/scale";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Clock, Crown, FolderOpen, Info, LayoutGrid, Pencil, Rows3, MoreHorizontal, MoreVertical, Plus, Search, Trash2 } from "lucide-react-native";
+import { ChevronLeft, ChevronRight, Clock, Crown, FolderOpen, Info, LayoutGrid, Pencil, Rows3, MoreHorizontal, MoreVertical, Plus, Search, Trash2 } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text as RNText, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
@@ -97,6 +97,47 @@ function detailRows(d: any): [string, string][] {
     ["Project ID", d.id ?? ""],
   ];
 }
+// The web's project rail: one swipeable row of folders (two to a view on a phone, one in the large view), with round < and > buttons under it
+// that page through the row and hide when everything fits. Same as the website's db-rail / db-grid.
+const RAIL_GAP = 12;
+function FolderRail({ large, children }: { large: boolean; children: ReactNode }) {
+  const t = useTheme();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const ref = useRef<any>(null); // the ScrollView instance; only scrollTo is used
+  const [x, setX] = useState(0);
+  const [view, setView] = useState(0);
+  const [total, setTotal] = useState(0);
+  const cardW = large ? vw() - sidePad() * 2 : (vw() - sidePad() * 2 - RAIL_GAP) / 2;
+  const pageW = cardW + RAIL_GAP;
+  const more = { prev: x > 4, next: x + view < total - 4 };
+  const page = (dir: 1 | -1) => ref.current?.scrollTo({ x: Math.max(0, x + dir * (view || pageW)), animated: true });
+  return (
+    <View style={{ marginTop: 16 }}>
+      <ScrollView
+        ref={ref}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        decelerationRate="fast"
+        snapToInterval={pageW}
+        style={{ marginHorizontal: -sidePad() }}
+        contentContainerStyle={{ paddingHorizontal: sidePad(), gap: RAIL_GAP }}
+        onScroll={(e) => setX(e.nativeEvent.contentOffset.x)}
+        onLayout={(e) => setView(e.nativeEvent.layout.width)}
+        onContentSizeChange={(w) => setTotal(w)}
+        scrollEventThrottle={16}
+      >
+        {children}
+      </ScrollView>
+      {more.prev || more.next ? (
+        <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8, marginTop: 12 }}>
+          {more.prev ? <Pressable accessibilityLabel="Earlier projects" onPress={() => page(-1)} style={{ width: pt(44), height: pt(44), borderRadius: pt(22), borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}><ChevronLeft size={pt(18)} color={t.fg} /></Pressable> : null}
+          {more.next ? <Pressable accessibilityLabel="More projects" onPress={() => page(1)} style={{ width: pt(44), height: pt(44), borderRadius: pt(22), borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}><ChevronRight size={pt(18)} color={t.fg} /></Pressable> : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 export default function Dashboard() {
   const t = useTheme();
   const router = useRouter();
@@ -160,9 +201,9 @@ export default function Dashboard() {
       {tab === "projects" ? (
         loading ? <Spinner /> : error && !projects.length ? <Muted>{error}</Muted> :
         !list.length ? <Empty title="No projects yet" body="Create your first project to get started." icon={<View style={{ width: 64, height: 64, borderRadius: 18, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Plus size={30} color={t.onAccent} /></View>} /> : (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16 }}>
+          <FolderRail large={large}>
             {list.map((p) => (
-              <Pressable key={p.id} onPress={() => { select(p.id); router.navigate("/create"); }} style={{ width: large ? "100%" : 207, aspectRatio: 1.155 }}>
+              <Pressable key={p.id} onPress={() => { select(p.id); router.navigate("/create"); }} style={{ width: large ? vw() - sidePad() * 2 : (vw() - sidePad() * 2 - RAIL_GAP) / 2, aspectRatio: 1.155 }}>
                 <Image source={{ uri: site(folder === "default" ? (p.hasWork ? "/dashboard/folder-paper.webp" : "/dashboard/folder.webp") : `/dashboard/folders/${folder}${p.hasWork || folder === "collage" ? "" : "-empty"}.webp`) }} style={{ width: "100%", height: "100%" }} contentFit="contain" />
                 <View style={{ position: "absolute", left: "6%", right: "6%", top: "34%", bottom: "8%", justifyContent: "center", gap: 6 }}>
                   <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -174,7 +215,7 @@ export default function Dashboard() {
                 </View>
               </Pressable>
             ))}
-          </View>
+          </FolderRail>
         )
       ) : (
         <BinView query={q} projects={projects} onChanged={refresh} initialSection={params.bin === "images" ? "media" : undefined} projectFilter={binProject} onClearFilter={() => setBinProject(null)} />
