@@ -1,4 +1,4 @@
-import { type ComponentType, type Ref, useEffect, useMemo, useState } from "react";
+import { type ComponentType, type ReactNode, type Ref, useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 import { WebView } from "react-native-webview";
 import { SLIDES_CSS, SLIDES_JS } from "@/generated/slides-page";
@@ -10,11 +10,12 @@ import { API_URL } from "@/lib/config";
 const WV = WebView as unknown as ComponentType<Record<string, unknown> & { ref?: Ref<WebView> }>;
 const PAGE_W = 570;
 
-export function HomePage() {
+export function HomePage({ film }: { film?: ReactNode } = {}) {
   const [width, setWidth] = useState(PAGE_W);
   const [h, setH] = useState(0);
   // Shown only once the page has told its height and had a moment to paint: a web view that is 1 px tall, or still being drawn, shows its black default (a thin line, then a black block) under the film.
   const [shown, setShown] = useState(false);
+  const [slot, setSlot] = useState<{ l: number; t: number; w: number } | null>(null);
   useEffect(() => { if (!h) return; const id = setTimeout(() => setShown(true), 160); return () => clearTimeout(id); }, [h]);
   const source = useMemo(() => ({
     html: `<!doctype html><html><head><meta name="viewport" content="width=${PAGE_W}"><style>${SLIDES_CSS}</style><style>html,body{margin:0;overflow:hidden;background:#f0ede8}.club-back,.creators-club{display:none!important}.audience-section h2,.section-kicker.kicker-center span{font-size:44px!important}.audience-sub,#examples .wow-reveal{font-size:30px!important}</style></head><body><div id="root"></div><script>${SLIDES_JS}</script></body></html>`,
@@ -32,11 +33,12 @@ export function HomePage() {
         mediaPlaybackRequiresUserAction={false}
         allowsFullscreenVideo={false}
         allowsPictureInPictureMediaPlayback={false}
-        onMessage={(e: { nativeEvent: { data: string } }) => { try { const m = JSON.parse(e.nativeEvent.data) as { k: string; h?: number }; if (m.k === "height" && m.h) setH(m.h); } catch { /* ignore */ } }}
+        onMessage={(e: { nativeEvent: { data: string } }) => { try { const m = JSON.parse(e.nativeEvent.data) as { k: string; h?: number; l?: number; t?: number; w?: number }; if (m.k === "height" && m.h) setH(m.h); if (m.k === "film") setSlot({ l: m.l ?? 0, t: m.t ?? 0, w: m.w ?? 0 }); } catch { /* ignore */ } }}
         injectedJavaScript={`(function(){var st=document.createElement("style");st.textContent="video{pointer-events:none!important}video::-webkit-media-controls,video::-webkit-media-controls-panel,video::-webkit-media-controls-start-playback-button{display:none!important;-webkit-appearance:none}";document.head.appendChild(st);var fix=function(){document.querySelectorAll("video").forEach(function(v){v.controls=false;v.setAttribute("playsinline","");v.setAttribute("webkit-playsinline","");v.setAttribute("disablepictureinpicture","");v.setAttribute("controlslist","nodownload nofullscreen noremoteplayback");v.muted=true;});};fix();new MutationObserver(fix).observe(document.body,{childList:true,subtree:true});var n=0;var t=setInterval(function(){if(window.__page||n++>60){clearInterval(t);window.__page&&window.__page();setTimeout(function(){window.__page&&window.__page();},1500);}},100);})();true;`}
         opaque={false}
         style={{ flex: 1, backgroundColor: "#f0ede8" }}
       />
+      {film && slot && h ? <View style={{ position: "absolute", left: slot.l * width, top: slot.t * Math.round((h * width) / PAGE_W), width: slot.w * width, height: (slot.w * width * 9) / 16, borderRadius: 24, overflow: "hidden", backgroundColor: "#f0ede8" }}>{film}</View> : null}
     </View>
   );
 }

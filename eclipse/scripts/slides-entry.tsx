@@ -84,8 +84,22 @@ function showPage() {
   const makeSub = main.querySelector<HTMLElement>(".audience-sub");
   if (makeH2) main.querySelectorAll<HTMLElement>("#examples .section-kicker span").forEach((el) => { el.style.fontSize = getComputedStyle(makeH2).fontSize; });
   if (makeSub) main.querySelectorAll<HTMLElement>("#examples .wow-reveal").forEach((el) => { el.style.fontSize = getComputedStyle(makeSub).fontSize; });
+  // The film belongs to the One canvas section: a 16:9 slot at the top of it, as wide as the section's own text. The app draws its player exactly over this slot.
+  const ex = main.querySelector<HTMLElement>("#examples");
+  let slot = main.querySelector<HTMLElement>("#film-slot");
+  if (ex && !slot) { slot = document.createElement("div"); slot.id = "film-slot"; ex.insertBefore(slot, ex.firstChild); }
+  if (slot) {
+    const m = 28 / k;
+    Object.assign(slot.style, { aspectRatio: "16 / 9", width: "100%", margin: "0 0 " + m + "px", boxSizing: "border-box" });
+  }
   const h = Math.ceil(main.getBoundingClientRect().height);
-  (window as unknown as { ReactNativeWebView?: { postMessage: (s: string) => void } }).ReactNativeWebView?.postMessage(JSON.stringify({ k: "height", h }));
+  const rn = (window as unknown as { ReactNativeWebView?: { postMessage: (s: string) => void } }).ReactNativeWebView;
+  rn?.postMessage(JSON.stringify({ k: "height", h }));
+  if (slot) {
+    // fractions of the page, so they do not depend on the zoom
+    const mr = main.getBoundingClientRect(), sr = slot.getBoundingClientRect();
+    rn?.postMessage(JSON.stringify({ k: "film", l: (sr.left - mr.left) / mr.width, t: (sr.top - mr.top) / mr.height, w: sr.width / mr.width }));
+  }
 }
 (window as unknown as { __page: () => void }).__page = () => setTimeout(showPage, 0);
 
