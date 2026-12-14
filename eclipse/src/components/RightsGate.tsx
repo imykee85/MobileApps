@@ -2,18 +2,25 @@
 // Wording follows Eclipse's own terms (the four points are the same promises as the Higgsfield-style dialog, in Eclipse's words).
 import { useEffect, useState } from "react";
 import { Modal, Pressable, View } from "react-native";
+import * as SecureStore from "expo-secure-store";
 import { Text } from "@/components/AppText";
 import { ScaleView } from "@/components/ScaleView";
 import { useTheme } from "@/theme";
 
 type Ask = (answer: boolean) => void;
 let open: ((resolve: Ask) => void) | null = null;
+// Once the person has agreed on this phone, the agreement is not shown again for any upload.
+const KEY = "eclipse-rights-agreed";
 
-// Resolves true when the person agrees, false when they cancel. Call it right before an upload.
-export function askRights(): Promise<boolean> {
+// Resolves true when the person agrees (or agreed before), false when they cancel. Call it right before an upload.
+export async function askRights(): Promise<boolean> {
+  if (await SecureStore.getItemAsync(KEY).catch(() => null)) return true;
   return new Promise((resolve) => {
     if (!open) { resolve(false); return; }
-    open((agreed) => resolve(agreed));
+    open((agreed) => {
+      if (agreed) SecureStore.setItemAsync(KEY, "1").catch(() => {});
+      resolve(agreed);
+    });
   });
 }
 
