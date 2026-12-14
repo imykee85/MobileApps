@@ -1,6 +1,7 @@
 import { ArrowRight, Camera, Check, Download, Loader2, Pencil, Rotate3d, Search, Trash2, X, Box, Clapperboard, ChevronDown, FolderOpen, Layers, Mic, MonitorPlay, Music, Palette, Plus, SlidersHorizontal, LayoutTemplate, Workflow } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, View } from "react-native";
+import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 import * as DocumentPicker from "expo-document-picker";
 import { File as FsFile } from "expo-file-system";
 import * as Linking from "expo-linking";
@@ -41,7 +42,24 @@ function TemplateArt({ id }: { id: string }) {
   const box = (style: object, color: string, round = false) => <View style={[{ position: "absolute", borderRadius: round ? 999 : 4, backgroundColor: color }, style]} />;
   return (
     <View style={{ width: 120, aspectRatio: 16 / 9, borderRadius: 10, overflow: "hidden", backgroundColor: "#111" }}>
-      {id === "loop" ? <View style={{ flex: 1, backgroundColor: "#2a1212" }} /> : null}
+      {id === "loop" ? (
+        // The website's two soft gradients: red at 30% 40%, navy at 70% 60%, fading to #111 (the same colours as its mt-tpl-art.is-loop).
+        <Svg width="100%" height="100%" viewBox="0 0 160 90" preserveAspectRatio="none">
+          <Defs>
+            <RadialGradient id="loopA" cx="30%" cy="40%" r="60%" fx="30%" fy="40%">
+              <Stop offset="0" stopColor="#5a1010" stopOpacity="1" />
+              <Stop offset="1" stopColor="#5a1010" stopOpacity="0" />
+            </RadialGradient>
+            <RadialGradient id="loopB" cx="70%" cy="60%" r="60%" fx="70%" fy="60%">
+              <Stop offset="0" stopColor="#23233a" stopOpacity="1" />
+              <Stop offset="1" stopColor="#111111" stopOpacity="1" />
+            </RadialGradient>
+          </Defs>
+          <Rect x="0" y="0" width="160" height="90" fill="#111111" />
+          <Rect x="0" y="0" width="160" height="90" fill="url(#loopB)" />
+          <Rect x="0" y="0" width="160" height="90" fill="url(#loopA)" />
+        </Svg>
+      ) : null}
       {id === "chart" ? <>
         {box({ left: "15%", bottom: "14%", width: "14%", height: "40%" }, WHITE)}
         {box({ left: "38%", bottom: "14%", width: "14%", height: "60%" }, t.accent)}
