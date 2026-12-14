@@ -24,7 +24,7 @@ import { Chip, Muted, Row, Sheet, Tile } from "@/components/kit";
 import { errText, useApi } from "@/lib/api";
 import { useRenders } from "@/lib/hooks";
 import { RATIOS, TIERS, creditsText, pickModel, price, tierResolution } from "@/lib/image-start";
-import { usePickPicture } from "@/lib/pick-upload";
+import { IngredientDialog } from "@/components/IngredientDialog";
 import { resolveMentions } from "@/lib/mentions";
 import { useSession } from "@/lib/session";
 import type { ImageModel, Render } from "@/lib/types";
@@ -38,7 +38,7 @@ export default function ImageStudio() {
   const api = useApi();
   const router = useRouter();
   const { current } = useSession();
-  const pick = usePickPicture();
+  const [addingPic, setAddingPic] = useState(false);
   const { items, reload } = useRenders({ projectId: current?.id, kind: "image", limit: 24, enabled: !!current });
   const [models, setModels] = useState<ImageModel[]>([]);
   const [model, setModel] = useState<ImageModel | null>(null); // null = Auto
@@ -235,8 +235,12 @@ export default function ImageStudio() {
       apply: atlasApply,
     },
   });
-  async function addFromPhone() {
-    try { const u = await pick(current?.id); if (u) { setRefs((r) => [...r, { id: u.id, imageUrl: u.imageUrl, name: u.name }].slice(0, Math.max(1, model?.maxReferences ?? 8))); setSheet(""); loadUploads(); } } catch (e) { setError(errText(e)); }
+  // The web's "Upload a new picture" opens the Add dialog (Character / Product / Scene, Name, Upload). The sheet closes first; the new picture joins the prompt box when it is added.
+  function addFromPhone() { setSheet(""); setAddingPic(true); }
+  function pictureAdded(u: { id: string; name: string; imageUrl: string } | null) {
+    if (!u) return;
+    setRefs((r) => [...r, { id: u.id, imageUrl: u.imageUrl, name: u.name }].slice(0, Math.max(1, model?.maxReferences ?? 8)));
+    loadUploads();
   }
 
   const toolPic = shown && shown.status === "completed" && shown.imageUrl ? shown : null;
@@ -426,6 +430,7 @@ export default function ImageStudio() {
           {uploads.filter((u) => u.imageUrl).slice(0, 60).map((u) => <Tile key={u.id} size={92} uri={u.imageUrl} onPress={() => { setRefs((r) => (r.some((x) => x.id === u.id) ? r : [...r, u].slice(0, Math.max(1, model?.maxReferences ?? 8)))); setSheet(""); }} />)}
         </View>
       </Sheet>
+      <IngredientDialog open={addingPic} initial="product" onClose={() => setAddingPic(false)} onDone={pictureAdded} />
       <RenderDetails item={open} onClose={() => setOpen(null)} onChanged={reload} />
     </Page>
   );

@@ -4,7 +4,7 @@ import { Pressable, View } from "react-native";
 import { Text } from "@/components/AppText";
 import { Sheet, Tile } from "@/components/kit";
 import { useApi } from "@/lib/api";
-import { usePickPicture } from "@/lib/pick-upload";
+import { IngredientDialog } from "@/components/IngredientDialog";
 import { useTheme } from "@/theme";
 
 // The picker behind Start frame, End frame and Ingredients (website ReferencePicker): pictures (your Assets and finished images), your videos and your sounds, with the limits the chosen model takes.
@@ -21,7 +21,7 @@ export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, 
 }) {
   const t = useTheme();
   const api = useApi();
-  const pickPhone = usePickPicture();
+  const [adding, setAdding] = useState(false);
   const tabs = ([picMax > 0 ? "pics" : null, clipMax > 0 ? "vids" : null, soundMax > 0 ? "sounds" : null].filter(Boolean)) as Tab[];
   const [tab, setTab] = useState<Tab>("pics");
   const [uploads, setUploads] = useState<PicPick[]>([]);
@@ -55,13 +55,18 @@ export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, 
     const on = sounds.some((x) => x.id === s.id);
     if (on) onSounds(sounds.filter((x) => x.id !== s.id)); else if (sounds.length >= soundMax) setErr(`This model takes up to ${soundMax} sounds.`); else { setErr(""); onSounds([...sounds, s]); }
   };
-  async function fromPhone() {
-    setErr("");
-    try { const u = await pickPhone(projectId); if (u) togglePic({ type: "upload", id: u.id, label: u.name, url: u.imageUrl }); } catch (e) { setErr(e instanceof Error ? e.message : "Could not add that picture."); }
+  // The web's "Upload a new picture" opens the Add dialog (three ingredient kinds, Name, Upload). The sheet closes first so only one pop-up is up; the new picture is ticked when it is added.
+  function fromPhone() { setErr(""); onClose(); setAdding(true); }
+  function added(u: { id: string; name: string; imageUrl: string } | null) {
+    if (!u) return;
+    if (picMax === 1) { onPics([{ type: "upload", id: u.id, label: u.name, url: u.imageUrl }]); return; }
+    if (pics.length >= picMax) return;
+    onPics([...pics, { type: "upload", id: u.id, label: u.name, url: u.imageUrl }]);
   }
   const tick = <View style={{ position: "absolute", right: 4, top: 4, width: 20, height: 20, borderRadius: 10, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Check size={12} color={t.onAccent} /></View>;
   const label = { pics: "Pictures", vids: "My videos", sounds: "My audio" };
   return (
+    <>
     <Sheet open={open} onClose={onClose} tall>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <Text style={{ color: t.fg, fontSize: 18, fontWeight: "700" }}>{title}</Text>
@@ -100,5 +105,7 @@ export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, 
         </View>
       )}
     </Sheet>
+    <IngredientDialog open={adding} initial="product" onClose={() => setAdding(false)} onDone={added} />
+    </>
   );
 }
