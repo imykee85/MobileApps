@@ -142,7 +142,7 @@ export default function Dashboard() {
                     <Pressable hitSlop={10} onPress={() => { setMenu(p); setRename(p.name); }}><MoreHorizontal size={20} color={fInk} /></Pressable>
                   </View>
                   <View style={{ height: 1, backgroundColor: "rgba(11,58,92,.25)" }} />
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><Clock size={13} color={fInk} /><Text style={{ color: fInk, fontSize: 13 }}>Last edited {ago(p.updatedAt)}</Text></View>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><Clock size={13} color={fInk} /><Text style={{ color: fInk, fontSize: 11 }}>Last edited {ago(p.updatedAt)}</Text></View>
                 </View>
               </Pressable>
             ))}
