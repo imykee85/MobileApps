@@ -1,4 +1,4 @@
-import { type ComponentType, type Ref, useMemo, useState } from "react";
+import { type ComponentType, type Ref, useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 import { WebView } from "react-native-webview";
 import { SLIDES_CSS, SLIDES_JS } from "@/generated/slides-page";
@@ -13,12 +13,15 @@ const PAGE_W = 570;
 export function HomePage() {
   const [width, setWidth] = useState(PAGE_W);
   const [h, setH] = useState(0);
+  // Shown only once the page has told its height and had a moment to paint: a web view that is 1 px tall, or still being drawn, shows its black default (a thin line, then a black block) under the film.
+  const [shown, setShown] = useState(false);
+  useEffect(() => { if (!h) return; const id = setTimeout(() => setShown(true), 160); return () => clearTimeout(id); }, [h]);
   const source = useMemo(() => ({
     html: `<!doctype html><html><head><meta name="viewport" content="width=${PAGE_W}"><style>${SLIDES_CSS}</style><style>html,body{margin:0;overflow:hidden;background:#f0ede8}.club-back,.creators-club{display:none!important}.audience-section h2,.section-kicker.kicker-center span{font-size:44px!important}.audience-sub,#examples .wow-reveal{font-size:30px!important}</style></head><body><div id="root"></div><script>${SLIDES_JS}</script></body></html>`,
     baseUrl: API_URL,
   }), []);
   return (
-    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width || PAGE_W)} style={{ width: "100%", height: h ? Math.round((h * width) / PAGE_W) : 1, backgroundColor: "#f0ede8" }}>
+    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width || PAGE_W)} style={{ width: "100%", height: h ? Math.round((h * width) / PAGE_W) : 1, overflow: "hidden", opacity: shown ? 1 : 0, backgroundColor: "#f0ede8" }}>
       <WV
         source={source}
         originWhitelist={["*"]}
@@ -31,7 +34,8 @@ export function HomePage() {
         allowsPictureInPictureMediaPlayback={false}
         onMessage={(e: { nativeEvent: { data: string } }) => { try { const m = JSON.parse(e.nativeEvent.data) as { k: string; h?: number }; if (m.k === "height" && m.h) setH(m.h); } catch { /* ignore */ } }}
         injectedJavaScript={`(function(){var st=document.createElement("style");st.textContent="video{pointer-events:none!important}video::-webkit-media-controls,video::-webkit-media-controls-panel,video::-webkit-media-controls-start-playback-button{display:none!important;-webkit-appearance:none}";document.head.appendChild(st);var fix=function(){document.querySelectorAll("video").forEach(function(v){v.controls=false;v.setAttribute("playsinline","");v.setAttribute("webkit-playsinline","");v.setAttribute("disablepictureinpicture","");v.setAttribute("controlslist","nodownload nofullscreen noremoteplayback");v.muted=true;});};fix();new MutationObserver(fix).observe(document.body,{childList:true,subtree:true});var n=0;var t=setInterval(function(){if(window.__page||n++>60){clearInterval(t);window.__page&&window.__page();setTimeout(function(){window.__page&&window.__page();},1500);}},100);})();true;`}
-        style={{ flex: 1, backgroundColor: "transparent" }}
+        opaque={false}
+        style={{ flex: 1, backgroundColor: "#f0ede8" }}
       />
     </View>
   );
