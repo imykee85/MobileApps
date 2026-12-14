@@ -1,3 +1,4 @@
+import { useFloatingAtlas } from "@/lib/atlas/float";
 import * as Clipboard from "expo-clipboard";
 import * as DocumentPicker from "expo-document-picker";
 import { File as FsFile } from "expo-file-system";
@@ -56,6 +57,7 @@ export default function TreatmentScreen() {
   const [linkDraft, setLinkDraft] = useState("");
   const [agentOn, setAgentOn] = useState(false);
   const [atlasOpen, setAtlasOpen] = useState(false);
+  useFloatingAtlas(agentOn && !atlasOpen, () => setAtlasOpen(true));
   const mic = useDictation(text, setText, setError);
   // The conversation and plan are kept per project in the account, like the web (eclipse-treatment-<project>).
   const apiRef = useRef(api); apiRef.current = api;

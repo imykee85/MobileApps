@@ -1,3 +1,4 @@
+import { useFloatingAtlas } from "@/lib/atlas/float";
 import * as DocumentPicker from "expo-document-picker";
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from "expo-audio";
 import { Square } from "lucide-react-native";
@@ -90,6 +91,7 @@ export default function AudioStudio() {
   apiRef.current = api;
   const [atlasOpen, setAtlasOpen] = useState(false);
   const [agentOn, setAgentOn] = useState(false);
+  useFloatingAtlas(agentOn && !atlasOpen, () => setAtlasOpen(true));
   const makeRef = useRef<() => void>(() => {});
   const kind = MODES.find((m) => m.id === mode)!.kind;
 

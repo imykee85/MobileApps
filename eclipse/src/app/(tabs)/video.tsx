@@ -1,3 +1,4 @@
+import { useFloatingAtlas } from "@/lib/atlas/float";
 import { Alert } from "@/components/AppAlert";
 import { ArrowRight, ChevronDown, Clapperboard, Image as ImageIcon, Layers, Plus, Video, Volume2, VolumeX, X } from "lucide-react-native";
 import type { ReactNode } from "react";
@@ -80,6 +81,7 @@ export default function VideoStudio() {
   const [selected, setSelected] = useState<string | null>(null);
   const [atlasOpen, setAtlasOpen] = useState(false);
   const [agentOn, setAgentOn] = useState(false);
+  useFloatingAtlas(agentOn && !atlasOpen, () => setAtlasOpen(true));
   const [motionMenu, setMotionMenu] = useState(false);
   const [shotOpen, setShotOpen] = useState(false);
   const { shotmap: shotParam, name: shotName, prompt: carried, tool: toolParam } = useLocalSearchParams<{ shotmap?: string; name?: string; prompt?: string; tool?: string }>();

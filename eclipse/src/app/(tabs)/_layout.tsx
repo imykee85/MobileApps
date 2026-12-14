@@ -14,6 +14,7 @@ import { SCALE } from "@/lib/scale";
 import { usePush } from "@/lib/push";
 import { usePurchases } from "@/lib/purchases";
 import { SessionProvider } from "@/lib/session";
+import { FloatingAtlas } from "@/components/FloatingAtlas";
 import { AuthHeadersProvider } from "@/lib/api";
 import { useTheme } from "@/theme";
 
@@ -148,6 +149,7 @@ export default function TabsLayout() {
         <Tabs.Screen name="core" />
         {HIDDEN.map((n) => <Tabs.Screen key={n} name={n} />)}
       </Tabs>
+      <FloatingAtlas />
       </AuthHeadersProvider>
     </SessionProvider>
   );

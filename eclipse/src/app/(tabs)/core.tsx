@@ -1,3 +1,4 @@
+import { useFloatingAtlas } from "@/lib/atlas/float";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Brain, ChevronDown, Clock, Layers, Mic, Plug, Plus, Puzzle, SquarePen, Wrench, X } from "lucide-react-native";
 import { useEffect, useState } from "react";
@@ -42,6 +43,7 @@ export default function Core() {
   const [note, setNote] = useState("");
   const [agentOn, setAgentOn] = useState(false);
   const [atlasOpen, setAtlasOpen] = useState(false);
+  useFloatingAtlas(agentOn && !atlasOpen, () => setAtlasOpen(true));
   const mic = useDictation(text, setText, setNote);
   useEffect(() => { if (sheet === "history") api.get<{ chats: { id: string; title: string }[] }>("/api/connect/chats").then((r) => setHistory(r.chats ?? [])).catch(() => {}); }, [sheet, api]);
   const { start } = useLocalSearchParams<{ start?: string }>();

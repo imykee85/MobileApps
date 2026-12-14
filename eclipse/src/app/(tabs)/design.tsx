@@ -1,3 +1,4 @@
+import { useFloatingAtlas } from "@/lib/atlas/float";
 import { ArrowRight, Camera, Check, Download, Loader2, Pencil, Rotate3d, Search, Trash2, X, Box, Clapperboard, ChevronDown, FolderOpen, Layers, Mic, MonitorPlay, Music, Palette, Plus, SlidersHorizontal, LayoutTemplate, Workflow } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, View } from "react-native";
@@ -86,6 +87,7 @@ export default function DesignStudio() {
   const [prompt, setPrompt] = useState("");
   const [atlasOpen, setAtlasOpen] = useState(false);
   const [agentOn, setAgentOn] = useState(false);
+  useFloatingAtlas(agentOn && !atlasOpen, () => setAtlasOpen(true));
   const api = useApi(); const apiRef = useRef(api); apiRef.current = api;
   const router = useRouter();
   const pickPic = usePickPicture();
