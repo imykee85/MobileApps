@@ -1,7 +1,7 @@
 import * as Linking from "expo-linking";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import type { ReactNode } from "react";
-import { ArrowRight, ArrowUp, Camera as CameraIcon, Eraser, Pencil, ScanFace, Sun, ZoomIn, ChevronDown, ChevronLeft, ChevronRight, Shuffle, Image as ImageIcon, Layers, Minus, Plus, Sprout, Workflow, X } from "lucide-react-native";
+import { ArrowRight, ArrowUp, Camera as CameraIcon, Eraser, Pencil, ScanFace, Sun, ZoomIn, ChevronDown, ChevronLeft, ChevronRight, Shuffle, Image as ImageIcon, Layers, Minus, Plus, Sprout, Workflow, X, Check } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
@@ -67,7 +67,9 @@ export default function ImageStudio() {
   const [selected, setSelected] = useState<string | null>(null);
   useEffect(() => { if (toolParam) setSelected(toolParam); }, [toolParam]);
   const [open, setOpen] = useState<Render | null>(null);
-  const [uploads, setUploads] = useState<Ref[]>([]);
+  const [uploads, setUploads] = useState<(Ref & { kind: string })[]>([]);
+  const [refTab, setRefTab] = useState<"ingredients" | "assets" | "images">("ingredients");
+  const toggleRef = (u: Ref) => setRefs((r) => (r.some((x) => x.id === u.id) ? r.filter((x) => x.id !== u.id) : r.length >= Math.max(1, model?.maxReferences ?? 8) ? r : [...r, u]));
 
   useEffect(() => { api.get<{ models: ImageModel[] }>("/api/models").then((r) => setModels(r.models ?? [])).catch(() => {}); }, [api]);
   const loadUploads = useCallback(() => api.get<{ items: (Ref & { kind: string })[] }>("/api/uploads").then((r) => setUploads(r.items ?? [])).catch(() => {}), [api]);
@@ -423,12 +425,30 @@ export default function ImageStudio() {
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{ratios.map((r) => <Chip key={r} label={r === "auto" ? "Auto" : r} active={r === ratio} onPress={() => { setRatio(r); setSheet(""); }} />)}</View>
       </Sheet>
       <ModelPicker open={sheet === "model"} onClose={() => setSheet("")} models={models} value={model?.id ?? null} tier={tier} onPick={(m) => setModel(m)} />
-      <Sheet open={sheet === "refs"} onClose={() => setSheet("")} title="Add a picture" tall>
-        <Row label="Upload from your phone" onPress={addFromPhone} />
-        <Text style={{ color: t.muted2, fontSize: 12, fontWeight: "700", letterSpacing: 1.1, marginTop: 6 }}>YOUR ASSETS</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {uploads.filter((u) => u.imageUrl).slice(0, 60).map((u) => <Tile key={u.id} size={92} uri={u.imageUrl} onPress={() => { setRefs((r) => (r.some((x) => x.id === u.id) ? r : [...r, u].slice(0, Math.max(1, model?.maxReferences ?? 8)))); setSheet(""); }} />)}
+      <Sheet open={sheet === "refs"} onClose={() => setSheet("")} title="Ingredients" tall>
+        {/* The website's ReferencePicker: Ingredients / Assets / My images tabs, tap to pick (several at once, up to the model's limit), Upload a new picture. */}
+        <View style={{ flexDirection: "row", padding: 3, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
+          {([["ingredients", "Ingredients"], ["assets", "Assets"], ["images", "My images"]] as const).map(([k, label]) => (
+            <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: refTab === k }} onPress={() => setRefTab(k)} style={{ flex: 1, minHeight: 44, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: refTab === k ? t.fg : "transparent" }}>
+              <Text style={{ color: refTab === k ? t.bg : t.muted, fontSize: 15, fontWeight: "600" }}>{label}</Text>
+            </Pressable>
+          ))}
         </View>
+        <Text style={{ color: t.muted, fontSize: 15 }}>{`${refs.length} of ${Math.max(1, model?.maxReferences ?? 8)} chosen`}</Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          {(refTab === "images"
+            ? items.filter((r) => r.kind === "image" && r.status === "completed" && r.imageUrl).slice(0, 60).map((r) => ({ id: r.id, imageUrl: r.imageUrl as string, name: r.prompt.slice(0, 40), type: "render" as const }))
+            : uploads.filter((u) => u.imageUrl && (refTab === "ingredients" ? ["character", "product", "scene"].includes(u.kind) : u.kind === "asset")).slice(0, 60)
+          ).map((u) => {
+            const on = refs.some((x) => x.id === u.id);
+            return (
+              <Pressable key={u.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => toggleRef(u)}>
+                <Tile size={92} uri={u.imageUrl} badge={on ? <View style={{ position: "absolute", right: 4, top: 4, width: 22, height: 22, borderRadius: 11, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Check size={13} color={t.onAccent} /></View> : undefined} />
+              </Pressable>
+            );
+          })}
+        </View>
+        <Row label="Upload a new picture" onPress={addFromPhone} />
       </Sheet>
       <IngredientDialog open={addingPic} initial="product" onClose={() => setAddingPic(false)} onDone={pictureAdded} />
       <RenderDetails item={open} onClose={() => setOpen(null)} onChanged={reload} />
