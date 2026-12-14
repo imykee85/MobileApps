@@ -23,7 +23,7 @@ import type { AudioItem } from "@/lib/types";
 import { useTheme } from "@/theme";
 
 // Audio Studio, copied from the web page at its phone layout: an orb on a ring, the voice strip, takes, then the mode switch and the console.
-type Model = { id: string; label: string; providerLabel: string; kind: string; maxChars: number; ready: boolean; supports: { speed?: boolean; emotionTags?: boolean }; tags?: string[]; options?: { diarize?: boolean; maxInputBytes?: number; maxVariants?: number; negativePrompt?: boolean; durationRequired?: boolean; formats?: string[]; loop?: boolean; instrumental?: boolean; minSeconds?: number; maxSeconds?: number } } & CreatorModel;
+type Model = { id: string; label: string; providerLabel: string; kind: string; maxChars: number; ready: boolean; supports: { speed?: boolean; emotionTags?: boolean }; tags?: string[]; options?: { diarize?: boolean; maxInputBytes?: number; maxVariants?: number; negativePrompt?: boolean; durationRequired?: boolean; formats?: string[]; loop?: boolean; instrumental?: boolean; minSeconds?: number; maxSeconds?: number }; drama?: { wordTags: string[]; multiSpeaker: boolean; maxSpeakers: number } | null } & CreatorModel;
 type Voice = VoiceOpt;
 type Mode = "speak" | "transcribe" | "effects" | "music";
 const MODES: { id: Mode; label: string; kind: string }[] = [{ id: "speak", label: "Speak", kind: "tts" }, { id: "transcribe", label: "Transcribe", kind: "stt" }, { id: "effects", label: "Effects", kind: "sfx" }, { id: "music", label: "Music", kind: "music" }];
@@ -77,7 +77,7 @@ export default function AudioStudio() {
   const [instrumental, setInstrumental] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [sheet, setSheet] = useState<"" | "model" | "voice" | "new" | "tags">("");
+  const [sheet, setSheet] = useState<"" | "model" | "voice" | "new" | "tags" | "words" | "speakers">("");
   const [costs, setCosts] = useState<{ clone: number | null; design: number | null }>({ clone: null, design: null });
   const [consentText, setConsentText] = useState("I own this voice or have written permission to clone it.");
   const [file, setFile] = useState<{ uri: string; name: string; size: number; type: string } | null>(null);
@@ -167,6 +167,17 @@ export default function AudioStudio() {
       setFile(null); pending.current = true; loadTakes();
     } catch (e) { setError(errText(e)); } finally { setBusy(false); }
   }
+  // Fish Drama 3, like the website: [ ] Direction, Word tag (wraps the selected words) and Speakers (several voices in one scene).
+  const [extra, setExtra] = useState<{ id: string; name: string }[]>([]); // the voices of speakers 1, 2... (speaker 0 is the chosen voice)
+  const [sel, setSel] = useState({ start: 0, end: 0 });
+  const [forceSel, setForceSel] = useState<{ start: number; end: number } | null>(null);
+  useEffect(() => { if (!model?.drama) setExtra([]); }, [model?.drama]);
+  function wrap(open: string, close: string) {
+    const a = Math.min(sel.start, text.length), b = Math.min(Math.max(sel.end, a), text.length), picked = text.slice(a, b);
+    setText(text.slice(0, a) + open + picked + close + text.slice(b));
+    const at = picked ? { start: a + open.length, end: a + open.length + picked.length } : { start: a + open.length, end: a + open.length };
+    setSheet(""); setSel(at); setForceSel(at); setTimeout(() => setForceSel(null), 150);
+  }
   function addTag(tag: string) { setText((x) => (x && !/\s$/.test(x) ? `${x} ${tag} ` : `${x}${tag} `)); setSheet(""); }
 
   async function make() {
@@ -175,7 +186,7 @@ export default function AudioStudio() {
     setBusy(true); setError("");
     try {
       await api.post("/api/audio/generate", mode === "speak"
-        ? { kind: "tts", text: text.trim(), model: model.id, voiceId: voice?.voiceId, voiceName: voice?.name, speed: model.supports.speed ? speed : undefined, projectId: current?.id }
+        ? { kind: "tts", text: text.trim(), model: model.id, voiceId: voice?.voiceId, voiceName: voice?.name, speakerVoiceIds: model.drama && extra.length ? extra.map((e) => e.id) : undefined, speed: model.supports.speed ? speed : undefined, projectId: current?.id }
         : { kind, text: text.trim(), model: model.id, durationSec: mode === "effects" ? (sfxSec ?? undefined) : musicSec, ...(mode === "music" ? { instrumental } : { loop }),
             ...(model.options?.maxVariants ? { variants, format, ...(leaveOut.trim() ? { negativePrompt: leaveOut.trim() } : {}) } : {}), projectId: current?.id });
       setText(""); pending.current = true; loadTakes();
@@ -262,7 +273,7 @@ export default function AudioStudio() {
               <Pressable onPress={toggleRecord} disabled={busy} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 46, paddingHorizontal: 14, borderRadius: 23, borderWidth: 1, borderColor: recording ? t.accent : t.line2, backgroundColor: recording ? t.active : "transparent" }}>{recording ? <Square size={13} color={t.accent} /> : <Mic size={14} color={t.fg} />}<Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{recording ? "Stop" : "Record"}</Text></Pressable>
             </View>
           ) : (
-            <TextInput value={text} onChangeText={setText} multiline placeholder={PLACEHOLDER[mode]} placeholderTextColor={t.placeholder} style={{ color: t.fg, fontSize: 16, lineHeight: 24, minHeight: 48, paddingTop: 4 }} />
+            <TextInput value={text} onChangeText={setText} onSelectionChange={(e) => setSel(e.nativeEvent.selection)} selection={forceSel ?? undefined} multiline placeholder={PLACEHOLDER[mode]} placeholderTextColor={t.placeholder} style={{ color: t.fg, fontSize: 16, lineHeight: 24, minHeight: 48, paddingTop: 4 }} />
           )}
           {mode === "speak" ? row(<>
             {modelChip}
@@ -271,6 +282,9 @@ export default function AudioStudio() {
               <Text style={{ color: t.fg, fontSize: 14, fontWeight: "500", minWidth: 30, textAlign: "center" }}>{speed.toFixed(1)}x</Text>
               <Pressable hitSlop={6} onPress={() => setSpeed((s) => Math.min(1.2, Math.round((s + 0.1) * 10) / 10))} style={{ width: 30, alignItems: "center" }}><Text style={{ color: t.fg, fontSize: 16 }}>+</Text></Pressable>
             </View>
+            {model?.drama ? chip("[ ] Direction", { onPress: () => wrap("[", "]") }) : null}
+            {model?.drama ? chip("Word tag", { icon: <Tag size={14} color={t.fg} />, onPress: () => setSheet("words") }) : null}
+            {model?.drama?.multiSpeaker ? chip(`Speakers${extra.length ? ` · ${extra.length + 1}` : ""}`, { icon: <Users size={14} color={t.fg} />, onPress: () => setSheet("speakers") }) : null}
             {chip("Delivery", { icon: <Tag size={14} color={model?.tags?.length ? t.fg : t.muted} />, onPress: () => { if (model?.tags?.length) setSheet("tags"); } })}
             {atlas}
           </>) : mode === "transcribe" ? row(<>
@@ -324,6 +338,21 @@ export default function AudioStudio() {
       ) : null}
       {takes === null ? <ActivityIndicator color={t.accent} style={{ marginTop: 30 }} /> : !takes.length ? <Text style={{ color: t.muted, fontSize: 14, textAlign: "center", marginTop: 40 }}>Your takes appear here.</Text> : <View style={{ marginTop: 16 }}>{takes.map((a) => <AudioRow key={a.id} item={a} onPlay={setNowPlaying} />)}</View>}
       <Sheet open={sheet === "model"} onClose={() => setSheet("")} title="Model" tall>{list.map((m) => <Row key={m.id} label={m.label} sub={m.providerLabel} selected={m.id === model?.id} onPress={() => { setMid((x) => ({ ...x, [mode]: m.id })); setSheet(""); }} />)}</Sheet>
+      <Sheet open={sheet === "words"} onClose={() => setSheet("")} title="Word tags">{(model?.drama?.wordTags ?? []).map((g) => <Row key={g} label={`<${g}>`} onPress={() => wrap(`<${g}>`, `</${g}>`)} />)}</Sheet>
+      <Sheet open={sheet === "speakers"} onClose={() => setSheet("")} title="Speakers">
+        {[{ id: "0", name: voice?.name ?? "Chosen voice" }, ...extra].map((sp, i) => (
+          <View key={`${sp.id}-${i}`} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <View style={{ flex: 1 }}><Row label={`<|speaker:${i}|>`} sub={sp.name} onPress={() => wrap(`<|speaker:${i}|>`, "")} /></View>
+            {i > 0 ? <Pressable accessibilityLabel={`Remove speaker ${i}`} onPress={() => setExtra((e) => e.filter((_, k) => k !== i - 1))} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.danger, fontSize: 22 }}>×</Text></Pressable> : null}
+          </View>
+        ))}
+        {model?.drama && extra.length + 1 < model.drama.maxSpeakers ? (
+          <>
+            <Text style={{ color: t.muted, fontSize: 15 }}>{`Add a voice for speaker ${extra.length + 1}`}</Text>
+            {voices.filter((v) => v.voiceId !== voice?.voiceId && !extra.some((x) => x.id === v.voiceId)).slice(0, 30).map((v) => <Row key={v.voiceId} label={v.name} onPress={() => setExtra((x) => [...x, { id: v.voiceId, name: v.name }])} />)}
+          </>
+        ) : null}
+      </Sheet>
       <Sheet open={sheet === "tags"} onClose={() => setSheet("")} title="Delivery tags">{(model?.tags ?? []).map((g) => <Row key={g} label={g} onPress={() => addTag(g)} />)}</Sheet>
       <VoiceCreator open={sheet === "new"} onClose={() => setSheet("")} models={models} provider={model?.provider ?? null} cloneCost={costs.clone} designCost={costs.design} consentText={consentText} onCreated={(v, prov) => { const nv = v as Voice & { id?: string }; const m = models.find((x) => x.provider === prov && x.kind === "tts"); if (m) setMid((x) => ({ ...x, speak: m.id })); const own = { ...nv, voiceId: nv.voiceId ?? nv.id ?? "", own: true } as Voice; setVoices((vs) => [own, ...vs.filter((x) => x.voiceId !== own.voiceId)]); setVoice(own); }} />
       <VoiceSheet open={sheet === "voice"} onClose={() => setSheet("")} voices={voices} selected={voice?.voiceId} onPick={setVoice} onNew={() => setSheet("new")} />
