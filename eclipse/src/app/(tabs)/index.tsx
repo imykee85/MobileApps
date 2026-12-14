@@ -1,9 +1,9 @@
 import { Alert } from "@/components/AppAlert";
 import { sidePad, vw } from "@/lib/scale";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Clock, Crown, FolderOpen, LayoutGrid, Rows3, MoreHorizontal, MoreVertical, Plus, Search, Trash2 } from "lucide-react-native";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, Text as RNText, View } from "react-native";
+import { Clock, Crown, FolderOpen, Info, LayoutGrid, Pencil, Rows3, MoreHorizontal, MoreVertical, Plus, Search, Trash2 } from "lucide-react-native";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Modal, Pressable, ScrollView, StyleSheet, Text as RNText, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import * as Linking from "expo-linking";
 import { ArrowRight } from "lucide-react-native";
@@ -13,6 +13,8 @@ import { Page } from "@/components/Shell";
 import { FirstRun } from "@/components/FirstRun";
 import { BinView } from "@/components/BinView";
 import { Empty, Muted, Row, Sheet, Spinner } from "@/components/kit";
+import { ScaleView } from "@/components/ScaleView";
+import { SCALE } from "@/lib/scale";
 import { Button, Field } from "@/components/ui";
 import { errText, useApi } from "@/lib/api";
 import { API_URL } from "@/lib/config";
@@ -73,6 +75,28 @@ const ago = (iso: string) => {
   const d = Math.round(h / 24); return `${d} day${d === 1 ? "" : "s"} ago`;
 };
 
+function fmtBytes(n: number): string {
+  if (!n) return "0 B";
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+function detailRows(d: any): [string, string][] {
+  if (!d) return [["Details", "Could not load this project's details."]];
+  const when = (v: string) => (v ? new Date(v).toLocaleString() : "");
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  return [
+    ["Name", d.name ?? ""],
+    ["Total size", fmtBytes(d.totalBytes ?? 0)],
+    ["Images", `${d.images?.count ?? 0} · ${fmtBytes(d.images?.bytes ?? 0)}${d.unmeasured ? ` (${d.unmeasured} older ${d.unmeasured === 1 ? "image is" : "images are"} not measured)` : ""}`],
+    ["In the bin", d.binned?.count ? `${plural(d.binned.count, "image", "images")} · ${fmtBytes(d.binned.bytes)}` : "Nothing"],
+    ["Canvas", d.canvas ? `${plural(d.canvas.nodes, "node", "nodes")} · ${fmtBytes(d.canvas.bytes)}` : "Empty"],
+    ["Created", when(d.createdAt)],
+    ["Last edited", when(d.updatedAt)],
+    ["Project ID", d.id ?? ""],
+  ];
+}
 export default function Dashboard() {
   const t = useTheme();
   const router = useRouter();
@@ -92,6 +116,10 @@ export default function Dashboard() {
   const [msg, setMsg] = useState("");
   const [menu, setMenu] = useState<Project | null>(null);
   const [rename, setRename] = useState("");
+  // The three-dot popup under its folder (Rename, Project details, Move to bin), like the web's project menu.
+  const [pop, setPop] = useState<{ p: Project; x: number; y: number; w: number } | null>(null);
+  const [details, setDetails] = useState<{ name: string; rows: [string, string][] } | null>(null);
+  const dotRefs = useRef<Record<string, { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void } | null>>({});
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
 
@@ -139,7 +167,7 @@ export default function Dashboard() {
                 <View style={{ position: "absolute", left: "6%", right: "6%", top: "34%", bottom: "8%", justifyContent: "center", gap: 6 }}>
                   <View style={{ flexDirection: "row", alignItems: "center" }}>
                     <Text style={{ flex: 1, color: fInk, fontWeight: "600", fontSize: 17, textTransform: "uppercase" }} numberOfLines={1}>{p.name}</Text>
-                    <Pressable hitSlop={10} onPress={() => { setMenu(p); setRename(p.name); }}><MoreHorizontal size={20} color={fInk} /></Pressable>
+                    <View ref={(r) => { dotRefs.current[p.id] = r as unknown as { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void } | null; }}><Pressable hitSlop={10} accessibilityLabel={`More options for ${p.name}`} onPress={() => dotRefs.current[p.id]?.measureInWindow((x, y, w, h) => setPop({ p, x, y: y + h, w }))}><MoreHorizontal size={20} color={fInk} /></Pressable></View>
                   </View>
                   <View style={{ height: 1, backgroundColor: "rgba(11,58,92,.25)" }} />
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><Clock size={13} color={fInk} /><RNText style={{ color: fInk, fontSize: 10.5 }}>Last edited {ago(p.updatedAt)}</RNText></View>
@@ -237,7 +265,24 @@ export default function Dashboard() {
       <Sheet open={!!menu} onClose={() => setMenu(null)} title={menu?.name}>
         <Field value={rename} onChangeText={setRename} placeholder="Project name" maxLength={60} />
         <Button label="Rename" secondary disabled={!rename.trim() || rename.trim() === menu?.name} onPress={async () => { if (menu) { await api.patch(`/api/projects/${menu.id}`, { action: "rename", name: rename.trim() }).catch(() => {}); setMenu(null); refresh(); } }} />
-        <Button label="Move to Bin" secondary onPress={async () => { if (menu) { await api.patch(`/api/projects/${menu.id}`, { action: "trash" }).catch(() => {}); setMenu(null); refresh(); } }} />
+      </Sheet>
+      <Modal visible={!!pop} transparent animationType="fade" onRequestClose={() => setPop(null)}>
+        <ScaleView>
+        <Pressable accessibilityLabel="Close" style={{ flex: 1 }} onPress={() => setPop(null)}>
+          {pop ? (
+            <View style={{ position: "absolute", left: Math.max(12, (pop.x + pop.w) / SCALE - 200), top: pop.y / SCALE + 6, width: 200, padding: 6, borderRadius: 18, backgroundColor: t.card, borderWidth: 1, borderColor: t.line2 }}>
+              <Pressable accessibilityRole="menuitem" onPress={() => { const p = pop.p; setPop(null); setMenu(p); setRename(p.name); }} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 12 }}><Pencil size={16} color={t.fg} /><Text style={{ color: t.fg, fontSize: 15 }}>Rename</Text></Pressable>
+              <Pressable accessibilityRole="menuitem" onPress={async () => { const p = pop.p; setPop(null); const d = await api.get<any>(`/api/projects/${p.id}/details`).catch(() => null); setDetails({ name: p.name, rows: detailRows(d) }); }} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 12 }}><Info size={16} color={t.fg} /><Text style={{ color: t.fg, fontSize: 15 }}>Project details</Text></Pressable>
+              <Pressable accessibilityRole="menuitem" onPress={async () => { const p = pop.p; setPop(null); await api.patch(`/api/projects/${p.id}`, { action: "trash" }).catch(() => {}); refresh(); }} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 12 }}><Trash2 size={16} color={t.danger} /><Text style={{ color: t.danger, fontSize: 15 }}>Move to bin</Text></Pressable>
+            </View>
+          ) : null}
+        </Pressable>
+        </ScaleView>
+      </Modal>
+      <Sheet open={!!details} onClose={() => setDetails(null)} title="Project details">
+        {details ? details.rows.map(([k, v]) => (
+          <View key={k} style={{ gap: 2, paddingVertical: 8, borderBottomWidth: 1, borderColor: t.line }}><Text style={{ color: t.muted, fontSize: 13 }}>{k}</Text><Text style={{ color: t.fg, fontSize: 15 }}>{v}</Text></View>
+        )) : null}
       </Sheet>
     </Page>
   );
