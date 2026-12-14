@@ -93,6 +93,33 @@ function showPage() {
     const e = 0.5 / k, gap = 32 / k;
     Object.assign(slot.style, { aspectRatio: "16 / 9", width: "calc(100% + " + 2 * e + "px)", margin: "0 0 " + gap + "px " + -e + "px", boxSizing: "border-box" });
   }
+  // The Atlas line runs from the first step's dot to the last one's (the web's fixed row height drifts in the app's layout).
+  const demo = main.querySelector<HTMLElement>(".atl-demo");
+  const dots = demo ? Array.from(demo.querySelectorAll<HTMLElement>(".atl-dot")) : [];
+  const line = demo ? demo.querySelector<HTMLElement>(".atl-line") : null;
+  if (demo && line && dots.length > 1) {
+    const dr = demo.getBoundingClientRect(), a = dots[0].getBoundingClientRect(), z = dots[dots.length - 1].getBoundingClientRect();
+    line.style.top = ((a.top + a.height / 2 - dr.top) / k) + "px";
+    line.style.height = ((z.top + z.height / 2 - (a.top + a.height / 2)) / k) + "px";
+  }
+  // The "Start creating" bars and numbers are drawn by the web's script, which the app's page does not run: start them here (bars rise, numbers count up).
+  if (!main.dataset.studio) {
+    main.dataset.studio = "1";
+    main.querySelectorAll<HTMLElement>(".sf-col").forEach((col) => {
+      col.querySelectorAll<HTMLElement>(".sf-bar i").forEach((el, i) => window.setTimeout(() => el.classList.add("on"), i * 90));
+      const num = col.querySelector<HTMLElement>("b");
+      // the real figure is in the label ("3k+ Creators"); the drawn number starts at 0
+      const txt = num ? ((num.getAttribute("aria-label") || "").split(" ")[0] || num.textContent || "") : "";
+      const mt = txt.match(/^([\d.]+)(.*)$/);
+      if (!num || !mt) return;
+      const target = parseFloat(mt[1]), suffix = mt[2], t0 = Date.now(), dur = 1600;
+      const timer = window.setInterval(() => {
+        const p = Math.min(1, (Date.now() - t0) / dur), v = target * (1 - Math.pow(1 - p, 3));
+        num.textContent = (p < 1 ? Math.round(v) : target) + suffix;
+        if (p >= 1) window.clearInterval(timer);
+      }, 30);
+    });
+  }
   const h = Math.ceil(main.getBoundingClientRect().height);
   const rn = (window as unknown as { ReactNativeWebView?: { postMessage: (s: string) => void } }).ReactNativeWebView;
   rn?.postMessage(JSON.stringify({ k: "height", h }));
