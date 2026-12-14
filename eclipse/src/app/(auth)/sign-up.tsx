@@ -13,6 +13,9 @@ import { API_URL } from "@/lib/config";
 import { useTheme } from "@/theme";
 import { SocialButtons } from "@/components/SocialButtons";
 
+// the same background as the sign in screen
+const PHOTO = require("../../../assets/signin/bg-1.png");
+
 // Email and password, then the 6-digit code Clerk emails (the website's "check your inbox" step).
 export default function SignUp() {
   const { signUp, fetchStatus } = useSignUp();
@@ -50,7 +53,7 @@ export default function SignUp() {
     </AuthShell>
   );
   return (
-    <AuthShell title="create account" subtitle="Start creating with Eclipse. It only takes a minute." back>
+    <AuthShell title="create account" subtitle="Start creating with Eclipse. It only takes a minute." back photo={PHOTO}>
       <SocialButtons />
       <Divider label="or continue with email" />
       <View style={{ gap: 6 }}>{label("Email")}<Field value={emailAddress} onChangeText={setEmail} placeholder="you@studio.com" keyboardType="email-address" autoComplete="email" /></View>
