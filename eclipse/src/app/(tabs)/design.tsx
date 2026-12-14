@@ -258,7 +258,7 @@ export default function DesignStudio() {
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
               {chip("Detail", { faded: !model || model.polyMax <= 0, active: poly !== null, grow: true, onPress: () => { if (model && model.polyMax > 0) setSheet("detail"); } })}
               {chip("ShotMap", { faded: !shown?.fileUrl, grow: true, onPress: shown?.fileUrl ? () => router.navigate({ pathname: "/video", params: { shotmap: shown.id, name: shown.name } }) : undefined })}
-              {chip(picked.length ? `Ingredients (${picked.length})` : "Ingredients", { icon: <Layers size={14} color={t.fg} />, grow: true, onPress: () => { void loadUploads(); setSheet("refs"); } })}
+              {chip(picked.length ? `Ingredients (${picked.length})` : "Ingredients", { icon: <Layers size={14} color={t.fg} />, grow: true, onPress: () => setSheet("refs") })}
               {chip("Canvas", { icon: <Workflow size={14} color={t.fg} />, grow: true, onPress: () => void openCanvas() })}
               {atlas("3d")}
             </View>
@@ -443,13 +443,10 @@ export default function DesignStudio() {
           </View>
         ))}
       </Sheet>
-      <Sheet open={sheet === "refs"} onClose={() => setSheet("")} title="Add a picture" tall>
-        <Row label="Upload from your phone" onPress={addFromPhone} />
-        <Text style={{ color: t.muted2, fontSize: 12, fontWeight: "700", letterSpacing: 1.1, marginTop: 6 }}>YOUR ASSETS</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {uploads.filter((u) => u.imageUrl).slice(0, 60).map((u) => <Tile key={u.id} size={92} uri={u.imageUrl} onPress={() => { setPicked((l) => (l.some((x) => x.id === u.id) ? l : [...l, u].slice(0, maxPics))); setSheet(""); }} />)}
-        </View>
-      </Sheet>
+      {/* The website's Ingredients picker for the 3D tab: Ingredients, Assets, My images tabs; several pictures up to the model's limit. */}
+      <VideoRefsSheet open={sheet === "refs"} onClose={() => setSheet("")} title="Ingredients" projectId={current?.id}
+        pics={picked.map((p) => ({ type: p.type ?? "upload", id: p.id, label: p.name, url: p.imageUrl }))}
+        onPics={(l) => setPicked(l.slice(0, maxPics).map((p) => ({ id: p.id, imageUrl: p.url, name: p.label, type: p.type })))} picMax={maxPics} clips={[]} onClips={() => {}} clipMax={0} sounds={[]} onSounds={() => {}} soundMax={0} />
       <Sheet open={sheet === "tools"} onClose={() => setSheet("")} title="3D tools">
         <Text style={{ color: t.muted, fontSize: 14 }}>{shown?.name}</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
