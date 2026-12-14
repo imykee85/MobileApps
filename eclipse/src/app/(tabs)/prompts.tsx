@@ -12,6 +12,7 @@ import { Page } from "@/components/Shell";
 import { VideoRefsSheet, type PicPick } from "@/components/VideoRefsSheet";
 import { API_URL } from "@/lib/config";
 import { errText, useApi } from "@/lib/api";
+import { askRights } from "@/components/RightsGate";
 import { readKey, writeKey } from "@/lib/chat-sync";
 import { kindOf, uploadAsset } from "@/lib/asset-upload";
 import { useSession } from "@/lib/session";
@@ -117,6 +118,7 @@ export default function Prompts() {
         if (/\.pdf$/i.test(a.name)) { if ((a.size ?? 0) > 3 * 1048576) { setNote(`${a.name} is larger than 3 MB.`); continue; } next.push({ name: a.name, pdf: new FsFile(a.uri).base64Sync() }); }
         else if (/\.(txt|md|csv|json)$/i.test(a.name)) next.push({ name: a.name, text: new FsFile(a.uri).textSync().slice(0, 8000) });
         else if (kindOf(a.name, a.mimeType ?? "") === "video") {
+          if (!(await askRights())) return;
           setClipBusy(true);
           try { const r = await uploadAsset(api, { uri: a.uri, name: a.name, size: a.size ?? 0, mime: a.mimeType ?? "", kind: "video" }, a.name.replace(/\.[^.]+$/, "").slice(0, 80) || "Video", current?.id ?? null); if (r && r.id) setClip({ id: r.id, label: a.name }); else setNote("The video could not be added."); } catch (e) { setNote(errText(e)); } finally { setClipBusy(false); }
         }

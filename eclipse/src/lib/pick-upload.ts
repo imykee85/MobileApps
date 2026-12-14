@@ -3,12 +3,14 @@ import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { useCallback } from "react";
 import { useApi } from "@/lib/api";
+import { askRights } from "@/components/RightsGate";
 
 export type UploadedPicture = { id: string; name: string; imageUrl: string; kind: string };
 
 export function usePickPicture() {
   const api = useApi();
   return useCallback(async (projectId?: string | null, kind: "asset" | "character" | "product" | "scene" = "asset"): Promise<UploadedPicture | null> => {
+    if (!(await askRights())) return null;
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) throw new Error("Allow photo access in Settings to add a picture.");
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 1, allowsEditing: false });

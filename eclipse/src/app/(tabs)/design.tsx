@@ -15,6 +15,7 @@ import { ScaleView } from "@/components/ScaleView";
 import { Row, Sheet, Tile } from "@/components/kit";
 import { Bar } from "@/components/tools/kit";
 import { ApiError, errText, useApi } from "@/lib/api";
+import { askRights } from "@/components/RightsGate";
 import { MenuPick } from "@/components/MenuPick";
 import { API_URL } from "@/lib/config";
 import { usePickPicture } from "@/lib/pick-upload";
@@ -128,6 +129,7 @@ export default function DesignStudio() {
     catch (e) { if (!(e instanceof ApiError && (e.code === "UPGRADE" || e.code === "SUBSCRIBE"))) setError(errText(e)); } finally { setBusy(false); }
   }
   async function uploadVideoFile(uri: string, name: string, title: string) {
+    if (!(await askRights())) return;
     const blob = await (await fetch(uri)).blob();
     const st = await apiRef.current.post<{ url?: string; key?: string }>("/api/uploads/direct/start", { fileKind: "video", contentType: "video/mp4", size: blob.size });
     if (!st.url || !st.key) throw new Error("Could not start the upload.");

@@ -5,6 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from "@expo-google-fonts/inter";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { AlertHost } from "@/components/AppAlert";
+import { RightsGateHost } from "@/components/RightsGate";
 import { Text, TextInput } from "@/components/AppText";
 import { Body, Screen, Title } from "@/components/ui";
 import { CLERK_KEY } from "@/lib/config";
@@ -39,6 +40,7 @@ export default function RootLayout() {
         <Bar />
         <ScaleView insets><Routes /></ScaleView>
         <AlertHost />
+        <RightsGateHost />
       </ClerkProvider>
     </ThemeProvider>
   );

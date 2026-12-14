@@ -8,6 +8,7 @@ import Svg, { Circle, Polygon, Polyline } from "react-native-svg";
 import { ErrText, GenBtn, Label, NoteField } from "./kit";
 import { ScaleView } from "@/components/ScaleView";
 import { errText, useApi } from "@/lib/api";
+import { askRights } from "@/components/RightsGate";
 import { tierResolution } from "@/lib/image-start";
 import { maskPng, rasterize, toBase64, type Pt, type Shape } from "@/lib/tools/edit-mask";
 import { EDIT_NAME, RETOUCH_NAME, problem, promptEdit, retouchEdit, retouchMasked, visualEdit, type EditOp, type Pin } from "@/lib/tools/edit-prompt";
@@ -154,6 +155,7 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
     return { b64 };
   }
   async function uploadMask(b64: string, name: string): Promise<string> {
+    if (!(await askRights())) throw new Error("Upload cancelled.");
     const out = await ImageManipulator.manipulateAsync(`data:image/png;base64,${b64}`, [], { format: ImageManipulator.SaveFormat.PNG });
     const form = new FormData();
     form.append("file", { uri: out.uri, name: `${name}.png`, type: "image/png" } as unknown as Blob);

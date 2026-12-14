@@ -1,6 +1,7 @@
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import type { Attach, AttachedDoc } from "./store";
+import { askRights } from "@/components/RightsGate";
 
 // Everything the + in the Atlas chat can add, like the website: a picture or a video from the phone (sent to Assets) and documents (kept with the chat only).
 type Api = { get: <T>(p: string) => Promise<T>; post: <T>(p: string, b?: unknown) => Promise<T>; upload: <T>(p: string, f: FormData) => Promise<T> };
@@ -13,6 +14,7 @@ export async function pickVideo(api: Api, projectId: string | null | undefined, 
   if (!perm.granted) throw new Error("Allow photo access in Settings to add a video.");
   const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["videos"], quality: 1, allowsEditing: false });
   if (r.canceled || !r.assets[0]) return null;
+  if (!(await askRights())) return null;
   const a = r.assets[0];
   const name = (a.fileName ?? "Video").replace(/\.[^.]+$/, "").slice(0, 80) || "Video";
   const contentType = a.mimeType && a.mimeType.startsWith("video/") ? a.mimeType : "video/mp4";

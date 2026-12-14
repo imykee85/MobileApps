@@ -16,23 +16,23 @@ import { useRenders } from "@/lib/hooks";
 import { useSession } from "@/lib/session";
 import type { AudioItem, Render } from "@/lib/types";
 import { useTheme } from "@/theme";
+import { askRights } from "@/components/RightsGate";
 
 type Up = { id: string; name: string; imageUrl: string };
 type Tag = { id: string; name: string; kind: string; targetId: string };
 type Target = { kind: "upload" | "render" | "audio"; id: string; label: string };
 const TABS = ["All", "Pictures", "Videos", "Audio"] as const;
 
-// The web's "Upload an asset" dialog: choose a file, name it, tick the rights box, Upload.
+// The web's "Upload an asset" dialog: choose a file, name it, Upload. Upload asks the media upload agreement first.
 function UploadDialog({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: () => void }) {
   const t = useTheme();
   const api = useApi();
   const { current } = useSession();
   const [file, setFile] = useState<Picked | null>(null);
   const [name, setName] = useState("");
-  const [rights, setRights] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  useEffect(() => { if (open) { setFile(null); setName(""); setRights(false); setErr(""); setBusy(false); } }, [open]);
+  useEffect(() => { if (open) { setFile(null); setName(""); setErr(""); setBusy(false); } }, [open]);
   async function choose() {
     setErr("");
     const r = await DocumentPicker.getDocumentAsync({ type: ["image/*", "video/*", "audio/*"], copyToCacheDirectory: true }).catch(() => null);
@@ -46,9 +46,10 @@ function UploadDialog({ open, onClose, onDone }: { open: boolean; onClose: () =>
   async function submit() {
     if (!file || busy) return;
     setBusy(true); setErr("");
+    if (!(await askRights())) return;
     try { await uploadAsset(api, file, name.trim() || "Asset", current?.id ?? null); onDone(); onClose(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
   }
-  const ready = !!file && rights && !busy;
+  const ready = !!file && !busy;
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={() => { if (!busy) onClose(); }}>
       <ScaleView>
@@ -64,10 +65,6 @@ function UploadDialog({ open, onClose, onDone }: { open: boolean; onClose: () =>
               <Text style={{ color: t.muted, fontSize: 14 }}>Name</Text>
               <TextInput value={name} onChangeText={setName} maxLength={80} placeholder="e.g. Front view" placeholderTextColor={t.placeholder} style={{ height: 46, paddingHorizontal: 16, borderWidth: 1, borderColor: t.line2, borderRadius: 14, backgroundColor: t.input, color: t.fg, fontSize: 15 }} />
             </View>
-            <Pressable onPress={() => setRights(!rights)} style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
-              <View style={{ width: 18, height: 18, marginTop: 1, borderRadius: 4, borderWidth: 1, borderColor: rights ? t.accent : t.line2, backgroundColor: rights ? t.accent : "transparent", alignItems: "center", justifyContent: "center" }}>{rights ? <Check size={13} color={t.onAccent} /> : null}</View>
-              <Text style={{ flex: 1, color: t.muted, fontSize: 13, lineHeight: 18 }}>I have the right to use this file, and it is not someone's likeness or voice used to deceive.</Text>
-            </Pressable>
             {err ? <Text style={{ color: t.danger, fontSize: 14 }}>{err}</Text> : null}
             <Pressable onPress={submit} disabled={!ready} style={{ minHeight: 46, borderRadius: 23, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: ready ? 1 : 0.45 }}><Text style={{ color: t.onAccent, fontSize: 16, fontWeight: "600" }}>{busy ? "Uploading…" : "Upload"}</Text></Pressable>
           </View>
