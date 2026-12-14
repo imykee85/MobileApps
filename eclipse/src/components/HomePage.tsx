@@ -18,7 +18,7 @@ export function HomePage({ film }: { film?: ReactNode } = {}) {
   const [slot, setSlot] = useState<{ l: number; t: number; w: number } | null>(null);
   useEffect(() => { if (!h) return; const id = setTimeout(() => setShown(true), 160); return () => clearTimeout(id); }, [h]);
   const source = useMemo(() => ({
-    html: `<!doctype html><html><head><meta name="viewport" content="width=${PAGE_W}"><style>${SLIDES_CSS}</style><style>html,body{margin:0;overflow:hidden;background:#f0ede8}.club-back,.creators-club{display:none!important}.audience-card{box-sizing:border-box;aspect-ratio:1.64;min-height:0!important;height:auto}.audience-section h2,.section-kicker.kicker-center span{font-size:44px!important}.audience-sub,#examples .wow-reveal{font-size:30px!important}</style></head><body><div id="root"></div><script>${SLIDES_JS}</script></body></html>`,
+    html: `<!doctype html><html><head><meta name="viewport" content="width=${PAGE_W}"><style>${SLIDES_CSS}</style><style>html,body{margin:0;overflow:hidden;background:#f0ede8}.club-back,.creators-club{display:none!important}.audience-card{box-sizing:border-box;aspect-ratio:1.64;min-height:0!important;height:auto}.core-section{padding-bottom:0!important}.audience-section h2,.section-kicker.kicker-center span{font-size:44px!important}.audience-sub,#examples .wow-reveal{font-size:30px!important}</style></head><body><div id="root"></div><script>${SLIDES_JS}</script></body></html>`,
     baseUrl: API_URL,
   }), []);
   return (
