@@ -34,7 +34,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const base = pref === "light" || (pref === "system" && system === "light") ? light : dark;
     const pick = ACCENTS.find((a) => a.id === accent) ?? ACCENTS[0];
     const color = base.mode === "light" ? pick.light : pick.dark;
-    const theme = { ...base, accent: color, onAccent: base.mode === "dark" && accent !== "red" ? "#0b0b0d" : "#ffffff" };
+    const theme = { ...base, accent: color, onAccent: base.mode === "dark" && accent !== "red" ? (accent === "mono" ? "#111111" : "#0b0b0d") : "#ffffff" };
     return {
     theme,
     pref,

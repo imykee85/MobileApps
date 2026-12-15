@@ -8,16 +8,17 @@ import { webHost, onWebMessage, type WebCtx, type WebRefs } from "@/lib/atlas/we
 import { useApi } from "@/lib/api";
 import { API_URL } from "@/lib/config";
 import { useTheme } from "@/theme";
+import { useAppearance } from "@/lib/appearance";
 
 // The video editor on the phone: the website's own timeline editor (bundled by scripts/build-editor.mjs) runs in a web view and talks to Eclipse with the app's sign-in token.
 // Cut, trim, split, titles, grade and mix on a timeline; Save to Library makes the new video from the person's clip.
 const WV = WebView as unknown as ComponentType<Record<string, unknown> & { ref?: Ref<WebView> }>;
 export type EditorVideo = { id: string; fileName?: string | null; durationSec?: number | null; aspectRatio?: string | null };
 
-export const editorHtml = (ecl: object) => `<!doctype html><html data-app-theme="${(ecl as { theme: string }).theme}"><head><meta name="viewport" content="width=570,user-scalable=no"><style>${EDITOR_CSS}</style><style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%}*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--a-bg,#000);color:var(--a-fg,#fff);font-family:-apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif}#root{height:100%}</style></head><body><div id="root" class="a-theme"></div><script>window.__ECL=${JSON.stringify(ecl)}</script><script>${EDITOR_JS}</script></body></html>`;
+export const editorHtml = (ecl: object) => `<!doctype html><html data-app-theme="${(ecl as { theme: string }).theme}" data-accent="${(ecl as { accent?: string }).accent ?? "red"}"><head><meta name="viewport" content="width=570,user-scalable=no"><style>${EDITOR_CSS}</style><style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%}*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--a-bg,#000);color:var(--a-fg,#fff);font-family:-apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif}#root{height:100%}</style></head><body><div id="root" class="a-theme"></div><script>window.__ECL=${JSON.stringify(ecl)}</script><script>${EDITOR_JS}</script></body></html>`;
 
 export function VideoEditorView({ open, video, projectId, onClose, onSaved }: { open: boolean; video: EditorVideo | null; projectId: string; onClose: () => void; onSaved: (id?: string) => void }) {
-  const t = useTheme();
+  const t = useTheme(); const app = useAppearance();
   const api = useApi(); const apiRef = useRef(api); apiRef.current = api;
   const web = useRef<WebView>(null);
   const [atlasOpen, setAtlasOpen] = useState(false);
@@ -45,7 +46,7 @@ export function VideoEditorView({ open, video, projectId, onClose, onSaved }: { 
     const id = setInterval(refresh, 40_000);
     return () => { live = false; clearInterval(id); };
   }, [open]);
-  const source = useMemo(() => (open && token && video ? { html: editorHtml({ token, theme: t.mode === "light" ? "light" : "dark", project: projectId, video }), baseUrl: API_URL } : null),
+  const source = useMemo(() => (open && token && video ? { html: editorHtml({ accent: app.accent, token, theme: t.mode === "light" ? "light" : "dark", project: projectId, video }), baseUrl: API_URL } : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [open, token === null, projectId, video?.id]);
   function onMessage(e: WebViewMessageEvent) {

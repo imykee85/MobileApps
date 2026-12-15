@@ -11,13 +11,14 @@ import { getLocalModel } from "@/lib/local-model";
 import { API_URL } from "@/lib/config";
 import { webHost, onWebMessage, type WebCtx, type WebRefs } from "@/lib/atlas/webhost";
 import { useTheme } from "@/theme";
+import { useAppearance } from "@/lib/appearance";
 
 // ShotMap on the phone: the website's own ShotMap editor (bundled by scripts/build-shot.mjs) runs in a web view. It talks to Eclipse with the app's sign-in token, which is refreshed while it is open.
 export type ShotUse = { guide: { id: string; url: string; seconds: number }; prompt: string; aspect: string; seconds: number; refs: { type: "upload" | "render"; id: string; label?: string; url: string }[] };
 const WV = WebView as unknown as ComponentType<Record<string, unknown> & { ref?: Ref<WebView> }>;
 
 export function ShotMapSheet({ open, onClose, onUse, projectId, model }: { open: boolean; onClose: () => void; onUse: (u: ShotUse) => void; projectId?: string | null; model?: { id: string; name: string } | null }) {
-  const t = useTheme();
+  const t = useTheme(); const app = useAppearance();
   const api = useApi(); const apiRef = useRef(api); apiRef.current = api;
   const web = useRef<WebView>(null);
   const insets = useSafeAreaInsets();
@@ -50,8 +51,8 @@ export function ShotMapSheet({ open, onClose, onUse, projectId, model }: { open:
   const source = useMemo(() => {
     if (!open || !token) return null;
     const local = model?.id === "local" ? getLocalModel() : null;
-    const ecl = { token, theme: t.mode === "light" ? "light" : "dark", project: projectId ?? null, model: local ? null : model?.id ?? null, modelName: model?.name ?? null, modelB64: local?.b64 ?? null };
-    const html = `<!doctype html><html data-app-theme="${ecl.theme}"><head><meta name="viewport" content="width=570,user-scalable=no"><style>${SHOT_CSS}</style><style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%}*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--a-bg,#000);color:var(--a-fg,#fff);font-family:-apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif;-webkit-text-size-adjust:100%}#root{min-height:100%}</style></head><body><div id="root" class="a-theme"></div><script>window.__ECL=${JSON.stringify(ecl)}</script><script>${SHOT_JS}</script></body></html>`;
+    const ecl = { accent: app.accent, token, theme: t.mode === "light" ? "light" : "dark", project: projectId ?? null, model: local ? null : model?.id ?? null, modelName: model?.name ?? null, modelB64: local?.b64 ?? null };
+    const html = `<!doctype html><html data-app-theme="${ecl.theme}" data-accent="${ecl.accent}"><head><meta name="viewport" content="width=570,user-scalable=no"><style>${SHOT_CSS}</style><style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%}*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--a-bg,#000);color:var(--a-fg,#fff);font-family:-apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif;-webkit-text-size-adjust:100%}#root{min-height:100%}</style></head><body><div id="root" class="a-theme"></div><script>window.__ECL=${JSON.stringify(ecl)}</script><script>${SHOT_JS}</script></body></html>`;
     return { html, baseUrl: API_URL };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, token === null, projectId, model?.id]);

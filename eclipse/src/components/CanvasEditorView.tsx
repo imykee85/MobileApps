@@ -9,12 +9,13 @@ import { getHost, setHost, type ControlPatch, type Host } from "@/lib/atlas/stor
 import { API_URL } from "@/lib/config";
 import { webHost, onWebMessage, type WebCtx, type WebRefs } from "@/lib/atlas/webhost";
 import { useTheme } from "@/theme";
+import { useAppearance } from "@/lib/appearance";
 
 const WV = WebView as unknown as ComponentType<Record<string, unknown> & { ref?: Ref<WebView> }>;
 
 // The Canvas editor on the phone: the website's own CanvasView (bundled by scripts/build-canvas.mjs) runs in a web view and talks to Eclipse with the app's sign-in token, refreshed while it is open.
 export function CanvasEditorView({ projectId, canvasId, onClose }: { projectId: string; canvasId: string; onClose: () => void }) {
-  const t = useTheme();
+  const t = useTheme(); const app = useAppearance();
   const api = useApi(); const apiRef = useRef(api); apiRef.current = api;
   const web = useRef<WebView>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -42,8 +43,8 @@ export function CanvasEditorView({ projectId, canvasId, onClose }: { projectId: 
   }, []);
   const source = useMemo(() => {
     if (!token) return null;
-    const ecl = { token, theme: t.mode === "light" ? "light" : "dark", project: projectId, canvas: canvasId };
-    const html = `<!doctype html><html data-app-theme="${ecl.theme}"><head><meta name="viewport" content="width=570,user-scalable=no"><style>${CANVAS_CSS}</style><style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%}*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--a-bg,#000);color:var(--a-fg,#fff);font-family:-apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif;-webkit-text-size-adjust:100%}#root{height:100%}.cv-wrap:not(.is-full),.cv-loading{top:0!important;bottom:0!important;z-index:1!important}.cv-dock .cv-pop{bottom:0!important}</style></head><body><div id="root" class="a-theme"></div><script>window.__ECL=${JSON.stringify(ecl)}</script><script>${CANVAS_JS}</script></body></html>`;
+    const ecl = { accent: app.accent, token, theme: t.mode === "light" ? "light" : "dark", project: projectId, canvas: canvasId };
+    const html = `<!doctype html><html data-app-theme="${ecl.theme}" data-accent="${ecl.accent}"><head><meta name="viewport" content="width=570,user-scalable=no"><style>${CANVAS_CSS}</style><style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%}*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--a-bg,#000);color:var(--a-fg,#fff);font-family:-apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif;-webkit-text-size-adjust:100%}#root{height:100%}.cv-wrap:not(.is-full),.cv-loading{top:0!important;bottom:0!important;z-index:1!important}.cv-dock .cv-pop{bottom:0!important}</style></head><body><div id="root" class="a-theme"></div><script>window.__ECL=${JSON.stringify(ecl)}</script><script>${CANVAS_JS}</script></body></html>`;
     return { html, baseUrl: API_URL };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token === null, projectId, canvasId]);
