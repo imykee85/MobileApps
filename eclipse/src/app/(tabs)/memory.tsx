@@ -40,7 +40,7 @@ function Breathe({ size, left, top, light }: { size: number; left: number; top: 
   return (
     <Animated.View style={{ position: "absolute", left, top, width: size, height: size, borderRadius: size / 2, shadowColor: "#c00707", shadowOpacity: 0.55, shadowRadius: size * 0.22, shadowOffset: { width: 0, height: 0 }, transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] }) }] }}>
       <Svg width={size} height={size} viewBox="0 0 100 100">
-        <Defs><RadialGradient id="mmorb" cx="50" cy="50" r="50" gradientUnits="userSpaceOnUse"><Stop offset="0" stopColor="#ff3b3b" /><Stop offset="0.38" stopColor="#c00707" /><Stop offset="0.62" stopColor="#c00707" stopOpacity="0.35" /><Stop offset="1" stopColor={edge} /></RadialGradient></Defs>
+        <Defs><RadialGradient id="mmorb" cx="50" cy="50" r="70.71" gradientUnits="userSpaceOnUse"><Stop offset="0" stopColor="#ff3b3b" /><Stop offset="0.38" stopColor="#c00707" /><Stop offset="0.62" stopColor="#c00707" stopOpacity="0.35" /><Stop offset="1" stopColor={edge} /></RadialGradient></Defs>
         <Circle cx="50" cy="50" r="50" fill="url(#mmorb)" />
       </Svg>
     </Animated.View>
@@ -104,7 +104,7 @@ export default function Memory() {
 
   const node = (x: (typeof TOPICS)[number], back: Animated.AnimatedInterpolation<string>) => {
     const Ic = x.icon, on = saveTopic === x.id, dark = t.mode === "dark";
-    const r = x.ring === 0 ? SIZE / 2 : SIZE * 0.31;
+    const r = x.ring === 0 ? SIZE / 2 : SIZE * 0.35;
     const a = (x.angle - 90) * Math.PI / 180;
     return (
       <Animated.View key={x.id} style={{ position: "absolute", left: SIZE / 2 + Math.cos(a) * r - NODE / 2, top: SIZE / 2 + Math.sin(a) * r - NODE / 2, width: NODE, height: NODE, transform: [{ rotate: back }] }}>
@@ -147,7 +147,7 @@ export default function Memory() {
         <View style={{ width: SIZE + NODE, height: SIZE + NODE, alignItems: "center", justifyContent: "center" }}>
           <View style={{ width: SIZE, height: SIZE }}>
             <View style={{ position: "absolute", left: 0, top: 0, width: SIZE, height: SIZE, borderRadius: SIZE / 2, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2 }} />
-            <View style={{ position: "absolute", left: SIZE * 0.19, top: SIZE * 0.19, width: SIZE * 0.62, height: SIZE * 0.62, borderRadius: SIZE, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, opacity: 0.75 }} />
+            <View style={{ position: "absolute", left: SIZE * 0.15, top: SIZE * 0.15, width: SIZE * 0.70, height: SIZE * 0.70, borderRadius: SIZE, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, opacity: 0.75 }} />
             <Breathe size={SIZE * 0.46} left={SIZE * 0.27} top={SIZE * 0.27} light={t.mode === "light"} />
             <Spin seconds={60}>{(back) => TOPICS.filter((x) => x.ring === 0).map((x) => node(x, back))}</Spin>
             <Spin seconds={44} reverse>{(back) => TOPICS.filter((x) => x.ring === 1).map((x) => node(x, back))}</Spin>
