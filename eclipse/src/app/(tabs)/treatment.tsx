@@ -121,7 +121,7 @@ export default function TreatmentScreen() {
 
   useAtlasHost({
     page: "treatment",
-    context: () => ({ prompt: text, settings: [`Tab: ${active.label}`, `Agent: Atlas (${agentOn ? "on" : "off"})`, ...(hasPlan(plan) ? [`Treatment so far:\n${treatmentText(plan)}`] : [])], screen: [`The ${active.label} tab is open.`, busy ? "The planner is answering." : "The planner is waiting."], pictures: [] }),
+    context: () => ({ prompt: text, settings: treatmentText(plan).split("\n").slice(0, 14), screen: [`The ${active.label} tab is open.`, busy ? "The planner is answering." : "The planner is waiting."], pictures: [] }),
     setPrompt: (v) => setText(v),
     generate: async () => { if (!text.trim()) return "Write something first."; await send(); return ""; },
     dom: () => [
