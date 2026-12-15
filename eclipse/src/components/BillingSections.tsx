@@ -72,7 +72,7 @@ function IapTopUp() {
           const pkg = store.find((x) => x.identifier === PACK_PKG[p.id]);
           const off = Boolean(busy) || gated || !pkg;
           return (
-            <Pressable key={p.id} disabled={off} onPress={() => add(p.id)} style={{ minHeight: 52, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 6, paddingHorizontal: 14, borderRadius: 16, opacity: off ? 0.55 : 1 }}>
+            <Pressable key={p.id} disabled={off} onPress={() => add(p.id)} style={{ minHeight: 52, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 6, paddingHorizontal: 14, borderRadius: 999, opacity: off ? 0.55 : 1 }}>
               <Text style={{ color: t.fg, fontSize: 15 }}>{p.name}</Text>
               {p.id === BEST_VALUE_PACK_ID ? <Text style={{ color: "#e5484d", backgroundColor: "rgba(229,72,77,.16)", paddingVertical: 2, paddingHorizontal: 8, borderRadius: 999, overflow: "hidden", fontSize: 11, fontWeight: "600" }}>Best value</Text> : null}
               <Text style={{ marginLeft: "auto", color: t.fg2, fontSize: 15, fontWeight: "500" }}>{pkg?.product.priceString ?? `$${p.price}`}</Text>
@@ -183,7 +183,7 @@ function WebTopUp() {
       </View>
       {open ? (
         <View style={{ gap: 6, marginTop: 8, padding: 8, borderWidth: 1, borderColor: t.line2, borderRadius: 22, backgroundColor: t.input }}>
-          <Pressable onPress={() => setSel(CUSTOM_PACK_ID)} style={{ minHeight: 46, flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 12, paddingVertical: 6, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1, borderColor: sel === CUSTOM_PACK_ID ? t.accent : "transparent" }}>
+          <Pressable onPress={() => setSel(CUSTOM_PACK_ID)} style={{ minHeight: 46, flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 12, paddingVertical: 6, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: sel === CUSTOM_PACK_ID ? t.accent : "transparent" }}>
             <Text style={{ color: t.fg, fontSize: 15 }}>Your amount</Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               <TextInput value={amount} keyboardType="number-pad" onFocus={() => setSel(CUSTOM_PACK_ID)} onChangeText={(v) => { setSel(CUSTOM_PACK_ID); setAmount(v.replace(/[^\d]/g, "").slice(0, 5)); }} onSubmitEditing={() => setOpen(false)} style={{ width: 88, height: 40, paddingHorizontal: 12, textAlign: "right", color: t.fg, fontSize: 16, borderWidth: 1, borderColor: t.line2, borderRadius: 14, backgroundColor: t.card }} />
@@ -192,7 +192,7 @@ function WebTopUp() {
             <Text style={{ marginLeft: "auto", color: customCost === null ? "#e5484d" : t.fg2, fontSize: 15 }}>{customCost === null ? `${fmtCredits(info.custom.min)} to ${fmtCredits(info.custom.max)}` : `$${customCost.toFixed(2)}`}</Text>
           </Pressable>
           {info.packs.map((p) => (
-            <Pressable key={p.id} onPress={() => { setSel(p.id); setOpen(false); }} style={{ minHeight: 46, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 6, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1, borderColor: sel === p.id ? t.accent : "transparent" }}>
+            <Pressable key={p.id} onPress={() => { setSel(p.id); setOpen(false); }} style={{ minHeight: 46, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 6, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: sel === p.id ? t.accent : "transparent" }}>
               <Text style={{ color: t.fg, fontSize: 15 }}>{p.name}</Text>
               {p.id === BEST_VALUE_PACK_ID ? <Text style={{ color: "#e5484d", backgroundColor: "rgba(229,72,77,.16)", paddingVertical: 2, paddingHorizontal: 8, borderRadius: 999, overflow: "hidden", fontSize: 11, fontWeight: "600" }}>Best value</Text> : null}
               <Text style={{ marginLeft: "auto", color: t.fg2, fontSize: 15 }}>{`$${p.price}`}</Text>

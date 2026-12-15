@@ -304,7 +304,7 @@ export default function DesignStudio() {
           </ScrollView>
         ) : null}
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, marginBottom: 5 }}>
-          <Pressable accessibilityLabel="Add from your device" disabled={upBusy > 0} onPress={() => void fromDevice()} style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", marginTop: 2 }}>{upBusy > 0 ? (upProg != null && upProg < 1 ? <Text style={{ color: t.fg, fontSize: 11, fontWeight: "600" }}>{Math.round(upProg * 100)}</Text> : <ActivityIndicator size="small" color={t.fg} />) : <Plus size={16} color={t.fg} />}</Pressable>
+          <Pressable accessibilityLabel="Add from your device" disabled={upBusy > 0} onPress={() => void fromDevice()} style={{ width: 30, height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", marginTop: 2 }}>{upBusy > 0 ? (upProg != null && upProg < 1 ? <Text style={{ color: t.fg, fontSize: 11, fontWeight: "600" }}>{Math.round(upProg * 100)}</Text> : <ActivityIndicator size="small" color={t.fg} />) : <Plus size={16} color={t.fg} />}</Pressable>
           <TextInput value={prompt} onChangeText={setPrompt} multiline placeholder={tab === "3d" ? "Describe the model you imagine, or add a picture..." : "A 10-second logo reveal for a coffee brand, warm tones, steam rising..."} placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, lineHeight: 24, minHeight: tab === "3d" ? 48 : 72, paddingTop: 4 }} />
         </View>
         {tab === "3d" && mode === "text" && model?.id === "tripo_3d" ? <TextInput value={avoid} onChangeText={setAvoid} placeholder="Leave out: blurry, flat, extra parts" placeholderTextColor={t.placeholder} style={{ color: t.fg, fontSize: 16, paddingVertical: 4 }} /> : null}
@@ -406,9 +406,9 @@ export default function DesignStudio() {
         {tab === "3d" && (items ?? []).filter((i) => i.status === "completed").length > 0 ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             {(items ?? []).filter((i) => i.status === "completed").slice(0, 5).map((i) => (
-              <Pressable key={i.id} accessibilityLabel={i.name} onPress={() => setOpen(i.id)} style={{ width: 40, height: 40, borderRadius: 10, borderWidth: shown?.id === i.id ? 2 : 1, borderColor: shown?.id === i.id ? t.accent : t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}><Box size={18} color={t.fg} /></Pressable>
+              <Pressable key={i.id} accessibilityLabel={i.name} onPress={() => setOpen(i.id)} style={{ width: 40, height: 40, borderRadius: 999, borderWidth: shown?.id === i.id ? 2 : 1, borderColor: shown?.id === i.id ? t.accent : t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}><Box size={18} color={t.fg} /></Pressable>
             ))}
-            <Pressable accessibilityLabel="See all in your Library" onPress={() => router.navigate("/library")} style={{ width: 40, height: 40, borderRadius: 10, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><ArrowRight size={16} color={t.fg} /></Pressable>
+            <Pressable accessibilityLabel="See all in your Library" onPress={() => router.navigate("/library")} style={{ width: 40, height: 40, borderRadius: 999, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><ArrowRight size={16} color={t.fg} /></Pressable>
           </View>
         ) : null}
         {tab === "motion" ? (

@@ -336,7 +336,7 @@ export default function ImageStudio() {
       {items.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
           {items.slice(0, 5).map((r) => <Tile key={r.id} size={32} thumb={{ type: "render", id: r.id }} uri={r.status === "completed" ? r.imageUrl : null} onPress={() => setSelected(r.id === selected ? null : r.id)}>{r.status === "pending" ? <ActivityIndicator color={t.accent} /> : null}</Tile>)}
-          <Pressable onPress={() => router.navigate("/gallery")} style={{ width: 32, height: 32, borderRadius: 8, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><ArrowRight size={16} color={t.fg} /></Pressable>
+          <Pressable onPress={() => router.navigate("/gallery")} style={{ width: 32, height: 32, borderRadius: 999, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><ArrowRight size={16} color={t.fg} /></Pressable>
         </ScrollView>
       ) : null}
     </View>
@@ -388,7 +388,7 @@ export default function ImageStudio() {
           </ScrollView>
         ) : null}
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, marginBottom: 5 }}>
-          <Pressable onPress={() => { loadUploads(); setSheet("refs"); }} style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", marginTop: 2 }}><Plus size={16} color={t.fg} /></Pressable>
+          <Pressable onPress={() => { loadUploads(); setSheet("refs"); }} style={{ width: 30, height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", marginTop: 2 }}><Plus size={16} color={t.fg} /></Pressable>
           <TextInput value={prompt} onChangeText={setPrompt} multiline placeholder="Describe the shot you imagine..." placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, lineHeight: 24, minHeight: 48, paddingTop: 4 }} />
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>

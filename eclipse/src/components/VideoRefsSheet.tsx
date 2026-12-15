@@ -108,7 +108,7 @@ export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, 
         <View style={{ gap: 6 }}>
           {!audio.length ? <Text style={{ color: t.muted, fontSize: 15 }}>No sounds yet.</Text> : null}
           {audio.map((s) => (
-            <Pressable key={s.id} accessibilityRole="checkbox" accessibilityState={{ checked: sounds.some((x) => x.id === s.id) }} onPress={() => toggleSound(s)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: sounds.some((x) => x.id === s.id) ? t.accent : t.line }}>
+            <Pressable key={s.id} accessibilityRole="checkbox" accessibilityState={{ checked: sounds.some((x) => x.id === s.id) }} onPress={() => toggleSound(s)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, padding: 10, borderRadius: 999, borderWidth: 1, borderColor: sounds.some((x) => x.id === s.id) ? t.accent : t.line }}>
               <Music size={16} color={t.fg} /><Text numberOfLines={1} style={{ color: t.fg, fontSize: 15, flex: 1 }}>{s.label}</Text>{sounds.some((x) => x.id === s.id) ? <Check size={16} color={t.accent} /> : null}
             </Pressable>
           ))}
@@ -122,7 +122,7 @@ export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, 
             })}
           </View>
           {!pictureList.length ? <Text style={{ color: t.muted, fontSize: 15 }}>{tab === "images" ? "You have no finished images yet." : `Nothing here yet. Add pictures on the Ingredients page.`}</Text> : null}
-          {showUpload ? <Pressable onPress={() => { setErr(""); onClose(); setAdding(true); }} accessibilityRole="button" style={{ minHeight: 46, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8 }}><Upload size={16} color={t.fg} /><Text style={{ color: t.fg, fontSize: 17 }}>Upload a new picture</Text></Pressable> : null}
+          {showUpload ? <Pressable onPress={() => { setErr(""); onClose(); setAdding(true); }} accessibilityRole="button" style={{ minHeight: 46, borderRadius: 999, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8 }}><Upload size={16} color={t.fg} /><Text style={{ color: t.fg, fontSize: 17 }}>Upload a new picture</Text></Pressable> : null}
         </>
       )}
       </ScrollView>

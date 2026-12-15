@@ -71,7 +71,7 @@ export function Bar({ label, min, max, value, text, unit = "", onChange }: { lab
   })).current;
   const pct = ((value - min) / (max - min)) * 100;
   return (
-    <View onLayout={(e) => { w.current = e.nativeEvent.layout.width || 1; }} {...pan.panHandlers} style={{ height: 46, borderRadius: 12, backgroundColor: t.input, overflow: "hidden", flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14 }}>
+    <View onLayout={(e) => { w.current = e.nativeEvent.layout.width || 1; }} {...pan.panHandlers} style={{ height: 46, borderRadius: 999, backgroundColor: t.input, overflow: "hidden", flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14 }}>
       <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${pct}%`, backgroundColor: t.accent, opacity: 0.22 }} />
       <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: `${pct}%`, width: 2, marginLeft: -1, backgroundColor: t.accent }} />
       <Text pointerEvents="none" style={{ color: t.fg, fontSize: 15, fontWeight: "500" }}>{label}</Text>
@@ -87,7 +87,7 @@ export function SelectChip({ icon, value, options, onChange, label, flex = true 
   const cur = options.find((o) => o.id === value);
   return (
     <View style={{ flex: flex ? 1 : undefined, minWidth: flex ? undefined : 96 }}>
-      <Pressable accessibilityLabel={label} onPress={() => setOpen((v) => !v)} style={{ height: 46, borderRadius: 12, backgroundColor: t.input, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12 }}>
+      <Pressable accessibilityLabel={label} onPress={() => setOpen((v) => !v)} style={{ height: 46, borderRadius: 999, backgroundColor: t.input, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12 }}>
         {icon}
         <Text style={{ color: t.fg, fontSize: 15, fontWeight: "500", flex: 1 }}>{cur?.label ?? value}</Text>
         <ChevronDown size={14} color={t.muted} />
@@ -121,7 +121,7 @@ export function GenBtn({ label = "Generate", busyLabel = "Generating", price, fr
   const t = useTheme();
   const off = busy || disabled;
   return (
-    <Pressable onPress={onPress} disabled={off} accessibilityLabel={busy ? busyLabel : label} style={{ height: 48, borderRadius: 14, backgroundColor: t.accent, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, opacity: off ? 0.6 : 1 }}>
+    <Pressable onPress={onPress} disabled={off} accessibilityLabel={busy ? busyLabel : label} style={{ height: 48, borderRadius: 999, backgroundColor: t.accent, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, opacity: off ? 0.6 : 1 }}>
       {busy ? <><ActivityIndicator color={t.onAccent} /><Text style={{ color: t.onAccent, fontSize: 16, fontWeight: "500" }}>{busyLabel}</Text></> : (
         <>
           <Text style={{ color: t.onAccent, fontSize: 16, fontWeight: "500" }}>{label}</Text>

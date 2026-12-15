@@ -64,7 +64,7 @@ export function SoulIdSheet({ open, version, selected, strength, onPick, onStren
           {items === null ? <Spinner /> : null}
           {items !== null ? (
             <View style={{ gap: 8 }}>
-              <Pressable accessibilityRole="menuitem" onPress={() => { onPick(null); onClose(); }} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
+              <Pressable accessibilityRole="menuitem" onPress={() => { onPick(null); onClose(); }} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
                 <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.input }} />
                 <Text style={{ flex: 1, color: t.fg, fontSize: 17, fontWeight: "600" }}>None</Text>
                 {!selected ? <Check size={18} color={t.fg} /> : null}
@@ -73,7 +73,7 @@ export function SoulIdSheet({ open, version, selected, strength, onPick, onStren
                 const done = i.status === "completed";
                 return (
                   <View key={i.id} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                    <Pressable accessibilityRole="menuitem" disabled={!done} onPress={() => { onPick(i.id, i.name); onClose(); }} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: selected === i.id ? t.accent : t.line2, backgroundColor: t.card, opacity: done ? 1 : 0.6 }}>
+                    <Pressable accessibilityRole="menuitem" disabled={!done} onPress={() => { onPick(i.id, i.name); onClose(); }} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: selected === i.id ? t.accent : t.line2, backgroundColor: t.card, opacity: done ? 1 : 0.6 }}>
                       {i.thumb ? <Tile size={40} thumb={i.thumb} uri={null} /> : <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.input }} />}
                       <View style={{ flex: 1 }}>
                         <Text style={{ color: t.fg, fontSize: 17, fontWeight: "600" }} numberOfLines={1}>{i.name}</Text>

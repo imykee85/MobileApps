@@ -96,8 +96,8 @@ export default function Agents() {
                     </Pressable>
                   ) : <Text style={{ color: t.muted, fontSize: 14, fontWeight: "500", marginTop: 8 }}>Select</Text>}
                 </Pressable>
-                {c.id ? <Pressable accessibilityLabel={`Knowledge and skills for ${c.name}`} onPress={() => setKnow({ id: c.id, name: c.name })} style={{ position: "absolute", top: 12, right: 52, width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: t.line2, backgroundColor: t.bg, alignItems: "center", justifyContent: "center" }}><BookOpen size={15} color={t.muted} /></Pressable> : null}
-                {c.id ? <Pressable accessibilityLabel={`Delete ${c.name}`} onPress={() => remove({ id: c.id, name: c.name, role: "" })} style={{ position: "absolute", top: 12, right: 12, width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: t.line2, backgroundColor: t.bg, alignItems: "center", justifyContent: "center" }}><Trash2 size={15} color={t.muted} /></Pressable> : null}
+                {c.id ? <Pressable accessibilityLabel={`Knowledge and skills for ${c.name}`} onPress={() => setKnow({ id: c.id, name: c.name })} style={{ position: "absolute", top: 12, right: 52, width: 32, height: 32, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.bg, alignItems: "center", justifyContent: "center" }}><BookOpen size={15} color={t.muted} /></Pressable> : null}
+                {c.id ? <Pressable accessibilityLabel={`Delete ${c.name}`} onPress={() => remove({ id: c.id, name: c.name, role: "" })} style={{ position: "absolute", top: 12, right: 12, width: 32, height: 32, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.bg, alignItems: "center", justifyContent: "center" }}><Trash2 size={15} color={t.muted} /></Pressable> : null}
               </View>
             );
           })}

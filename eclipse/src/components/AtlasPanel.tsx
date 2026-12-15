@@ -204,7 +204,7 @@ function FrameImage({ id }: { id: string }) {
 
 const Round = ({ label, onPress, children, on, off }: { label: string; onPress: () => void; children: React.ReactNode; on?: boolean; off?: boolean }) => {
   const t = useTheme();
-  return <Pressable accessibilityLabel={label} disabled={off} onPress={onPress} hitSlop={6} style={{ width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", borderWidth: on ? 1 : 0, borderColor: t.accent, opacity: off ? 0.4 : 1 }}>{children}</Pressable>;
+  return <Pressable accessibilityLabel={label} disabled={off} onPress={onPress} hitSlop={6} style={{ width: 30, height: 30, borderRadius: 999, alignItems: "center", justifyContent: "center", borderWidth: on ? 1 : 0, borderColor: t.accent, opacity: off ? 0.4 : 1 }}>{children}</Pressable>;
 };
 
 export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -310,7 +310,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
                           <View style={{ position: "absolute", left: 2, bottom: 2, minWidth: 14, height: 14, borderRadius: 7, backgroundColor: "rgba(0,0,0,0.7)", alignItems: "center", justifyContent: "center", paddingHorizontal: 3 }}><Text style={{ color: "#fff", fontSize: 10 }}>{i + 1}</Text></View>
                         </View>
                       ))}
-                      <Pressable accessibilityLabel="Add a picture" disabled={busy || !room} onPress={() => void addPicture()} style={{ width: 36, height: 36, borderRadius: 8, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Plus size={16} color={t.muted} /></Pressable>
+                      <Pressable accessibilityLabel="Add a picture" disabled={busy || !room} onPress={() => void addPicture()} style={{ width: 36, height: 36, borderRadius: 999, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Plus size={16} color={t.muted} /></Pressable>
                     </ScrollView>
                   </View>
                   <ScrollView ref={list} style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled" onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}>
@@ -401,11 +401,11 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
               ) : null}
               <View style={{ padding: 12, paddingBottom: 24, borderTopWidth: 1, borderTopColor: t.line }}>
                 <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 22, backgroundColor: t.box, padding: 8, flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
-                  <Pressable accessibilityLabel="Add a file" disabled={busy || !room} onPress={() => setAddMenu((v) => !v)} style={{ width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", opacity: busy ? 0.5 : 1 }}><Plus size={17} color={t.muted} /></Pressable>
+                  <Pressable accessibilityLabel="Add a file" disabled={busy || !room} onPress={() => setAddMenu((v) => !v)} style={{ width: 32, height: 32, borderRadius: 999, alignItems: "center", justifyContent: "center", opacity: busy ? 0.5 : 1 }}><Plus size={17} color={t.muted} /></Pressable>
                   <TextInput value={text} onChangeText={setText} multiline placeholder="Message Atlas…" placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, maxHeight: 100, minHeight: 32 }} />
                   {busy
-                    ? <Pressable accessibilityLabel="Stop" onPress={() => atlas.stop()} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Square size={13} color={t.onAccent} /></Pressable>
-                    : <Pressable accessibilityLabel="Send" onPress={submit} disabled={!text.trim() || uploading} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: !text.trim() || uploading ? 0.5 : 1 }}><ArrowUp size={18} color={t.onAccent} /></Pressable>}
+                    ? <Pressable accessibilityLabel="Stop" onPress={() => atlas.stop()} style={{ width: 32, height: 32, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Square size={13} color={t.onAccent} /></Pressable>
+                    : <Pressable accessibilityLabel="Send" onPress={submit} disabled={!text.trim() || uploading} style={{ width: 32, height: 32, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: !text.trim() || uploading ? 0.5 : 1 }}><ArrowUp size={18} color={t.onAccent} /></Pressable>}
                 </View>
               </View>
             </View>

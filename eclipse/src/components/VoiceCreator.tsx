@@ -111,7 +111,7 @@ export function VoiceCreator({ open, onClose, models, provider, cloneCost, desig
       {mode === "clone" ? (
         <>
           <Text style={label}>Recording</Text>
-          <Pressable onPress={choose} style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 46, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2 }}>
+          <Pressable onPress={choose} style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 46, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2 }}>
             <Plus size={16} color={t.fg} /><Text style={{ color: t.fg, fontSize: 15, flex: 1 }} numberOfLines={1}>{file ? `${file.name} · ${sizeOf(file.size)}` : "Choose a recording"}</Text>
           </Pressable>
           <Text style={{ color: t.muted, fontSize: 13 }}>One person, clean and clear, 10 to 30 seconds. MP3, WAV or M4A, under 4 MB. The recording is not kept.</Text>

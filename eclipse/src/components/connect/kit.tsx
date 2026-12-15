@@ -81,7 +81,7 @@ export function FindRow({ value, onChange, buttons }: { value: string; onChange:
 
 export function SquareBtn({ children, onPress, label }: { children: ReactNode; onPress: () => void; label: string }) {
   const t = useTheme();
-  return <Pressable accessibilityLabel={label} onPress={onPress} style={{ width: 48, height: 48, borderWidth: 1, borderColor: t.line2, borderRadius: 14, alignItems: "center", justifyContent: "center" }}>{children}</Pressable>;
+  return <Pressable accessibilityLabel={label} onPress={onPress} style={{ width: 48, height: 48, borderWidth: 1, borderColor: t.line2, borderRadius: 999, alignItems: "center", justifyContent: "center" }}>{children}</Pressable>;
 }
 
 export function H2({ icon, children }: { icon?: ReactNode; children: string }) {

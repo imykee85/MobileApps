@@ -86,7 +86,7 @@ export default function Tools() {
             {opt(<Shapes size={15} color={t.muted} />, kind, () => cycle(KINDS, kind, setKind))}
             {opt(<Type size={15} color={t.muted} />, input, () => cycle(INPUTS, input, setInput))}
             {opt(<Palette size={15} color={t.muted} />, look, () => cycle(LOOKS, look, setLook))}
-            <Pressable accessibilityLabel="Create" disabled={!idea.trim()} onPress={() => start(brief(idea.trim()), picked.map((x) => (x.type === "upload" ? `up_${x.id}` : x.id)))} style={{ marginLeft: "auto", width: 44, height: 44, borderRadius: 12, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: idea.trim() ? 1 : 0.5 }}><ArrowUp size={18} color={t.onAccent} /></Pressable>
+            <Pressable accessibilityLabel="Create" disabled={!idea.trim()} onPress={() => start(brief(idea.trim()), picked.map((x) => (x.type === "upload" ? `up_${x.id}` : x.id)))} style={{ marginLeft: "auto", width: 44, height: 44, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: idea.trim() ? 1 : 0.5 }}><ArrowUp size={18} color={t.onAccent} /></Pressable>
           </View>
         </View>
       </View>

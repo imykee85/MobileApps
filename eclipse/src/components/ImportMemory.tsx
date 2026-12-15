@@ -82,7 +82,7 @@ export function ImportMemory({ open, onClose, onImported }: { open: boolean; onC
                   <Text style={{ color: t.muted, fontSize: 15, lineHeight: 22 }}>Move what other assistants already know about you into your Eclipse memory.</Text>
                   <Text style={{ color: t.muted, fontSize: 13, fontWeight: "600", letterSpacing: 1 }}>IMPORT FROM</Text>
                   {SOURCES.map((s) => (
-                    <Pressable key={s.id} onPress={() => { setSource(s); setError(""); }} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 12, borderRadius: 16, borderWidth: 1, borderColor: t.line, backgroundColor: t.hover }}>
+                    <Pressable key={s.id} onPress={() => { setSource(s); setError(""); }} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: t.line, backgroundColor: t.hover }}>
                       <BrandLogo brand={s.brand} size={38} /><Text style={{ flex: 1, color: t.fg, fontSize: 17, fontWeight: "600" }}>{s.name}</Text><ChevronRight size={16} color={t.muted} />
                     </Pressable>
                   ))}
