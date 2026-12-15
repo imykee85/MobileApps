@@ -1,12 +1,13 @@
 import { useOrganization, useOrganizationList, useUser } from "@clerk/expo";
 import { Image } from "expo-image";
-import { Award, Check, ChevronDown, ChevronRight, GraduationCap, Headset, LayoutGrid, LogOut, Mail, Package, Settings, SlidersHorizontal, User as UserIcon, X } from "lucide-react-native";
+import { Award, Check, ChevronDown, ArrowUpRight, ChevronRight, FileText, GraduationCap, Headset, LayoutGrid, Lock, Mail, Package, Settings, SlidersHorizontal, User as UserIcon, X } from "lucide-react-native";
 import { type Href } from "expo-router";
 import { useEffect, useState } from "react";
-import { Animated, Modal, Pressable, ScrollView, View } from "react-native";
+import { Animated, Linking, Modal, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { Text } from "@/components/AppText";
+import { BrandLogo } from "@/components/BrandLogo";
 import { Row, Sheet } from "@/components/kit";
 import { ScaleView } from "@/components/ScaleView";
 import { useApi } from "@/lib/api";
@@ -45,16 +46,27 @@ export function AvatarMenu({ open, onClose, go, onSignOut }: { open: boolean; on
   const next = plan ? NEXT[plan] : undefined;
   const top = insets.top / SCALE + 8, bottom = insets.bottom / SCALE;
   const billing = () => { onClose(); go({ pathname: "/settings", params: { tab: "billing" } }); };
-  const row = (label: string, icon: React.ReactNode, o: { value?: string; onPress?: () => void; soon?: boolean } = {}) => (
-    <Pressable key={label} disabled={!o.onPress} onPress={o.onPress} style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 17, opacity: o.soon ? 0.55 : 1 }}>
+  const row = (label: string, icon: React.ReactNode, o: { value?: string; onPress?: () => void; soon?: boolean; chev?: boolean; ext?: boolean } = {}) => (
+    <Pressable key={label} disabled={!o.onPress} onPress={o.onPress} style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 15, paddingHorizontal: 16, opacity: o.soon ? 0.55 : 1 }}>
       <View style={{ width: 26, alignItems: "center" }}>{icon}</View>
       <Text style={{ color: t.fg, fontSize: 18, flex: 1 }}>{label}</Text>
       {o.value ? <Text numberOfLines={1} style={{ color: t.fg, fontSize: 18, maxWidth: "55%" }}>{o.value}</Text> : null}
-      {o.soon ? <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}><Text style={{ color: t.muted, fontSize: 10, fontWeight: "600", letterSpacing: 0.6 }}>SOON</Text></View> : o.onPress && !o.value ? <ChevronRight size={20} color={t.muted2} /> : null}
+      {o.ext ? <ArrowUpRight size={20} color={t.muted} /> : null}
+      {o.soon ? <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}><Text style={{ color: t.muted, fontSize: 10, fontWeight: "600", letterSpacing: 0.6 }}>SOON</Text></View> : o.onPress && !o.value && !o.ext ? <ChevronRight size={20} color={t.muted2} /> : null}
     </Pressable>
   );
   const ic = (C: typeof Mail) => <C size={22} color={t.muted} />;
-  const line = <View style={{ height: 1, backgroundColor: t.line2, marginVertical: 10 }} />;
+  const Group = ({ title, children }: { title?: string; children: React.ReactNode[] }) => {
+    const kids = (Array.isArray(children) ? children : [children]).filter(Boolean);
+    return (
+      <View style={{ marginTop: 22 }}>
+        {title ? <Text style={{ color: t.muted, fontSize: 15, marginLeft: 16, marginBottom: 8 }}>{title}</Text> : null}
+        <View style={{ borderRadius: 22, backgroundColor: t.card, borderWidth: 1, borderColor: t.line2, overflow: "hidden" }}>
+          {kids.map((k, i) => <View key={i}>{i > 0 ? <View style={{ height: 1, backgroundColor: t.line2, marginLeft: 56 }} /> : null}{k}</View>)}
+        </View>
+      </View>
+    );
+  };
   return (
     <Modal visible={shown} transparent animationType="none" onRequestClose={onClose}>
       <ScaleView insets>
@@ -92,19 +104,32 @@ export function AvatarMenu({ open, onClose, go, onSignOut }: { open: boolean; on
               </View>
             ) : null}
 
-            {line}
-            {row("Email", ic(Mail), { value: email })}
-            {row("Name", ic(UserIcon), { value: name })}
-            {row("Current plan", ic(Package), { value: plan ? PLAN_NAME[plan] : "Free" })}
-            {row("Manage subscription", ic(SlidersHorizontal), { onPress: billing })}
-            {line}
-            {row("Academy", ic(GraduationCap), { soon: true })}
-            {row("Portfolio", ic(LayoutGrid), { onPress: () => go("/portfolio") })}
-            {row("Certificates", ic(Award), { onPress: () => go("/certificates") })}
-            {row("Support", ic(Headset), { onPress: () => go("/support") })}
-            {row("Settings", ic(Settings), { onPress: () => go("/settings") })}
-            {line}
-            {row("Log out", <LogOut size={22} color={t.muted} />, { onPress: onSignOut })}
+            <Group title="Account">
+              {row("Email", ic(Mail), { value: email })}
+              {row("Name", ic(UserIcon), { value: name })}
+              {row("Current plan", ic(Package), { value: plan ? PLAN_NAME[plan] : "Free" })}
+              {row("Manage subscription", ic(SlidersHorizontal), { onPress: billing, chev: true })}
+            </Group>
+            <Group title="Your work">
+              {row("Portfolio", ic(LayoutGrid), { onPress: () => go("/portfolio"), chev: true })}
+              {row("Certificates", ic(Award), { onPress: () => go("/certificates"), chev: true })}
+              {row("Academy", ic(GraduationCap), { soon: true })}
+              {row("Settings", ic(Settings), { onPress: () => go("/settings"), chev: true })}
+            </Group>
+            <Group title="Help and legal">
+              {row("Support", ic(Headset), { onPress: () => go("/support"), chev: true })}
+              {row("Terms of Service", ic(FileText), { onPress: () => void Linking.openURL("https://eclipse.cosmoslabsai.com/terms"), ext: true })}
+              {row("Privacy Policy", ic(Lock), { onPress: () => void Linking.openURL("https://eclipse.cosmoslabsai.com/privacy"), ext: true })}
+            </Group>
+            <Group title="Follow us">
+              {row("Instagram", <BrandLogo brand="instagram" size={22} />, { onPress: () => void Linking.openURL("https://www.instagram.com/"), ext: true })}
+              {row("X", <BrandLogo brand="x" size={22} />, { onPress: () => void Linking.openURL("https://x.com/"), ext: true })}
+              {row("TikTok", <BrandLogo brand="tiktok" size={22} />, { onPress: () => void Linking.openURL("https://www.tiktok.com/"), ext: true })}
+            </Group>
+            <Group>
+              <Pressable onPress={onSignOut} style={{ paddingVertical: 15, paddingHorizontal: 16 }}><Text style={{ color: t.fg, fontSize: 18 }}>Log out</Text></Pressable>
+              <Pressable onPress={() => { onClose(); go({ pathname: "/settings", params: { tab: "profile" } }); }} style={{ paddingVertical: 15, paddingHorizontal: 16 }}><Text style={{ color: t.danger, fontSize: 18 }}>Delete account</Text></Pressable>
+            </Group>
             <View style={{ alignItems: "center", marginTop: 28, gap: 8 }}>
               <LogoMark size={56} />
               <Text style={{ color: t.fg, fontSize: pt(17), fontWeight: "600" }}>Eclipse</Text>

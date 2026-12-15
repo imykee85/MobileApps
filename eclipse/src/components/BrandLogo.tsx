@@ -2,6 +2,7 @@ import { Cloud, FileText, Film, Mail, type LucideIcon } from "lucide-react-nativ
 import {
   siClaude, siDiscord, siDropbox, siGithub, siGmail, siGooglecalendar, siGoogledocs, siGoogledrive, siGooglesheets, siHubspot, siInstagram, siJira, siLinear, siNotion, siOpenai,
   siSalesforce, siSendgrid, siSlack, siSupabase, siTelegram, siTiktok, siTodoist, siTwilio, siVimeo, siWhatsapp, siYoutube, type SimpleIcon,
+  siX,
 } from "simple-icons";
 import { View } from "react-native";
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
@@ -38,6 +39,7 @@ const BRANDS: Record<string, Brand> = {
   youtube: { icon: siYoutube, bg: "#ff0000", fg: white },
   vimeo: { icon: siVimeo, bg: "#1ab7ea", fg: white },
   frameio: { icon: Film, bg: "#5b50f5", fg: white },
+  x: { icon: siX, bg: "#000000", fg: white },
   tiktok: { icon: siTiktok, bg: "#000000", fg: white },
   instagram: { icon: siInstagram, bg: ["#f9a03c", "#e1306c", "#7b3fc4"], fg: white },
 };
