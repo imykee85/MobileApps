@@ -5,7 +5,7 @@ import Purchases, { type PurchasesPackage } from "react-native-purchases";
 import { REVENUECAT_IOS_KEY } from "@/lib/config";
 
 // In-app purchases through RevenueCat (iPhone only). The purchaser is the signed-in account, so the server can credit the right person.
-// Offerings: "plans" ($rc_custom_starter, _growth, _scale) and "credits" ($rc_custom_credits_40, _155, _430, _730).
+// Offerings: "plans" ($rc_custom_starter, _growth, _scale) and "credits" ($rc_custom_credits_50, _200, _600, _900).
 export const iap = Platform.OS === "ios";
 let ready = false;
 
