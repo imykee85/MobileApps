@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Animated, Easing, Pressable, View } from "react-native";
-import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
+import Svg, { Circle, Defs, Ellipse, RadialGradient, Stop } from "react-native-svg";
 import { useTheme } from "@/theme";
 
 // Atlas, the 3D ball of the web (AgentWidget + create.css .aw-*): a round body with a soft highlight (light ball in the dark app, dark ball in the light app), two upright pill eyes set
@@ -47,16 +47,36 @@ export function AtlasBot({ size = 32, thinking = false, nod = 0 }: { size?: numb
   const ew = 8 * k, eh = 17 * k;
   return (
     <Pressable onPress={doSpin} accessibilityLabel="Atlas" style={{ width: size, height: size }}>
-      <View style={{ position: "absolute", left: 14 * k, right: 14 * k, bottom: -6 * k, height: 8 * k, borderRadius: 8 * k, backgroundColor: "rgba(0,0,0,.28)" }} />
+      {/* a soft ground shadow that narrows and fades as he floats up (the web's .aw-ground) */}
+      <Animated.View style={{ position: "absolute", left: 6 * k, right: 6 * k, bottom: -13 * k, height: 18 * k, opacity: float.interpolate({ inputRange: [0, 1], outputRange: [0.95, 0.55] }), transform: [{ scaleX: float.interpolate({ inputRange: [0, 1], outputRange: [1, 0.78] }) }] }}>
+        <Svg width="100%" height="100%" viewBox="0 0 52 18" preserveAspectRatio="none">
+          <Defs><RadialGradient id="aground" cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor="#000" stopOpacity={dark ? 0.55 : 0.4} /><Stop offset="0.6" stopColor="#000" stopOpacity={dark ? 0.22 : 0.16} /><Stop offset="1" stopColor="#000" stopOpacity={0} /></RadialGradient></Defs>
+          <Ellipse cx="26" cy="9" rx="26" ry="9" fill="url(#aground)" />
+        </Svg>
+      </Animated.View>
       <Animated.View style={{ width: size, height: size, transform: [{ perspective: 360 }, { translateY: float.interpolate({ inputRange: [0, 1], outputRange: [0, -5 * k] }) }, { translateY: dip.interpolate({ inputRange: [0, 1], outputRange: [0, size * 0.12] }) }, { rotate: sway.interpolate({ inputRange: [-1, 1], outputRange: ["-10deg", "10deg"] }) }, { rotateY: spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] }) }] }}>
         <Svg width={size} height={size} viewBox="0 0 64 64">
           <Defs><RadialGradient id="aball" cx="34%" cy="28%" r="75%">{stops.map(([o, c]) => <Stop key={o} offset={o} stopColor={c} />)}</RadialGradient></Defs>
+          <Defs>
+            <RadialGradient id="ashade" cx="34%" cy="28%" r="80%"><Stop offset="0" stopColor="#000" stopOpacity={0} /><Stop offset="0.5" stopColor="#000" stopOpacity={0} /><Stop offset="0.82" stopColor="#000" stopOpacity={dark ? 0.22 : 0.4} /><Stop offset="1" stopColor="#000" stopOpacity={dark ? 0.42 : 0.62} /></RadialGradient>
+            <RadialGradient id="aspec" cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor="#fff" stopOpacity={dark ? 0.9 : 0.35} /><Stop offset="1" stopColor="#fff" stopOpacity={0} /></RadialGradient>
+            <RadialGradient id="arim" cx="72%" cy="80%" r="45%"><Stop offset="0" stopColor="#fff" stopOpacity={dark ? 0.18 : 0.16} /><Stop offset="1" stopColor="#fff" stopOpacity={0} /></RadialGradient>
+          </Defs>
           <Circle cx="32" cy="32" r="28" fill="url(#aball)" />
-          <Circle cx="32" cy="32" r="27.5" fill="none" stroke="rgba(0,0,0,.18)" strokeWidth={1} />
+          <Circle cx="32" cy="32" r="28" fill="url(#ashade)" />
+          <Circle cx="32" cy="32" r="28" fill="url(#arim)" />
+          <Ellipse cx="21" cy="17" rx="8.5" ry="5.2" fill="url(#aspec)" transform="rotate(-32 21 17)" />
+          <Circle cx="32" cy="32" r="27.6" fill="none" stroke="rgba(0,0,0,.2)" strokeWidth={0.8} />
         </Svg>
-        <Animated.View style={{ position: "absolute", left: 0, right: 0, top: size / 2 - eh / 2, flexDirection: "row", justifyContent: "center", gap: 8.4 * k, transform: [{ translateX: gx.interpolate({ inputRange: [-1, 1], outputRange: [-8 * k, 8 * k] }) }, { translateY: gy.interpolate({ inputRange: [-1, 1], outputRange: [-5 * k, 5 * k] }) }, { scaleY: blink }] }}>
-          <View style={{ width: ew, height: eh, borderRadius: ew / 2 + 1, backgroundColor: eye }} />
-          <View style={{ width: ew, height: eh, borderRadius: ew / 2 + 1, backgroundColor: eye }} />
+        {/* the eyes sit ON the sphere (the web puts them 28 px out and turns the sphere towards the finger): each moves along the curve and narrows as it turns away */}
+        <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: size / 2 - eh / 2, height: eh, transform: [{ translateY: gy.interpolate({ inputRange: [-1, 1], outputRange: [-5 * k, 5 * k] }) }, { scaleY: blink }] }}>
+          {[-1, 1].map((side) => {
+            const at = (yaw: number) => ((side * 17 + 10 + yaw) * Math.PI) / 180; // the web's resting look is 10 degrees to the right
+            const ins = [-1, -0.5, 0, 0.5, 1];
+            const x = gx.interpolate({ inputRange: ins, outputRange: ins.map((i) => 28 * k * Math.sin(at(i * 26))) });
+            const sx = gx.interpolate({ inputRange: ins, outputRange: ins.map((i) => Math.max(0.3, Math.cos(at(i * 26)))) });
+            return <Animated.View key={side} style={{ position: "absolute", left: size / 2 - ew / 2, width: ew, height: eh, borderRadius: ew / 2 + 1, backgroundColor: eye, opacity: gx.interpolate({ inputRange: ins, outputRange: ins.map((i) => (Math.cos(at(i * 26)) > 0.25 ? 1 : 0.2)) }), transform: [{ translateX: x }, { scaleX: sx }] }} />;
+          })}
         </Animated.View>
       </Animated.View>
     </Pressable>
