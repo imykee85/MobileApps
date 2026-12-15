@@ -23,6 +23,8 @@ export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, u
   const t = useTheme();
   const api = useApi(); const apiRef = useRef(api); apiRef.current = api;
   const player = useRef<PlayerApi>(null);
+  const player2 = useRef<PlayerApi>(null);
+  const [cmp, setCmp] = useState<string | null>(null); // a second version shown beside this one, on the same moment
   const [m, setM] = useState<MotionItem | null>(null);
   const [missing, setMissing] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
@@ -52,7 +54,9 @@ export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, u
   const v: MotionVersionItem | null = vs.find((x) => x.id === sel) ?? vs[vs.length - 1] ?? null;
   const kit = kits.find((k) => k.id === m?.settings.brandKitId) ?? null;
   const spec: PlayerSpec | null = useMemo(() => (v?.code ? { code: v.code, aspect: v.aspect, duration: v.duration, loop, palette: paletteOf(kit), images: (m?.settings.refs ?? []).map((r) => ({ type: r.type, id: r.id, label: r.label })) } : null), [v?.id, v?.code, v?.aspect, v?.duration, loop, kit, m?.settings.refs]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { player.current?.setLoop(loop); }, [loop]);
+  const other = cmp ? (m?.versions ?? []).find((x) => x.id === cmp && x.id !== v?.id && x.code) ?? null : null;
+  const spec2: PlayerSpec | null = useMemo(() => (other?.code ? { code: other.code, aspect: other.aspect, duration: other.duration, loop, palette: paletteOf(kit), images: (m?.settings.refs ?? []).map((r) => ({ type: r.type, id: r.id, label: r.label })) } : null), [other?.id, other?.code, loop, kit, m?.settings.refs]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { player.current?.setLoop(loop); player2.current?.setLoop(loop); }, [loop]);
 
   async function act(body: object, vid = v?.id) { if (!vid) return null; try { const r = await api.post(`/api/design/motion/${id}/versions/${vid}`, body); await load(); return r; } catch (e) { setError(errText(e)); await load(); return null; } }
   async function newVersion(body: object) {
@@ -92,6 +96,7 @@ export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, u
       { id: "seek", label: "Go to a moment", params: `seconds: 0 to ${v.duration}`, does: "Moves the playhead to a moment so you can look at it.", ready, reason: loadingWhy },
       { id: "comment_at", label: "Comment at a moment", params: "seconds, x and y (0 to 1, the spot in the frame: 0.5, 0.5 is the centre), text (the change wanted there)", does: "Pins a comment to a moment and spot. Comments are included the next time an edit is sent.", ready, reason: loadingWhy },
       { id: "select_version", label: "Open a version", params: `version: a number (${vs.slice(-8).map((x) => x.n).join(", ")})`, does: "Shows that version in the preview and edits continue from it.", ready: vs.length > 1, reason: "there is only one version" },
+      { id: "compare_version", label: "Compare versions", params: "version: the number to compare with the current one, or 0 to stop comparing", does: "Shows two versions side by side, synced to the same moment.", ready: vs.length > 1 && ready, reason: "there is only one version" },
       { id: "star", label: "Star or unstar", params: "starred: true or false", does: "Marks this version as a favourite (or removes the mark).", ready: true },
       { id: "rename", label: "Rename the motion", params: "title: the new name", does: "Renames the motion.", ready: true },
       { id: "adapt_format", label: "Adapt to another aspect ratio", params: `aspect: one of ${MOTION_ASPECTS.filter((a) => a !== v.aspect).join(", ")}`, does: "Remix: recomposes every shot for the new frame as a new version (uses credits for the writing).", ready, reason: loadingWhy },
@@ -113,6 +118,7 @@ export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, u
         case "seek": { const x = Math.min(v.duration, Math.max(0, num("seconds") || 0)); player.current?.seek(x); setTime(x); return ""; }
         case "comment_at": { const text = String(q.text ?? "").trim(); if (!text) return "Say what the comment should be."; const c01 = (n: number) => (Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0.5); await act({ action: "comment", t: Math.min(v.duration, Math.max(0, num("seconds") || 0)), x: c01(num("x")), y: c01(num("y")), text }); return ""; }
         case "select_version": { const hit = vs.find((x) => x.n === num("version")); if (!hit) return "I can't find that version."; setSel(hit.id); return ""; }
+        case "compare_version": { const n = num("version"); if (n === 0) { setCmp(null); return ""; } const x = vs.find((q2) => q2.n === n); if (!x || x.id === v.id || !x.code) return "That version can't be compared."; setCmp(x.id); return ""; }
         case "star": await act({ action: q.starred === false || q.starred === "false" ? "unstar" : "star" }); return "";
         case "rename": { const n = String(q.title ?? "").trim().slice(0, 80); if (!n) return "Say the new name."; await api.patch(`/api/design/motion/${id}`, { title: n }).catch(() => {}); await load(); return ""; }
         case "adapt_format": { const a = String(q.aspect ?? ""); if (!(MOTION_ASPECTS as readonly string[]).includes(a) || a === v.aspect) return "Choose another aspect ratio from the list."; await newVersion({ action: "adapt", from: v.id, aspect: a }); return ""; }
@@ -159,12 +165,28 @@ export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, u
         {atlas ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>{atlas}</View> : null}
       </View>
 
+      <View style={{ flexDirection: "row", gap: 8 }}>
+      <View style={{ flex: 1 }}>
+      {other ? <Text style={{ color: t.fg, fontSize: 13, fontWeight: "600", marginBottom: 4 }}>v{v.n}</Text> : null}
       <View onLayout={(e) => setStageW(e.nativeEvent.layout.width)} style={{ width: "100%", aspectRatio: aw / ah, borderRadius: 16, overflow: "hidden", borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
-        <MotionPlayer ref={player} spec={spec} audio={v.audio} token={token} onTime={setTime} onPlaying={setPlaying} onError={setPerr} onProgress={setProg}
+        <MotionPlayer ref={player} spec={spec} audio={v.audio} token={token} onTime={(x) => { setTime(x); if (other) player2.current?.seek(x); }} onPlaying={setPlaying} onError={setPerr} onProgress={setProg}
           onExportDone={(msg, err) => { setProg(null); if (err) setDlErr(err === "Cancelled." ? "" : err); else setDlDone(msg ?? ""); }} />
         {commenting ? <Pressable accessibilityLabel="Tap to pin a comment here" onPress={(e) => { setPin({ t: time, x: e.nativeEvent.locationX / (stageW || 1), y: e.nativeEvent.locationY / ((stageW || 1) * ah / aw) }); setSheet("pin"); }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} /> : null}
         {unused.filter((c) => Math.abs(c.t - time) < 0.75).map((c) => <View key={c.id} style={{ position: "absolute", left: `${c.x * 100}%`, top: `${c.y * 100}%`, width: 22, height: 22, borderRadius: 11, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><MessageSquarePlus size={12} color={t.onAccent} /></View>)}
         {perr ? <View style={{ position: "absolute", left: 8, right: 8, bottom: 8, padding: 8, borderRadius: 10, backgroundColor: "rgba(0,0,0,0.75)" }}><Text style={{ color: "#ff8a8a", fontSize: 12 }}>{perr}</Text></View> : null}
+      </View>
+      </View>
+      {other ? (
+        <View style={{ flex: 1 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
+            <Text style={{ color: t.fg, fontSize: 13, fontWeight: "600" }}>v{other.n}</Text>
+            <Pressable accessibilityLabel="Stop comparing" onPress={() => setCmp(null)} hitSlop={10}><X size={14} color={t.fg} /></Pressable>
+          </View>
+          <View style={{ width: "100%", aspectRatio: other.aspect.split(":").map(Number)[0] / other.aspect.split(":").map(Number)[1], borderRadius: 16, overflow: "hidden", borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
+            <MotionPlayer ref={player2} spec={spec2} audio={null} token={token} />
+          </View>
+        </View>
+      ) : null}
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <Pressable disabled={!v.code} accessibilityLabel={playing ? "Pause" : "Play"} onPress={() => (playing ? player.current?.pause() : player.current?.play())} style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center", backgroundColor: t.card }}>{playing ? <Pause size={16} color={t.fg} /> : <Play size={16} color={t.fg} />}</Pressable>
@@ -211,6 +233,7 @@ export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, u
         {vs.slice().reverse().map((x) => (
           <Pressable key={x.id} onPress={() => { setSel(x.id); setSheet(""); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: 12, borderWidth: x.id === v.id ? 2 : 1, borderColor: x.id === v.id ? t.accent : t.line }}>
             <View style={{ flex: 1 }}><Text style={{ color: t.fg, fontSize: 15, fontWeight: "600" }}>v{x.n} · {x.aspect}{x.starred ? " ★" : ""}</Text><Text numberOfLines={1} style={{ color: t.muted, fontSize: 13 }}>{x.label} · {STATUS_TEXT[x.status]}</Text></View>
+            {x.id !== v.id && x.code ? <Pressable accessibilityLabel={cmp === x.id ? `Stop comparing with v${x.n}` : `Compare with v${x.n}`} onPress={() => { setCmp(cmp === x.id ? null : x.id); setSheet(""); }} hitSlop={8} style={{ minHeight: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: cmp === x.id ? t.accent : t.line2, justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 14 }}>{cmp === x.id ? "Comparing" : "Compare"}</Text></Pressable> : null}
           </Pressable>
         ))}
       </Sheet>
