@@ -118,11 +118,11 @@ export function BinView({ query, projects, onChanged, initialSection, projectFil
         bin === null ? <Spinner /> : !shownProjects.length ? empty(q ? "No matches" : "Bin is empty", q ? "Nothing in the bin matches your search." : "Deleted projects will show up here.") : (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16 }}>
             {shownProjects.map((p) => (
-              <View key={p.id} style={{ width: "100%", aspectRatio: 1.155 }}>
+              <View key={p.id} style={{ width: (vw() - sidePad() * 2 - 16) / 2, aspectRatio: 1.155 }}>
                 <Image source={{ uri: site(folder === "default" ? (p.hasWork ? "/dashboard/folder-paper.webp" : "/dashboard/folder.webp") : `/dashboard/folders/${folder}${p.hasWork || folder === "collage" ? "" : "-empty"}.webp`) }} style={{ width: "100%", height: "100%" }} contentFit="contain" />
                 <View style={{ position: "absolute", left: "6%", right: "6%", top: "34%", bottom: "8%", justifyContent: "center", gap: 6 }}>
                   <Text style={{ color: fInk, fontWeight: "700", fontSize: 14, textTransform: "uppercase" }} numberOfLines={1}>{p.name}</Text>
-                  <View style={{ flexDirection: "row", gap: 6 }}>
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                     <Pill small label="Restore" icon={<RotateCcw size={12} color={fInk} />} onPress={() => void act(() => api.patch(`/api/projects/${p.id}`, { action: "restore" }), loadProjects)} />
                     <Pill small danger label="Delete forever" icon={<Trash2 size={12} color="#8a1212" />} onPress={() => void act(() => api.del(`/api/projects/${p.id}`), loadProjects)} />
                   </View>

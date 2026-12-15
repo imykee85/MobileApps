@@ -211,7 +211,7 @@ export default function Dashboard() {
                     <View ref={(r) => { dotRefs.current[p.id] = r as unknown as { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void } | null; }}><Pressable hitSlop={10} accessibilityLabel={`More options for ${p.name}`} onPress={() => dotRefs.current[p.id]?.measureInWindow((x, y, w, h) => setPop({ p, x, y: y + h, w }))}><MoreHorizontal size={20} color={fInk} /></Pressable></View>
                   </View>
                   <View style={{ height: 1, backgroundColor: "rgba(11,58,92,.25)" }} />
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><Clock size={13} color={fInk} /><RNText style={{ color: fInk, fontSize: 10.5 }}>Last edited {ago(p.updatedAt)}</RNText></View>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><Clock size={14} color={fInk} /><RNText style={{ color: fInk, fontSize: 12 }}>Last edited {ago(p.updatedAt)}</RNText></View>
                 </View>
               </Pressable>
             ))}

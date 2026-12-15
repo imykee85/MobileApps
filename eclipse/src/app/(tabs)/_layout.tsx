@@ -1,8 +1,9 @@
 import * as SecureStore from "expo-secure-store";
-import { cloneElement, useEffect, useRef, useState, type ReactElement } from "react";
-import { Sheet } from "@/components/kit";
+import { cloneElement, useEffect, useState, type ReactElement } from "react";
 import { menuGroups } from "@/components/Shell";
 import { ConnectMark } from "@/components/NavIcons";
+import { BlurView } from "expo-blur";
+import * as Haptics from "expo-haptics";
 import { Tabs, usePathname, useRouter } from "expo-router";
 import { Home, Library, Network, Plus } from "lucide-react-native";
 import { AccessibilityInfo, Animated, Modal, Platform, Pressable, View } from "react-native";
@@ -40,9 +41,6 @@ function Bar() {
   const kb = useKeyboard();
   const [slot, setSlot] = useState<string | null>(null);
   const [w, setW] = useState(0);
-  // Double tap on Create: the first tap opens the studio as before, a quick second tap lists the Create studios (as the web's double-tap menu).
-  const lastTap = useRef<{ name: string; at: number }>({ name: "", at: 0 });
-  const [shortcuts, setShortcuts] = useState(false);
   // Press and hold on Create: a small list of the Create studios floats above the bar (the same list as the double tap).
   const [holdMenu, setHoldMenu] = useState(false);
   const createItems = menuGroups("").find((g) => g.title === "Create")?.items ?? [];
@@ -86,10 +84,7 @@ function Bar() {
             const sl = g.name === "create" && slot && path !== "/create" ? menuGroups("").flatMap((x) => x.items).find((i) => i.href === slot) : null;
             const label = sl ? sl.label : g.label;
             return (
-              <Pressable key={g.name} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} onLongPress={g.name === "create" ? () => setHoldMenu(true) : undefined} onPress={() => {
-                const now = Date.now(), double = g.name === "create" && lastTap.current.name === "create" && now - lastTap.current.at < 450;
-                lastTap.current = { name: g.name, at: now };
-                if (double) { lastTap.current = { name: "", at: 0 }; setShortcuts(true); return; }
+              <Pressable key={g.name} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} onLongPress={g.name === "create" ? () => { void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); setHoldMenu(true); } : undefined} onPress={() => {
                 router.navigate(g.name === "create" && slot ? (slot as never) : g.href);
               }} style={{ flex: 1, alignItems: "center", gap: 3, paddingVertical: 9 }}>
                 {sl ? cloneElement(sl.icon as ReactElement<{ color?: string }>, { color: on ? t.fg : t.muted }) : g.name === "core" ? <ConnectMark size={24} color={on ? t.fg : t.muted} /> : <I size={24} color={on ? t.fg : t.muted} />}
@@ -101,6 +96,7 @@ function Bar() {
       </GlassView>
       <Modal visible={holdMenu} transparent animationType="fade" onRequestClose={() => setHoldMenu(false)}>
         <Pressable accessibilityLabel="Close" onPress={() => setHoldMenu(false)} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.12)" }}>
+          <BlurView intensity={25} tint={t.mode === "dark" ? "dark" : "light"} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
           <View style={{ position: "absolute", width: 300, left: Math.max(12, (20 + (w * 1.5) / GROUPS.length) * SCALE - 150), bottom: insets.bottom + 92, padding: 8, borderRadius: 26, backgroundColor: t.card, borderWidth: 1, borderColor: t.line2, gap: 2 }}>
             {createItems.map((it) => (
               <Pressable key={String(it.href)} accessibilityRole="menuitem" onPress={() => { setHoldMenu(false); router.navigate(it.href as never); }} style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 14, paddingHorizontal: 14, borderRadius: 18 }}>
@@ -111,14 +107,6 @@ function Bar() {
           </View>
         </Pressable>
       </Modal>
-      <Sheet open={shortcuts} onClose={() => setShortcuts(false)} title="Create">
-        {createItems.map((it) => (
-          <Pressable key={String(it.href)} onPress={() => { setShortcuts(false); router.navigate(it.href as never); }} style={{ flexDirection: "row", alignItems: "center", gap: 14, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input }}>
-            {cloneElement(it.icon as ReactElement<{ color?: string }>, { color: t.fg })}
-            <Text style={{ color: t.fg, fontSize: 16, fontWeight: "500" }}>{it.label}</Text>
-          </Pressable>
-        ))}
-      </Sheet>
     </View>
   );
 }
