@@ -200,7 +200,7 @@ export default function DesignStudio() {
   const [rename, setRename] = useState<string | null>(null), [sure, setSure] = useState(false);
   function composerTools(): ToolDef[] {
     return [
-      { id: "set_motion_options", label: "Motion options", params: `aspect (${MOTION_ASPECTS.join(", ")}), seconds (a number 5 to 60, or "auto"), loop (true/false), sound_effects, music, voiceover (true/false each)`, does: "Sets the motion's aspect ratio, length, loop and which sound parts it gets. Free; the person presses Generate.", ready: true },
+      { id: "set_motion_options", label: "Motion options", params: `aspect (${MOTION_ASPECTS.join(", ")}), seconds (a number 5 to 60, or "auto"), loop (true/false), sound_effects, music, voiceover (true/false each)`, does: "Sets the motion's aspect ratio, length, loop and which sound parts it gets (sound parts are quoted before they start).", ready: true },
       { id: "use_template", label: "Use a template", params: `id: ${TEMPLATES.map((x) => x.id).join(", ")}`, does: "Fills the box, aspect ratio and length from a template, as a starting point to change.", ready: true },
       { id: "pick_brand_kit", label: "Brand kit", params: `name: one of ${kits.map((k) => k.name).join(", ") || "none yet"}, or "none"`, does: "Applies a brand kit's colours, fonts and logos to the motion.", ready: kits.length > 0, reason: "no brand kits yet" },
       { id: "set_approval", label: "Approval", params: "mode: ask (quote sound first) or auto", does: "Chooses whether sound parts wait for an approval or start at once.", ready: true },
@@ -231,7 +231,7 @@ export default function DesignStudio() {
     return [
       { id: "set_tab", label: "Switch tab", params: "tab: 3d or motion", does: "Switches Design Studio between the 3D generator and Motion (animated graphics).", ready: true },
       { id: "pick_3d_model", label: "Choose a 3D model", params: `model: one of ${fitting.map((m) => `${m.id} = ${m.label}`).join("; ") || "none"}`, does: "Chooses the 3D model maker for this start (the models listed fit what is in the box).", ready: tab === "3d" && fitting.length > 0, reason: tab !== "3d" ? "open the 3D tab first" : "no 3D model fits what is in the box" },
-      { id: "set_3d_options", label: "3D options", params: "colour_texture (true/false), realistic_materials (true/false), extra_detail (true/false), rig (true/false), leave_out (text)", does: "Sets the options under 'More' and the Colour and texture chip for the chosen model. Free; the person presses Make 3D model.", ready: tab === "3d" && !!model, reason: tab !== "3d" ? "open the 3D tab first" : "no 3D model is chosen" },
+      { id: "set_3d_options", label: "3D options", params: "colour_texture (true/false), realistic_materials (true/false), extra_detail (true/false), rig (true/false), leave_out (text, Tripo text only)", does: "Sets the options under 'More' and the Colour and texture chip for the chosen model. Free; the person presses Make 3D model.", ready: tab === "3d" && !!model, reason: tab !== "3d" ? "open the 3D tab first" : "no 3D model is chosen" },
       { id: "show_model", label: "Show a model", params: "id: one of the recent model ids on screen", does: "Shows an earlier 3D model on the stage.", ready: (items ?? []).some((i) => i.fileUrl), reason: "no models made yet" },
       { id: "add_to_shotmap", label: "Add to ShotMap", does: "Saves the model on the stage into ShotMap and opens Video Studio so it can be placed in a scene.", ready: done, reason: "needs a finished model on the stage" },
     ];
