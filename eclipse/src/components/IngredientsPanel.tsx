@@ -41,7 +41,7 @@ export function IngredientsPanel({ role = "all", empty, openWith, onOpened, side
 
   return (
     <View style={{ gap: 16 }}>
-      {replaceAdd ?? (
+      {replaceAdd !== undefined ? replaceAdd : (
         <Pressable onPress={() => setDialog("character")} style={{ alignSelf: "flex-start", minHeight: 46, borderRadius: 999, backgroundColor: t.accent, paddingHorizontal: 24, flexDirection: "row", alignItems: "center", gap: 8 }}>
           <Plus size={17} color={t.onAccent} /><Text style={{ color: t.onAccent, fontSize: 17, fontWeight: "500" }}>Add ingredient</Text>
         </Pressable>
