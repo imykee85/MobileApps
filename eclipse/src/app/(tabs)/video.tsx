@@ -243,11 +243,11 @@ export default function VideoStudio() {
     generate: async (o) => { if (o.prompt) setPrompt(o.prompt); await new Promise((r) => setTimeout(r, 200)); genRef.current(); return ""; },
     runTool: (id, p) => {
       if (id === "clear_attachments") { setStart(null); setEnd(null); setRefs([]); setVrefs([]); setArefs([]); return ""; }
-      if (id === "shotmap") { setShotOpen(true); return ""; }
+      if (id === "shotmap") { if (below("growth")) { router.push("/settings"); return "ShotMap needs the Growth plan."; } setShotOpen(true); return ""; }
       if (id === "relight_video") { if (!toolVid) return "There is no finished clip in the preview."; setAtlasOpen(false); setToolErr(""); setPanel("light"); return ""; }
       if (id === "editor") { if (!toolVid) return "There is no finished clip in the preview."; setAtlasOpen(false); setPanel("edit"); return ""; }
       if (id === "upscale_video") { if (!toolVid) return "There is no finished clip in the preview."; setAtlasOpen(false); setPanel("up"); return ""; }
-      if (id === "show_clip") { const hit = items.find((g) => g.id === (typeof p.id === "string" ? p.id : "")); if (!hit) return "I couldn't find that clip."; setSelected(hit.id); return ""; }
+      if (id === "show_clip") { const hit = items.find((g) => g.id === (typeof p.id === "string" ? p.id : "") && g.status === "completed"); if (!hit) return "I couldn't find that clip."; setSelected(hit.id); return ""; }
       if (id === "use_clip_as_reference") {
         if (!shown || shown.kind !== "video" || shown.status !== "completed") return "There is no finished clip in the preview.";
         if (!caps.refVideoMax) return `${m.label} takes no reference clips.`;

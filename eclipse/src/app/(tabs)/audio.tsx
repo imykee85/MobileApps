@@ -225,9 +225,9 @@ export default function AudioStudio() {
       { name: PLACEHOLDER[mode] ? "Script" : "Script", kind: "field", value: text, run: (v) => setText(v ?? "") },
     ],
     runTool: (id, p) => {
-      if (id === "set_speed") { if (!model?.supports.speed) return "This model has no speed setting."; const n = Number(p.speed ?? p.value); if (!(n >= 0.7 && n <= 1.2)) return "Speed goes from 0.7 to 1.2."; setSpeed(n); return ""; }
+      if (id === "set_speed") { if (!model?.supports.speed) return "This model has no speed setting."; const n = Number(p.speed ?? p.value); if (!Number.isFinite(n)) return "Give a speed between 0.7 and 1.2."; setSpeed(Math.min(1.2, Math.max(0.7, Math.round(n * 10) / 10))); return ""; }
       if (id === "set_mode") { const w = String(p.mode ?? "").toLowerCase(); if (!(["speak", "transcribe", "effects", "music"] as string[]).includes(w)) return "Choose speak, transcribe, effects or music."; setMode(w as Mode); return ""; }
-      if (id === "pick_voice") { const want = String(p.voice ?? p.name ?? "").trim().toLowerCase(); const v = voices.find((x) => x.name.toLowerCase() === want); if (!v) return "I couldn't find that voice."; setVoice(v); return ""; }
+      if (id === "pick_voice") { const want = String(p.voice ?? p.name ?? "").trim().toLowerCase(); const v = voices.find((x) => x.name.toLowerCase() === want || String(x.voiceId ?? "").toLowerCase() === want) ?? voices.find((x) => x.name.toLowerCase().includes(want)); if (!v) return `I couldn't find a voice called "${String(p.voice ?? p.name ?? "")}".`; setVoice(v); return ""; }
       if (id === "search_voices") { setAtlasOpen(false); setSheet("voice"); return ""; }
       if (id === "new_voice") { setNewKind(String(p.kind) === "design" ? "design" : "clone"); setAtlasOpen(false); setSheet("new"); return ""; }
       if (id === "add_tag") { const g = String(p.tag ?? "").trim(); if (!g) return "Say which tag."; if (!(model?.tags ?? []).includes(g)) return `${model?.label ?? "This model"} doesn't read that tag.`; addTag(g); return ""; }
