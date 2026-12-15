@@ -124,6 +124,12 @@ export default function TreatmentScreen() {
     context: () => ({ prompt: text, settings: [`Tab: ${active.label}`, `Agent: Atlas (${agentOn ? "on" : "off"})`, ...(hasPlan(plan) ? [`Treatment so far:\n${treatmentText(plan)}`] : [])], screen: [`The ${active.label} tab is open.`, busy ? "The planner is answering." : "The planner is waiting."], pictures: [] }),
     setPrompt: (v) => setText(v),
     generate: async () => { if (!text.trim()) return "Write something first."; await send(); return ""; },
+    dom: () => [
+      ...MODES.map((m) => ({ name: m.label, kind: "press" as const, state: m.id === mode, run: () => setMode(m.id) })),
+      { name: "Message", kind: "field", value: text, run: (v) => setText(v ?? "") },
+      { name: "Send", kind: "press", run: () => { if (text.trim()) void send(); } },
+      { name: "Continue to prompts", kind: "press", run: () => toPrompts() },
+    ],
   });
 
   const pill = { height: 40, borderRadius: 20, alignItems: "center" as const, justifyContent: "center" as const, flexDirection: "row" as const, gap: 6 };

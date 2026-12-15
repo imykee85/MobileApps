@@ -18,7 +18,7 @@ export type ControlPatch = { model?: string; ratio?: string; count?: number; qua
 export type HostPicture = { type: "upload" | "render"; id: string; role?: string; url?: string };
 export type Host = {
   page: "studio" | "video" | "voice" | "design" | "shotmap" | "treatment" | "prompts" | "core";
-  context: () => { prompt: string; ratio?: string; qty?: number; model?: string; ingredients?: number; settings?: string[]; message?: string; screen?: string[]; tools?: string[]; pictures?: HostPicture[] };
+  context: () => { prompt: string; ratio?: string; qty?: number; model?: string; ingredients?: number; settings?: string[]; message?: string; screen?: string[]; tools?: string[]; pictures?: HostPicture[]; videos?: { id: string; label: string; role: string }[] };
   setPrompt: (text: string) => void;
   generate: (o: { prompt?: string; count?: number }) => Promise<string>;
   controls?: { options: () => string[]; apply: (p: ControlPatch) => { set: string[]; refused: string[] } | Promise<{ set: string[]; refused: string[] }> };
@@ -146,7 +146,7 @@ async function ask(atts: Attach[], docs: AttachedDoc[] = []) {
     const history = messages.filter((m) => !m.note).map((m) => ({ role: m.role, text: m.text + (m.docs ?? []).filter((d) => d.text !== undefined).map((d) => `\n\n[Attached file: ${d.name}]\n${d.text}`).join("") }));
     const pdfs = docs.filter((d) => d.pdf !== undefined).map((d) => ({ name: d.name, pdf: d.pdf }));
     const dom = (host?.dom?.() ?? []);
-    const videos = atts.filter((a) => a.kind === "video").map((a) => ({ id: a.id, label: a.name, role: "added in the chat" }));
+    const videos = [...atts.filter((a) => a.kind === "video").map((a) => ({ id: a.id, label: a.name, role: "added in the chat" })), ...(base.videos ?? [])];
     const start = await api.post<{ runId?: string; error?: string }>("/api/agent/chat", { agent: choice.agent, effort: choice.effort, background: true, messages: history, documents: pdfs, context: { page: host?.page ?? "studio", ...base, dom: dom.map((c) => domLine(c)).slice(0, 90), tools: [...(base.tools ?? []), ...toolLines(domTools(dom.length > 0))], pictures, videos, options: host?.controls?.options(), make: !!host?.make } });
     if (!start.runId) throw new Error(start.error ?? "The agent couldn't answer. Please try again.");
     runId = start.runId;

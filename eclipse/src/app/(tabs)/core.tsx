@@ -12,6 +12,7 @@ import { Page } from "@/components/Shell";
 import { VideoRefsSheet, type PicPick } from "@/components/VideoRefsSheet";
 import { Muted, Row, Sheet } from "@/components/kit";
 import { errText, useApi } from "@/lib/api";
+import type { ControlPatch } from "@/lib/atlas/store";
 import { useAtlasHost } from "@/lib/atlas/store";
 import { useCoreChat } from "@/lib/core-chat";
 import { usePickPicture } from "@/lib/pick-upload";
@@ -83,6 +84,22 @@ export default function Core() {
     context: () => ({ prompt: text, settings: [`Model: ${model.name}`, `Agent: Atlas (${agentOn ? "on" : "off"})`], screen: [chat.busy ? "Core is answering." : "Core is waiting.", chat.lines.length ? "A chat is open." : "No chat yet."], pictures: pics.map((p) => ({ type: p.type, id: p.id, role: p.type === "upload" ? "added from the device" : "attached from the Library" })) }),
     setPrompt: (v) => setText(v),
     generate: async () => { if (!text.trim()) return "Write a message first."; go(); return ""; },
+    // Atlas can choose Core's model and fill the message box (free; sending stays the person's button).
+    controls: {
+      options: () => [`Core models (id = name): ${MODELS.map((m) => `${m.id} = ${m.name}`).join("; ")}`],
+      apply: (p: ControlPatch) => {
+        const set: string[] = [], refused: string[] = [];
+        if (p.model) { const want = p.model.trim().toLowerCase(); const hit = MODELS.find((m) => m.id.toLowerCase() === want || m.name.toLowerCase() === want); if (hit) { setModel(hit); set.push(`Model ${hit.name}`); } else refused.push(`The model "${p.model}" isn't in the list.`); }
+        if (p.prompt) { setText(p.prompt); set.push("Message"); }
+        if (p.ratio || p.count != null || p.quality || p.duration != null || p.sound != null || p.fixed_seed != null) refused.push("Core has no such settings; only its model and message can be set.");
+        return { set, refused };
+      },
+    },
+    dom: () => [
+      { name: "Model", kind: "select", value: model.name, options: MODELS.map((m) => m.name), run: (v) => { const hit = MODELS.find((m) => m.name === v); if (hit) setModel(hit); } },
+      { name: "Message", kind: "field", value: text, run: (v) => setText(v ?? "") },
+      { name: "Send", kind: "press", run: () => { if (text.trim()) go(); } },
+    ],
   });
 
   const chip = { height: 38, borderRadius: 19, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, paddingHorizontal: 14, flexDirection: "row" as const, alignItems: "center" as const, gap: 7 };
