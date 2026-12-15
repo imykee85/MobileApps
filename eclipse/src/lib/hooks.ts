@@ -31,13 +31,21 @@ export function useRenders(opts: { projectId?: string | null; kind?: "image" | "
   const load = useCallback(async () => {
     if (!enabled) return;
     try {
-      const r = await api.get<{ items?: Render[] } | Render[]>(path);
-      const list = Array.isArray(r) ? r : r.items ?? [];
+      // The server sends at most 100 at a time; for more, keep asking for the page older than the last one (`before`) until the wanted count is reached.
+      const want = opts.kind ? 100 : opts.limit ?? 40;
+      let list: Render[] = [];
+      for (let guard = 0; guard < 8; guard++) {
+        const r = await api.get<{ items?: Render[] } | Render[]>(guard === 0 ? path : `${path}&before=${encodeURIComponent(list[list.length - 1].createdAt)}`);
+        const page = Array.isArray(r) ? r : r.items ?? [];
+        list = [...list, ...page];
+        if (page.length < 100 || list.length >= want) break;
+      }
+      list = list.slice(0, Math.max(want, 1));
       const filtered = opts.kind ? list.filter((x) => x.kind === opts.kind) : list;
       setItems(filtered); pending.current = filtered.some((x) => x.status === "pending"); setError("");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not load."); }
     finally { setLoading(false); }
-  }, [api, path, opts.kind, enabled]);
+  }, [api, path, opts.kind, opts.limit, enabled]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
     if (!enabled) return;
