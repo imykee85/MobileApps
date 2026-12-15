@@ -81,27 +81,27 @@ export default function CanvasLibrary() {
   const confirmForever = (m: Meta) => Alert.alert("Delete canvas for good?", `"${m.name}" will be removed and cannot be restored.`, [{ text: "Cancel", style: "cancel" }, { text: "Delete forever", style: "destructive", onPress: () => run(m.id, () => api.del(`/api/canvases/${m.id}`)) }]);
   const patch = (id: string, body: object) => api.patch(`/api/canvases/${id}`, body);
   const tabBtn = (id: "canvases" | "bin", label: string) => (
-    <Pressable key={id} onPress={() => setTab(id)} style={{ paddingVertical: 8, paddingHorizontal: 14, borderWidth: 1, borderColor: tab === id ? t.line2 : t.line2, borderRadius: 999, backgroundColor: tab === id ? t.active : "transparent" }}>
-      <Text style={{ color: tab === id ? t.fg : t.muted, fontSize: 13 }}>{label}</Text>
+    <Pressable key={id} onPress={() => setTab(id)} style={{ minHeight: 44 / SCALE, justifyContent: "center", paddingHorizontal: 16, borderWidth: 1, borderColor: t.line2, borderRadius: 999, backgroundColor: tab === id ? t.active : "transparent" }}>
+      <Text style={{ color: tab === id ? t.fg : t.muted, fontSize: 15 / SCALE }}>{label}</Text>
     </Pressable>
   );
   if (openId) return <CanvasEditor id={String(openId)} onBack={() => router.replace("/canvas")} />;
   return (
     <Page title="Canvas">
-      <Text style={{ color: t.muted, fontSize: 16, lineHeight: 24, marginTop: -4 }}>{current ? <>Everything you built in <Text style={{ color: t.fg, fontWeight: "700" }}>{current.name}</Text>. Open one to carry on exactly where you left off.</> : "Open one to carry on exactly where you left off."}</Text>
-      <Pressable onPress={startNew} disabled={busy === "new" || !projectId} style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 12, borderRadius: 12, backgroundColor: t.accent, opacity: busy === "new" ? 0.7 : 1 }}>
-        {busy === "new" ? <ActivityIndicator color={t.onAccent} /> : <Plus size={16} color={t.onAccent} />}<Text style={{ color: t.onAccent, fontSize: 14, fontWeight: "500" }}>New canvas</Text>
+      <Text style={{ color: t.muted, fontSize: 17 / SCALE, lineHeight: 24 / SCALE, marginTop: -4 }}>{current ? <>Everything you built in <Text style={{ color: t.fg, fontWeight: "700" }}>{current.name}</Text>. Open one to carry on exactly where you left off.</> : "Open one to carry on exactly where you left off."}</Text>
+      <Pressable onPress={startNew} disabled={busy === "new" || !projectId} style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 44 / SCALE, paddingVertical: 12, borderRadius: 12, backgroundColor: t.accent, opacity: busy === "new" ? 0.7 : 1 }}>
+        {busy === "new" ? <ActivityIndicator color={t.onAccent} /> : <Plus size={16} color={t.onAccent} />}<Text style={{ color: t.onAccent, fontSize: 17 / SCALE, fontWeight: "600" }}>New canvas</Text>
       </Pressable>
       <View style={{ flexDirection: "row", gap: 6 }}>{tabBtn("canvases", "Canvases")}{tabBtn("bin", `Recently deleted${binCount > 0 ? ` (${binCount})` : ""}`)}</View>
-      {error ? <Text style={{ color: t.danger, fontSize: 14 }}>{error}</Text> : null}
-      {items === null ? <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><ActivityIndicator size="small" color={t.muted} /><Text style={{ color: t.muted, fontSize: 13 }}>Loading your canvases…</Text></View>
+      {error ? <Text style={{ color: t.danger, fontSize: 15 / SCALE }}>{error}</Text> : null}
+      {items === null ? <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><ActivityIndicator size="small" color={t.muted} /><Text style={{ color: t.muted, fontSize: 15 / SCALE }}>Loading your canvases…</Text></View>
         : items.length === 0 ? (
-          tab === "bin" ? <Text style={{ color: t.muted, fontSize: 13, lineHeight: 20 }}>Nothing here. A canvas you delete waits here until you delete it for good, and can be restored until then.</Text>
+          tab === "bin" ? <Text style={{ color: t.muted, fontSize: 15 / SCALE, lineHeight: 21 / SCALE }}>Nothing here. A canvas you delete waits here until you delete it for good, and can be restored until then.</Text>
             : (
               <View style={{ alignItems: "center", gap: 10, paddingVertical: 48, paddingHorizontal: 20, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, borderRadius: 18 }}>
                 <Workflow size={30} strokeWidth={1.4} color={t.muted} />
-                <Text style={{ color: t.fg, fontSize: 16, fontWeight: "700" }}>No canvases yet</Text>
-                <Text style={{ color: t.muted, fontSize: 14, lineHeight: 21, textAlign: "center", maxWidth: 460 }}>A canvas is a board of nodes: prompts, characters, products and styles wired into image generators. Start one and it is saved here for good.</Text>
+                <Text style={{ color: t.fg, fontSize: 17 / SCALE, fontWeight: "700" }}>No canvases yet</Text>
+                <Text style={{ color: t.muted, fontSize: 15 / SCALE, lineHeight: 21 / SCALE, textAlign: "center", maxWidth: 460 }}>A canvas is a board of nodes: prompts, characters, products and styles wired into image generators. Start one and it is saved here for good.</Text>
                 <Pressable accessibilityLabel="New canvas" onPress={startNew} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Plus size={22} color={t.onAccent} /></Pressable>
               </View>
             )
@@ -114,14 +114,14 @@ export default function CanvasLibrary() {
                 </Pressable>
                 <View style={{ paddingHorizontal: 4, paddingRight: 30, gap: 2 }}>
                   {renaming?.id === m.id ? (
-                    <TextInput autoFocus value={renaming.name} maxLength={60} onChangeText={(v) => setRenaming({ id: m.id, name: v })} onBlur={() => { const r = renaming; setRenaming(null); if (r && r.name.trim() && r.name.trim() !== m.name) void run(m.id, () => patch(m.id, { action: "rename", name: r.name.trim() })); }} onSubmitEditing={() => { const r = renaming; setRenaming(null); if (r && r.name.trim() && r.name.trim() !== m.name) void run(m.id, () => patch(m.id, { action: "rename", name: r.name.trim() })); }} style={{ color: t.fg, fontSize: 14, fontWeight: "600", padding: 0 }} />
-                  ) : <Text numberOfLines={1} style={{ color: t.fg, fontSize: 14, fontWeight: "600" }}>{m.name}</Text>}
-                  <Text style={{ color: t.muted, fontSize: 12 }}>{m.nodeCount} {m.nodeCount === 1 ? "node" : "nodes"} · {tab === "bin" && m.deletedAt ? `deleted ${ago(m.deletedAt)}` : `edited ${ago(m.updatedAt)}`}</Text>
+                    <TextInput autoFocus value={renaming.name} maxLength={60} onChangeText={(v) => setRenaming({ id: m.id, name: v })} onBlur={() => { const r = renaming; setRenaming(null); if (r && r.name.trim() && r.name.trim() !== m.name) void run(m.id, () => patch(m.id, { action: "rename", name: r.name.trim() })); }} onSubmitEditing={() => { const r = renaming; setRenaming(null); if (r && r.name.trim() && r.name.trim() !== m.name) void run(m.id, () => patch(m.id, { action: "rename", name: r.name.trim() })); }} style={{ color: t.fg, fontSize: 17 / SCALE, fontWeight: "600", padding: 0 }} />
+                  ) : <Text numberOfLines={1} style={{ color: t.fg, fontSize: 17 / SCALE, fontWeight: "600" }}>{m.name}</Text>}
+                  <Text style={{ color: t.muted, fontSize: 13 / SCALE }}>{m.nodeCount} {m.nodeCount === 1 ? "node" : "nodes"} · {tab === "bin" && m.deletedAt ? `deleted ${ago(m.deletedAt)}` : `edited ${ago(m.updatedAt)}`}</Text>
                 </View>
                 {tab === "bin" ? (
                   <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 4, paddingBottom: 4 }}>
-                    <Pressable onPress={() => run(m.id, () => patch(m.id, { action: "restore" }))} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 7, paddingHorizontal: 10, borderWidth: 1, borderColor: t.line2, borderRadius: 10 }}><RotateCcw size={14} color={t.fg2} /><Text style={{ color: t.fg2, fontSize: 12 }}>Restore</Text></Pressable>
-                    <Pressable onPress={() => confirmForever(m)} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 7, paddingHorizontal: 10, borderWidth: 1, borderColor: t.line2, borderRadius: 10 }}><Trash2 size={14} color={t.danger} /><Text style={{ color: t.danger, fontSize: 12 }}>Delete forever</Text></Pressable>
+                    <Pressable onPress={() => run(m.id, () => patch(m.id, { action: "restore" }))} style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44 / SCALE, paddingHorizontal: 12, borderWidth: 1, borderColor: t.line2, borderRadius: 10 }}><RotateCcw size={14} color={t.fg2} /><Text style={{ color: t.fg2, fontSize: 13 / SCALE }}>Restore</Text></Pressable>
+                    <Pressable onPress={() => confirmForever(m)} style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44 / SCALE, paddingHorizontal: 12, borderWidth: 1, borderColor: t.line2, borderRadius: 10 }}><Trash2 size={14} color={t.danger} /><Text style={{ color: t.danger, fontSize: 13 / SCALE }}>Delete forever</Text></Pressable>
                   </View>
                 ) : (
                   <View ref={(r) => { dotRefs.current[m.id] = r as unknown as { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void } | null; }} style={{ position: "absolute", right: 12, bottom: 12 }}><Pressable accessibilityLabel={`More for ${m.name}`} onPress={() => dotRefs.current[m.id]?.measureInWindow((x, y, w, h) => setMenu({ m, x, y: y + h, w }))} style={{ width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center" }}><MoreHorizontal size={16} color={t.muted} /></Pressable></View>
@@ -130,7 +130,7 @@ export default function CanvasLibrary() {
             ))}
           </View>
         )}
-      {tab === "canvases" && items && items.length > 0 ? <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><ImageIcon size={13} color={t.muted} /><Text style={{ color: t.muted, fontSize: 13, flex: 1 }}>Pictures a canvas made stay in your Library even if you delete the canvas.</Text></View> : null}
+      {tab === "canvases" && items && items.length > 0 ? <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><ImageIcon size={13} color={t.muted} /><Text style={{ color: t.muted, fontSize: 13 / SCALE, flex: 1 }}>Pictures a canvas made stay in your Library even if you delete the canvas.</Text></View> : null}
       <Modal visible={!!menu} transparent animationType="fade" onRequestClose={() => setMenu(null)}>
         <ScaleView>
           <Pressable accessibilityLabel="Close" style={{ flex: 1 }} onPress={() => setMenu(null)}>
