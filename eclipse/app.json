@@ -68,7 +68,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Eclipse needs your photos so you can add pictures to your projects.",
-          "cameraPermission": false,
+          "cameraPermission": "Eclipse uses the camera so you can take a photo or video to add to your project.",
           "microphonePermission": false
         }
       ],

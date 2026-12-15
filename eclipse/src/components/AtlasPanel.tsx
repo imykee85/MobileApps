@@ -13,7 +13,7 @@ import { API_URL } from "@/lib/config";
 import { matchCommands } from "@/lib/atlas/commands";
 import { diffWords, thinkingLines, type Proposal } from "@/lib/atlas/proposal";
 import { atlas, canUseFrame, useAtlas, type Attach, type AttachedDoc, type HostPicture, type Msg } from "@/lib/atlas/store";
-import { pickDocument, pickVideo } from "@/lib/atlas/attach";
+import { attachFromDevice } from "@/lib/atlas/attach";
 import type { PlanState } from "@/lib/atlas/plan";
 import type { MissionSpec, MissionView } from "@/lib/atlas/mission-spec";
 import { creditsText } from "@/lib/image-start";
@@ -238,20 +238,15 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
   useEffect(() => { if (!open) { setBig(false); setShowPast(false); } }, [open]);
 
   const room = atts.length + docs.length < MAX_ATTACH;
-  async function addPicture() {
+  async function addAny() {
     if (busy || !room) return;
-    setAddMenu(false); setAttErr(""); setUploading(true);
-    try { const u = await pick(current?.id ?? null); if (u) setAtts((a) => [...a, { kind: "picture" as const, id: u.id, name: u.name, url: u.imageUrl }].slice(-MAX_ATTACH)); } catch (e) { setAttErr(errText(e)); } finally { setUploading(false); }
-  }
-  async function addVideo() {
-    if (busy || !room) return;
-    setAddMenu(false); setAttErr(""); setUploading(true);
-    try { const v = await pickVideo(api, current?.id, setUpPct); if (v) setAtts((a) => [...a, v].slice(-MAX_ATTACH)); } catch (e) { setAttErr(errText(e)); } finally { setUploading(false); }
-  }
-  async function addFile() {
-    if (busy || !room) return;
-    setAddMenu(false); setAttErr(""); setUploading(true);
-    try { const r = await pickDocument(); if (r) { if (r.ok) setDocs((d) => [...d, r.doc].slice(-MAX_ATTACH)); else setAttErr(r.error); } } catch (e) { setAttErr(errText(e)); } finally { setUploading(false); }
+    setAddMenu(false); setAttErr(""); setUploading(true); setUpPct(null);
+    try {
+      const r = await attachFromDevice(api, current?.id ?? null, setUpPct);
+      if (r?.att) setAtts((x) => [...x, r.att!].slice(-MAX_ATTACH));
+      else if (r?.doc) setDocs((d) => [...d, r.doc!].slice(-MAX_ATTACH));
+      else if (r?.error) setAttErr(r.error);
+    } catch (e) { setAttErr(errText(e)); } finally { setUploading(false); }
   }
   function submit() {
     const v = text.trim();
@@ -310,7 +305,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
                           <View style={{ position: "absolute", left: 2, bottom: 2, minWidth: 14, height: 14, borderRadius: 7, backgroundColor: "rgba(0,0,0,0.7)", alignItems: "center", justifyContent: "center", paddingHorizontal: 3 }}><Text style={{ color: "#fff", fontSize: 10 }}>{i + 1}</Text></View>
                         </View>
                       ))}
-                      <Pressable accessibilityLabel="Add a picture" disabled={busy || !room} onPress={() => void addPicture()} style={{ width: 36, height: 36, borderRadius: 999, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Plus size={16} color={t.muted} /></Pressable>
+                      <Pressable accessibilityLabel="Add a picture" disabled={busy || !room} onPress={() => void addAny()} style={{ width: 36, height: 36, borderRadius: 999, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Plus size={16} color={t.muted} /></Pressable>
                     </ScrollView>
                   </View>
                   <ScrollView ref={list} style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled" onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}>
@@ -394,14 +389,9 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
                   {cmds.map((c) => <Pressable key={c.id} onPress={() => setText(`/${c.id} `)} style={{ paddingHorizontal: 12, paddingVertical: 9, flexDirection: "row", gap: 8 }}><Text style={{ color: t.fg, fontSize: 15, fontWeight: "600" }}>/{c.id}</Text><Text style={{ color: t.muted, fontSize: 14, flex: 1 }} numberOfLines={1}>{c.hint}</Text></Pressable>)}
                 </ScrollView>
               ) : null}
-              {addMenu ? (
-                <View style={{ marginHorizontal: 12, marginBottom: 6, borderWidth: 1, borderColor: t.line2, borderRadius: 12, backgroundColor: t.input, overflow: "hidden" }}>
-                  {[["Photo", addPicture], ["Video", addVideo], ["File", addFile]].map(([l, fn]) => <Pressable key={l as string} onPress={() => void (fn as () => Promise<void>)()} style={{ paddingHorizontal: 14, paddingVertical: 11 }}><Text style={{ color: t.fg, fontSize: 15 }}>{l as string}</Text></Pressable>)}
-                </View>
-              ) : null}
               <View style={{ padding: 12, paddingBottom: 24, borderTopWidth: 1, borderTopColor: t.line }}>
                 <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 22, backgroundColor: t.box, padding: 8, flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
-                  <Pressable accessibilityLabel="Add a file" disabled={busy || !room} onPress={() => setAddMenu((v) => !v)} style={{ width: 32, height: 32, borderRadius: 999, alignItems: "center", justifyContent: "center", opacity: busy ? 0.5 : 1 }}><Plus size={17} color={t.muted} /></Pressable>
+                  <Pressable accessibilityLabel="Add a file" disabled={busy || !room} onPress={() => void addAny()} style={{ width: 32, height: 32, borderRadius: 999, alignItems: "center", justifyContent: "center", opacity: busy ? 0.5 : 1 }}><Plus size={17} color={t.muted} /></Pressable>
                   <TextInput value={text} onChangeText={setText} multiline placeholder="Message Atlas…" placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, maxHeight: 100, minHeight: 32 }} />
                   {busy
                     ? <Pressable accessibilityLabel="Stop" onPress={() => atlas.stop()} style={{ width: 32, height: 32, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Square size={13} color={t.onAccent} /></Pressable>

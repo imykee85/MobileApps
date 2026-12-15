@@ -19,7 +19,7 @@ import { useCoreChat, type Att } from "@/lib/core-chat";
 import { connectModels, useConnectModel } from "@/lib/connect-models";
 import { Alert } from "@/components/AppAlert";
 import { usePickPicture } from "@/lib/pick-upload";
-import { pickDocument, pickVideo } from "@/lib/atlas/attach";
+import { attachFromDevice } from "@/lib/atlas/attach";
 import { useSession } from "@/lib/session";
 import { useDictation } from "@/lib/use-dictation";
 import { useDraftText } from "@/lib/draft";
@@ -74,23 +74,15 @@ export default function Core() {
       chat.send(m + docText, model.id, im, sentClip, attached, docs.map((d) => d.name));
     }
   };
-  async function addVideo() {
+  async function addAny() {
     setNote(""); setUploading(true);
-    try { const v = await pickVideo(api, current?.id); if (v) setClip({ id: v.id, name: v.name }); } catch (e) { setNote(errText(e)); } finally { setUploading(false); }
-  }
-  async function addFile() {
-    setNote("");
     try {
-      const r = await pickDocument();
-      if (!r) return;
-      if (!r.ok) { setNote(r.error); return; }
-      if (r.doc.text === undefined) { setNote("PDFs are read in Atlas, Prompts and Treatment for now."); return; }
-      setDocs((d) => [...d, { name: r.doc.name, text: r.doc.text as string }].slice(-4));
-    } catch (e) { setNote(errText(e)); }
-  }
-  async function addPicture() {
-    setNote("");
-    try { const u = await pick(current?.id, "asset"); if (u) setPics((l) => [...l, { type: "upload" as const, id: u.id, label: u.name, url: u.imageUrl }].slice(0, MAX_ATTACH)); } catch (e) { setNote(errText(e)); }
+      const r = await attachFromDevice(api, current?.id);
+      if (r?.att?.kind === "picture") setPics((l) => [...l, { type: "upload" as const, id: r.att!.id, label: r.att!.name, url: r.att!.url ?? "" }].slice(0, MAX_ATTACH));
+      else if (r?.att) setClip({ id: r.att.id, name: r.att.name });
+      else if (r?.doc) { if (r.doc.text === undefined) setNote("PDFs are read in Atlas, Prompts and Treatment for now."); else setDocs((d) => [...d, { name: r.doc!.name, text: r.doc!.text as string }].slice(-4)); }
+      else if (r?.error) setNote(r.error);
+    } catch (e) { setNote(errText(e)); } finally { setUploading(false); }
   }
   useAtlasHost({
     page: "core",
@@ -155,7 +147,7 @@ export default function Core() {
         ) : null}
       </>}
       tools={<>
-        <RoundBtn label="Add a file" onPress={() => setSheet("add")}><Plus size={18} color={t.fg} /></RoundBtn>
+        <RoundBtn label="Add a file" onPress={() => void addAny()}><Plus size={18} color={t.fg} /></RoundBtn>
         <RoundBtn label={mic.listening ? "Stop voice input" : "Voice input"} onPress={() => mic.toggle()} on={mic.listening}><Mic size={16} color={t.fg} /></RoundBtn>
         <RoundBtn label={`Ingredients${pics.length ? ` (${pics.length})` : ""}`} onPress={() => setPicking(true)} on={pics.length > 0}><Layers size={17} color={t.fg} /></RoundBtn>
         <Pressable onPress={() => setSheet("model")} style={[chip, { backgroundColor: t.input }]}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{model.name}</Text><ChevronDown size={14} color={t.muted} /></Pressable>
@@ -171,11 +163,6 @@ export default function Core() {
         <Pressable accessibilityLabel="New chat" onPress={chat.reset} style={round}><SquarePen size={18} color={t.fg} /></Pressable>
       </View>
       <ChatView lines={chat.lines} busy={chat.busy} empty={empty} onEdit={editLine} />
-      <Sheet open={sheet === "add"} onClose={() => setSheet("")} title="Add a file">
-        <Row label="Picture" sub="From your photos" onPress={() => { setSheet(""); void addPicture(); }} />
-        <Row label="Video" sub="Kept as one of your videos; Core can watch it" onPress={() => { setSheet(""); void addVideo(); }} />
-        <Row label="Document" sub="Text, Word or notes; read with your message" onPress={() => { setSheet(""); void addFile(); }} />
-      </Sheet>
       <Sheet open={sheet === "model"} onClose={() => setSheet("")} title="Choose a model">{MODELS.map((m) => <Row key={m.id} label={m.tag ? `${m.name} · ${m.tag}` : m.name} sub={m.blurb} selected={m.id === model.id} left={m.id === "auto" ? <Gauge size={20} color={t.fg} /> : <Text style={{ color: t.fg, fontWeight: "700", fontSize: 16, width: 20, textAlign: "center" }}>{m.vendor.slice(0, 1).toUpperCase()}</Text>} right={m.id === model.id ? <Check size={18} color={t.accent} /> : undefined} onPress={() => { setModel(m.id); setSheet(""); }} />)}</Sheet>
       <Sheet open={sheet === "history"} onClose={() => setSheet("")} title="History" tall>{history.length ? history.map((h) => <Row key={h.id} label={h.title || "Untitled chat"} onPress={() => { void chat.open(h.id); setSheet(""); }} right={<Pressable accessibilityLabel={`Delete ${h.title}`} hitSlop={8} onPress={() => Alert.alert(`Delete “${h.title}”?`, "This cannot be undone.", [{ text: "Cancel", style: "cancel" }, { text: "Delete", style: "destructive", onPress: () => { setHistory((l) => l.filter((x) => x.id !== h.id)); api.del(`/api/connect/chats/${h.id}`).catch(() => setNote("Could not delete that chat.")); } }])} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Trash2 size={16} color={t.muted} /></Pressable>} />) : <Muted>No chats yet. Start one from Core and it will be saved here.</Muted>}</Sheet>
       <VideoRefsSheet open={picking} onClose={() => setPicking(false)} title="Ingredients" projectId={current?.id} pics={pics} onPics={(l) => setPics(l.slice(0, MAX_ATTACH))} picMax={MAX_ATTACH} clips={[]} onClips={() => {}} clipMax={0} sounds={[]} onSounds={() => {}} soundMax={0} />

@@ -1,3 +1,4 @@
+import { pickDeviceDocs } from "@/lib/device-pick";
 import { AgentBall } from "@/components/NavIcons";
 import { useFloatingAtlas } from "@/lib/atlas/float";
 import { ArrowRight, Camera, Check, Download, Loader2, Pencil, Rotate3d, Search, Trash2, X, Box, Clapperboard, ChevronDown, FolderOpen, Layers, Mic, MonitorPlay, Music, Palette, Plus, SlidersHorizontal, LayoutTemplate, Workflow } from "lucide-react-native";
@@ -80,7 +81,7 @@ export default function DesignStudio() {
   // "+" adds a file from the device (any picture, video or sound) to Assets, and a picture also becomes the next ingredient, like the web.
   async function fromDevice() {
     if (!(await askRights())) return;
-    const r = await DocumentPicker.getDocumentAsync({ type: "*/*", copyToCacheDirectory: true, multiple: false }).catch(() => null);
+    const r = await pickDeviceDocs({ type: "*/*", copyToCacheDirectory: true, multiple: false }).catch(() => null);
     const a = r && !r.canceled ? r.assets?.[0] : null;
     if (!a) return;
     const kind = kindOf(a.name, a.mimeType ?? "");

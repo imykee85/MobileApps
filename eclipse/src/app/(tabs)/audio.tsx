@@ -1,3 +1,4 @@
+import { pickDeviceDocs } from "@/lib/device-pick";
 import { AgentBall } from "@/components/NavIcons";
 import { useFloatingAtlas } from "@/lib/atlas/float";
 import * as DocumentPicker from "expo-document-picker";
@@ -130,7 +131,7 @@ export default function AudioStudio() {
   const sizeOf = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1000))} KB`);
   async function pickRecording() {
     setError("");
-    const r = await DocumentPicker.getDocumentAsync({ type: ["audio/*", "video/*"], copyToCacheDirectory: true });
+    const r = await pickDeviceDocs({ type: ["audio/*", "video/*"], copyToCacheDirectory: true });
     if (r.canceled || !r.assets[0]) return;
     const a = r.assets[0];
     const f = { uri: a.uri, name: a.name, size: a.size ?? 0, type: a.mimeType ?? "" };

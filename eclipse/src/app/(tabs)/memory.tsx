@@ -1,3 +1,4 @@
+import { pickDeviceDocs } from "@/lib/device-pick";
 import { ArrowUp, ChevronLeft, ChevronsUpDown, Folder, Heart, Package, Palette, Plus, Trash2, Upload, User as UserIcon } from "lucide-react-native";
 import * as DocumentPicker from "expo-document-picker";
 import { memoryFileToText } from "@/lib/memory-file";
@@ -76,7 +77,7 @@ export default function Memory() {
   async function uploadFile() {
     if (busy) return;
     setMsg("");
-    const r = await DocumentPicker.getDocumentAsync({ type: "*/*", copyToCacheDirectory: true, multiple: false });
+    const r = await pickDeviceDocs({ type: "*/*", copyToCacheDirectory: true, multiple: false });
     if (r.canceled || !r.assets[0]) return;
     const a = r.assets[0];
     const name = a.name;

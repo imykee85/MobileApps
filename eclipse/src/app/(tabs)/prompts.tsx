@@ -1,3 +1,4 @@
+import { pickDeviceDocs } from "@/lib/device-pick";
 import * as Clipboard from "expo-clipboard";
 import * as DocumentPicker from "expo-document-picker";
 import { File as FsFile } from "expo-file-system";
@@ -110,7 +111,7 @@ export default function Prompts() {
   }
   async function addFile() {
     setNote("");
-    const r = await DocumentPicker.getDocumentAsync({ type: "*/*", copyToCacheDirectory: true, multiple: true }).catch(() => null);
+    const r = await pickDeviceDocs({ type: "*/*", copyToCacheDirectory: true, multiple: true }).catch(() => null);
     if (!r || r.canceled) return;
     const next = [...docs];
     for (const a of r.assets) {

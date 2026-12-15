@@ -1,3 +1,4 @@
+import { pickDeviceDocs } from "@/lib/device-pick";
 import { useFloatingAtlas } from "@/lib/atlas/float";
 import * as Clipboard from "expo-clipboard";
 import * as DocumentPicker from "expo-document-picker";
@@ -100,7 +101,7 @@ export default function TreatmentScreen() {
   }
   async function attach() {
     setError("");
-    const r = await DocumentPicker.getDocumentAsync({ type: "*/*", copyToCacheDirectory: true, multiple: true }).catch(() => null);
+    const r = await pickDeviceDocs({ type: "*/*", copyToCacheDirectory: true, multiple: true }).catch(() => null);
     if (!r || r.canceled) return;
     const next = [...files];
     for (const a of r.assets) {

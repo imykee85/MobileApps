@@ -1,3 +1,4 @@
+import { pickDeviceDocs } from "@/lib/device-pick";
 import * as DocumentPicker from "expo-document-picker";
 import { Alert } from "@/components/AppAlert";
 import { AtSign, Music, Play, Plus, Trash2, X } from "lucide-react-native";
@@ -40,7 +41,7 @@ function UploadDialog({ open, onClose, onDone }: { open: boolean; onClose: () =>
   useEffect(() => { if (open) { setFile(null); setName(""); setErr(""); setBusy(false); } }, [open]);
   async function choose() {
     setErr("");
-    const r = await aside(() => DocumentPicker.getDocumentAsync({ type: ["image/*", "video/*", "audio/*"], copyToCacheDirectory: true }).catch(() => null));
+    const r = await aside(() => pickDeviceDocs({ type: ["image/*", "video/*", "audio/*"], copyToCacheDirectory: true }).catch(() => null));
     if (!r || r.canceled || !r.assets[0]) return;
     const a = r.assets[0];
     const k = kindOf(a.name, a.mimeType ?? "");
