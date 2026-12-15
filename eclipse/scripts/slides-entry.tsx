@@ -122,7 +122,8 @@ function showPage() {
   const play = () => {
     reset();
     figures.forEach((f) => {
-      f.col.querySelectorAll<HTMLElement>(".sf-bar i").forEach((el, i) => timers.push(window.setTimeout(() => el.classList.add("on"), i * 90)));
+      // the stripes light from the bottom up, like the website's chart
+      Array.from(f.col.querySelectorAll<HTMLElement>(".sf-bar i")).reverse().forEach((el, i) => timers.push(window.setTimeout(() => el.classList.add("on"), i * 90)));
       if (!f.num) return;
       const num = f.num, t0 = Date.now(), dur = 1600;
       const id = window.setInterval(() => {

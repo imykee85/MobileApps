@@ -36,6 +36,8 @@ function Film({ onClose }: { onClose: () => void }) {
           {/* the screen starts with the One canvas section: the film sits inside it, above its heading, on the section's own background */}
           <View style={{ height: insets.top + 32 }} />
           <HomePage scrollY={sy - (insets.top + 32)} viewH={vh} film={<VideoView player={player} style={{ width: "100%", height: "100%" }} contentFit="cover" nativeControls />} />
+          {/* two empty lines under the last section so its text does not run into the edge of the phone */}
+          <View style={{ height: 64 }} />
         </ScrollView>
         <Pressable accessibilityLabel="Close" onPress={onClose} hitSlop={10} style={{ position: "absolute", top: insets.top + 8, right: 16, width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(0,0,0,0.12)", alignItems: "center", justifyContent: "center", zIndex: 5 }}>
           <X size={24} color="#111" />
