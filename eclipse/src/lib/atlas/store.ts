@@ -7,7 +7,7 @@ import { toolLines, type ToolDef } from "./tools";
 
 // The Atlas chat, copied from the web store: one conversation kept in memory and saved to the account (the same /api/chat-state keys the website uses, so a chat started
 // on the site continues here), a history of earlier chats, and the buttons Atlas offers. Atlas only PROPOSES; the screen (the host) does the work when one is pressed.
-export type Act = { id: string; kind: "generate" | "use_prompt" | "reply" | "make" | "tool"; label: string; prompt?: string; count?: number; tool?: string; params?: Record<string, unknown>; page?: string; used?: boolean };
+export type Act = { id: string; kind: "generate" | "use_prompt" | "reply" | "make" | "tool"; label: string; prompt?: string; count?: number; asset?: "image" | "video"; ratio?: string; tool?: string; params?: Record<string, unknown>; page?: string; used?: boolean };
 export type Attach = { kind: "picture" | "video"; id: string; name: string; url?: string };
 export type AttachedDoc = { name: string; text?: string; pdf?: string };
 export type Frame = { id: string; label: string; sec: number; used?: string };
@@ -23,6 +23,8 @@ export type Host = {
   generate: (o: { prompt?: string; count?: number }) => Promise<string>;
   controls?: { options: () => string[]; apply: (p: ControlPatch) => { set: string[]; refused: string[] } | Promise<{ set: string[]; refused: string[] }> };
   runTool?: (id: string, params: Record<string, unknown>) => Promise<string> | string;
+  // Design Studio Motion: makes a picture or clip Atlas proposed and attaches it to the motion. Resolves with "" when it was started, or a plain reason.
+  make?: (o: { kind: "image" | "video"; prompt: string; ratio?: string }) => Promise<string>;
   dom?: () => DomControl[];
   useFrame?: (frame: { id: string; label: string; url?: string }, as: "start" | "ingredient") => Promise<string> | string;
 };
@@ -145,7 +147,7 @@ async function ask(atts: Attach[], docs: AttachedDoc[] = []) {
     const pdfs = docs.filter((d) => d.pdf !== undefined).map((d) => ({ name: d.name, pdf: d.pdf }));
     const dom = (host?.dom?.() ?? []);
     const videos = atts.filter((a) => a.kind === "video").map((a) => ({ id: a.id, label: a.name, role: "added in the chat" }));
-    const start = await api.post<{ runId?: string; error?: string }>("/api/agent/chat", { agent: choice.agent, effort: choice.effort, background: true, messages: history, documents: pdfs, context: { page: host?.page ?? "studio", ...base, dom: dom.map((c) => domLine(c)).slice(0, 90), tools: [...(base.tools ?? []), ...toolLines(domTools(dom.length > 0))], pictures, videos, options: host?.controls?.options(), make: false } });
+    const start = await api.post<{ runId?: string; error?: string }>("/api/agent/chat", { agent: choice.agent, effort: choice.effort, background: true, messages: history, documents: pdfs, context: { page: host?.page ?? "studio", ...base, dom: dom.map((c) => domLine(c)).slice(0, 90), tools: [...(base.tools ?? []), ...toolLines(domTools(dom.length > 0))], pictures, videos, options: host?.controls?.options(), make: !!host?.make } });
     if (!start.runId) throw new Error(start.error ?? "The agent couldn't answer. Please try again.");
     runId = start.runId;
     if (stopFlag) { await api.post(`/api/agent/runs/${start.runId}`, { action: "stop" }).catch(() => {}); add({ role: "agent", text: "Stopped.", note: true }); return; }
@@ -224,6 +226,14 @@ export const atlas: Record<string, any> & { send: (raw: string, atts?: Attach[],
     const mark = () => setMsgs(messages.map((m) => (m.id === msgId ? { ...m, actions: m.actions?.map((a) => (a.id === actId ? { ...a, used: true } : a)) } : m)));
     if (act.kind === "reply") { mark(); atlas.send(act.label); return; }
     if (!host) { add({ role: "agent", text: "Open Image Studio and I can do that there.", note: true }); return; }
+    if (act.kind === "make") {
+      if (!host.make) { add({ role: "agent", text: "Open Design Studio's Motion tab and I can make it there.", note: true }); return; }
+      mark();
+      add({ role: "agent", text: act.asset === "video" ? "Making the clip. I'll attach it to your motion when it's ready." : "Making the picture. I'll attach it to your motion when it's ready.", note: true });
+      const why = await host.make({ kind: act.asset ?? "image", prompt: act.prompt ?? "", ratio: act.ratio });
+      if (why) add({ role: "agent", text: `I couldn't make it: ${why}`, note: true, error: true });
+      return;
+    }
     if (act.kind === "use_prompt") { host.setPrompt(act.prompt ?? ""); mark(); add({ role: "agent", text: "Done. The prompt is in your prompt box.", note: true }); return; }
     if (act.kind === "tool" && DOM_IDS.has(act.tool ?? "")) { mark(); const why = await runDom(act.tool ?? "", act.params ?? {}); add({ role: "agent", text: why ? `I couldn't do that: ${why}` : `Done: ${act.label}.`, note: true, error: !!why }); return; }
     if (act.kind === "tool") {

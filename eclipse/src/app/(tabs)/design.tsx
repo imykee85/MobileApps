@@ -27,6 +27,8 @@ import { Text, TextInput } from "@/components/AppText";
 import { AtlasPanel } from "@/components/AtlasPanel";
 import { useAtlasHost } from "@/lib/atlas/store";
 import { toolLines, type ToolDef } from "@/lib/atlas/tools";
+import { makeAsset } from "@/lib/make-asset";
+import type { ImageModel } from "@/lib/types";
 import { Page } from "@/components/Shell";
 import { useTheme } from "@/theme";
 
@@ -163,7 +165,7 @@ export default function DesignStudio() {
   const [motions, setMotions] = useState<MotionSummary[] | null>(null);
   const [openMotion, setOpenMotion] = useState<string | null>(null);
   const dock = useDock();
-  const editHost = useRef<{ set: (t: string) => void; send: () => Promise<string>; tools: () => ToolDef[]; run: (id: string, p: Record<string, unknown>) => Promise<string> | string } | null>(null);
+  const editHost = useRef<{ set: (t: string) => void; send: () => Promise<string>; tools: () => ToolDef[]; run: (id: string, p: Record<string, unknown>) => Promise<string> | string; make: (o: { kind: "image" | "video"; prompt: string; ratio?: string }) => Promise<string> } | null>(null);
   const [kitText, setKitText] = useState(""); const [kitUrl, setKitUrl] = useState(""); const [kitBusy, setKitBusy] = useState(false);
   const loadMotions = useCallback(() => apiRef.current.get<{ items?: MotionSummary[] }>("/api/design/motion").then((r) => setMotions(r.items ?? [])).catch(() => setMotions([])), []);
   const loadKits = useCallback(() => apiRef.current.get<{ items?: BrandKitItem[] }>("/api/design/brand-kits").then((r) => setKits(r.items ?? [])).catch(() => {}), []);
@@ -249,6 +251,20 @@ export default function DesignStudio() {
       if (tab !== "3d") return "Motion graphics are made on the website for now.";
       if (!canGo) return reason || "Describe the model first.";
       await go(); return "";
+    },
+    make: async (o) => {
+      if (tab !== "motion") return "Open the Motion tab and I can make it there.";
+      if (openMotion) return (await editHost.current?.make(o)) ?? "Open the motion first.";
+      if (o.kind === "image" ? mpics.length >= 8 : ms.clips.length >= 4) return o.kind === "image" ? "This motion already has 8 pictures. Remove one first." : "This motion already has 4 clips. Remove one first.";
+      const models = await apiRef.current.get<{ models?: ImageModel[] }>("/api/models").then((r) => r.models ?? []).catch(() => [] as ImageModel[]);
+      void makeAsset(apiRef.current, { kind: o.kind, prompt: o.prompt, ratio: o.ratio ?? ms.aspect, defaults: ms.defaults, models, projectId: current?.id ?? null }).then(async (r) => {
+        if (!r.ok) { setError(r.error); return; }
+        if (r.asset.kind === "image") {
+          const g = await apiRef.current.get<{ imageUrl?: string | null }>(`/api/generations/${r.asset.id}`).catch(() => null);
+          setMpics((l) => [...l, { type: "render" as const, id: r.asset.id, label: r.asset.label, url: g?.imageUrl ?? "" }].slice(0, 8));
+        } else setMs((x) => ({ ...x, clips: [...x.clips, { id: r.asset.id, label: r.asset.label, duration: r.asset.sec ?? undefined }].slice(0, 4) }));
+      });
+      return "";
     },
     runTool: (id, p) => {
       if (tab === "motion" && id !== "set_tab") return openMotion ? (editHost.current?.run(id, p) ?? "Open the motion first.") : runComposer(id, p);

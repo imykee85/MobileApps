@@ -1,6 +1,8 @@
 import { Alert } from "@/components/AppAlert";
 import { ArrowLeft, Download, MessageSquarePlus, Pause, Pencil, Play, Repeat, Send, Shuffle, Square, Star, Trash2, X } from "lucide-react-native";
 import type { ToolDef } from "@/lib/atlas/tools";
+import { makeAsset } from "@/lib/make-asset";
+import type { ImageModel } from "@/lib/types";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
@@ -19,7 +21,7 @@ const STEPS = ["Plan", "Write", "Review", "Finish"];
 const STATUS_TEXT: Record<MotionStatus, string> = { planning: "Planning the motion", writing: "Writing the composition", reviewing: "Reviewing the motion", approval: "Waiting for your approval", finishing: "Adding the sound", ready: "Ready", failed: "Failed", stopped: "Stopped" };
 const fmt = (x: number) => `${Math.floor(x / 60)}:${(x % 60).toFixed(1).padStart(4, "0")}`;
 
-export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, uploadVideoFile, atlas, register }: { atlas?: React.ReactNode; register?: (h: { set: (t: string) => void; send: () => Promise<string>; tools: () => ToolDef[]; run: (id: string, p: Record<string, unknown>) => Promise<string> | string } | null) => void; id: string; token: string; kits: BrandKitItem[]; onBack: () => void; onRecreate: (r: { prompt: string; settings: MotionSettings }) => void; projectId?: string | null; uploadVideoFile: (uri: string, name: string, title: string) => Promise<void> }) {
+export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, uploadVideoFile, atlas, register }: { atlas?: React.ReactNode; register?: (h: { set: (t: string) => void; send: () => Promise<string>; tools: () => ToolDef[]; run: (id: string, p: Record<string, unknown>) => Promise<string> | string; make: (o: { kind: "image" | "video"; prompt: string; ratio?: string }) => Promise<string> } | null) => void; id: string; token: string; kits: BrandKitItem[]; onBack: () => void; onRecreate: (r: { prompt: string; settings: MotionSettings }) => void; projectId?: string | null; uploadVideoFile: (uri: string, name: string, title: string) => Promise<void> }) {
   const t = useTheme();
   const api = useApi(); const apiRef = useRef(api); apiRef.current = api;
   const player = useRef<PlayerApi>(null);
@@ -76,12 +78,13 @@ export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, u
     player.current?.exportMp4({ short: dl.short, fps: dl.fps, blur: dl.blur, name, keep: dl.keep ? (uri, nm) => uploadVideoFile(uri, nm, `${m?.title ?? "Motion"} v${v.n}`) : async () => { throw new Error("skip"); } });
   }
   const sendRef = useRef<() => Promise<string>>(async () => "");
+  const makeRef = useRef<(o: { kind: "image" | "video"; prompt: string; ratio?: string }) => Promise<string>>(async () => "The motion is still loading.");
   const hostRef = useRef<{ tools: () => ToolDef[]; run: (id: string, p: Record<string, unknown>) => Promise<string> | string }>({ tools: () => [], run: () => "Open the motion first." });
   const dockRef = useRef<React.ReactNode>(null);
   const nUnused = v?.comments.filter((c) => !c.used).length ?? 0;
   useEffect(() => { setDock(dockRef.current); }, [text, busy, v?.id, v?.code, nUnused, t.bg, t.accent]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => setDock(null), []);
-  useEffect(() => { register?.({ set: setText, send: () => sendRef.current(), tools: () => hostRef.current.tools(), run: (i, q) => hostRef.current.run(i, q) }); return () => register?.(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { register?.({ set: setText, send: () => sendRef.current(), tools: () => hostRef.current.tools(), run: (i, q) => hostRef.current.run(i, q), make: (o) => makeRef.current(o) }); return () => register?.(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (missing) return <View style={{ gap: 12 }}><Pressable onPress={onBack} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><ArrowLeft size={16} color={t.fg} /><Text style={{ color: t.fg, fontSize: 16 }}>Motion</Text></Pressable><Text style={{ color: t.muted, fontSize: 15 }}>This motion was deleted.</Text></View>;
   if (!m || !v) return <ActivityIndicator color={t.accent} style={{ marginTop: 40 }} />;
   const [aw, ah] = v.aspect.split(":").map(Number);
@@ -134,6 +137,18 @@ export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, u
       }
       return "That tool isn't on this screen.";
     },
+  };
+  makeRef.current = async (o) => {
+    if (o.kind === "image" ? m.settings.refs.length >= 8 : m.settings.clips.length >= 4) return o.kind === "image" ? "This motion already has 8 pictures." : "This motion already has 4 clips.";
+    const models = await api.get<{ models?: ImageModel[] }>("/api/models").then((r) => r.models ?? []).catch(() => [] as ImageModel[]);
+    void makeAsset(api, { kind: o.kind, prompt: o.prompt, ratio: o.ratio ?? v.aspect ?? m.settings.aspect, defaults: m.settings.defaults, models, projectId: projectId ?? null }).then(async (r) => {
+      if (!r.ok) { setError(r.error); return; }
+      const cur = await api.get<MotionItem>(`/api/design/motion/${id}`).catch(() => null);
+      const st = (cur?.settings ?? m.settings) as MotionSettings;
+      const settings = r.asset.kind === "image" ? { refs: [...st.refs, { type: "render", id: r.asset.id, label: r.asset.label }] } : { clips: [...st.clips, { id: r.asset.id, label: r.asset.label }] };
+      try { await api.patch(`/api/design/motion/${id}`, { settings }); await load(); setNote(r.asset.kind === "image" ? `Added picture @${st.refs.length + 1}. Ask for a change to use it.` : `Added clip V${st.clips.length + 1}. Ask for a change to use it.`); } catch (e) { setError(errText(e)); }
+    });
+    return "";
   };
   const step = STEP_OF[v.status];
   const chip = (label: string, onPress: () => void, o: { icon?: React.ReactNode; on?: boolean; off?: boolean } = {}) => <Pressable key={label} disabled={o.off} onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: 4, height: 34, paddingHorizontal: 9, borderRadius: 17, borderWidth: 1, borderColor: o.on ? t.accent : t.line2, backgroundColor: t.card, opacity: o.off ? 0.5 : 1 }}>{o.icon}<Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{label}</Text></Pressable>;
