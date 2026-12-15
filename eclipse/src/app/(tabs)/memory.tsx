@@ -1,11 +1,13 @@
-import { ArrowUp, Brain, Folder, Heart, Package, Palette, Plus, Trash2, Upload, User as UserIcon } from "lucide-react-native";
+import { ArrowUp, ChevronLeft, ChevronsUpDown, Folder, Heart, Package, Palette, Plus, Trash2, Upload, User as UserIcon } from "lucide-react-native";
 import * as DocumentPicker from "expo-document-picker";
 import { memoryFileToText } from "@/lib/memory-file";
 import { ImportMemory } from "@/components/ImportMemory";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, Pressable, ScrollView, View } from "react-native";
+import { Animated, Easing, PanResponder, Pressable, ScrollView, View } from "react-native";
+import { useRouter } from "expo-router";
 import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
 import { Text, TextInput } from "@/components/AppText";
+import { MenuPick } from "@/components/MenuPick";
 import { Page } from "@/components/Shell";
 import { Spinner } from "@/components/kit";
 import { CnBtn, CnModal, ConnectNav } from "@/components/connect/kit";
@@ -20,7 +22,7 @@ const TOPICS = [
   { id: "characters", label: "Characters", icon: UserIcon, ring: 1, angle: 30 }, { id: "tastes", label: "Tastes", icon: Heart, ring: 1, angle: 210 },
 ] as const;
 const ORDER = ["projects", "products", "characters", "style", "tastes"];
-const SIZE = 300, NODE = 52;
+const SIZE = 330, NODE = 52;
 
 function Spin({ seconds, reverse, children }: { seconds: number; reverse?: boolean; children: (back: Animated.AnimatedInterpolation<string>) => React.ReactNode }) {
   const v = useRef(new Animated.Value(0)).current;
@@ -55,6 +57,9 @@ export default function Memory() {
   const [msg, setMsg] = useState("");
   const [importing, setImporting] = useState(false);
   const [busy, setBusy] = useState(false);
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const swipe = useRef(PanResponder.create({ onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 8 && Math.abs(g.dy) > Math.abs(g.dx), onPanResponderRelease: (_, g) => { if (g.dy < -20) setOpen(true); else if (g.dy > 20) setOpen(false); } })).current;
   const load = useCallback(() => api.get<{ items: Item[] }>("/api/memory").then((r) => setItems(r.items ?? [])).catch((e) => { setItems([]); setMsg(errText(e)); }), [api]);
   useEffect(() => { load(); }, [load]);
   const counts = useMemo(() => { const c: Record<string, number> = {}; for (const i of items ?? []) c[i.topic] = (c[i.topic] ?? 0) + 1; return c; }, [items]);
@@ -103,7 +108,7 @@ export default function Memory() {
     const a = (x.angle - 90) * Math.PI / 180;
     return (
       <Animated.View key={x.id} style={{ position: "absolute", left: SIZE / 2 + Math.cos(a) * r - NODE / 2, top: SIZE / 2 + Math.sin(a) * r - NODE / 2, width: NODE, height: NODE, transform: [{ rotate: back }] }}>
-        <Pressable accessibilityLabel={`${x.label}, ${counts[x.id] ?? 0}`} onPress={() => { setSaveTopic(x.id); setTopic(topic === x.id ? null : x.id); }}
+        <Pressable accessibilityLabel={`${x.label}, ${counts[x.id] ?? 0}`} onPress={() => { const next = topic === x.id ? null : x.id; setSaveTopic(x.id); setTopic(next); setOpen(!!next); }}
           style={{ width: NODE, height: NODE, borderRadius: NODE / 2, backgroundColor: dark ? "#f6f3ee" : "#141414", alignItems: "center", justifyContent: "center", borderWidth: on ? 3 : 0, borderColor: t.accent }}>
           <Ic size={19} color={dark ? "#141414" : "#f6f3ee"} />
           {counts[x.id] ? <View style={{ position: "absolute", top: -7, right: -7, minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.onAccent, fontSize: 11, fontWeight: "600" }}>{counts[x.id]}</Text></View> : null}
@@ -113,21 +118,24 @@ export default function Memory() {
   };
 
   const footer = (
-    <View style={{ padding: 12, gap: 8, backgroundColor: t.bg }}>
+    <View style={{ paddingHorizontal: 12, paddingBottom: 12, gap: 8, backgroundColor: t.bg }}>
+      <Pressable accessibilityLabel="Show history" onPress={() => setOpen((o) => !o)} {...swipe.panHandlers} style={{ height: 30, alignItems: "center", justifyContent: "center", opacity: open || !(items && items.length) ? 0 : 1 }}><View style={{ width: 38, height: 5, borderRadius: 3, backgroundColor: t.muted2 }} /></Pressable>
       {msg ? <Text style={{ color: t.danger, fontSize: 14, textAlign: "center" }}>{msg}</Text> : null}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 8, borderWidth: 1, borderColor: t.line2, borderRadius: 999, backgroundColor: t.box }}>
+      <View {...swipe.panHandlers} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 8, borderWidth: 1, borderColor: t.line2, borderRadius: 999, backgroundColor: t.box }}>
         <Pressable accessibilityLabel="Upload a file" onPress={() => void uploadFile()} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.active, alignItems: "center", justifyContent: "center" }}><Plus size={18} color={t.fg} /></Pressable>
         <TextInput value={text} onChangeText={setText} placeholder="Add a memory" placeholderTextColor={t.placeholder} maxLength={400} style={{ flex: 1, minWidth: 0, color: t.fg, fontSize: 15 }} onSubmitEditing={() => void add()} returnKeyType="done" />
-        <Pressable accessibilityLabel="Topic for this memory" onPress={() => setSaveTopic(ORDER[(ORDER.indexOf(saveTopic) + 1) % ORDER.length])} style={{ height: 36, paddingHorizontal: 12, borderWidth: 1, borderColor: t.line2, borderRadius: 999, backgroundColor: t.input, justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 13 }}>{TOPICS.find((x) => x.id === saveTopic)?.label}</Text></Pressable>
+        <MenuPick options={TOPICS.map((x) => ({ id: x.id, label: x.label }))} value={saveTopic} onChange={(v) => { setSaveTopic(v); setTopic(v); }}>
+          <View style={{ height: 36, paddingLeft: 14, paddingRight: 10, borderWidth: 1, borderColor: t.line2, borderRadius: 999, backgroundColor: t.input, flexDirection: "row", alignItems: "center", gap: 6 }}><Text style={{ color: t.fg, fontSize: 13 }}>{TOPICS.find((x) => x.id === saveTopic)?.label}</Text><ChevronsUpDown size={13} color={t.muted} /></View>
+        </MenuPick>
         <Pressable accessibilityLabel="Save memory" disabled={!text.trim() || busy} onPress={() => void add()} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: text.trim() && !busy ? t.accent : t.line, alignItems: "center", justifyContent: "center" }}><ArrowUp size={18} color={t.onAccent} /></Pressable>
       </View>
     </View>
   );
 
   return (
-    <Page title="Memory" footer={footer}>
+    <Page title="Memory" footer={footer} scroll={false} pad={false}><View style={{ flex: 1, padding: 16 }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Brain size={18} color={t.fg} /><Text style={{ color: t.fg, fontSize: 17, fontWeight: "600" }}>Memory</Text></View>
+        <Pressable accessibilityLabel="Back to Core" onPress={() => (router.canGoBack() ? router.back() : router.navigate("/core" as never))} hitSlop={8} style={{ width: 40, height: 44, justifyContent: "center", marginLeft: -8 }}><ChevronLeft size={24} color={t.fg} /></Pressable>
         <Pressable onPress={() => setImporting(true)} style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingHorizontal: 16, borderRadius: 999, backgroundColor: t.accent }}><Upload size={15} color={t.onAccent} /><Text style={{ color: t.onAccent, fontSize: 14, fontWeight: "500" }}>Import</Text></Pressable>
       </View>
       <View style={{ alignItems: "center", marginTop: 6 }}>
@@ -135,7 +143,7 @@ export default function Memory() {
         <Text style={{ color: t.muted, fontSize: 18, fontWeight: "500", marginTop: 4 }}>{items === null ? "Loading…" : items.length === 0 ? "Nothing remembered yet" : `${items.length} thing${items.length > 1 ? "s" : ""} remembered`}</Text>
       </View>
 
-      <View style={{ alignItems: "center", marginVertical: 18 }}>
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
         <View style={{ width: SIZE + NODE, height: SIZE + NODE, alignItems: "center", justifyContent: "center" }}>
           <View style={{ width: SIZE, height: SIZE }}>
             <View style={{ position: "absolute", left: 0, top: 0, width: SIZE, height: SIZE, borderRadius: SIZE / 2, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2 }} />
@@ -147,19 +155,24 @@ export default function Memory() {
         </View>
       </View>
 
-      <ConnectNav current="/memory" />
-      <View style={{ gap: 8, marginTop: 12 }}>
-        {items === null ? <Spinner /> : shown.map((i) => (
-          <View key={i.id} style={{ padding: 12, paddingRight: 44, borderWidth: 1, borderColor: t.line2, borderRadius: 16, backgroundColor: t.card, gap: 4 }}>
-            <Text style={{ color: t.accent, fontSize: 11, fontWeight: "600", letterSpacing: 0.7, textTransform: "uppercase" }}>{TOPICS.find((x) => x.id === i.topic)?.label}</Text>
-            <Text style={{ color: t.fg, fontSize: 14, lineHeight: 20 }}>{i.text}</Text>
-            {i.source === "agent" ? <Text style={{ color: t.muted2, fontSize: 12 }}>saved by the assistant</Text> : null}
-            <Pressable accessibilityLabel="Forget this" onPress={() => void remove(i.id)} hitSlop={8} style={{ position: "absolute", top: 8, right: 8, width: 30, height: 30, alignItems: "center", justifyContent: "center" }}><Trash2 size={15} color={t.muted} /></Pressable>
-          </View>
-        ))}
-      </View>
-
+      {open ? <Pressable onPress={() => setOpen(false)} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} /> : null}
+      {open ? (
+        <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "62%", paddingHorizontal: 10, paddingBottom: 12, borderWidth: 1, borderColor: t.line2, borderRadius: 22, backgroundColor: t.card }}>
+          <Pressable accessibilityLabel="Hide history" onPress={() => setOpen(false)} {...swipe.panHandlers} style={{ height: 30, alignItems: "center", justifyContent: "center" }}><View style={{ width: 38, height: 5, borderRadius: 3, backgroundColor: t.muted2 }} /></Pressable>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 4 }}>
+            <ConnectNav current="/memory" />
+            {items === null ? <Spinner /> : shown.map((i) => (
+              <View key={i.id} style={{ padding: 12, paddingRight: 44, borderWidth: 1, borderColor: t.line2, borderRadius: 16, backgroundColor: t.input, gap: 4 }}>
+                <Text style={{ color: t.accent, fontSize: 11, fontWeight: "600", letterSpacing: 0.7, textTransform: "uppercase" }}>{TOPICS.find((x) => x.id === i.topic)?.label}</Text>
+                <Text style={{ color: t.fg, fontSize: 14, lineHeight: 20 }}>{i.text}</Text>
+                {i.source === "agent" ? <Text style={{ color: t.muted2, fontSize: 12 }}>saved by the assistant</Text> : null}
+                <Pressable accessibilityLabel="Forget this" onPress={() => void remove(i.id)} hitSlop={8} style={{ position: "absolute", top: 8, right: 8, width: 30, height: 30, alignItems: "center", justifyContent: "center" }}><Trash2 size={15} color={t.muted} /></Pressable>
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
       <ImportMemory open={importing} onClose={() => setImporting(false)} onImported={(added, skipped) => { setMsg(`Added ${added} ${added === 1 ? "memory" : "memories"}${skipped ? ` (${skipped} skipped, memory is full)` : ""}.`); load(); }} />
-    </Page>
+    </View></Page>
   );
 }
