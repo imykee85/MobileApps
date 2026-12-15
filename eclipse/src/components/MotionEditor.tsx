@@ -1,5 +1,6 @@
 import { Alert } from "@/components/AppAlert";
 import { ArrowLeft, Download, MessageSquarePlus, Pause, Pencil, Play, Repeat, Send, Shuffle, Square, Star, Trash2, X } from "lucide-react-native";
+import type { ToolDef } from "@/lib/atlas/tools";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
@@ -18,7 +19,7 @@ const STEPS = ["Plan", "Write", "Review", "Finish"];
 const STATUS_TEXT: Record<MotionStatus, string> = { planning: "Planning the motion", writing: "Writing the composition", reviewing: "Reviewing the motion", approval: "Waiting for your approval", finishing: "Adding the sound", ready: "Ready", failed: "Failed", stopped: "Stopped" };
 const fmt = (x: number) => `${Math.floor(x / 60)}:${(x % 60).toFixed(1).padStart(4, "0")}`;
 
-export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, uploadVideoFile, atlas, register }: { atlas?: React.ReactNode; register?: (h: { set: (t: string) => void; send: () => Promise<string> } | null) => void; id: string; token: string; kits: BrandKitItem[]; onBack: () => void; onRecreate: (r: { prompt: string; settings: MotionSettings }) => void; projectId?: string | null; uploadVideoFile: (uri: string, name: string, title: string) => Promise<void> }) {
+export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, uploadVideoFile, atlas, register }: { atlas?: React.ReactNode; register?: (h: { set: (t: string) => void; send: () => Promise<string>; tools: () => ToolDef[]; run: (id: string, p: Record<string, unknown>) => Promise<string> | string } | null) => void; id: string; token: string; kits: BrandKitItem[]; onBack: () => void; onRecreate: (r: { prompt: string; settings: MotionSettings }) => void; projectId?: string | null; uploadVideoFile: (uri: string, name: string, title: string) => Promise<void> }) {
   const t = useTheme();
   const api = useApi(); const apiRef = useRef(api); apiRef.current = api;
   const player = useRef<PlayerApi>(null);
@@ -71,16 +72,63 @@ export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, u
     player.current?.exportMp4({ short: dl.short, fps: dl.fps, blur: dl.blur, name, keep: dl.keep ? (uri, nm) => uploadVideoFile(uri, nm, `${m?.title ?? "Motion"} v${v.n}`) : async () => { throw new Error("skip"); } });
   }
   const sendRef = useRef<() => Promise<string>>(async () => "");
+  const hostRef = useRef<{ tools: () => ToolDef[]; run: (id: string, p: Record<string, unknown>) => Promise<string> | string }>({ tools: () => [], run: () => "Open the motion first." });
   const dockRef = useRef<React.ReactNode>(null);
   const nUnused = v?.comments.filter((c) => !c.used).length ?? 0;
   useEffect(() => { setDock(dockRef.current); }, [text, busy, v?.id, v?.code, nUnused, t.bg, t.accent]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => setDock(null), []);
-  useEffect(() => { register?.({ set: setText, send: () => sendRef.current() }); return () => register?.(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { register?.({ set: setText, send: () => sendRef.current(), tools: () => hostRef.current.tools(), run: (i, q) => hostRef.current.run(i, q) }); return () => register?.(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (missing) return <View style={{ gap: 12 }}><Pressable onPress={onBack} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><ArrowLeft size={16} color={t.fg} /><Text style={{ color: t.fg, fontSize: 16 }}>Motion</Text></Pressable><Text style={{ color: t.muted, fontSize: 15 }}>This motion was deleted.</Text></View>;
   if (!m || !v) return <ActivityIndicator color={t.accent} style={{ marginTop: 40 }} />;
   const [aw, ah] = v.aspect.split(":").map(Number);
   const unused = v.comments.filter((c) => !c.used);
   sendRef.current = async () => { if (!v.code) return "This version has no motion to change yet."; if (!text.trim() && !unused.length) return "Write what to change first."; await newVersion({ action: "edit", from: v.id, text }); return ""; };
+  // What Atlas can do in the editor (the web's list): each runs exactly as if the person had pressed that button.
+  const ready = !!v.code, loadingWhy = "the motion is still being made";
+  hostRef.current = {
+    tools: () => [
+      { id: "play", label: "Play", does: "Plays the motion in the preview.", ready, reason: loadingWhy },
+      { id: "pause", label: "Pause", does: "Pauses the preview.", ready, reason: loadingWhy },
+      { id: "seek", label: "Go to a moment", params: `seconds: 0 to ${v.duration}`, does: "Moves the playhead to a moment so you can look at it.", ready, reason: loadingWhy },
+      { id: "comment_at", label: "Comment at a moment", params: "seconds, x and y (0 to 1, the spot in the frame: 0.5, 0.5 is the centre), text (the change wanted there)", does: "Pins a comment to a moment and spot. Comments are included the next time an edit is sent.", ready, reason: loadingWhy },
+      { id: "select_version", label: "Open a version", params: `version: a number (${vs.slice(-8).map((x) => x.n).join(", ")})`, does: "Shows that version in the preview and edits continue from it.", ready: vs.length > 1, reason: "there is only one version" },
+      { id: "star", label: "Star or unstar", params: "starred: true or false", does: "Marks this version as a favourite (or removes the mark).", ready: true },
+      { id: "rename", label: "Rename the motion", params: "title: the new name", does: "Renames the motion.", ready: true },
+      { id: "adapt_format", label: "Adapt to another aspect ratio", params: `aspect: one of ${MOTION_ASPECTS.filter((a) => a !== v.aspect).join(", ")}`, does: "Remix: recomposes every shot for the new frame as a new version (uses credits for the writing).", ready, reason: loadingWhy },
+      { id: "recreate", label: "Recreate", does: "Remix: loads this motion's prompt, files and settings into the composer to tweak and run again.", ready: true },
+      { id: "brand_kit_from_motion", label: "Brand kit from this motion", does: "Remix: makes a new brand kit from this motion's colours, fonts and style.", ready, reason: loadingWhy },
+      { id: "add_to_brand_kit", label: "Add to a brand kit", does: "Remix: opens the Remix window to add this motion as an example in a brand kit. The person picks the kit.", ready, reason: loadingWhy },
+      { id: "download", label: "Download", does: "Opens the Download window (1080p or 4K, 24/30/60 fps, motion blur). The person chooses and presses Download.", ready, reason: loadingWhy },
+      { id: "show_tab", label: "Versions list", params: "tab: versions", does: "Shows the Versions list.", ready: true },
+      { id: "retry_version", label: "Try again", does: "Starts the failed or stopped version again.", ready: v.status === "failed" || v.status === "stopped", reason: "this version did not fail" },
+      { id: "stop_version", label: "Stop", does: "Stops the version that is being made.", ready: RUNNING.has(v.status), reason: "nothing is being made" },
+      { id: "approve_sound", label: "Approve the sound", does: "Approves the quoted sound parts so they start (uses credits).", ready: v.status === "approval" && !!v.audio, reason: "no sound is waiting for approval" },
+      { id: "decline_sound", label: "Decline the sound", does: "Declines the quoted sound parts; the motion stays silent.", ready: v.status === "approval" && !!v.audio, reason: "no sound is waiting for approval" },
+    ],
+    run: async (tool, q) => {
+      const num = (k: string) => Number(q[k]);
+      switch (tool) {
+        case "play": player.current?.play(); return "";
+        case "pause": player.current?.pause(); return "";
+        case "seek": { const x = Math.min(v.duration, Math.max(0, num("seconds") || 0)); player.current?.seek(x); setTime(x); return ""; }
+        case "comment_at": { const text = String(q.text ?? "").trim(); if (!text) return "Say what the comment should be."; const c01 = (n: number) => (Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0.5); await act({ action: "comment", t: Math.min(v.duration, Math.max(0, num("seconds") || 0)), x: c01(num("x")), y: c01(num("y")), text }); return ""; }
+        case "select_version": { const hit = vs.find((x) => x.n === num("version")); if (!hit) return "I can't find that version."; setSel(hit.id); return ""; }
+        case "star": await act({ action: q.starred === false || q.starred === "false" ? "unstar" : "star" }); return "";
+        case "rename": { const n = String(q.title ?? "").trim().slice(0, 80); if (!n) return "Say the new name."; await api.patch(`/api/design/motion/${id}`, { title: n }).catch(() => {}); await load(); return ""; }
+        case "adapt_format": { const a = String(q.aspect ?? ""); if (!(MOTION_ASPECTS as readonly string[]).includes(a) || a === v.aspect) return "Choose another aspect ratio from the list."; await newVersion({ action: "adapt", from: v.id, aspect: a }); return ""; }
+        case "recreate": onRecreate({ prompt: m.prompt, settings: m.settings }); return "";
+        case "brand_kit_from_motion": try { const r = await api.post<{ name: string }>("/api/design/brand-kits", { fromVersion: v.id }); setNote(`Brand kit "${r.name}" is ready. Choose it in Brand kit for your next motion.`); return ""; } catch (e) { return errText(e); }
+        case "add_to_brand_kit": setSheet("remix"); return "";
+        case "download": setSheet("download"); return "";
+        case "show_tab": setSheet("versions"); return "";
+        case "retry_version": await newVersion({ action: "retry", from: v.id }); return "";
+        case "stop_version": await act({ action: "stop" }); return "";
+        case "approve_sound": await act({ action: "approve" }); return "";
+        case "decline_sound": await act({ action: "decline" }); return "";
+      }
+      return "That tool isn't on this screen.";
+    },
+  };
   const step = STEP_OF[v.status];
   const chip = (label: string, onPress: () => void, o: { icon?: React.ReactNode; on?: boolean; off?: boolean } = {}) => <Pressable key={label} disabled={o.off} onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: 4, height: 34, paddingHorizontal: 9, borderRadius: 17, borderWidth: 1, borderColor: o.on ? t.accent : t.line2, backgroundColor: t.card, opacity: o.off ? 0.5 : 1 }}>{o.icon}<Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{label}</Text></Pressable>;
 

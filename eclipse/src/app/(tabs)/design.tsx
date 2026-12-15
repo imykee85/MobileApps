@@ -163,7 +163,7 @@ export default function DesignStudio() {
   const [motions, setMotions] = useState<MotionSummary[] | null>(null);
   const [openMotion, setOpenMotion] = useState<string | null>(null);
   const dock = useDock();
-  const editHost = useRef<{ set: (t: string) => void; send: () => Promise<string> } | null>(null);
+  const editHost = useRef<{ set: (t: string) => void; send: () => Promise<string>; tools: () => ToolDef[]; run: (id: string, p: Record<string, unknown>) => Promise<string> | string } | null>(null);
   const [kitText, setKitText] = useState(""); const [kitUrl, setKitUrl] = useState(""); const [kitBusy, setKitBusy] = useState(false);
   const loadMotions = useCallback(() => apiRef.current.get<{ items?: MotionSummary[] }>("/api/design/motion").then((r) => setMotions(r.items ?? [])).catch(() => setMotions([])), []);
   const loadKits = useCallback(() => apiRef.current.get<{ items?: BrandKitItem[] }>("/api/design/brand-kits").then((r) => setKits(r.items ?? [])).catch(() => {}), []);
@@ -196,6 +196,33 @@ export default function DesignStudio() {
     } catch { setError("That file could not be opened."); }
   }
   const [rename, setRename] = useState<string | null>(null), [sure, setSure] = useState(false);
+  function composerTools(): ToolDef[] {
+    return [
+      { id: "set_motion_options", label: "Motion options", params: `aspect (${MOTION_ASPECTS.join(", ")}), seconds (a number 5 to 60, or "auto"), loop (true/false), sound_effects, music, voiceover (true/false each)`, does: "Sets the motion's aspect ratio, length, loop and which sound parts it gets. Free; the person presses Generate.", ready: true },
+      { id: "use_template", label: "Use a template", params: `id: ${TEMPLATES.map((x) => x.id).join(", ")}`, does: "Fills the box, aspect ratio and length from a template, as a starting point to change.", ready: true },
+      { id: "pick_brand_kit", label: "Brand kit", params: `name: one of ${kits.map((k) => k.name).join(", ") || "none yet"}, or "none"`, does: "Applies a brand kit's colours, fonts and logos to the motion.", ready: kits.length > 0, reason: "no brand kits yet" },
+      { id: "set_approval", label: "Approval", params: "mode: ask (quote sound first) or auto", does: "Chooses whether sound parts wait for an approval or start at once.", ready: true },
+      { id: "clear_attachments", label: "Clear pictures and clips", does: "Takes the attached pictures and clips off the motion.", ready: mpics.length > 0 || ms.clips.length > 0, reason: "nothing is attached" },
+    ];
+  }
+  function runComposer(id: string, p: Record<string, unknown>): string {
+    const bool = (v: unknown) => v === true || v === "true";
+    if (id === "set_motion_options") {
+      const next = { ...ms, audio: { ...ms.audio } }; const refused: string[] = [];
+      if (p.aspect !== undefined) { const a = String(p.aspect); if ((MOTION_ASPECTS as readonly string[]).includes(a)) next.aspect = a as MotionSettings["aspect"]; else refused.push(`${a} isn't an aspect ratio for motions.`); }
+      if (p.seconds !== undefined) { if (p.seconds === "auto") next.duration = "auto"; else { const n = Math.round(Number(p.seconds)); if (n >= 5 && n <= 60) next.duration = n; else refused.push("Length is 5 to 60 seconds, or auto."); } }
+      if (p.loop !== undefined) next.loop = bool(p.loop);
+      if (p.sound_effects !== undefined) next.audio.sfx = bool(p.sound_effects);
+      if (p.music !== undefined) next.audio.music = bool(p.music);
+      if (p.voiceover !== undefined) next.audio.voice = bool(p.voiceover);
+      setMs(next); return refused.join(" ");
+    }
+    if (id === "use_template") { const x = TEMPLATES.find((q) => q.id === String(p.id ?? "")); if (!x) return "I can't find that template."; setPrompt(x.prompt); setMs({ ...ms, aspect: x.aspect, duration: x.duration, loop: x.id === "loop" }); return ""; }
+    if (id === "pick_brand_kit") { const w = String(p.name ?? "").trim().toLowerCase(); if (w === "none" || !w) { setMs({ ...ms, brandKitId: null }); return ""; } const k = kits.find((q) => q.name.toLowerCase() === w); if (!k) return "I can't find that brand kit."; setMs({ ...ms, brandKitId: k.id }); return ""; }
+    if (id === "set_approval") { setMs({ ...ms, approval: String(p.mode) === "auto" ? "auto" : "ask" }); return ""; }
+    if (id === "clear_attachments") { setMpics([]); setMs({ ...ms, clips: [] }); return ""; }
+    return "That tool isn't on this screen.";
+  }
   const fitting = models.filter((m) => m.modes.includes(want));
   function designTools(): ToolDef[] {
     const done = !!shown?.fileUrl && !making;
@@ -209,7 +236,7 @@ export default function DesignStudio() {
   }
   useAtlasHost({
     page: "design",
-    context: () => ({ prompt, ingredients: 0, settings: [`Tab: ${tab === "3d" ? "3D" : "Motion"}`, tab === "3d" ? `Colour and texture: ${colour ? "on" : "off"}` : "", `Agent: Atlas (${agentOn ? "on" : "off"})`].filter(Boolean), screen: [`The ${tab === "3d" ? "3D" : "Motion"} tab is open.`, ...(tab === "motion" && openMotion ? ["A motion is open in the editor. What you write goes into the edit box under the player and Generate sends the change as a new version."] : []), making ? "A 3D model is being made." : shown?.fileUrl ? `The stage shows a finished 3D model: "${shown.name}".` : "The preview is empty."], tools: toolLines(designTools()), pictures: [] }),
+    context: () => ({ prompt, ingredients: 0, settings: [`Tab: ${tab === "3d" ? "3D" : "Motion"}`, tab === "3d" ? `Colour and texture: ${colour ? "on" : "off"}` : "", `Agent: Atlas (${agentOn ? "on" : "off"})`].filter(Boolean), screen: [`The ${tab === "3d" ? "3D" : "Motion"} tab is open.`, ...(tab === "motion" && openMotion ? ["A motion is open in the editor. What you write goes into the edit box under the player and Generate sends the change as a new version."] : []), making ? "A 3D model is being made." : shown?.fileUrl ? `The stage shows a finished 3D model: "${shown.name}".` : "The preview is empty."], tools: toolLines(tab === "motion" ? (openMotion ? editHost.current?.tools() ?? [] : composerTools()) : designTools()), pictures: [] }),
     dom: () => [
       { name: "3D", kind: "press", state: tab === "3d", run: () => setTab("3d") },
       { name: "Motion", kind: "press", state: tab === "motion", run: () => setTab("motion") },
@@ -224,6 +251,7 @@ export default function DesignStudio() {
       await go(); return "";
     },
     runTool: (id, p) => {
+      if (tab === "motion" && id !== "set_tab") return openMotion ? (editHost.current?.run(id, p) ?? "Open the motion first.") : runComposer(id, p);
       if (id === "set_tab") { const w = String(p.tab ?? "").toLowerCase(); if (w === "3d" || w === "motion") { setTab(w); return ""; } return "Choose 3d or motion."; }
       if (id === "pick_3d_model") { const w = String(p.model ?? "").toLowerCase(); const hit = fitting.find((m) => m.id.toLowerCase() === w || m.label.toLowerCase() === w); if (!hit) return "That model isn't available for what is in the box."; setModelId(hit.id); return ""; }
       if (id === "set_3d_options") {
