@@ -1,7 +1,7 @@
 import * as DocumentPicker from "expo-document-picker";
 import { Alert } from "@/components/AppAlert";
 import { AtSign, Music, Play, Plus, Trash2, X } from "lucide-react-native";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Modal, Pressable, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { AudioRow } from "@/components/AudioRow";
@@ -109,6 +109,10 @@ export default function Assets() {
       try { if (n.kind === "upload") await api.del(`/api/uploads/${n.id}`); else if (n.kind === "render") await api.patch(`/api/generations/${n.id}`, { action: "trash" }); else await api.del(`/api/audio/${n.id}`); setNaming(null); load(); videos.reload(); loadTags(); } catch (e) { setNameErr(errText(e)); }
     } }]);
   }
+  // Thumbnails load as you scroll (twenty-four, then twenty-four more): a few hundred at once trips the server's request limit and tiles stay blank.
+  const [many, setMany] = useState(24);
+  const lastGrow = useRef(0);
+  const grow = useCallback((_t: number, bottom: number, contentH: number) => { if (contentH > 0 && bottom > contentH - 600 && Date.now() - lastGrow.current > 800) { lastGrow.current = Date.now(); setMany((n) => n + 24); } }, []);
   const [W, setW] = useState(0);
   const GAP = 6, cw = W ? Math.floor((W - GAP * 3) / 4) : 90;
   // One cell like the web's tile: the picture with a delete button on it, its name, "Picture · size · weight", and its @names.
@@ -134,7 +138,7 @@ export default function Assets() {
   const al = (audio ?? []).filter((a) => hit("audio", a.id, a.text ?? ""));
   const empty = pl.length + vl.length + al.length === 0;
   return (
-    <Page title="Assets">
+    <Page title="Assets" onScrollWindow={grow}>
       <Text style={{ color: t.muted, fontSize: 16, lineHeight: 24, marginTop: -4 }}>Pictures, videos and sounds for your projects. Upload them once and reuse them in every studio.</Text>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         <Pressable onPress={() => setAdding(true)} style={{ height: 46, borderRadius: 23, backgroundColor: t.accent, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", gap: 6 }}>
@@ -150,8 +154,8 @@ export default function Assets() {
         </View>
       ) : (
         <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ gap: 16 }}>
-          {showPics && pl.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: GAP, rowGap: 14 }}>{pl.map((u) => cell(u.id, "upload", u.name, ["Picture", u.width && u.height ? `${u.width}×${u.height}` : null, fmtSize(u.sizeBytes)], <Tile size={cw} thumb={{ type: "upload", id: u.id }} uri={u.imageUrl} />))}</View> : null}
-          {showVids && vl.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: GAP, rowGap: 14 }}>{vl.map((v) => cell(v.id, "render", v.prompt || "Video", ["Video", fmtSecs(v.durationSec), fmtSize(v.sizeBytes)], <Tile size={cw} uri={null} onPress={() => setOpenVideo(v)}><Play size={20} color={t.muted} /></Tile>))}</View> : null}
+          {showPics && pl.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: GAP, rowGap: 14 }}>{pl.slice(0, many).map((u) => cell(u.id, "upload", u.name, ["Picture", u.width && u.height ? `${u.width}×${u.height}` : null, fmtSize(u.sizeBytes)], <Tile size={cw} thumb={{ type: "upload", id: u.id }} uri={u.imageUrl} />))}</View> : null}
+          {showVids && vl.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: GAP, rowGap: 14 }}>{vl.slice(0, many).map((v) => cell(v.id, "render", v.prompt || "Video", ["Video", fmtSecs(v.durationSec), fmtSize(v.sizeBytes)], <Tile size={cw} uri={null} onPress={() => setOpenVideo(v)}><Play size={20} color={t.muted} /></Tile>))}</View> : null}
           {showAud && al.length ? <View>{al.map((a) => <View key={a.id}><AudioRow item={a} /><Pressable onPress={() => { setNameErr(""); setNameDraft(""); setNaming({ kind: "audio", id: a.id, label: a.text ?? "Sound" }); }} style={{ flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", paddingVertical: 4 }}><AtSign size={13} color={t.muted} /><Text style={{ color: t.muted, fontSize: 13 }}>{namesOf("audio", a.id).map((x) => `@${x.name}`).join(" ") || "Add a name"}</Text></Pressable></View>)}</View> : null}
         </View>
       )}

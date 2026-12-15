@@ -1,5 +1,6 @@
 import { ImageIcon, Trash2 } from "lucide-react-native";
 import { useRouter } from "expo-router";
+import { useCallback, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Text } from "@/components/AppText";
 import { Page } from "@/components/Shell";
@@ -14,9 +15,16 @@ export default function Gallery() {
   const t = useTheme();
   const router = useRouter();
   const { current } = useSession();
-  const { items, loading, error, reload } = useRenders({ projectId: current?.id, limit: 100, enabled: !!current });
+  // Like the web (thumbnails load as you scroll), twenty-four pictures at first and the next twenty-four when you near the end: opening with a hundred tiles at once sent a hundred
+  // picture requests in one second and the server's request limit answered 429.
+  const [limit, setLimit] = useState(24);
+  const last = useRef(0);
+  const { items, loading, error, reload } = useRenders({ projectId: current?.id, limit, enabled: !!current });
+  const onWindow = useCallback((_top: number, bottom: number, contentH: number) => {
+    if (contentH > 0 && bottom > contentH - 600 && Date.now() - last.current > 800) { last.current = Date.now(); setLimit((l) => (items.length >= l && l < 500 ? l + 24 : l)); }
+  }, [items.length]);
   return (
-    <Page title="Gallery">
+    <Page title="Gallery" onScrollWindow={onWindow}>
       <Text style={{ color: t.muted, fontSize: 16, lineHeight: 24, marginTop: -4 }}>Everything you have generated in this project, newest first.</Text>
       {current ? (
         <Pressable onPress={() => router.navigate({ pathname: "/", params: { bin: "images", project: current.id } } as never)} style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", marginTop: -2 }}>
