@@ -288,16 +288,16 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
                 {ic("Redo", <Redo2 size={17} color={t.fg} />, () => setSi((n) => Math.min(shapes.length, n + 1)), { off: si >= shapes.length })}
                 {ic("Clear the selection", <Trash2 size={17} color={t.fg} />, () => { setShapes([]); setSi(0); }, { off: !hasSel })}
                 <View>
-                  <Pressable onPress={() => setToolMenu((v) => !v)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: t.line }}>
+                  <Pressable onPress={() => setToolMenu((v) => !v)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: t.line }}>
                     {tool === "brush" ? <Brush size={15} color={t.fg} /> : <Lasso size={15} color={t.fg} />}<Text style={{ color: t.fg, fontSize: 14 }}>{tool === "brush" ? "Brush" : "Lasso"}</Text><ChevronDown size={13} color={t.muted} />
                   </Pressable>
                   {toolMenu ? <View style={{ position: "absolute", top: 40, left: 0, zIndex: 5, borderRadius: 12, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, minWidth: 120 }}>{(["brush", "lasso"] as Tool[]).map((k) => <Pressable key={k} onPress={() => { setTool(k); setHand(false); setToolMenu(false); }} style={{ paddingHorizontal: 12, paddingVertical: 11, flexDirection: "row", justifyContent: "space-between" }}><Text style={{ color: t.fg, fontSize: 15 }}>{k === "brush" ? "Brush" : "Lasso"}</Text>{tool === k ? <Check size={14} color={t.accent} /> : null}</Pressable>)}</View> : null}
                 </View>
                 {tool === "brush" ? (
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                    <Pressable onPress={() => setSize((v) => Math.max(8, v - 12))} style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 17 }}>−</Text></Pressable>
+                    <Pressable onPress={() => setSize((v) => Math.max(8, v - 12))} style={{ width: 30, height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 17 }}>−</Text></Pressable>
                     <Text style={{ color: t.fg, fontSize: 14, minWidth: 28, textAlign: "center" }}>{size}</Text>
-                    <Pressable onPress={() => setSize((v) => Math.min(160, v + 12))} style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 17 }}>+</Text></Pressable>
+                    <Pressable onPress={() => setSize((v) => Math.min(160, v + 12))} style={{ width: 30, height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 17 }}>+</Text></Pressable>
                   </View>
                 ) : null}
               </View>
@@ -311,7 +311,7 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
                       {c.status === "completed" && c.url ? <Image source={{ uri: c.url }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : c.status === "pending" ? <ActivityIndicator color={t.accent} /> : <Text style={{ color: t.danger, fontSize: 11 }}>Failed</Text>}
                     </Pressable>
                   ))}
-                  {picked ? <Pressable onPress={() => void keep()} disabled={keeping} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: t.accent }}>{keeping ? <ActivityIndicator size="small" color={t.onAccent} /> : <Check size={14} color={t.onAccent} />}<Text style={{ color: t.onAccent, fontSize: 14 }}>Keep this one</Text></Pressable> : null}
+                  {picked ? <Pressable onPress={() => void keep()} disabled={keeping} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 40, paddingHorizontal: 14, borderRadius: 999, backgroundColor: t.accent }}>{keeping ? <ActivityIndicator size="small" color={t.onAccent} /> : <Check size={14} color={t.onAccent} />}<Text style={{ color: t.onAccent, fontSize: 14 }}>Keep this one</Text></Pressable> : null}
                 </ScrollView>
                 {cells.every((c) => c.status !== "pending") ? <Text style={{ color: t.muted, fontSize: 12 }}>The others go to the Bin.</Text> : null}
               </View>
@@ -328,7 +328,7 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
                 {userRefs.length ? <View style={{ position: "absolute", top: -3, right: -3, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.onAccent, fontSize: 10 }}>{userRefs.length}</Text></View> : null}
               </Pressable>
               <View>
-                <Pressable onPress={() => setChip((v) => !v)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: t.line }}>
+                <Pressable onPress={() => setChip((v) => !v)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: t.line }}>
                   <Text style={{ color: t.fg, fontSize: 14 }} numberOfLines={1}>{modelId === "auto" ? "Auto" : model?.label ?? "Model"} · {useTier.toUpperCase()}</Text><ChevronDown size={13} color={t.muted} />
                 </Pressable>
               </View>
@@ -343,9 +343,9 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
                 <View style={{ flexDirection: "row", gap: 6 }}>{tiers.map((x) => <Pressable key={x} onPress={() => setTier(x)} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: useTier === x ? 2 : 1, borderColor: useTier === x ? t.accent : t.line }}><Text style={{ color: t.fg, fontSize: 14 }}>{x.toUpperCase()}</Text></Pressable>)}</View>
                 <Label>Images</Label>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                  <Pressable accessibilityLabel="Fewer images" onPress={() => setQty((n) => Math.max(1, n - 1))} style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 17 }}>−</Text></Pressable>
+                  <Pressable accessibilityLabel="Fewer images" onPress={() => setQty((n) => Math.max(1, n - 1))} style={{ width: 32, height: 32, borderRadius: 999, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 17 }}>−</Text></Pressable>
                   <Text style={{ color: t.fg, fontSize: 15, fontWeight: "600" }}>{qty}</Text>
-                  <Pressable accessibilityLabel="More images" onPress={() => setQty((n) => Math.min(4, n + 1))} style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 17 }}>+</Text></Pressable>
+                  <Pressable accessibilityLabel="More images" onPress={() => setQty((n) => Math.min(4, n + 1))} style={{ width: 32, height: 32, borderRadius: 999, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 17 }}>+</Text></Pressable>
                 </View>
               </View>
             ) : null}

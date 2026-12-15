@@ -89,7 +89,7 @@ export default function CanvasLibrary() {
   return (
     <Page title="Canvas">
       <Text style={{ color: t.muted, fontSize: 17 / SCALE, lineHeight: 24 / SCALE, marginTop: -4 }}>{current ? <>Everything you built in <Text style={{ color: t.fg, fontWeight: "700" }}>{current.name}</Text>. Open one to carry on exactly where you left off.</> : "Open one to carry on exactly where you left off."}</Text>
-      <Pressable onPress={startNew} disabled={busy === "new" || !projectId} style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 44 / SCALE, paddingVertical: 12, borderRadius: 12, backgroundColor: t.accent, opacity: busy === "new" ? 0.7 : 1 }}>
+      <Pressable onPress={startNew} disabled={busy === "new" || !projectId} style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 44 / SCALE, paddingVertical: 12, borderRadius: 999, backgroundColor: t.accent, opacity: busy === "new" ? 0.7 : 1 }}>
         {busy === "new" ? <ActivityIndicator color={t.onAccent} /> : <Plus size={16} color={t.onAccent} />}<Text style={{ color: t.onAccent, fontSize: 17 / SCALE, fontWeight: "600" }}>New canvas</Text>
       </Pressable>
       <View style={{ flexDirection: "row", gap: 6 }}>{tabBtn("canvases", "Canvases")}{tabBtn("bin", `Recently deleted${binCount > 0 ? ` (${binCount})` : ""}`)}</View>
@@ -120,8 +120,8 @@ export default function CanvasLibrary() {
                 </View>
                 {tab === "bin" ? (
                   <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 4, paddingBottom: 4 }}>
-                    <Pressable onPress={() => run(m.id, () => patch(m.id, { action: "restore" }))} style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44 / SCALE, paddingHorizontal: 12, borderWidth: 1, borderColor: t.line2, borderRadius: 10 }}><RotateCcw size={14} color={t.fg2} /><Text style={{ color: t.fg2, fontSize: 13 / SCALE }}>Restore</Text></Pressable>
-                    <Pressable onPress={() => confirmForever(m)} style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44 / SCALE, paddingHorizontal: 12, borderWidth: 1, borderColor: t.line2, borderRadius: 10 }}><Trash2 size={14} color={t.danger} /><Text style={{ color: t.danger, fontSize: 13 / SCALE }}>Delete forever</Text></Pressable>
+                    <Pressable onPress={() => run(m.id, () => patch(m.id, { action: "restore" }))} style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44 / SCALE, paddingHorizontal: 12, borderWidth: 1, borderColor: t.line2, borderRadius: 999 }}><RotateCcw size={14} color={t.fg2} /><Text style={{ color: t.fg2, fontSize: 13 / SCALE }}>Restore</Text></Pressable>
+                    <Pressable onPress={() => confirmForever(m)} style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44 / SCALE, paddingHorizontal: 12, borderWidth: 1, borderColor: t.line2, borderRadius: 999 }}><Trash2 size={14} color={t.danger} /><Text style={{ color: t.danger, fontSize: 13 / SCALE }}>Delete forever</Text></Pressable>
                   </View>
                 ) : (
                   <View ref={(r) => { dotRefs.current[m.id] = r as unknown as { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void } | null; }} style={{ position: "absolute", right: 12, bottom: 12 }}><Pressable accessibilityLabel={`More for ${m.name}`} onPress={() => dotRefs.current[m.id]?.measureInWindow((x, y, w, h) => setMenu({ m, x, y: y + h, w }))} style={{ width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center" }}><MoreHorizontal size={16} color={t.muted} /></Pressable></View>

@@ -91,12 +91,12 @@ export function SoulIdSheet({ open, version, selected, strength, onPick, onStren
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
               <Text style={{ color: t.fg, fontSize: 17 }}>{`How closely to follow it ${pct}%`}</Text>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <Pressable accessibilityLabel="Less" onPress={() => onStrength(Math.max(0.1, Math.round((strength - 0.05) * 100) / 100))} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 20 }}>−</Text></Pressable>
-                <Pressable accessibilityLabel="More" onPress={() => onStrength(Math.min(1, Math.round((strength + 0.05) * 100) / 100))} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 20 }}>+</Text></Pressable>
+                <Pressable accessibilityLabel="Less" onPress={() => onStrength(Math.max(0.1, Math.round((strength - 0.05) * 100) / 100))} style={{ width: 44, height: 44, borderRadius: 999, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 20 }}>−</Text></Pressable>
+                <Pressable accessibilityLabel="More" onPress={() => onStrength(Math.min(1, Math.round((strength + 0.05) * 100) / 100))} style={{ width: 44, height: 44, borderRadius: 999, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 20 }}>+</Text></Pressable>
               </View>
             </View>
           ) : null}
-          <Pressable accessibilityRole="button" onPress={() => { setName(""); setPics([]); setTraining(true); }} style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 46, borderRadius: 23, borderWidth: 1, borderColor: t.line2 }}>
+          <Pressable accessibilityRole="button" onPress={() => { setName(""); setPics([]); setTraining(true); }} style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 46, borderRadius: 999, borderWidth: 1, borderColor: t.line2 }}>
             <Plus size={16} color={t.fg} /><Text style={{ color: t.fg, fontSize: 17, fontWeight: "500" }}>Train a new Soul ID</Text>
           </Pressable>
         </>
@@ -118,8 +118,8 @@ export function SoulIdSheet({ open, version, selected, strength, onPick, onStren
             })}
           </View>
           <View style={{ flexDirection: "row", gap: 8 }}>
-            <Pressable onPress={() => setTraining(false)} style={{ flex: 1, minHeight: 46, borderRadius: 23, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 17 }}>Back</Text></Pressable>
-            <Pressable onPress={train} disabled={busy || !name.trim() || pics.length < 5} style={{ flex: 1, minHeight: 46, borderRadius: 23, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: busy || !name.trim() || pics.length < 5 ? 0.45 : 1 }}>
+            <Pressable onPress={() => setTraining(false)} style={{ flex: 1, minHeight: 46, borderRadius: 999, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 17 }}>Back</Text></Pressable>
+            <Pressable onPress={train} disabled={busy || !name.trim() || pics.length < 5} style={{ flex: 1, minHeight: 46, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: busy || !name.trim() || pics.length < 5 ? 0.45 : 1 }}>
               <Text style={{ color: t.onAccent, fontSize: 17, fontWeight: "600" }}>{busy ? "Training…" : `Train for ${SOUL_LABEL[version]}`}</Text>
             </Pressable>
           </View>

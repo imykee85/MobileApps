@@ -149,8 +149,8 @@ export default function Core() {
         {docs.length || clip || uploading ? (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {uploading ? <Muted>Adding the video…</Muted> : null}
-            {clip ? <Pressable accessibilityLabel={`Remove ${clip.name}`} onPress={() => setClip(null)} style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}><Text style={{ color: t.fg, fontSize: 14 }} numberOfLines={1}>{`Video: ${clip.name}`}</Text><X size={12} color={t.muted} /></Pressable> : null}
-            {docs.map((d, k) => <Pressable key={`${d.name}-${k}`} accessibilityLabel={`Remove ${d.name}`} onPress={() => setDocs((l) => l.filter((_, n) => n !== k))} style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}><Text style={{ color: t.fg, fontSize: 14 }} numberOfLines={1}>{d.name}</Text><X size={12} color={t.muted} /></Pressable>)}
+            {clip ? <Pressable accessibilityLabel={`Remove ${clip.name}`} onPress={() => setClip(null)} style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}><Text style={{ color: t.fg, fontSize: 14 }} numberOfLines={1}>{`Video: ${clip.name}`}</Text><X size={12} color={t.muted} /></Pressable> : null}
+            {docs.map((d, k) => <Pressable key={`${d.name}-${k}`} accessibilityLabel={`Remove ${d.name}`} onPress={() => setDocs((l) => l.filter((_, n) => n !== k))} style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}><Text style={{ color: t.fg, fontSize: 14 }} numberOfLines={1}>{d.name}</Text><X size={12} color={t.muted} /></Pressable>)}
           </View>
         ) : null}
       </>}

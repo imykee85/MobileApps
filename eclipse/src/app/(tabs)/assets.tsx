@@ -67,7 +67,7 @@ function UploadDialog({ open, onClose, onDone }: { open: boolean; onClose: () =>
               <TextInput value={name} onChangeText={setName} maxLength={80} placeholder="e.g. Front view" placeholderTextColor={t.placeholder} style={{ height: 46, paddingHorizontal: 16, borderWidth: 1, borderColor: t.line2, borderRadius: 14, backgroundColor: t.input, color: t.fg, fontSize: 15 }} />
             </View>
             {err ? <Text style={{ color: t.danger, fontSize: 14 }}>{err}</Text> : null}
-            <Pressable onPress={submit} disabled={!ready} style={{ minHeight: 46, borderRadius: 23, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: ready ? 1 : 0.45 }}><Text style={{ color: t.onAccent, fontSize: 16, fontWeight: "600" }}>{busy ? "Uploading…" : "Upload"}</Text></Pressable>
+            <Pressable onPress={submit} disabled={!ready} style={{ minHeight: 46, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: ready ? 1 : 0.45 }}><Text style={{ color: t.onAccent, fontSize: 16, fontWeight: "600" }}>{busy ? "Uploading…" : "Upload"}</Text></Pressable>
           </View>
         </View>
       </ScaleView>
@@ -141,7 +141,7 @@ export default function Assets() {
     <Page title="Assets" onScrollWindow={grow}>
       <Text style={{ color: t.muted, fontSize: 16, lineHeight: 24, marginTop: -4 }}>Pictures, videos and sounds for your projects. Upload them once and reuse them in every studio.</Text>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <Pressable onPress={() => setAdding(true)} style={{ height: 46, borderRadius: 23, backgroundColor: t.accent, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", gap: 6 }}>
+        <Pressable onPress={() => setAdding(true)} style={{ height: 46, borderRadius: 999, backgroundColor: t.accent, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", gap: 6 }}>
           <Plus size={16} color={t.onAccent} /><Text style={{ color: t.onAccent, fontWeight: "600", fontSize: 16 }}>Upload</Text>
         </Pressable>
         <TextInput value={find} onChangeText={setFind} placeholder="Find by name or @name" placeholderTextColor={t.placeholder} style={{ flex: 1, height: 46, paddingVertical: 0, paddingHorizontal: 18, borderRadius: 23, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input, color: t.fg, fontSize: 16 }} />
@@ -165,7 +165,7 @@ export default function Assets() {
         {naming ? namesOf(naming.kind, naming.id).map((x) => <View key={x.id} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 8, paddingHorizontal: 12, borderWidth: 1, borderColor: t.line2, borderRadius: 12 }}><Text style={{ color: t.fg, fontSize: 15 }}>@{x.name}</Text><Pressable accessibilityLabel={`Remove @${x.name}`} onPress={() => removeName(x.id)} hitSlop={8}><X size={16} color={t.muted} /></Pressable></View>) : null}
         <TextInput value={nameDraft} onChangeText={setNameDraft} maxLength={40} autoCapitalize="none" placeholder="sophie" placeholderTextColor={t.placeholder} style={{ height: 46, paddingHorizontal: 16, borderWidth: 1, borderColor: t.line2, borderRadius: 14, backgroundColor: t.input, color: t.fg, fontSize: 15 }} />
         {nameErr ? <Text style={{ color: t.danger, fontSize: 14 }}>{nameErr}</Text> : null}
-        <Pressable onPress={addName} disabled={!nameDraft.trim()} style={{ minHeight: 46, borderRadius: 23, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: nameDraft.trim() ? 1 : 0.45 }}><Text style={{ color: t.onAccent, fontSize: 16, fontWeight: "600" }}>Save name</Text></Pressable>
+        <Pressable onPress={addName} disabled={!nameDraft.trim()} style={{ minHeight: 46, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: nameDraft.trim() ? 1 : 0.45 }}><Text style={{ color: t.onAccent, fontSize: 16, fontWeight: "600" }}>Save name</Text></Pressable>
         <Pressable onPress={() => removeAsset()} style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 44 }}><Trash2 size={16} color={t.danger} /><Text style={{ color: t.danger, fontSize: 15 }}>{naming?.kind === "upload" ? "Delete" : "Move to Bin"}</Text></Pressable>
       </Sheet>
       <UploadDialog open={adding} onClose={() => setAdding(false)} onDone={() => { load(); videos.reload(); }} />

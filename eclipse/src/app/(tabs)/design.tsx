@@ -511,7 +511,7 @@ export default function DesignStudio() {
           <View key={p.id} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <Tile size={56} uri={p.imageUrl} />
             <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-              {VIEW_ORDER.map((v) => <Pressable key={v} onPress={() => setView(p.id, v)} style={{ paddingHorizontal: 12, height: 32, borderRadius: 16, borderWidth: 1, borderColor: views[p.id] === v ? t.accent : t.line2, backgroundColor: views[p.id] === v ? t.active : t.card, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{v}</Text></Pressable>)}
+              {VIEW_ORDER.map((v) => <Pressable key={v} onPress={() => setView(p.id, v)} style={{ paddingHorizontal: 12, height: 32, borderRadius: 999, borderWidth: 1, borderColor: views[p.id] === v ? t.accent : t.line2, backgroundColor: views[p.id] === v ? t.active : t.card, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{v}</Text></Pressable>)}
             </View>
           </View>
         ))}
@@ -524,13 +524,13 @@ export default function DesignStudio() {
         <Text style={{ color: t.muted, fontSize: 14 }}>{shown?.name}</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {([["Wireframe", wire, () => setWire(!wire)], ["Grid", grid, () => setGrid(!grid)], ["Light", bright, () => setBright(!bright)], [`Background: ${bg}`, false, () => setBg(bg === "dark" ? "light" : bg === "light" ? "studio" : "dark")]] as const).map(([l, on, f]) => (
-            <Pressable key={l} onPress={f} style={{ paddingHorizontal: 14, height: 36, borderRadius: 18, borderWidth: 1, borderColor: on ? t.accent : t.line2, backgroundColor: on ? t.active : t.card, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{l}</Text></Pressable>
+            <Pressable key={l} onPress={f} style={{ paddingHorizontal: 14, height: 36, borderRadius: 999, borderWidth: 1, borderColor: on ? t.accent : t.line2, backgroundColor: on ? t.active : t.card, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{l}</Text></Pressable>
           ))}
         </View>
         {info ? <Text style={{ color: t.muted, fontSize: 14 }}>{`${info.faces.toLocaleString()} faces · ${info.parts} ${info.parts === 1 ? "part" : "parts"} · ${(info.w * 100).toFixed(0)} × ${(info.h * 100).toFixed(0)} × ${(info.d * 100).toFixed(0)}`}</Text> : null}
         <Text style={{ color: t.muted2, fontSize: 12, fontWeight: "700", letterSpacing: 1.1 }}>DOWNLOAD AS</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          {FORMATS.map(([id, l]) => <Pressable key={id} onPress={() => { viewer.current?.download(id); setSheet(""); }} style={{ paddingHorizontal: 14, height: 36, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{l}</Text></Pressable>)}
+          {FORMATS.map(([id, l]) => <Pressable key={id} onPress={() => { viewer.current?.download(id); setSheet(""); }} style={{ paddingHorizontal: 14, height: 36, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{l}</Text></Pressable>)}
         </View>
       </Sheet>
     </Page>

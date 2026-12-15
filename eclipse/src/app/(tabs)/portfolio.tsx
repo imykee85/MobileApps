@@ -91,7 +91,7 @@ export default function Portfolio() {
       <TextInput value={v} onChangeText={(x) => set(k, x as never)} placeholder={ph} placeholderTextColor={t.placeholder} multiline={multi} autoCapitalize="none" style={[input, multi && { minHeight: 90, textAlignVertical: "top" }]} /></View>
   );
   const pillBtn = (label: string, on: () => void, o: { primary?: boolean; icon?: React.ReactNode; off?: boolean } = {}) => (
-    <Pressable key={label} onPress={on} disabled={o.off} style={{ height: 42, borderRadius: 21, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: o.primary ? t.accent : "transparent", borderWidth: o.primary ? 0 : 1, borderColor: t.line2, opacity: o.off ? 0.45 : 1 }}>
+    <Pressable key={label} onPress={on} disabled={o.off} style={{ height: 42, borderRadius: 999, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: o.primary ? t.accent : "transparent", borderWidth: o.primary ? 0 : 1, borderColor: t.line2, opacity: o.off ? 0.45 : 1 }}>
       {o.icon}<Text style={{ color: o.primary ? t.onAccent : t.fg, fontSize: 14, fontWeight: "500" }}>{label}</Text>
     </Pressable>
   );

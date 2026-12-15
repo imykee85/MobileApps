@@ -58,7 +58,7 @@ export function IngredientDialog({ open, initial, onClose, onDone }: { open: boo
             <Text style={{ color: t.fg, fontSize: 22, fontWeight: "700", paddingRight: 44 }}>Add an ingredient</Text>
             <View style={{ flexDirection: "row", gap: 8 }}>
               {(Object.keys(LABEL) as Kind[]).map((k) => (
-                <Pressable key={k} accessibilityRole="button" onPress={() => setKind(k)} style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, borderColor: kind === k ? t.accent : t.line2, backgroundColor: kind === k ? t.accent : "transparent", alignItems: "center", justifyContent: "center" }}>
+                <Pressable key={k} accessibilityRole="button" onPress={() => setKind(k)} style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: kind === k ? t.accent : t.line2, backgroundColor: kind === k ? t.accent : "transparent", alignItems: "center", justifyContent: "center" }}>
                   <Text style={{ color: kind === k ? t.onAccent : t.fg, fontSize: 15, fontWeight: "500" }}>{LABEL[k]}</Text>
                 </Pressable>
               ))}
@@ -76,7 +76,7 @@ export function IngredientDialog({ open, initial, onClose, onDone }: { open: boo
               <TextInput value={name} onChangeText={setName} maxLength={80} placeholder={PLACEHOLDER[kind]} placeholderTextColor={t.placeholder} style={{ height: 46, paddingHorizontal: 16, borderWidth: 1, borderColor: t.line2, borderRadius: 14, backgroundColor: t.input, color: t.fg, fontSize: 17 }} />
             </View>
             {err ? <Text style={{ color: t.danger, fontSize: 15 }}>{err}</Text> : null}
-            <Pressable onPress={submit} disabled={!ready} style={{ minHeight: 46, borderRadius: 23, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: ready ? 1 : 0.45 }}>
+            <Pressable onPress={submit} disabled={!ready} style={{ minHeight: 46, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: ready ? 1 : 0.45 }}>
               <Text style={{ color: t.onAccent, fontSize: 17, fontWeight: "600" }}>{busy ? "Uploading…" : "Upload"}</Text>
             </Pressable>
           </View>

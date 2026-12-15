@@ -58,10 +58,10 @@ export function RightsGateHost() {
               ))}
             </View>
             <View style={{ flexDirection: "row", gap: 10, marginTop: 4 }}>
-              <Pressable accessibilityRole="button" onPress={() => answer(false)} style={{ flex: 1, minHeight: 46, borderRadius: 23, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}>
+              <Pressable accessibilityRole="button" onPress={() => answer(false)} style={{ flex: 1, minHeight: 46, borderRadius: 999, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}>
                 <Text style={{ color: t.fg, fontSize: 16, fontWeight: "600" }}>Cancel</Text>
               </Pressable>
-              <Pressable accessibilityRole="button" onPress={() => answer(true)} style={{ flex: 1.4, minHeight: 46, borderRadius: 23, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}>
+              <Pressable accessibilityRole="button" onPress={() => answer(true)} style={{ flex: 1.4, minHeight: 46, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}>
                 <Text style={{ color: t.onAccent, fontSize: 16, fontWeight: "600" }}>I agree, continue</Text>
               </Pressable>
             </View>

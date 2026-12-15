@@ -406,7 +406,7 @@ export default function ImageStudio() {
             <ChevronDown size={12} color={t.fg} />
           </View>
           </MenuPick>
-          <Pressable onPress={() => setSheet("model")} style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
+          <Pressable onPress={() => setSheet("model")} style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 36, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
             <Text style={{ color: t.fg, fontSize: 14 }} numberOfLines={1}><Text style={{ color: t.muted }}>Model: </Text>{model ? model.label : "Auto"}</Text>
             <ChevronDown size={12} color={t.fg} />
           </Pressable>

@@ -149,8 +149,8 @@ export default function Prompts() {
         above={(pics.length || docs.length || clip) ? (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {pics.map((p, i) => <Pressable key={p.id} onPress={() => setPics(pics.filter((x) => x.id !== p.id))}><Image source={{ uri: p.url }} style={{ width: 52, height: 52, borderRadius: 10 }} /><View style={{ position: "absolute", left: 3, top: 3, width: 18, height: 18, borderRadius: 9, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.onAccent, fontSize: 11, fontWeight: "700" }}>{i + 1}</Text></View></Pressable>)}
-            {clip ? <Pressable onPress={() => setClip(null)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 15, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input }}><Text style={{ color: t.fg2, fontSize: 13 }} numberOfLines={1}>Video: {clip.label}</Text><X size={13} color={t.muted} /></Pressable> : null}
-            {docs.map((d, i) => <Pressable key={d.name + i} onPress={() => setDocs(docs.filter((_, j) => j !== i))} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 15, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input }}><Text style={{ color: t.fg2, fontSize: 13 }} numberOfLines={1}>{d.name}</Text><X size={13} color={t.muted} /></Pressable>)}
+            {clip ? <Pressable onPress={() => setClip(null)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input }}><Text style={{ color: t.fg2, fontSize: 13 }} numberOfLines={1}>Video: {clip.label}</Text><X size={13} color={t.muted} /></Pressable> : null}
+            {docs.map((d, i) => <Pressable key={d.name + i} onPress={() => setDocs(docs.filter((_, j) => j !== i))} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input }}><Text style={{ color: t.fg2, fontSize: 13 }} numberOfLines={1}>{d.name}</Text><X size={13} color={t.muted} /></Pressable>)}
           </View>
         ) : null}
         tools={<>
@@ -196,8 +196,8 @@ export default function Prompts() {
                 <View style={{ alignSelf: "stretch", gap: 8 }}>
                   <TextInput value={editing.text} onChangeText={(v) => setEditing({ id: m.id, text: v })} multiline autoFocus style={{ color: t.fg, fontSize: 15, lineHeight: 22, minHeight: 70, padding: 12, borderWidth: 1, borderColor: t.accent, borderRadius: 16, backgroundColor: t.input }} />
                   <View style={{ flexDirection: "row", gap: 8, justifyContent: "flex-end" }}>
-                    <Pressable onPress={() => setEditing(null)} style={{ height: 36, paddingHorizontal: 16, borderRadius: 18, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg }}>Cancel</Text></Pressable>
-                    <Pressable onPress={resend} disabled={!editing.text.trim()} style={{ height: 36, paddingHorizontal: 16, borderRadius: 18, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: editing.text.trim() ? 1 : 0.5 }}><Text style={{ color: t.onAccent, fontWeight: "600" }}>Send</Text></Pressable>
+                    <Pressable onPress={() => setEditing(null)} style={{ height: 36, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg }}>Cancel</Text></Pressable>
+                    <Pressable onPress={resend} disabled={!editing.text.trim()} style={{ height: 36, paddingHorizontal: 16, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: editing.text.trim() ? 1 : 0.5 }}><Text style={{ color: t.onAccent, fontWeight: "600" }}>Send</Text></Pressable>
                   </View>
                 </View>
               ) : (
@@ -212,7 +212,7 @@ export default function Prompts() {
                   <View key={i} style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 16, backgroundColor: t.card, overflow: "hidden" }}>
                     <Text selectable style={{ color: t.fg, fontSize: 14, lineHeight: 21, padding: 14 }}>{part.text}</Text>
                     <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 10, paddingBottom: 10 }}>
-                      <Pressable onPress={() => copy(`${m.id}-${i}`, part.text)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17, borderWidth: 1, borderColor: t.line2 }}>{copied === `${m.id}-${i}` ? <Check size={14} color={t.fg} /> : <Copy size={14} color={t.fg} />}<Text style={{ color: t.fg, fontSize: 13, fontWeight: "500" }}>{copied === `${m.id}-${i}` ? "Copied" : "Copy"}</Text></Pressable>
+                      <Pressable onPress={() => copy(`${m.id}-${i}`, part.text)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: t.line2 }}>{copied === `${m.id}-${i}` ? <Check size={14} color={t.fg} /> : <Copy size={14} color={t.fg} />}<Text style={{ color: t.fg, fontSize: 13, fontWeight: "500" }}>{copied === `${m.id}-${i}` ? "Copied" : "Copy"}</Text></Pressable>
                       <Pressable onPress={() => carry(part.text)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17, borderWidth: 1, borderColor: t.line2 }}>{engine.forModel === "video" ? <Clapperboard size={14} color={t.fg} /> : <ImageStudioIcon size={14} color={t.fg} />}<Text style={{ color: t.fg, fontSize: 13, fontWeight: "500" }}>Use in {engine.forModel === "video" ? "Video Studio" : "Image Studio"}</Text></Pressable>
                     </View>
                   </View>

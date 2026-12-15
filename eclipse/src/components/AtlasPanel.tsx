@@ -57,8 +57,8 @@ function ProposalCard({ p, busy, onApply }: { p: Proposal; busy: boolean; onAppl
         </View>
       ))}
       <View style={{ flexDirection: "row", gap: 8 }}>
-        <Pressable disabled={done || busy} onPress={() => onApply(false)} style={{ flex: 1, height: 38, borderRadius: 19, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center", opacity: done ? 0.5 : 1 }}><Text style={{ color: t.fg, fontSize: 15, fontWeight: "600" }}>{p.applied === "apply" ? "Applied ✓" : "Apply"}</Text></Pressable>
-        <Pressable disabled={done || busy} onPress={() => onApply(true)} style={{ flex: 1.4, height: 38, borderRadius: 19, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: done ? 0.5 : 1 }}><Text style={{ color: t.onAccent, fontSize: 15, fontWeight: "600" }}>{p.applied === "generate" ? "Applied ✓" : "Apply and generate"}</Text></Pressable>
+        <Pressable disabled={done || busy} onPress={() => onApply(false)} style={{ flex: 1, height: 38, borderRadius: 999, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center", opacity: done ? 0.5 : 1 }}><Text style={{ color: t.fg, fontSize: 15, fontWeight: "600" }}>{p.applied === "apply" ? "Applied ✓" : "Apply"}</Text></Pressable>
+        <Pressable disabled={done || busy} onPress={() => onApply(true)} style={{ flex: 1.4, height: 38, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: done ? 0.5 : 1 }}><Text style={{ color: t.onAccent, fontSize: 15, fontWeight: "600" }}>{p.applied === "generate" ? "Applied ✓" : "Apply and generate"}</Text></Pressable>
       </View>
     </View>
   );
@@ -79,8 +79,8 @@ function PlanCard({ plan, busy, onApprove, onStop }: { plan: PlanState; busy: bo
       {plan.price != null && plan.status === "ready" ? <Text style={{ color: t.fg, fontSize: 15, fontWeight: "600" }}>Total {creditsText(plan.price)}</Text> : null}
       {plan.note ? <Text style={{ color: t.muted, fontSize: 13 }}>{plan.note}</Text> : null}
       <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
-        {plan.status === "ready" ? <Pressable disabled={busy} onPress={onApprove} style={{ paddingHorizontal: 16, height: 38, justifyContent: "center", borderRadius: 19, backgroundColor: t.accent }}><Text style={{ color: t.onAccent, fontSize: 15, fontWeight: "600" }}>Approve plan</Text></Pressable> : null}
-        {running ? <Pressable onPress={onStop} style={{ paddingHorizontal: 16, height: 38, justifyContent: "center", borderRadius: 19, borderWidth: 1, borderColor: t.line2 }}><Text style={{ color: t.fg, fontSize: 15 }}>Stop after this step</Text></Pressable> : null}
+        {plan.status === "ready" ? <Pressable disabled={busy} onPress={onApprove} style={{ paddingHorizontal: 16, height: 38, justifyContent: "center", borderRadius: 999, backgroundColor: t.accent }}><Text style={{ color: t.onAccent, fontSize: 15, fontWeight: "600" }}>Approve plan</Text></Pressable> : null}
+        {running ? <Pressable onPress={onStop} style={{ paddingHorizontal: 16, height: 38, justifyContent: "center", borderRadius: 999, borderWidth: 1, borderColor: t.line2 }}><Text style={{ color: t.fg, fontSize: 15 }}>Stop after this step</Text></Pressable> : null}
         {plan.status === "done" ? <Text style={{ color: t.muted, fontSize: 14 }}>All done. It is in your Gallery.</Text> : null}
         {plan.status === "canceled" ? <Text style={{ color: t.muted, fontSize: 14 }}>Stopped.</Text> : null}
       </View>
@@ -113,7 +113,7 @@ function MissionCard({ spec, id, error, busy, onStart }: { spec: MissionSpec; id
   };
   const w = view?.waiting;
   const shown = view?.trace.filter((x) => x.kind !== "result").slice(-12) ?? [];
-  const btn = (label: string, fn: () => void, primary: boolean, off?: boolean) => <Pressable disabled={off} onPress={fn} style={{ paddingHorizontal: 16, height: 38, justifyContent: "center", borderRadius: 19, backgroundColor: primary ? t.accent : "transparent", borderWidth: primary ? 0 : 1, borderColor: t.line2, opacity: off ? 0.5 : 1 }}><Text style={{ color: primary ? t.onAccent : t.fg, fontSize: 15, fontWeight: primary ? "600" : "400" }}>{label}</Text></Pressable>;
+  const btn = (label: string, fn: () => void, primary: boolean, off?: boolean) => <Pressable disabled={off} onPress={fn} style={{ paddingHorizontal: 16, height: 38, justifyContent: "center", borderRadius: 999, backgroundColor: primary ? t.accent : "transparent", borderWidth: primary ? 0 : 1, borderColor: t.line2, opacity: off ? 0.5 : 1 }}><Text style={{ color: primary ? t.onAccent : t.fg, fontSize: 15, fontWeight: primary ? "600" : "400" }}>{label}</Text></Pressable>;
   return (
     <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 14, padding: 12, gap: 8, backgroundColor: t.input }}>
       <Text style={{ color: t.fg, fontSize: 16, fontWeight: "700" }}>Mission</Text>
@@ -316,7 +316,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
                     {messages.length === 0 ? <Text style={{ color: t.muted, fontSize: 15 }}>Say hello, or tell me what you want to make.</Text> : null}
                     {messages.length === 0 ? (
                       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-                        {chips.map((c) => (<Pressable key={c.label} disabled={busy} onPress={() => atlas.send(c.text)} style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 18, paddingHorizontal: 12, height: 34, justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 15 }}>{c.label}</Text></Pressable>))}
+                        {chips.map((c) => (<Pressable key={c.label} disabled={busy} onPress={() => atlas.send(c.text)} style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 999, paddingHorizontal: 12, height: 34, justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 15 }}>{c.label}</Text></Pressable>))}
                       </View>
                     ) : null}
                     {messages.map((m: Msg, at) => (
@@ -327,8 +327,8 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
                           <View style={{ gap: 8 }}>
                             <TextInput value={editing.text} onChangeText={(v) => setEditing({ id: m.id, text: v })} multiline autoFocus style={{ color: t.fg, fontSize: 16, backgroundColor: t.input, borderWidth: 1, borderColor: t.line2, borderRadius: 14, padding: 10, minHeight: 60 }} />
                             <View style={{ flexDirection: "row", gap: 8, justifyContent: "flex-end" }}>
-                              <Pressable onPress={() => setEditing(null)} style={{ paddingHorizontal: 14, height: 34, justifyContent: "center", borderRadius: 17, borderWidth: 1, borderColor: t.line2 }}><Text style={{ color: t.fg, fontSize: 14 }}>Cancel</Text></Pressable>
-                              <Pressable disabled={!editing.text.trim()} onPress={() => { const v = editing.text; setEditing(null); atlas.resend(m.id, v); }} style={{ paddingHorizontal: 14, height: 34, justifyContent: "center", borderRadius: 17, backgroundColor: t.accent, opacity: editing.text.trim() ? 1 : 0.5 }}><Text style={{ color: t.onAccent, fontSize: 14 }}>Send</Text></Pressable>
+                              <Pressable onPress={() => setEditing(null)} style={{ paddingHorizontal: 14, height: 34, justifyContent: "center", borderRadius: 999, borderWidth: 1, borderColor: t.line2 }}><Text style={{ color: t.fg, fontSize: 14 }}>Cancel</Text></Pressable>
+                              <Pressable disabled={!editing.text.trim()} onPress={() => { const v = editing.text; setEditing(null); atlas.resend(m.id, v); }} style={{ paddingHorizontal: 14, height: 34, justifyContent: "center", borderRadius: 999, backgroundColor: t.accent, opacity: editing.text.trim() ? 1 : 0.5 }}><Text style={{ color: t.onAccent, fontSize: 14 }}>Send</Text></Pressable>
                             </View>
                           </View>
                         ) : m.text ? (
@@ -344,7 +344,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
                                 <Text style={{ color: t.muted, fontSize: 12 }}>{f.sec.toFixed(1)} s · saved to Assets</Text>
                                 {canUseFrame() ? (
                                   <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
-                                    {([["start", "Use as start frame", "Start frame ✓"], ["ingredient", "Use as ingredient", "Ingredient ✓"]] as const).map(([k, l, done]) => <Pressable key={k} disabled={!!f.used || busy} onPress={() => void atlas.useFrame(m.id, f.id, k)} style={{ paddingHorizontal: 12, height: 32, justifyContent: "center", borderRadius: 16, borderWidth: 1, borderColor: t.line2, opacity: f.used ? 0.5 : 1 }}><Text style={{ color: t.fg, fontSize: 14 }}>{f.used === k ? done : l}</Text></Pressable>)}
+                                    {([["start", "Use as start frame", "Start frame ✓"], ["ingredient", "Use as ingredient", "Ingredient ✓"]] as const).map(([k, l, done]) => <Pressable key={k} disabled={!!f.used || busy} onPress={() => void atlas.useFrame(m.id, f.id, k)} style={{ paddingHorizontal: 12, height: 32, justifyContent: "center", borderRadius: 999, borderWidth: 1, borderColor: t.line2, opacity: f.used ? 0.5 : 1 }}><Text style={{ color: t.fg, fontSize: 14 }}>{f.used === k ? done : l}</Text></Pressable>)}
                                   </View>
                                 ) : null}
                               </View>
@@ -366,7 +366,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
                             {m.actions.some((a) => a.prompt) ? <View style={{ borderLeftWidth: 3, borderLeftColor: t.line2, paddingLeft: 10 }}><Text style={{ color: t.fg2, fontSize: 15 }} selectable>{m.actions.find((a) => a.prompt)?.prompt}</Text></View> : null}
                           </View>
                         ) : null}
-                        {m.follow && !busy ? <Pressable onPress={() => atlas.send(m.follow!.text)} style={{ alignSelf: "flex-start", paddingHorizontal: 12, height: 32, justifyContent: "center", borderRadius: 16, borderWidth: 1, borderColor: t.line2 }}><Text style={{ color: t.fg, fontSize: 14 }}>{m.follow.label}</Text></Pressable> : null}
+                        {m.follow && !busy ? <Pressable onPress={() => atlas.send(m.follow!.text)} style={{ alignSelf: "flex-start", paddingHorizontal: 12, height: 32, justifyContent: "center", borderRadius: 999, borderWidth: 1, borderColor: t.line2 }}><Text style={{ color: t.fg, fontSize: 14 }}>{m.follow.label}</Text></Pressable> : null}
                         {!busy && !editing && !m.note ? (
                           <View style={{ flexDirection: "row", gap: 14, justifyContent: m.role === "user" ? "flex-end" : "flex-start" }}>
                             {act("Copy", <Copy size={14} color={t.muted} />, () => void Clipboard.setStringAsync(m.text))}

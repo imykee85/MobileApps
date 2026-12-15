@@ -127,13 +127,13 @@ export default function Agents() {
             <TextInput value={kName} onChangeText={setKName} maxLength={60} placeholder={form === "skill" ? "Skill name" : "Note title"} placeholderTextColor={t.placeholder} style={field} />
             <TextInput value={kText} onChangeText={setKText} multiline placeholder={form === "skill" ? "The steps this skill follows…" : "What the agent should know…"} placeholderTextColor={t.placeholder} style={[field, { minHeight: 120, textAlignVertical: "top" }]} />
             <View style={{ flexDirection: "row", gap: 8 }}>
-              <Pressable onPress={() => setForm("")} style={{ flex: 1, height: 42, borderRadius: 21, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg }}>Cancel</Text></Pressable>
-              <Pressable onPress={() => addKnow({ kind: form, name: kName.trim(), text: kText.trim() })} disabled={kBusy || !kName.trim() || !kText.trim()} style={{ flex: 1, height: 42, borderRadius: 21, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: kBusy || !kName.trim() || !kText.trim() ? 0.5 : 1 }}><Text style={{ color: t.onAccent, fontWeight: "600" }}>{kBusy ? "Adding…" : "Add"}</Text></Pressable>
+              <Pressable onPress={() => setForm("")} style={{ flex: 1, height: 42, borderRadius: 999, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg }}>Cancel</Text></Pressable>
+              <Pressable onPress={() => addKnow({ kind: form, name: kName.trim(), text: kText.trim() })} disabled={kBusy || !kName.trim() || !kText.trim()} style={{ flex: 1, height: 42, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: kBusy || !kName.trim() || !kText.trim() ? 0.5 : 1 }}><Text style={{ color: t.onAccent, fontWeight: "600" }}>{kBusy ? "Adding…" : "Add"}</Text></Pressable>
             </View>
           </View>
         ) : (
           <View style={{ flexDirection: "row", gap: 8 }}>
-            {[["Add a file", () => addFile()], ["Add a note", () => setForm("note")], ["Add a skill", () => setForm("skill")]].map(([l, f]) => <Pressable key={l as string} onPress={f as () => void} style={{ flex: 1, height: 42, borderRadius: 21, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 13, fontWeight: "500" }}>{l as string}</Text></Pressable>)}
+            {[["Add a file", () => addFile()], ["Add a note", () => setForm("note")], ["Add a skill", () => setForm("skill")]].map(([l, f]) => <Pressable key={l as string} onPress={f as () => void} style={{ flex: 1, height: 42, borderRadius: 999, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 13, fontWeight: "500" }}>{l as string}</Text></Pressable>)}
           </View>
         )}
         {kErr ? <Text style={{ color: t.danger, fontSize: 13.5 }}>{kErr}</Text> : null}
@@ -144,7 +144,7 @@ export default function Agents() {
         <View style={{ gap: 6 }}><Text style={{ color: t.muted, fontSize: 13 }}>How should it behave?</Text><TextInput value={instructions} onChangeText={setInstructions} maxLength={1500} multiline placeholder="Tone, focus, what to ask first, what to avoid…" placeholderTextColor={t.placeholder} style={[field, { minHeight: 120, textAlignVertical: "top" }]} /></View>
         <Text style={{ color: t.muted, fontSize: 12.5, lineHeight: 18 }}>Your agent follows these notes inside Eclipse's rules: it can only propose, and nothing is made or charged until you press a button. You can have up to 5.</Text>
         {err ? <Text style={{ color: t.danger, fontSize: 13.5 }}>{err}</Text> : null}
-        <Pressable onPress={save} disabled={busy || name.trim().length < 2 || instructions.trim().length < 10} style={{ height: 44, borderRadius: 22, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: busy || name.trim().length < 2 || instructions.trim().length < 10 ? 0.5 : 1 }}><Text style={{ color: t.onAccent, fontSize: 15, fontWeight: "500" }}>{busy ? "Saving…" : "Save agent"}</Text></Pressable>
+        <Pressable onPress={save} disabled={busy || name.trim().length < 2 || instructions.trim().length < 10} style={{ height: 44, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: busy || name.trim().length < 2 || instructions.trim().length < 10 ? 0.5 : 1 }}><Text style={{ color: t.onAccent, fontSize: 15, fontWeight: "500" }}>{busy ? "Saving…" : "Save agent"}</Text></Pressable>
       </Sheet>
     </Page>
   );

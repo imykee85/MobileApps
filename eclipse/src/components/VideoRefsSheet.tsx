@@ -126,7 +126,7 @@ export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, 
         </>
       )}
       </ScrollView>
-      <Pressable accessibilityRole="button" onPress={onClose} style={{ height: 52, borderRadius: 26, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.onAccent, fontSize: 17, fontWeight: "600" }}>Done</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={onClose} style={{ height: 52, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.onAccent, fontSize: 17, fontWeight: "600" }}>Done</Text></Pressable>
     </View>
     </View>
     </ScaleView>

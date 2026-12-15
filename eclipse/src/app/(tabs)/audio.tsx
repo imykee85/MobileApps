@@ -246,7 +246,7 @@ export default function AudioStudio() {
   });
 
   const chip = (label: string, opts: { icon?: ReactNode; chevron?: boolean; grow?: boolean; onPress?: () => void; lead?: ReactNode } = {}) => (
-    <Pressable key={label} onPress={opts.onPress} style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, height: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, ...(opts.grow ? { flexGrow: 1 } : null) }}>
+    <Pressable key={label} onPress={opts.onPress} style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, height: 36, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, ...(opts.grow ? { flexGrow: 1 } : null) }}>
       {opts.icon}
       <Text numberOfLines={1} style={{ color: t.fg, fontSize: 14, fontWeight: "500", flexShrink: 1 }}>{label}</Text>
       {opts.chevron ? <ChevronDown size={12} color={t.fg} /> : null}
@@ -259,7 +259,7 @@ export default function AudioStudio() {
   const row = (children: ReactNode) => <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>{children}</View>;
   const go = mode !== "speak";
   const goBtn = (
-    <Pressable onPress={make} disabled={busy} style={{ height: 42, borderRadius: 21, backgroundColor: go || text.trim() ? t.accent : t.line2, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, marginTop: 0 }}>
+    <Pressable onPress={make} disabled={busy} style={{ height: 42, borderRadius: 999, backgroundColor: go || text.trim() ? t.accent : t.line2, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, marginTop: 0 }}>
       {busy ? <ActivityIndicator color={t.onAccent} /> : <Text style={{ color: go || text.trim() ? t.onAccent : t.muted, fontSize: 16, fontWeight: "600" }}>{GO[mode]} ↑</Text>}
     </Pressable>
   );
@@ -280,8 +280,8 @@ export default function AudioStudio() {
         <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.box, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10, gap: 10 }}>
           {mode === "transcribe" ? (
             <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
-              <Pressable onPress={pickRecording} disabled={recording || busy} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8, height: 46, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2 }}><Plus size={14} color={t.fg} /><Text numberOfLines={1} style={{ color: t.fg, fontSize: 15, flexShrink: 1 }}>{file ? (file.size ? `${file.name} · ${sizeOf(file.size)}` : file.name) : "Add a recording"}</Text></Pressable>
-              <Pressable onPress={toggleRecord} disabled={busy} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 46, paddingHorizontal: 14, borderRadius: 23, borderWidth: 1, borderColor: recording ? t.accent : t.line2, backgroundColor: recording ? t.active : "transparent" }}>{recording ? <Square size={13} color={t.accent} /> : <Mic size={14} color={t.fg} />}<Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{recording ? "Stop" : "Record"}</Text></Pressable>
+              <Pressable onPress={pickRecording} disabled={recording || busy} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8, height: 46, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2 }}><Plus size={14} color={t.fg} /><Text numberOfLines={1} style={{ color: t.fg, fontSize: 15, flexShrink: 1 }}>{file ? (file.size ? `${file.name} · ${sizeOf(file.size)}` : file.name) : "Add a recording"}</Text></Pressable>
+              <Pressable onPress={toggleRecord} disabled={busy} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 46, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: recording ? t.accent : t.line2, backgroundColor: recording ? t.active : "transparent" }}>{recording ? <Square size={13} color={t.accent} /> : <Mic size={14} color={t.fg} />}<Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{recording ? "Stop" : "Record"}</Text></Pressable>
             </View>
           ) : (
             <TextInput value={text} onChangeText={setText} onSelectionChange={(e) => setSel(e.nativeEvent.selection)} selection={forceSel ?? undefined} multiline placeholder={PLACEHOLDER[mode]} placeholderTextColor={t.placeholder} style={{ color: t.fg, fontSize: 16, lineHeight: 24, minHeight: 48, paddingTop: 4 }} />

@@ -87,7 +87,7 @@ export function AvatarMenu({ open, onClose, go, onSignOut }: { open: boolean; on
                 <View style={{ padding: 18, gap: 8 }}>
                   <Text style={{ color: t.fg, fontSize: 19, fontWeight: "500" }}>Upgrade for more credits and full access</Text>
                   <Text style={{ color: t.muted, fontSize: 16, lineHeight: 23 }}>{`Get ${next.credits.toLocaleString("en-US")} credits every month to power your images, video and audio.`}</Text>
-                  <Pressable onPress={billing} style={{ marginTop: 8, height: 54, borderRadius: 27, backgroundColor: t.mode === "dark" ? "#f2f2f2" : "#1d1d1f", alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.mode === "dark" ? "#111" : "#fff", fontSize: 18, fontWeight: "600" }}>Upgrade</Text></Pressable>
+                  <Pressable onPress={billing} style={{ marginTop: 8, height: 54, borderRadius: 999, backgroundColor: t.mode === "dark" ? "#f2f2f2" : "#1d1d1f", alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.mode === "dark" ? "#111" : "#fff", fontSize: 18, fontWeight: "600" }}>Upgrade</Text></Pressable>
                 </View>
               </View>
             ) : null}

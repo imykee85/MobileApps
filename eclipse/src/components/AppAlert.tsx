@@ -28,7 +28,7 @@ export function AlertHost() {
             {req?.message ? <Text style={{ color: t.muted, fontSize: 15, textAlign: "center" }}>{req.message}</Text> : null}
             <View style={{ gap: 8, marginTop: 6 }}>
               {req?.buttons.map((b, i) => (
-                <Pressable key={i} onPress={() => close(b)} style={{ height: 46, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: b.style === "destructive" ? t.danger : b.style === "cancel" ? t.input : t.accent }}>
+                <Pressable key={i} onPress={() => close(b)} style={{ height: 46, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: b.style === "destructive" ? t.danger : b.style === "cancel" ? t.input : t.accent }}>
                   <Text style={{ color: b.style === "cancel" ? t.fg : "#fff", fontSize: 16, fontWeight: "600" }}>{b.text}</Text>
                 </Pressable>
               ))}

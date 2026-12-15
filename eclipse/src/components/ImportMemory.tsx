@@ -116,7 +116,7 @@ export function ImportMemory({ open, onClose, onImported }: { open: boolean; onC
                     <TextInput value={text} onChangeText={setText} multiline accessibilityLabel={isNotes ? "Your notes" : `${source.name}'s answer`} placeholder={"Style: Deep red and charcoal, high contrast\nProducts: Matte blue bottle with a silver cap\nTastes: Never show the product on a white background"} placeholderTextColor={t.placeholder} style={{ minHeight: 120, maxHeight: 220, color: t.fg, fontSize: 16, padding: 12, borderWidth: 1, borderColor: t.line2, borderRadius: 14, backgroundColor: t.input, textAlignVertical: "top" }} />
                     <Text style={{ color: t.muted, fontSize: 14 }}>Lines without a label go under</Text>
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-                      {TOPICS.map(([id, label]) => <Pressable key={id} onPress={() => setTopic(id)} style={{ paddingHorizontal: 14, height: 40, borderRadius: 20, borderWidth: 1, borderColor: topic === id ? t.accent : t.line2, backgroundColor: t.input, justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 14 }}>{label}</Text></Pressable>)}
+                      {TOPICS.map(([id, label]) => <Pressable key={id} onPress={() => setTopic(id)} style={{ paddingHorizontal: 14, height: 40, borderRadius: 999, borderWidth: 1, borderColor: topic === id ? t.accent : t.line2, backgroundColor: t.input, justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 14 }}>{label}</Text></Pressable>)}
                     </ScrollView>
                   </View>
                   {error ? <Text style={{ color: t.danger, fontSize: 14 }}>{error}</Text> : null}

@@ -139,15 +139,15 @@ export default function TreatmentScreen() {
       above={(files.length || pics.length || links.length || linkOpen) ? (
         <View style={{ gap: 8 }}>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-            {pics.map((p, i) => <Pressable key={p.id} onPress={() => setPics(pics.filter((_, j) => j !== i))} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 15, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input }}><Text style={{ color: t.fg2, fontSize: 13 }}>{p.role}</Text><X size={13} color={t.muted} /></Pressable>)}
-            {links.map((l, i) => <Pressable key={l} onPress={() => setLinks(links.filter((_, j) => j !== i))} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 15, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input, maxWidth: 220 }}><Link2 size={13} color={t.muted} /><Text numberOfLines={1} style={{ color: t.fg2, fontSize: 13, flexShrink: 1 }}>{l.replace(/^https?:\/\//, "")}</Text><X size={13} color={t.muted} /></Pressable>)}
-            {files.map((f, i) => <Pressable key={f.name + i} onPress={() => setFiles(files.filter((_, j) => j !== i))} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 15, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input, maxWidth: 220 }}><FileText size={13} color={t.muted} /><Text numberOfLines={1} style={{ color: t.fg2, fontSize: 13, flexShrink: 1 }}>{f.name}</Text><X size={13} color={t.muted} /></Pressable>)}
+            {pics.map((p, i) => <Pressable key={p.id} onPress={() => setPics(pics.filter((_, j) => j !== i))} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input }}><Text style={{ color: t.fg2, fontSize: 13 }}>{p.role}</Text><X size={13} color={t.muted} /></Pressable>)}
+            {links.map((l, i) => <Pressable key={l} onPress={() => setLinks(links.filter((_, j) => j !== i))} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input, maxWidth: 220 }}><Link2 size={13} color={t.muted} /><Text numberOfLines={1} style={{ color: t.fg2, fontSize: 13, flexShrink: 1 }}>{l.replace(/^https?:\/\//, "")}</Text><X size={13} color={t.muted} /></Pressable>)}
+            {files.map((f, i) => <Pressable key={f.name + i} onPress={() => setFiles(files.filter((_, j) => j !== i))} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input, maxWidth: 220 }}><FileText size={13} color={t.muted} /><Text numberOfLines={1} style={{ color: t.fg2, fontSize: 13, flexShrink: 1 }}>{f.name}</Text><X size={13} color={t.muted} /></Pressable>)}
           </View>
           {linkOpen ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, borderWidth: 1, borderColor: t.line2, borderRadius: 18, backgroundColor: t.input }}>
               <Link2 size={15} color={t.muted} />
               <TextInput autoFocus value={linkDraft} onChangeText={setLinkDraft} onSubmitEditing={addLink} autoCapitalize="none" keyboardType="url" placeholder="Paste a link to a brief, a reference or a page" placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 14, height: 40 }} />
-              <Pressable onPress={addLink} disabled={!linkDraft.trim()} style={{ height: 28, paddingHorizontal: 12, borderRadius: 14, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: linkDraft.trim() ? 1 : 0.5 }}><Text style={{ color: t.onAccent, fontSize: 13, fontWeight: "500" }}>Add</Text></Pressable>
+              <Pressable onPress={addLink} disabled={!linkDraft.trim()} style={{ height: 28, paddingHorizontal: 12, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: linkDraft.trim() ? 1 : 0.5 }}><Text style={{ color: t.onAccent, fontSize: 13, fontWeight: "500" }}>Add</Text></Pressable>
             </View>
           ) : null}
         </View>
@@ -170,14 +170,14 @@ export default function TreatmentScreen() {
         </View>
         <View style={{ flexDirection: "row", gap: 4, marginTop: 16, padding: 4, borderWidth: 1, borderColor: t.line2, borderRadius: 18, backgroundColor: t.card }}>
           {MODES.map((m) => { const I = m.icon; const on = m.id === mode; return (
-            <Pressable key={m.id} onPress={() => setMode(m.id)} style={{ flex: 1, height: 42, borderRadius: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: on ? t.active : "transparent" }}>
+            <Pressable key={m.id} onPress={() => setMode(m.id)} style={{ flex: 1, height: 42, borderRadius: 999, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: on ? t.active : "transparent" }}>
               <I size={17} color={on ? t.fg : t.muted} /><Text style={{ color: on ? t.fg : t.muted, fontSize: 15, fontWeight: "500" }}>{m.label}</Text>
             </Pressable>
           ); })}
         </View>
         <Text style={{ color: t.muted, fontSize: 13, marginTop: 12, marginHorizontal: 4 }}>{active.start}</Text>
         <Ai t={t}><Text style={{ color: t.fg, fontSize: 15, lineHeight: 22 }}>{active.greeting}</Text>
-          {active.media ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 }}>{MEDIA.map((x) => { const I = x.icon; return <Pressable key={x.label} onPress={() => setPickRole(x.label)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 14, borderWidth: 1, borderColor: t.line2, borderRadius: 16, backgroundColor: t.input }}><I size={14} color={t.fg2} /><Text style={{ color: t.fg2, fontSize: 13, fontWeight: "500" }}>{x.label}</Text></Pressable>; })}</View> : null}
+          {active.media ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 }}>{MEDIA.map((x) => { const I = x.icon; return <Pressable key={x.label} onPress={() => setPickRole(x.label)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 14, borderWidth: 1, borderColor: t.line2, borderRadius: 999, backgroundColor: t.input }}><I size={14} color={t.fg2} /><Text style={{ color: t.fg2, fontSize: 13, fontWeight: "500" }}>{x.label}</Text></Pressable>; })}</View> : null}
         </Ai>
         {msgs.map((m) => m.role === "user" ? (
           <View key={m.id} style={{ alignSelf: "flex-end", maxWidth: "86%", marginTop: 18, backgroundColor: t.card, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 16 }}><Text style={{ color: t.fg, fontSize: 15, lineHeight: 22 }} selectable>{m.text}</Text></View>

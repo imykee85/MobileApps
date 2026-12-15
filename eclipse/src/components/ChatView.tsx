@@ -97,8 +97,8 @@ function SendCard({ id }: { id: string }) {
       {err || (s.status === "failed" && s.error) ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><AlertCircle size={15} color={t.danger} /><Text style={{ color: t.danger, flexShrink: 1 }}>{err || s.error}</Text></View> : null}
       {s.status === "pending" ? (
         <View style={{ flexDirection: "row", gap: 8 }}>
-          <Pressable disabled={busy} onPress={() => decide("send")} style={{ backgroundColor: t.accent, borderRadius: 18, paddingHorizontal: 18, minHeight: 44, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.onAccent, fontWeight: "600" }}>{s.isJob ? "Start" : "Send"}</Text></Pressable>
-          <Pressable disabled={busy} onPress={() => decide("cancel")} style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 18, paddingHorizontal: 18, minHeight: 44, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg }}>Cancel</Text></Pressable>
+          <Pressable disabled={busy} onPress={() => decide("send")} style={{ backgroundColor: t.accent, borderRadius: 999, paddingHorizontal: 18, minHeight: 44, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.onAccent, fontWeight: "600" }}>{s.isJob ? "Start" : "Send"}</Text></Pressable>
+          <Pressable disabled={busy} onPress={() => decide("cancel")} style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 999, paddingHorizontal: 18, minHeight: 44, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg }}>Cancel</Text></Pressable>
         </View>
       ) : null}
     </View>

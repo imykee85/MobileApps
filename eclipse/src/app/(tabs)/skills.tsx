@@ -53,7 +53,7 @@ export default function Skills() {
   }, [query, sort]);
 
   const ico = <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: t.active, alignItems: "center", justifyContent: "center" }}><Puzzle size={18} color={t.fg} /></View>;
-  const runBtn = (s: Skill) => <Pressable onPress={() => run(skillStart(s))} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 9, paddingHorizontal: 20, borderRadius: 12, backgroundColor: t.accent }}><Play size={14} color={t.onAccent} fill={t.onAccent} /><Text style={{ color: t.onAccent, fontSize: 15, fontWeight: "500" }}>Run</Text></Pressable>;
+  const runBtn = (s: Skill) => <Pressable onPress={() => run(skillStart(s))} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 9, paddingHorizontal: 20, borderRadius: 999, backgroundColor: t.accent }}><Play size={14} color={t.onAccent} fill={t.onAccent} /><Text style={{ color: t.onAccent, fontSize: 15, fontWeight: "500" }}>Run</Text></Pressable>;
   const tags = (s: Skill) => (
     <View style={{ flexDirection: "row", gap: 12 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Clock size={15} color={t.muted} /><Text style={{ color: t.muted, fontSize: 13 }}>{s.minutes} min</Text></View>

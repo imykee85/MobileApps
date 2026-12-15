@@ -322,10 +322,10 @@ export default function VideoStudio() {
           shown ? <View style={{ alignItems: "center", gap: 8 }}><Clapperboard size={30} color={t.fg} strokeWidth={1.4} /><Text style={{ color: t.fg, fontSize: 13 }}>Tap to watch</Text></View> :
           <View style={{ alignItems: "center", gap: 8, paddingHorizontal: 4 }}><Clapperboard size={30} color={t.muted} strokeWidth={1.4} /><Text style={{ color: t.muted, fontSize: 13, textAlign: "center" }}>Your video appears here</Text></View>}
       </Pressable>
-      {shown?.status === "pending" ? <Pressable disabled={cancelling === shown.id} onPress={() => cancelVideo(shown)} style={{ height: 34, paddingHorizontal: 16, borderRadius: 17, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>Cancel</Text></Pressable> : null}
+      {shown?.status === "pending" ? <Pressable disabled={cancelling === shown.id} onPress={() => cancelVideo(shown)} style={{ height: 34, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>Cancel</Text></Pressable> : null}
       {shown?.status === "completed" && shown.draft ? (
         <View style={{ flexDirection: "row", gap: 8 }}>
-          {(["1080p", "4k"] as const).map((r) => <Pressable key={r} disabled={finaling === shown.id} onPress={() => makeFinal(shown, r)} style={{ height: 34, paddingHorizontal: 16, borderRadius: 17, backgroundColor: t.accent, justifyContent: "center" }}><Text style={{ color: t.onAccent, fontSize: 14, fontWeight: "600" }}>{finaling === shown.id ? "Starting…" : `Generate in ${r === "4k" ? "4K" : "1080p"}`}</Text></Pressable>)}
+          {(["1080p", "4k"] as const).map((r) => <Pressable key={r} disabled={finaling === shown.id} onPress={() => makeFinal(shown, r)} style={{ height: 34, paddingHorizontal: 16, borderRadius: 999, backgroundColor: t.accent, justifyContent: "center" }}><Text style={{ color: t.onAccent, fontSize: 14, fontWeight: "600" }}>{finaling === shown.id ? "Starting…" : `Generate in ${r === "4k" ? "4K" : "1080p"}`}</Text></Pressable>)}
         </View>
       ) : null}
       {items.length ? (
@@ -390,7 +390,7 @@ export default function VideoStudio() {
               <Text style={{ color: t.muted, fontSize: 14 }}>Engine</Text>
               <MenuPick options={[{ id: "kling3", label: "Kling 3.0 Motion Control" }, { id: "kling26", label: "Kling 2.6 Motion Control" }, { id: "genjutsu", label: "Genjutsu Motion transfer" }, { id: "eclone", label: "Eclone: change what is in a video you made" }]} value={mcEngine} onChange={(v) => { setMcEngine(v as typeof mcEngine); setQuality(""); }}>{chip({ kling3: "Kling 3.0 Motion Control", kling26: "Kling 2.6 Motion Control", genjutsu: "Genjutsu Motion transfer", eclone: "Eclone" }[mcEngine], { chevron: true })}</MenuPick>
             </View>
-            {mcEngine === "eclone" ? <Pressable disabled={!vrefs[0]} onPress={() => setSheet("eclone")} style={{ height: 38, borderRadius: 19, backgroundColor: vrefs[0] ? t.accent : t.line2, alignItems: "center", justifyContent: "center" }}><Text style={{ color: vrefs[0] ? t.onAccent : t.muted, fontSize: 14, fontWeight: "600" }}>{vrefs[0] ? "Open Eclone" : "Choose a video in Ingredients first"}</Text></Pressable> : null}
+            {mcEngine === "eclone" ? <Pressable disabled={!vrefs[0]} onPress={() => setSheet("eclone")} style={{ height: 38, borderRadius: 999, backgroundColor: vrefs[0] ? t.accent : t.line2, alignItems: "center", justifyContent: "center" }}><Text style={{ color: vrefs[0] ? t.onAccent : t.muted, fontSize: 14, fontWeight: "600" }}>{vrefs[0] ? "Open Eclone" : "Choose a video in Ingredients first"}</Text></Pressable> : null}
             {mcEngine === "kling3" ? (
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Text style={{ color: t.muted, fontSize: 14 }}>Scene control</Text><Pressable onPress={() => setMcScene((v) => !v)} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: mcScene ? t.accent : t.line2, padding: 2, alignItems: mcScene ? "flex-end" : "flex-start" }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable></View>
@@ -415,7 +415,7 @@ export default function VideoStudio() {
           {caps.ratios.length ? <MenuPick options={caps.ratios.map((r) => ({ id: r, label: r }))} value={ratio} onChange={setRatio}>{chip(ratio, { chevron: true })}</MenuPick> : null}
           {durations.length ? <MenuPick options={durations.map((d) => ({ id: String(d), label: `${d} s` }))} value={String(secs)} onChange={(v) => setSecs(Number(v))}>{chip(`${secs} s`, { chevron: true })}</MenuPick> : null}
           <MenuPick disabled={!caps.qualities.length} options={caps.qualities.map((q) => ({ id: q, label: qLabel(q) }))} value={quality} onChange={setQuality}>{chip(caps.qualities.length ? quality : "Fixed", { chevron: true, faded: !caps.qualities.length })}</MenuPick>
-          <Pressable onPress={() => setSheet("model")} style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
+          <Pressable onPress={() => setSheet("model")} style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 36, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
             <Text numberOfLines={1} style={{ color: t.fg, fontSize: 14, fontWeight: "500", flexShrink: 1 }}><Text style={{ color: t.muted, fontWeight: "400" }}>Model: </Text>{m.label}</Text>
             <ChevronDown size={12} color={t.fg} />
           </Pressable>

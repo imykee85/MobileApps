@@ -132,7 +132,7 @@ export function VoiceCreator({ open, onClose, models, provider, cloneCost, desig
                 {playing === p.token ? <Pause size={14} color={t.fg} /> : <Play size={14} color={t.fg} />}
               </Pressable>
               <Text style={{ color: t.fg, fontSize: 15, fontWeight: "600", flex: 1 }}>Preview {i + 1}</Text>
-              <Pressable disabled={busy} onPress={() => void keep(p)} style={{ paddingHorizontal: 14, height: 34, borderRadius: 17, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "600" }}>Save voice</Text></Pressable>
+              <Pressable disabled={busy} onPress={() => void keep(p)} style={{ paddingHorizontal: 14, height: 34, borderRadius: 999, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "600" }}>Save voice</Text></Pressable>
             </View>
           ))}
         </>

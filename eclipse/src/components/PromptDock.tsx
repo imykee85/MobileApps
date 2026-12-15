@@ -28,7 +28,7 @@ export function AtlasPair({ on, onSwitch }: { on: boolean; onChip?: () => void; 
   const pick = (n: string) => { const v = n === "Atlas" ? "atlas" : n; setAgentChoice({ agent: v }); setPicked(v); setOpen(false); };
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-      <Pressable onPress={() => setOpen(true)} style={{ height: 38, borderRadius: 19, borderWidth: 1, borderColor: t.line2, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 7, maxWidth: 150 }}>
+      <Pressable onPress={() => setOpen(true)} style={{ height: 38, borderRadius: 999, borderWidth: 1, borderColor: t.line2, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 7, maxWidth: 150 }}>
         <AgentBall size={16} color={t.fg} /><Text numberOfLines={1} style={{ color: t.fg, fontSize: 14, fontWeight: "500", flexShrink: 1 }}>{label}</Text>
       </Pressable>
       <Pressable accessibilityLabel="Agent help on or off" onPress={onSwitch} style={{ width: 38, height: 22, borderRadius: 11, backgroundColor: on ? t.accent : t.line2, padding: 2, alignItems: on ? "flex-end" : "flex-start" }}><View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: "#fff" }} /></Pressable>
