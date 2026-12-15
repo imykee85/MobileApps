@@ -122,9 +122,9 @@ export function AvatarMenu({ open, onClose, go, onSignOut }: { open: boolean; on
               {row("Privacy Policy", ic(Lock), { onPress: () => void Linking.openURL("https://eclipse.cosmoslabsai.com/privacy"), ext: true })}
             </Group>
             <Group title="Follow us">
-              {row("Instagram", <BrandLogo brand="instagram" size={22} />, { onPress: () => void Linking.openURL("https://www.instagram.com/"), ext: true })}
-              {row("X", <BrandLogo brand="x" size={22} />, { onPress: () => void Linking.openURL("https://x.com/"), ext: true })}
-              {row("TikTok", <BrandLogo brand="tiktok" size={22} />, { onPress: () => void Linking.openURL("https://www.tiktok.com/"), ext: true })}
+              {row("Instagram", <BrandLogo brand="instagram" size={22} />, { onPress: () => void Linking.openURL("https://www.instagram.com/eclipsestudiosapp"), ext: true })}
+              {row("X", <BrandLogo brand="x" size={22} />, { onPress: () => void Linking.openURL("https://x.com/eclipsebycosmos"), ext: true })}
+              {row("TikTok", <BrandLogo brand="tiktok" size={22} />, { onPress: () => void Linking.openURL("https://www.tiktok.com/@eclipsestudiosapp"), ext: true })}
             </Group>
             <Group>
               <Pressable onPress={onSignOut} style={{ paddingVertical: 15, paddingHorizontal: 16 }}><Text style={{ color: t.fg, fontSize: 18 }}>Log out</Text></Pressable>
