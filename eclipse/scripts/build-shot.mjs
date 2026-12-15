@@ -22,9 +22,10 @@ const plug = { name: "stubs", setup(b) {
     // Atlas on the phone is the app's own panel; this bridge hands it what the editor reports and applies what it proposes.
     const post = (m: unknown) => (window as any).ReactNativeWebView?.postMessage(JSON.stringify(m));
     let host: any = null, timer: any = null;
-    const send = () => { if (!host) return; try { const c = host.context(); post({ k: "ctx", ctx: { prompt: c.prompt || "", settings: c.settings || [], message: c.message, screen: c.sceneOutline ? String(c.sceneOutline).split("\\n") : (c.screen || []) }, options: host.controls ? host.controls.options() : [] }); } catch {} };
+    const send = () => { if (!host) return; try { const c = host.context(); post({ k: "ctx", ctx: { prompt: c.prompt || "", settings: c.settings || [], message: c.message, screen: c.sceneOutline ? String(c.sceneOutline).split("\\n") : (c.screen || []), tools: c.tools || [] }, options: host.controls ? host.controls.options() : [] }); } catch {} };
     (window as any).__aSetPrompt = (t: string) => host && host.setPrompt(t);
     (window as any).__aApply = (id: string, patch: any) => { try { const r = host && host.controls ? host.controls.apply(patch) : { set: [], refused: ["Nothing to set here."] }; post({ k: "ares", id, r }); } catch { post({ k: "ares", id, r: { set: [], refused: ["That did not work."] } }); } };
+    (window as any).__aRun = async (id: string, tool: string, params: any) => { let why = "That tool isn't on this screen."; try { if (host && host.runTool) why = await host.runTool(tool, params || {}); } catch { why = "That did not work."; } post({ k: "tres", id, why: why || "" }); };
     export const useAgentHost = (h: any) => { host = h; if (!timer) { timer = setInterval(send, 900); send(); } };
     export default {};`));
   b.onResolve({ filter: /design\/AtlasChip$/ }, () => ({ path: "atlaschip", namespace: "stub3" }));

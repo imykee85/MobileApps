@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState, type ComponentType, type Ref } fr
 import { Modal, View } from "react-native";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { EDITOR_CSS, EDITOR_JS } from "@/generated/editor-page";
+import { AtlasPanel } from "@/components/AtlasPanel";
+import { getHost, setHost, type Host } from "@/lib/atlas/store";
+import { webHost, onWebMessage, type WebCtx, type WebRefs } from "@/lib/atlas/webhost";
 import { useApi } from "@/lib/api";
 import { API_URL } from "@/lib/config";
 import { useTheme } from "@/theme";
@@ -17,7 +20,23 @@ export function VideoEditorView({ open, video, projectId, onClose, onSaved }: { 
   const t = useTheme();
   const api = useApi(); const apiRef = useRef(api); apiRef.current = api;
   const web = useRef<WebView>(null);
+  const [atlasOpen, setAtlasOpen] = useState(false);
   const [token, setToken] = useState<string | null>(null);
+  const ctx = useRef<WebCtx>({ prompt: "", settings: [], screen: [] });
+  const opts = useRef<string[]>([]);
+  const waits = useRef(new Map<string, (r: { set: string[]; refused: string[] }) => void>());
+  const toolWaits = useRef(new Map<string, (why: string) => void>());
+  const refs: WebRefs = { ctx, opts, waits, tools: toolWaits };
+  const run = (js: string) => web.current?.injectJavaScript(`${js};true;`);
+  // While the editor is open Atlas works in it: what it reports is his context and the tools it lists run inside it. The screen's own host comes back on close.
+  useEffect(() => {
+    if (!open) return;
+    const prev = getHost();
+    const h: Host = webHost("editor", run, refs, "The editor", "Press Save to Library in the editor when it looks right.");
+    setHost(h);
+    return () => { setHost(prev); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     let live = true;
@@ -32,6 +51,8 @@ export function VideoEditorView({ open, video, projectId, onClose, onSaved }: { 
   function onMessage(e: WebViewMessageEvent) {
     try {
       const m = JSON.parse(e.nativeEvent.data) as { k: string; id?: string };
+      if (onWebMessage(m as never, refs)) return;
+      if (m.k === "atlas") { const on = !!(m as { on?: boolean }).on; setAtlasOpen(on); run(`window.dispatchEvent(new CustomEvent("eclipse-atlas",{detail:${on ? "true" : "false"}}))`); return; }
       if (m.k === "close") onClose();
       else if (m.k === "saved") onSaved(m.id);
     } catch { /* ignore */ }
@@ -39,6 +60,7 @@ export function VideoEditorView({ open, video, projectId, onClose, onSaved }: { 
   return (
     <Modal visible={open} animationType="slide" onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: t.bg }}>
+        <AtlasPanel open={atlasOpen} onClose={() => { setAtlasOpen(false); run(`window.dispatchEvent(new CustomEvent("eclipse-atlas",{detail:false}))`); }} />
         {source ? <WV ref={web} source={source} originWhitelist={["*"]} onMessage={onMessage} javaScriptEnabled domStorageEnabled allowsInlineMediaPlayback mediaPlaybackRequiresUserAction={false} style={{ flex: 1, backgroundColor: "transparent" }} /> : null}
       </View>
     </Modal>

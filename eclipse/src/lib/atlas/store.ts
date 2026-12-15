@@ -17,7 +17,7 @@ export type Past = { id: string; at: number; title: string; messages: Msg[] };
 export type ControlPatch = { model?: string; ratio?: string; count?: number; quality?: string; duration?: number; sound?: boolean; fixed_seed?: boolean; prompt?: string } & Record<string, unknown>;
 export type HostPicture = { type: "upload" | "render"; id: string; role?: string; url?: string };
 export type Host = {
-  page: "studio" | "video" | "voice" | "design" | "shotmap" | "treatment" | "prompts" | "core";
+  page: "studio" | "video" | "voice" | "design" | "shotmap" | "treatment" | "prompts" | "core" | "canvas" | "editor";
   context: () => { prompt: string; ratio?: string; qty?: number; model?: string; ingredients?: number; settings?: string[]; message?: string; screen?: string[]; tools?: string[]; pictures?: HostPicture[]; videos?: { id: string; label: string; role: string }[] };
   setPrompt: (text: string) => void;
   generate: (o: { prompt?: string; count?: number }) => Promise<string>;
