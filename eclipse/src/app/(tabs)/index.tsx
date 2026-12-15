@@ -38,7 +38,7 @@ const K = () => vw() / 570;
 const Row2 = ({ children, gap }: { children: ReactNode; gap: number }) => <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -sidePad(), marginTop: 20 }} contentContainerStyle={{ gap, paddingHorizontal: sidePad(), paddingBottom: 6 }}>{children}</ScrollView>;
 function Wide({ label, onPress, children }: { label: string; onPress: () => void; children: ReactNode }) {
   return (
-    <Pressable onPress={onPress} style={{ width: 330 * K(), height: 254 * K(), borderRadius: 999, overflow: "hidden", backgroundColor: "#000" }}>
+    <Pressable onPress={onPress} style={{ width: 330 * K(), height: 254 * K(), borderRadius: 20, overflow: "hidden", backgroundColor: "#000" }}>
       {children}
       <Crown size={18} color="#e8b923" fill="#f4c430" style={{ position: "absolute", top: 10, right: 10 }} />
       <Text style={{ position: "absolute", left: 18, bottom: 16, color: "#fff", fontSize: 15, fontWeight: "500", textShadowColor: "rgba(0,0,0,.6)", textShadowRadius: 8 }}>{label}</Text>
@@ -211,7 +211,7 @@ export default function Dashboard() {
                     <View ref={(r) => { dotRefs.current[p.id] = r as unknown as { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void } | null; }}><Pressable hitSlop={10} accessibilityLabel={`More options for ${p.name}`} onPress={() => dotRefs.current[p.id]?.measureInWindow((x, y, w, h) => setPop({ p, x, y: y + h, w }))}><MoreHorizontal size={20} color={fInk} /></Pressable></View>
                   </View>
                   <View style={{ height: 1, backgroundColor: "rgba(11,58,92,.25)" }} />
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><Clock size={14} color={fInk} /><RNText style={{ color: fInk, fontSize: 12 }}>Last edited {ago(p.updatedAt)}</RNText></View>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><Clock size={16} color={fInk} /><RNText style={{ color: fInk, fontSize: 11 / SCALE }}>Last edited {ago(p.updatedAt)}</RNText></View>
                 </View>
               </Pressable>
             ))}

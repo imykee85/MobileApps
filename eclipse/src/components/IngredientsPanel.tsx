@@ -17,7 +17,8 @@ const PAD = 16, GAP = 12;
 
 // The web's UploadPanel for ingredients (used by Ingredients and the Library's Ingredients tab): the Add ingredient button and dialog, the grid of pictures with their name,
 // details and delete button, or the empty message.
-export function IngredientsPanel({ role = "all", empty, openWith, onOpened, sidePadding = 0 }: { role?: IngKind | "all"; empty: { title: string; copy: string }; openWith?: IngKind | null; onOpened?: () => void; sidePadding?: number }) {
+// `replaceAdd` puts something else where the Add ingredient button sits (the Ingredients page has that button at the top instead).
+export function IngredientsPanel({ role = "all", empty, openWith, onOpened, sidePadding = 0, replaceAdd }: { role?: IngKind | "all"; empty: { title: string; copy: string }; openWith?: IngKind | null; onOpened?: () => void; sidePadding?: number; replaceAdd?: React.ReactNode }) {
   const t = useTheme();
   const api = useApi();
   const [items, setItems] = useState<Up[] | null>(null);
@@ -40,9 +41,11 @@ export function IngredientsPanel({ role = "all", empty, openWith, onOpened, side
 
   return (
     <View style={{ gap: 16 }}>
-      <Pressable onPress={() => setDialog("character")} style={{ alignSelf: "flex-start", minHeight: 46, borderRadius: 999, backgroundColor: t.accent, paddingHorizontal: 24, flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <Plus size={17} color={t.onAccent} /><Text style={{ color: t.onAccent, fontSize: 17, fontWeight: "500" }}>Add ingredient</Text>
-      </Pressable>
+      {replaceAdd ?? (
+        <Pressable onPress={() => setDialog("character")} style={{ alignSelf: "flex-start", minHeight: 46, borderRadius: 999, backgroundColor: t.accent, paddingHorizontal: 24, flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Plus size={17} color={t.onAccent} /><Text style={{ color: t.onAccent, fontSize: 17, fontWeight: "500" }}>Add ingredient</Text>
+        </Pressable>
+      )}
       {msg ? <Text style={{ color: t.danger, fontSize: 15 }}>{msg}</Text> : null}
       {items === null ? <Spinner /> : rows.length ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16, columnGap: GAP }}>

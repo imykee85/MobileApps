@@ -1,4 +1,4 @@
-import { ArrowRight, Box, Clapperboard, User } from "lucide-react-native";
+import { ArrowRight, Box, Clapperboard, Plus, User } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
@@ -31,8 +31,8 @@ export default function Ingredients() {
   return (
     <Page title="Ingredients">
       <Text style={{ color: t.muted, fontSize: 17, lineHeight: 24, marginTop: -4 }}>The building blocks of your project. Set them once and reuse them in every generation so your content stays consistent.</Text>
-      <Pressable onPress={() => router.navigate("/image")} style={{ alignSelf: "flex-start", minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 10, paddingHorizontal: 22, borderWidth: 1, borderColor: t.line2, borderRadius: 999 }}>
-        <Text style={{ color: t.fg, fontSize: 17, fontWeight: "500" }}>Continue to Create</Text><ArrowRight size={17} color={t.fg} />
+      <Pressable onPress={() => setDialog("character")} style={{ alignSelf: "flex-start", minHeight: 46, borderRadius: 999, backgroundColor: t.accent, paddingHorizontal: 24, flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <Plus size={17} color={t.onAccent} /><Text style={{ color: t.onAccent, fontSize: 17, fontWeight: "500" }}>Add ingredient</Text>
       </Pressable>
       <View style={{ gap: 18, marginTop: 12 }}>
         {KINDS.map((k) => {
@@ -46,7 +46,9 @@ export default function Ingredients() {
           );
         })}
       </View>
-      <IngredientsPanel openWith={dialog} onOpened={opened} empty={{ title: "No ingredients yet", copy: "Add a character, product or scene picture above and it will show up here." }} />
+      <IngredientsPanel openWith={dialog} onOpened={opened} replaceAdd={<Pressable onPress={() => router.navigate("/image")} style={{ alignSelf: "flex-end", minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 10, paddingHorizontal: 22, borderWidth: 1, borderColor: t.line2, borderRadius: 999 }}>
+        <Text style={{ color: t.fg, fontSize: 17, fontWeight: "500" }}>Continue to Create</Text><ArrowRight size={17} color={t.fg} />
+      </Pressable>} empty={{ title: "No ingredients yet", copy: "Add a character, product or scene picture above and it will show up here." }} />
     </Page>
   );
 }
