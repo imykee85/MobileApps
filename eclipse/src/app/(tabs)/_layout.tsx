@@ -2,7 +2,6 @@ import * as SecureStore from "expo-secure-store";
 import { cloneElement, useEffect, useState, type ReactElement } from "react";
 import { menuGroups } from "@/components/Shell";
 import { ConnectMark } from "@/components/NavIcons";
-import { BlurView } from "expo-blur";
 import * as Haptics from "expo-haptics";
 import { Tabs, usePathname, useRouter } from "expo-router";
 import { Home, Library, Network, Plus } from "lucide-react-native";
@@ -95,8 +94,7 @@ function Bar() {
         </View>
       </GlassView>
       <Modal visible={holdMenu} transparent animationType="fade" onRequestClose={() => setHoldMenu(false)}>
-        <Pressable accessibilityLabel="Close" onPress={() => setHoldMenu(false)} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.12)" }}>
-          <BlurView intensity={14} tint={t.mode === "dark" ? "dark" : "light"} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+        <Pressable accessibilityLabel="Close" onPress={() => setHoldMenu(false)} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.55)" }}>
           <View style={{ position: "absolute", width: 300, left: Math.max(12, (20 + (w * 1.5) / GROUPS.length) * SCALE - 150), bottom: insets.bottom + 92, padding: 8, borderRadius: 26, backgroundColor: t.card, borderWidth: 1, borderColor: t.line2, gap: 2 }}>
             {createItems.map((it) => (
               <Pressable key={String(it.href)} accessibilityRole="menuitem" onPress={() => { setHoldMenu(false); router.navigate(it.href as never); }} style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 14, paddingHorizontal: 14, borderRadius: 18 }}>
