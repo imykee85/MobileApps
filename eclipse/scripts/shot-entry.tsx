@@ -7,7 +7,7 @@ import "@/components/create/create.css";
 // @ts-expect-error bundled as a data address by the build
 import CAMERA_GLB from "@/../public/shot-models/camera.glb";
 
-type Ecl = { token: string; theme: string; project: string | null; model: string | null; modelName: string | null };
+type Ecl = { token: string; theme: string; project: string | null; model: string | null; modelName: string | null; modelB64?: string | null };
 const E = ((window as unknown as { __ECL?: Ecl }).__ECL ?? {}) as Ecl;
 const post = (m: unknown) => (window as unknown as { ReactNativeWebView?: { postMessage: (s: string) => void } }).ReactNativeWebView?.postMessage(JSON.stringify(m));
 document.documentElement.dataset.appTheme = E.theme === "light" ? "light" : "dark";
@@ -30,7 +30,10 @@ XMLHttpRequest.prototype.send = function (this: XMLHttpRequest & { __u?: string 
 
 async function boot() {
   let addModel: { key: string; name: string } | undefined;
-  if (E.model) {
+  if (E.modelB64) {
+    // a 3D file opened from the device: the bytes come with the page
+    try { const bin = atob(E.modelB64); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); addModel = { key: await putModel(E.modelName ?? "Model", bytes.buffer), name: E.modelName ?? "Model" }; } catch { /* the scene opens without it */ }
+  } else if (E.model) {
     try { const r = await fetch(`/api/design/3d/${E.model}/file`); if (r.ok) addModel = { key: await putModel(E.modelName ?? "Model", await r.arrayBuffer()), name: E.modelName ?? "Model" }; } catch { /* the scene opens without it */ }
   }
   createRoot(document.getElementById("root")!).render(<ShotStudio projectId={E.project} addModel={addModel} onUse={(u) => post({ k: "use", u })} onClose={() => post({ k: "close" })} />);

@@ -7,6 +7,7 @@ import { SHOT_CSS, SHOT_JS } from "@/generated/shot-page";
 import { AtlasPanel } from "@/components/AtlasPanel";
 import { useApi } from "@/lib/api";
 import { getHost, setHost, type ControlPatch, type Host } from "@/lib/atlas/store";
+import { getLocalModel } from "@/lib/local-model";
 import { API_URL } from "@/lib/config";
 import { webHost, onWebMessage, type WebCtx, type WebRefs } from "@/lib/atlas/webhost";
 import { useTheme } from "@/theme";
@@ -48,7 +49,8 @@ export function ShotMapSheet({ open, onClose, onUse, projectId, model }: { open:
   // The page is built once per opening (the token inside it is refreshed by the timer above).
   const source = useMemo(() => {
     if (!open || !token) return null;
-    const ecl = { token, theme: t.mode === "light" ? "light" : "dark", project: projectId ?? null, model: model?.id ?? null, modelName: model?.name ?? null };
+    const local = model?.id === "local" ? getLocalModel() : null;
+    const ecl = { token, theme: t.mode === "light" ? "light" : "dark", project: projectId ?? null, model: local ? null : model?.id ?? null, modelName: model?.name ?? null, modelB64: local?.b64 ?? null };
     const html = `<!doctype html><html data-app-theme="${ecl.theme}"><head><meta name="viewport" content="width=570,user-scalable=no"><style>${SHOT_CSS}</style><style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%}*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--a-bg,#000);color:var(--a-fg,#fff);font-family:-apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif;-webkit-text-size-adjust:100%}#root{min-height:100%}</style></head><body><div id="root" class="a-theme"></div><script>window.__ECL=${JSON.stringify(ecl)}</script><script>${SHOT_JS}</script></body></html>`;
     return { html, baseUrl: API_URL };
     // eslint-disable-next-line react-hooks/exhaustive-deps

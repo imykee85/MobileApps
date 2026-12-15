@@ -26,13 +26,19 @@ export function IngredientDialog({ open, initial, onClose, onDone }: { open: boo
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  // iPhone cannot show a second pop-up (the photo picker, the agreement) on top of this one: the dialog steps aside while it is up and comes back after.
+  const [away, setAway] = useState(false);
+  const aside = async <T,>(f: () => Promise<T>): Promise<T> => { setAway(true); await new Promise((r) => setTimeout(r, 450)); try { return await f(); } finally { setAway(false); } };
   useEffect(() => { if (open) { setKind(initial); setPic(null); setName(""); setErr(""); setBusy(false); } }, [open, initial]);
 
   async function choose() {
     setErr("");
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) { setErr("Allow photo access in Settings to add a picture."); return; }
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 1, allowsEditing: false });
+    const r = await aside(async () => {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) return "denied" as const;
+      return ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 1, allowsEditing: false });
+    });
+    if (r === "denied") { setErr("Allow photo access in Settings to add a picture."); return; }
     if (r.canceled || !r.assets[0]) return;
     const a = r.assets[0];
     setPic({ uri: a.uri, name: a.fileName ?? "picture", width: a.width, height: a.height });
@@ -40,7 +46,7 @@ export function IngredientDialog({ open, initial, onClose, onDone }: { open: boo
   }
   async function submit() {
     if (!pic || busy) return;
-    if (!(await askRights())) return;
+    if (!(await aside(() => askRights()))) return;
     setBusy(true); setErr("");
     try {
       const u = await send(pic.uri, name.trim() || "Ingredient", kind, current?.id ?? null, pic.width, pic.height);
@@ -49,7 +55,7 @@ export function IngredientDialog({ open, initial, onClose, onDone }: { open: boo
   }
   const ready = !!pic && !busy;
   return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={() => { if (!busy) onClose(); }}>
+    <Modal visible={open && !away} transparent animationType="fade" onRequestClose={() => { if (!busy) onClose(); }}>
       <ScaleView>
         <Pressable style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: "rgba(0,0,0,0.66)" }} onPress={() => !busy && onClose()} />
         <View pointerEvents="box-none" style={{ flex: 1, justifyContent: "center", padding: 16 }}>

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { ActivityIndicator, Modal, Pressable, ScrollView, View } from "react-native";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 import * as DocumentPicker from "expo-document-picker";
+import { kindOf, uploadAsset } from "@/lib/asset-upload";
 import { File as FsFile } from "expo-file-system";
 import * as Linking from "expo-linking";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -12,8 +13,10 @@ import { Image } from "expo-image";
 import { useDock } from "@/lib/dock";
 import { MotionEditor } from "@/components/MotionEditor";
 import { VideoRefsSheet, type PicPick } from "@/components/VideoRefsSheet";
+import { TemplateArt } from "@/components/TemplateArt";
 import { DEFAULT_SETTINGS, DURATIONS, MOTION_ASPECTS, MOTION_MODELS, TEMPLATES, cleanSettings, type BrandKitItem, type MotionSettings, type MotionSummary } from "@/lib/motion-spec";
 import { MODEL_EXTENSIONS } from "@/lib/model-formats";
+import { setLocalModel } from "@/lib/local-model";
 import { Viewer3D, FORMATS, type Bg, type ModelInfo, type ViewerApi } from "@/components/Viewer3D";
 import { ScaleView } from "@/components/ScaleView";
 import { Row, Sheet, Tile } from "@/components/kit";
@@ -40,48 +43,6 @@ type Pic = { id: string; imageUrl: string; name: string; type: "upload" | "rende
 // Design Studio, copied from the web page at its phone layout (design.css + the 3D and Motion docks). Two tabs, an empty stage, and the prompt box at the bottom.
 type Tab = "3d" | "motion";
 
-// The web's Templates popup: each template has a small 16:9 preview (the same shapes as the website's mt-tpl-art, drawn still).
-function TemplateArt({ id }: { id: string }) {
-  const t = useTheme();
-  const WHITE = "#f4f1ed", DARK = "#3a3a40";
-  const box = (style: object, color: string, round = false) => <View style={[{ position: "absolute", borderRadius: round ? 999 : 4, backgroundColor: color }, style]} />;
-  return (
-    <View style={{ width: 120, aspectRatio: 16 / 9, borderRadius: 10, overflow: "hidden", backgroundColor: "#111" }}>
-      {id === "loop" ? (
-        // The website's two soft gradients: red at 30% 40%, navy at 70% 60%, fading to #111 (the same colours as its mt-tpl-art.is-loop).
-        <Svg width="100%" height="100%" viewBox="0 0 160 90" preserveAspectRatio="none">
-          <Defs>
-            <RadialGradient id="loopA" cx="30%" cy="40%" r="60%" fx="30%" fy="40%">
-              <Stop offset="0" stopColor="#5a1010" stopOpacity="1" />
-              <Stop offset="1" stopColor="#5a1010" stopOpacity="0" />
-            </RadialGradient>
-            <RadialGradient id="loopB" cx="70%" cy="60%" r="60%" fx="70%" fy="60%">
-              <Stop offset="0" stopColor="#23233a" stopOpacity="1" />
-              <Stop offset="1" stopColor="#111111" stopOpacity="1" />
-            </RadialGradient>
-          </Defs>
-          <Rect x="0" y="0" width="160" height="90" fill="#111111" />
-          <Rect x="0" y="0" width="160" height="90" fill="url(#loopB)" />
-          <Rect x="0" y="0" width="160" height="90" fill="url(#loopA)" />
-        </Svg>
-      ) : null}
-      {id === "chart" ? <>
-        {box({ left: "15%", bottom: "14%", width: "14%", height: "40%" }, WHITE)}
-        {box({ left: "38%", bottom: "14%", width: "14%", height: "60%" }, t.accent)}
-        {box({ left: "61%", bottom: "14%", width: "14%", height: "72%" }, WHITE)}
-      </> : null}
-      {id === "logo" ? <>
-        {box({ left: "39%", top: "22%", width: "22%", aspectRatio: 1 }, t.accent, true)}
-        {box({ left: "30%", top: "70%", width: "40%", height: "9%" }, WHITE)}
-      </> : null}
-      {id !== "loop" && id !== "chart" && id !== "logo" ? <>
-        {box({ left: "12%", top: "32%", width: "46%", height: "14%" }, WHITE)}
-        {box({ left: "12%", top: "54%", width: "30%", height: "9%" }, t.accent)}
-        {box({ right: "12%", top: "26%", width: "22%", aspectRatio: 1 }, DARK, true)}
-      </> : null}
-    </View>
-  );
-}
 
 export default function DesignStudio() {
   const t = useTheme();
@@ -114,6 +75,25 @@ export default function DesignStudio() {
   useEffect(() => { void load(); void apiRef.current.getToken().then((x) => setToken(x ?? "")); }, [load]);
   const making = (items ?? []).some((i) => i.status === "pending" || i.status === "saving");
   useEffect(() => { if (!making) return; const id = setTimeout(() => void load(), 5000); return () => clearTimeout(id); }, [making, items, load]);
+  const [upBusy, setUpBusy] = useState(0);
+  // "+" adds a file from the device (any picture, video or sound) to Assets, and a picture also becomes the next ingredient, like the web.
+  async function fromDevice() {
+    if (!(await askRights())) return;
+    const r = await DocumentPicker.getDocumentAsync({ type: "*/*", copyToCacheDirectory: true, multiple: false }).catch(() => null);
+    const a = r && !r.canceled ? r.assets?.[0] : null;
+    if (!a) return;
+    const kind = kindOf(a.name, a.mimeType ?? "");
+    if (!kind) { setNote("That file type can't be used here. Add a picture, a video or a sound."); return; }
+    setUpBusy((n) => n + 1);
+    try {
+      const done = await uploadAsset(apiRef.current, { uri: a.uri, name: a.name, size: a.size ?? 0, mime: a.mimeType ?? "", kind }, a.name.replace(/\.[^.]+$/, "").slice(0, 80) || "File", current?.id ?? null);
+      if (kind !== "picture") { setNote(kind === "video" ? "Video added to Assets." : "Sound added to Assets."); return; }
+      const id = (done as { id?: string } | void)?.id;
+      if (!id) { setNote("Picture added to Assets."); return; }
+      const pic = { id, imageUrl: `/api/uploads/${id}/file`, name: a.name, type: "upload" as const };
+      if (tab === "motion") setMpics((l) => [...l, pic as never].slice(0, 8)); else setPicked((l) => [...l, pic].slice(0, maxPics));
+    } catch (e) { setError(errText(e)); } finally { setUpBusy((n) => n - 1); }
+  }
   const loadUploads = useCallback(() => apiRef.current.get<{ items: (Pic & { kind: string })[] }>("/api/uploads").then((r) => setUploads((r.items ?? []).map((u) => ({ ...u, type: "upload" as const })))).catch(() => {}), []);
   // The model list shows every model. Until one is chosen, the model follows what you add: nothing means words, one picture means one picture, more means several views.
   const want: Mode3 = picked.length === 0 ? "text" : picked.length === 1 ? "image" : "multi";
@@ -200,6 +180,13 @@ export default function DesignStudio() {
       if (!MODEL_EXTENSIONS.includes(ext as (typeof MODEL_EXTENSIONS)[number])) { setError(`${ext ? "." + ext : "That file"} is not supported. Use ${MODEL_EXTENSIONS.map((e) => "." + e).join(", ")}.`); return; }
       setLocal({ b64: new FsFile(a.uri).base64Sync(), name: a.name.replace(/\.[^.]+$/, ""), ext });
     } catch { setError("That file could not be opened."); }
+  }
+  // A model opened from the device goes to ShotMap too, like the web: the file travels with the page (glb and gltf; another format is saved as GLB from 3D tools first).
+  function toShotMapLocal() {
+    if (!local) return;
+    if (!["glb", "gltf"].includes(local.ext)) { setNote("ShotMap takes .glb models. Download this one as GLB from 3D tools, then open that file."); return; }
+    setLocalModel({ b64: local.b64, name: local.name, ext: local.ext });
+    router.navigate({ pathname: "/video", params: { shotmap: "local", name: local.name } });
   }
   const [rename, setRename] = useState<string | null>(null), [sure, setSure] = useState(false);
   function composerTools(): ToolDef[] {
@@ -316,7 +303,7 @@ export default function DesignStudio() {
           </ScrollView>
         ) : null}
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, marginBottom: 5 }}>
-          <Pressable onPress={() => { if (tab === "motion") { setSheet("m-refs"); return; } void loadUploads(); setSheet("refs"); }} style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", marginTop: 2 }}><Plus size={16} color={t.fg} /></Pressable>
+          <Pressable accessibilityLabel="Add from your device" disabled={upBusy > 0} onPress={() => void fromDevice()} style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", marginTop: 2 }}>{upBusy > 0 ? <ActivityIndicator size="small" color={t.fg} /> : <Plus size={16} color={t.fg} />}</Pressable>
           <TextInput value={prompt} onChangeText={setPrompt} multiline placeholder={tab === "3d" ? "Describe the model you imagine, or add a picture..." : "A 10-second logo reveal for a coffee brand, warm tones, steam rising..."} placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, lineHeight: 24, minHeight: tab === "3d" ? 48 : 72, paddingTop: 4 }} />
         </View>
         {tab === "3d" && mode === "text" && model?.id === "tripo_3d" ? <TextInput value={avoid} onChangeText={setAvoid} placeholder="Leave out: blurry, flat, extra parts" placeholderTextColor={t.placeholder} style={{ color: t.fg, fontSize: 16, paddingVertical: 4 }} /> : null}
@@ -333,7 +320,7 @@ export default function DesignStudio() {
             </View>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
               {chip("Detail", { faded: !model || model.polyMax <= 0, active: poly !== null, grow: true, onPress: () => { if (model && model.polyMax > 0) setSheet("detail"); } })}
-              {chip("ShotMap", { faded: !shown?.fileUrl, grow: true, onPress: shown?.fileUrl ? () => router.navigate({ pathname: "/video", params: { shotmap: shown.id, name: shown.name } }) : undefined })}
+              {chip("ShotMap", { faded: !(local || shown?.fileUrl), grow: true, onPress: local ? toShotMapLocal : shown?.fileUrl ? () => router.navigate({ pathname: "/video", params: { shotmap: shown.id, name: shown.name } }) : undefined })}
               {chip(picked.length ? `Ingredients (${picked.length})` : "Ingredients", { icon: <Layers size={14} color={t.fg} />, grow: true, onPress: () => setSheet("refs") })}
               {chip("Canvas", { icon: <Workflow size={14} color={t.fg} />, grow: true, onPress: () => void openCanvas() })}
               {atlas("3d")}
@@ -344,7 +331,7 @@ export default function DesignStudio() {
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
               {round(<SlidersHorizontal size={14} color={t.fg} />, "sliders", () => setSheet("m-settings"))}
               <MenuPick options={MOTION_ASPECTS.map((a) => ({ id: a, label: a }))} value={ms.aspect} onChange={(v) => setMs({ ...ms, aspect: v as MotionSettings["aspect"] })}>{chip(ms.aspect, { chevron: true })}</MenuPick>
-              <View style={{ flex: 1 }}><MenuPick options={[{ id: "auto", label: "Auto length" }, ...DURATIONS.map((d) => ({ id: String(d), label: `${d} s` }))]} value={String(ms.duration)} onChange={(v) => setMs({ ...ms, duration: v === "auto" ? "auto" : Number(v) })}>{chip(ms.duration === "auto" ? "Auto length" : `${ms.duration} s`, { chevron: true, grow: true })}</MenuPick></View>
+              <View style={{ flex: 1 }}><MenuPick options={[{ id: "auto", label: "Auto length" }, ...DURATIONS.map((d) => ({ id: String(d), label: d < 60 ? `${d} seconds` : "1 minute" }))]} value={String(ms.duration)} onChange={(v) => setMs({ ...ms, duration: v === "auto" ? "auto" : Number(v) })}>{chip(ms.duration === "auto" ? "Auto length" : ms.duration < 60 ? `${ms.duration} seconds` : "1 minute", { chevron: true, grow: true })}</MenuPick></View>
               {chip("Loop", { active: ms.loop, onPress: () => setMs({ ...ms, loop: !ms.loop }) })}
               {chip("Audio", { icon: <Music size={14} color={t.fg} />, active: ms.audio.music || ms.audio.voice || ms.audio.sfx, onPress: () => setSheet("m-audio") })}
             </View>
@@ -386,7 +373,16 @@ export default function DesignStudio() {
         {tab === "3d" && local && !making ? (
           <View style={{ alignSelf: "stretch", flexDirection: "row", alignItems: "center", gap: 8 }}>
             <Text numberOfLines={1} style={{ color: t.fg, fontSize: 16, fontWeight: "600", flex: 1 }}>{local.name} <Text style={{ color: t.muted, fontSize: 13, fontWeight: "400" }}>on this device only</Text></Text>
-            <Pressable onPress={() => setLocal(null)} style={{ padding: 6 }}><X size={16} color={t.fg} /></Pressable>
+            <Pressable accessibilityLabel="Close" onPress={() => setLocal(null)} style={{ padding: 6 }}><X size={16} color={t.fg} /></Pressable>
+          </View>
+        ) : null}
+        {tab === "3d" && local && !making ? (
+          <View style={{ alignSelf: "stretch", gap: 10 }}>
+            <View style={{ flexDirection: "row", gap: 6 }}>
+              {chip("3D tools", { icon: <Rotate3d size={14} color={t.fg} />, onPress: () => setSheet("tools") })}
+              {chip("Picture", { icon: <Camera size={14} color={t.fg} />, onPress: () => viewer.current?.still() })}
+            </View>
+            {note ? <Text style={{ color: t.muted, fontSize: 13 }}>{note}</Text> : null}
           </View>
         ) : null}
         {tab === "3d" && !local && !making && shown?.fileUrl ? (
@@ -524,17 +520,28 @@ export default function DesignStudio() {
         pics={picked.map((p) => ({ type: p.type ?? "upload", id: p.id, label: p.name, url: p.imageUrl }))}
         onPics={(l) => setPicked(l.slice(0, maxPics).map((p) => ({ id: p.id, imageUrl: p.url, name: p.label, type: p.type })))} picMax={maxPics} clips={[]} onClips={() => {}} clipMax={0} sounds={[]} onSounds={() => {}} soundMax={0} />
       <Sheet open={sheet === "tools"} onClose={() => setSheet("")} title="3D tools">
-        <Text style={{ color: t.muted, fontSize: 14 }}>{shown?.name}</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          {([["Wireframe", wire, () => setWire(!wire)], ["Grid", grid, () => setGrid(!grid)], ["Light", bright, () => setBright(!bright)], [`Background: ${bg}`, false, () => setBg(bg === "dark" ? "light" : bg === "light" ? "studio" : "dark")]] as const).map(([l, on, f]) => (
-            <Pressable key={l} onPress={f} style={{ paddingHorizontal: 14, height: 36, borderRadius: 999, borderWidth: 1, borderColor: on ? t.accent : t.line2, backgroundColor: on ? t.active : t.card, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{l}</Text></Pressable>
-          ))}
-        </View>
-        {info ? <Text style={{ color: t.muted, fontSize: 14 }}>{`${info.faces.toLocaleString()} faces · ${info.parts} ${info.parts === 1 ? "part" : "parts"} · ${(info.w * 100).toFixed(0)} × ${(info.h * 100).toFixed(0)} × ${(info.d * 100).toFixed(0)}`}</Text> : null}
-        <Text style={{ color: t.muted2, fontSize: 12, fontWeight: "700", letterSpacing: 1.1 }}>DOWNLOAD AS</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          {FORMATS.map(([id, l]) => <Pressable key={id} onPress={() => { viewer.current?.download(id); setSheet(""); }} style={{ paddingHorizontal: 14, height: 36, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{l}</Text></Pressable>)}
-        </View>
+        <Text style={{ color: t.muted, fontSize: 15 }}>{local?.name ?? shown?.name}</Text>
+        {(() => {
+          const pill = (l: string, on: boolean, f?: () => void, soon?: boolean) => (
+            <Pressable key={l} disabled={!f} onPress={f} style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: on ? t.accent : t.line2, backgroundColor: on ? t.active : t.card, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8, opacity: soon ? 0.6 : 1 }}>
+              <Text style={{ color: t.fg, fontSize: 15, fontWeight: "500" }}>{l}</Text>
+              {soon ? <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}><Text style={{ color: t.muted, fontSize: 11, fontWeight: "600", letterSpacing: 0.6 }}>SOON</Text></View> : null}
+            </Pressable>
+          );
+          const label = (x: string) => <Text style={{ color: t.muted2, fontSize: 13, fontWeight: "600", letterSpacing: 1.1, marginTop: 4 }}>{x}</Text>;
+          const row = (kids: ReactNode) => <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{kids}</View>;
+          return (
+            <>
+              {label("VIEW")}
+              {row([pill("Wireframe", wire, () => setWire(!wire)), pill("Grid", grid, () => setGrid(!grid)), pill("Light", bright, () => setBright(!bright)), pill("Picture", false, () => viewer.current?.still()), pill(`Background: ${bg}`, false, () => setBg(bg === "dark" ? "light" : bg === "light" ? "studio" : "dark"))])}
+              {info ? <>{label("INFO")}{row([`${info.faces.toLocaleString()} faces`, `${info.parts} ${info.parts === 1 ? "part" : "parts"}`, `${(info.w * 100).toFixed(0)} × ${(info.h * 100).toFixed(0)} × ${(info.d * 100).toFixed(0)}`].map((x) => pill(x, false)))}</> : null}
+              {label("DOWNLOAD AS")}
+              {row(FORMATS.map(([id, l]) => pill(l, false, () => { viewer.current?.download(id); setSheet(""); })))}
+              {label("COMING SOON")}
+              {row(["Retexture", "Remesh", "Animate", "Versions"].map((x) => pill(x, false, undefined, true)))}
+            </>
+          );
+        })()}
       </Sheet>
     </Page>
   );

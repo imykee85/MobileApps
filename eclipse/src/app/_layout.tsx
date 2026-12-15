@@ -4,6 +4,7 @@ import { tokenCache } from "@clerk/expo/token-cache";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from "@expo-google-fonts/inter";
+import { useRef } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { AlertHost } from "@/components/AppAlert";
 import { RightsGateHost } from "@/components/RightsGate";
@@ -19,6 +20,18 @@ const FAMILY: Record<string, string> = { "400": "Inter_400Regular", normal: "Int
 function Routes() {
   const { isLoaded, isSignedIn } = useAuth();
   const t = useTheme();
+  // Coming back from another app the session check can blink (not loaded, or briefly not signed in). Keep the last settled answer so the screens are not torn down and the person is not sent to the dashboard.
+  const settled = useRef<boolean | null>(null);
+  if (isLoaded && typeof isSignedIn === "boolean") settled.current = isSignedIn;
+  if (settled.current !== null) {
+    const signed = settled.current;
+    return (
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg } }}>
+        <Stack.Protected guard={signed}><Stack.Screen name="(tabs)" /><Stack.Screen name="onboarding" /></Stack.Protected>
+        <Stack.Protected guard={!signed}><Stack.Screen name="(auth)" /></Stack.Protected>
+      </Stack>
+    );
+  }
   if (!isLoaded) return <View style={{ flex: 1, backgroundColor: t.bg, alignItems: "center", justifyContent: "center" }}><ActivityIndicator color={t.accent} /></View>;
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg } }}>

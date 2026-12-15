@@ -33,10 +33,13 @@ function UploadDialog({ open, onClose, onDone }: { open: boolean; onClose: () =>
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  // iPhone cannot show a second pop-up (the file picker, the agreement) on top of this one: the dialog steps aside while it is up and comes back after.
+  const [away, setAway] = useState(false);
+  const aside = async <T,>(f: () => Promise<T>): Promise<T> => { setAway(true); await new Promise((r) => setTimeout(r, 450)); try { return await f(); } finally { setAway(false); } };
   useEffect(() => { if (open) { setFile(null); setName(""); setErr(""); setBusy(false); } }, [open]);
   async function choose() {
     setErr("");
-    const r = await DocumentPicker.getDocumentAsync({ type: ["image/*", "video/*", "audio/*"], copyToCacheDirectory: true }).catch(() => null);
+    const r = await aside(() => DocumentPicker.getDocumentAsync({ type: ["image/*", "video/*", "audio/*"], copyToCacheDirectory: true }).catch(() => null));
     if (!r || r.canceled || !r.assets[0]) return;
     const a = r.assets[0];
     const k = kindOf(a.name, a.mimeType ?? "");
@@ -47,12 +50,12 @@ function UploadDialog({ open, onClose, onDone }: { open: boolean; onClose: () =>
   async function submit() {
     if (!file || busy) return;
     setBusy(true); setErr("");
-    if (!(await askRights())) return;
+    if (!(await aside(() => askRights()))) { setBusy(false); return; }
     try { await uploadAsset(api, file, name.trim() || "Asset", current?.id ?? null); onDone(); onClose(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
   }
   const ready = !!file && !busy;
   return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={() => { if (!busy) onClose(); }}>
+    <Modal visible={open && !away} transparent animationType="fade" onRequestClose={() => { if (!busy) onClose(); }}>
       <ScaleView>
         <Pressable style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: "rgba(0,0,0,0.66)" }} onPress={() => !busy && onClose()} />
         <View pointerEvents="box-none" style={{ flex: 1, justifyContent: "center", padding: 16 }}>
