@@ -12,7 +12,7 @@ export type Attach = { kind: "picture" | "video"; id: string; name: string; url?
 export type AttachedDoc = { name: string; text?: string; pdf?: string };
 export type Frame = { id: string; label: string; sec: number; used?: string };
 export type DomControl = { name: string; kind: "press" | "field" | "select"; state?: boolean; value?: string; options?: string[]; run: (v?: string) => void | Promise<void> };
-export type Msg = { id: string; role: "user" | "agent"; text: string; actions?: Act[]; attach?: Attach[]; docs?: { name: string; text?: string }[]; frames?: Frame[]; plan?: PlanState; mission?: { spec: MissionSpec; id?: string; error?: string }; proposal?: Proposal; error?: boolean; note?: boolean; follow?: { label: string; text: string } };
+export type Msg = { id: string; role: "user" | "agent"; text: string; actions?: Act[]; attach?: Attach[]; docs?: { name: string; text?: string }[]; frames?: Frame[]; plan?: PlanState; mission?: { spec: MissionSpec; id?: string; error?: string }; proposal?: Proposal; error?: boolean; note?: boolean; follow?: { label: string; text: string }; seen?: { pictures: { type: "upload" | "render"; id: string; role: string }[]; videos: { id: string; label: string; role: string }[] } };
 export type Past = { id: string; at: number; title: string; messages: Msg[] };
 export type ControlPatch = { model?: string; ratio?: string; count?: number; quality?: string; duration?: number; sound?: boolean; fixed_seed?: boolean; prompt?: string } & Record<string, unknown>;
 export type HostPicture = { type: "upload" | "render"; id: string; role?: string; url?: string };
@@ -60,6 +60,10 @@ export function setAgentChoice(input: { agent?: string; effort?: string }) {
   if (p.effort) SecureStore.setItemAsync("eclipse-agent-effort", p.effort).catch(() => {});
 }
 export const getAgentChoice = () => choice;
+const RUN_KEY = "eclipse-agent-run";
+const doneSubs = new Set<() => void>();
+/** Called after every reply, so the credits pill can fetch the balance again. */
+export function onAtlasDone(f: () => void) { doneSubs.add(f); return () => { doneSubs.delete(f); }; }
 const CHAT_KEY = "eclipse-agent-chat-atlas";
 const PAST_KEY = "eclipse-agent-history-atlas";
 type Api = { get: <T>(p: string) => Promise<T>; post: <T>(p: string, b?: unknown) => Promise<T>; put: <T>(p: string, b?: unknown) => Promise<T>; del: <T>(p: string) => Promise<T> };
@@ -98,6 +102,7 @@ async function load() {
   if (!messages.length) messages = m.filter((x: Msg) => x && typeof x.id === "string");
   past = p.filter((c: Past) => c && Array.isArray(c.messages));
   emit();
+  void resumeRun();
 }
 
 export function setHost(h: Host | null) { host = h; emit(); }
@@ -143,13 +148,17 @@ async function ask(atts: Attach[], docs: AttachedDoc[] = []) {
   try {
     const base = host?.context() ?? { prompt: "" };
     const pictures = [...atts.filter((a) => a.kind === "picture").map((a) => ({ type: "upload" as const, id: a.id, role: "added in the chat" })), ...(base.pictures ?? []).map((p) => ({ type: p.type, id: p.id, role: p.role }))];
-    const history = messages.filter((m) => !m.note).map((m) => ({ role: m.role, text: m.text + (m.docs ?? []).filter((d) => d.text !== undefined).map((d) => `\n\n[Attached file: ${d.name}]\n${d.text}`).join("") }));
+    const videos = [...atts.filter((a) => a.kind === "video").map((a) => ({ id: a.id, label: a.name, role: "added in the chat" })), ...(base.videos ?? [])];
+    // The newest message remembers what it was shown with, so Atlas still has it in later turns.
+    const lastUser = messages.map((m) => m.role).lastIndexOf("user");
+    if (lastUser >= 0) messages = messages.map((m, i) => (i === lastUser ? { ...m, seen: { pictures: pictures.map((q) => ({ type: q.type, id: q.id, role: q.role ?? "" })), videos: videos.map((v) => ({ id: v.id, label: v.label, role: v.role ?? "" })) } } : m));
+    const history = messages.filter((m) => !m.note).map((m) => ({ role: m.role, text: m.text + (m.docs ?? []).filter((d) => d.text !== undefined).map((d) => `\n\n[Attached file: ${d.name}]\n${d.text}`).join(""), ...(m.seen ? { seen: m.seen } : {}) }));
     const pdfs = docs.filter((d) => d.pdf !== undefined).map((d) => ({ name: d.name, pdf: d.pdf }));
     const dom = (host?.dom?.() ?? []);
-    const videos = [...atts.filter((a) => a.kind === "video").map((a) => ({ id: a.id, label: a.name, role: "added in the chat" })), ...(base.videos ?? [])];
     const start = await api.post<{ runId?: string; error?: string }>("/api/agent/chat", { agent: choice.agent, effort: choice.effort, background: true, messages: history, documents: pdfs, context: { page: host?.page ?? "studio", ...base, dom: dom.map((c) => domLine(c)).slice(0, 90), tools: [...(base.tools ?? []), ...toolLines(domTools(dom.length > 0))], pictures, videos, options: host?.controls?.options(), make: !!host?.make } });
     if (!start.runId) throw new Error(start.error ?? "The agent couldn't answer. Please try again.");
     runId = start.runId;
+    SecureStore.setItemAsync(RUN_KEY, JSON.stringify({ runId: start.runId, at: Date.now() })).catch(() => {});
     if (stopFlag) { await api.post(`/api/agent/runs/${start.runId}`, { action: "stop" }).catch(() => {}); add({ role: "agent", text: "Stopped.", note: true }); return; }
     for (let i = 0; i < 110 && !stopFlag; i++) {
       await new Promise((r) => setTimeout(r, i < 10 ? 1500 : 3000));
@@ -164,8 +173,31 @@ async function ask(atts: Attach[], docs: AttachedDoc[] = []) {
     if (!stopFlag) add({ role: "agent", text: "That reply took too long and was stopped. Please send your message again.", error: true });
   } catch (e) {
     add({ role: "agent", text: e instanceof Error ? e.message : "I couldn't reach the server. Check your connection and try again.", error: true });
-  } finally { busy = false; runId = null; emit(); }
+  } finally { busy = false; runId = null; SecureStore.deleteItemAsync(RUN_KEY).catch(() => {}); emit(); doneSubs.forEach((f) => f()); }
 }
+
+// A reply still being written when the app was closed is collected when it opens again (the server keeps writing it).
+async function resumeRun() {
+  try {
+    const raw = await SecureStore.getItemAsync(RUN_KEY);
+    const r = raw ? (JSON.parse(raw) as { runId?: string; at?: number }) : null;
+    if (!r?.runId || !r.at || Date.now() - r.at > 6 * 60_000 || busy || !api) { if (raw) SecureStore.deleteItemAsync(RUN_KEY).catch(() => {}); return; }
+    busy = true; stopFlag = false; runId = r.runId; emit();
+    for (let i = 0; i < 110 && !stopFlag; i++) {
+      await new Promise((res) => setTimeout(res, i < 10 ? 1500 : 3000));
+      const d = await api.get<{ status?: string; result?: { status: number; body: Record<string, unknown> } }>(`/api/agent/runs/${r.runId}`).catch((e: { status?: number }) => (e?.status === 404 ? "gone" : null));
+      if (d === "gone") break;
+      if (!d) continue;
+      if (d.status === "canceled") break;
+      if (d.status === "pending" || !d.result) continue;
+      showReply(d.result.status, d.result.body);
+      api.del(`/api/agent/runs/${r.runId}`).catch(() => {});
+      break;
+    }
+  } catch { /* nothing to resume */ } finally { busy = false; runId = null; SecureStore.deleteItemAsync(RUN_KEY).catch(() => {}); emit(); doneSubs.forEach((f) => f()); }
+}
+/** A studio reports something that happened (a picture finished). The note waits in the chat: Atlas only spends credits if the person presses its button. */
+export function reportEvent(text: string, follow: { label: string; text: string }) { add({ role: "agent", text, note: true, follow }); }
 
 const archive = () => {
   if (!messages.some((m) => m.role === "user")) return;
@@ -177,11 +209,12 @@ const attsOf = (m?: Msg): Attach[] => (m?.attach ?? []).filter((a) => !!a.id);
 export const atlas: Record<string, any> & { send: (raw: string, atts?: Attach[], docs?: AttachedDoc[]) => void } = {
   send(raw: string, atts: Attach[] = [], docs: AttachedDoc[] = []) {
     const text = raw.trim();
-    if (!text || busy) return;
+    if (!text) return;
+    if (busy) { add({ role: "agent", text: "Still answering your last message. Press Stop to cancel it, or wait a moment.", note: true, error: true }); return; }
     add({ role: "user", text, ...(atts.length ? { attach: atts } : {}), ...(docs.length ? { docs: docs.map((d) => ({ name: d.name, text: d.text })) } : {}) });
     void ask(atts, docs);
   },
-  stop() { stopFlag = true; busy = false; if (runId && api) void api.post(`/api/agent/runs/${runId}`, { action: "stop" }).catch(() => {}); add({ role: "agent", text: "Stopped.", note: true }); },
+  stop() { stopFlag = true; busy = false; SecureStore.deleteItemAsync(RUN_KEY).catch(() => {}); if (runId && api) void api.post(`/api/agent/runs/${runId}`, { action: "stop" }).catch(() => {}); add({ role: "agent", text: "Stopped.", note: true }); },
   retry(msgId: string) {
     if (busy) return;
     const at = messages.findIndex((m) => m.id === msgId);

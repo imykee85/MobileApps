@@ -1,3 +1,4 @@
+import { onAtlasDone } from "@/lib/atlas/store";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { useApi } from "@/lib/api";
@@ -11,7 +12,7 @@ export function useCredits() {
   const api = useApi();
   const [data, setData] = useState<Credits | null>(null);
   const load = useCallback(() => api.get<Credits>("/api/credits").then(setData).catch(() => {}), [api]);
-  useEffect(() => { load(); const id = setInterval(load, 60_000); return () => clearInterval(id); }, [load]);
+  useEffect(() => { load(); const id = setInterval(load, 60_000); const off = onAtlasDone(load); return () => { clearInterval(id); off(); }; }, [load]);
   return { credits: data, reload: load };
 }
 

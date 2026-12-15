@@ -14,7 +14,7 @@ import { RenderDetails, ratioOf } from "@/components/RenderDetails";
 import { ModelPicker } from "@/components/ModelPicker";
 import { MenuPick } from "@/components/MenuPick";
 import { AtlasPanel } from "@/components/AtlasPanel";
-import { useAtlasHost, type ControlPatch } from "@/lib/atlas/store";
+import { reportEvent, useAtlasHost, type ControlPatch } from "@/lib/atlas/store";
 import { toolLines, type ToolDef } from "@/lib/atlas/tools";
 import { VariationsPanel } from "@/components/tools/Variations";
 import { ImageEditor } from "@/components/tools/ImageEditor";
@@ -38,6 +38,7 @@ import { useTheme } from "@/theme";
 
 type Ref = { id: string; imageUrl: string; name: string; type?: "render" };
 
+const REPORTED = new Set<string>();
 export default function ImageStudio() {
   const t = useTheme();
   const api = useApi();
@@ -266,6 +267,12 @@ export default function ImageStudio() {
   }
 
   const toolPic = shown && shown.status === "completed" && shown.imageUrl ? shown : null;
+  // A picture that finishes while Atlas is on is reported once: he offers a suggestion, and only a press on his button spends credits.
+  useEffect(() => {
+    if (!toolPic || !agentOn || REPORTED.has(toolPic.id)) return;
+    REPORTED.add(toolPic.id);
+    reportEvent(`Picture ready: "${toolPic.prompt.slice(0, 90)}".`, { label: "Ask Atlas for one next step", text: "The picture that just finished is shown in the preview. Look at it and suggest one next step (relight, change the camera, upscale, a variation or an edit) with a one-line reason. Do not render anything." });
+  }, [toolPic?.id, agentOn]); // eslint-disable-line react-hooks/exhaustive-deps
   const tiersOf = (m: ImageModel | null) => (m ? ["1k", ...(m.resolutions.includes("1080p") ? ["1.5k"] : []), ...(m.resolutions.includes("2k") ? ["2k"] : []), ...(m.resolutions.includes("4k") ? ["4k"] : [])] : ["1k"]);
   const editModel = toolModel(models, "relight");
   const camModel = toolModel(models, "camera");
