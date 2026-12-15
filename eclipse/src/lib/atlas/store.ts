@@ -63,6 +63,7 @@ export const getAgentChoice = () => choice;
 const RUN_KEY = "eclipse-agent-run";
 const doneSubs = new Set<() => void>();
 /** Called after every reply, so the credits pill can fetch the balance again. */
+export function fireAtlasDone() { doneSubs.forEach((f) => f()); }
 export function onAtlasDone(f: () => void) { doneSubs.add(f); return () => { doneSubs.delete(f); }; }
 const CHAT_KEY = "eclipse-agent-chat-atlas";
 const PAST_KEY = "eclipse-agent-history-atlas";

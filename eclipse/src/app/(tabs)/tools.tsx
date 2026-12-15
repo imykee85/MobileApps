@@ -1,9 +1,11 @@
 import { useRouter } from "expo-router";
 import { Image } from "expo-image";
 import * as SecureStore from "expo-secure-store";
-import { ArrowDownAZ, ArrowUp, ChevronRight, Film, Image as ImageIcon, Inbox, LayoutGrid, List, Shapes, Type, Wrench } from "lucide-react-native";
+import { ArrowDownAZ, ArrowUp, ChevronRight, Film, Image as ImageIcon, Inbox, LayoutGrid, List, Palette, Plus, Shapes, Type, Wrench } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
+import { VideoRefsSheet, type PicPick } from "@/components/VideoRefsSheet";
+import { useSession } from "@/lib/session";
 import { Text } from "@/components/AppText";
 import { Page } from "@/components/Shell";
 import { ConnectHeader, ConnectNav, EmptyCard, FindRow, H2, SquareBtn, UTabs } from "@/components/connect/kit";
@@ -18,6 +20,8 @@ const VIEW_KEY = "eclipse-tools-view";
 const RECENT_KEY = "eclipse-tools-recent";
 const KINDS = ["Auto", "Page in the browser", "Runs on a computer"];
 const INPUTS = ["Any input", "Pictures", "Text", "Videos", "Numbers or tables"];
+const LOOKS = ["Any look", "Minimal", "Bold", "Playful", "Editorial"];
+const MAX_ATTACH = 50;
 type Tab = "explore" | "eclipse" | "mine";
 type Built = { id: string; name: string; description: string; kind: string };
 
@@ -28,6 +32,11 @@ export default function Tools() {
   const [idea, setIdea] = useState("");
   const [kind, setKind] = useState(KINDS[0]);
   const [input, setInput] = useState(INPUTS[0]);
+  const [look, setLook] = useState(LOOKS[0]);
+  const { current } = useSession();
+  // The + attaches pictures; they go with the first message of the Core chat.
+  const [attachOpen, setAttachOpen] = useState(false);
+  const [picked, setPicked] = useState<PicPick[]>([]);
   const [tab, setTab] = useState<Tab>("explore");
   const [query, setQuery] = useState("");
   const [view, setView] = useState<"cards" | "list">("cards");
@@ -41,8 +50,8 @@ export default function Tools() {
     api.get<{ tools: Built[] }>("/api/core/tools").then((d) => { if (Array.isArray(d?.tools)) setBuilt(d.tools); }).catch(() => {});
   }, [api]);
   const flip = () => { const n = view === "cards" ? "list" : "cards"; setView(n); SecureStore.setItemAsync(VIEW_KEY, n).catch(() => {}); };
-  const start = (message: string) => router.push({ pathname: "/core", params: { start: message } });
-  const brief = (text: string) => `Build me a mini tool that does this: ${text}${kind !== KINDS[0] ? `\nKind: ${kind.toLowerCase()}.` : ""}${input !== INPUTS[0] ? `\nIt works on: ${input.toLowerCase()}.` : ""}`;
+  const start = (message: string, attach: string[] = []) => router.push({ pathname: "/core", params: { start: message, ...(attach.length ? { attach: attach.join(",") } : {}) } });
+  const brief = (text: string) => `Build me a mini tool that does this: ${text}${kind !== KINDS[0] ? `\nKind: ${kind.toLowerCase()}.` : ""}${input !== INPUTS[0] ? `\nIt works on: ${input.toLowerCase()}.` : ""}${look !== LOOKS[0] ? `\nLook: ${look.toLowerCase()}.` : ""}`;
   function open(x: Tool) {
     const next = [x.id, ...recent.filter((r) => r !== x.id)].slice(0, 12);
     setRecent(next); SecureStore.setItemAsync(RECENT_KEY, JSON.stringify(next)).catch(() => {});
@@ -73,9 +82,11 @@ export default function Tools() {
           <TextInput value={idea} onChangeText={setIdea} multiline placeholder="Describe a tool, for example: turn my product photo into a lookbook" placeholderTextColor={t.placeholder} accessibilityLabel="Describe a tool"
             style={{ color: t.fg, fontSize: 16, lineHeight: 24, minHeight: 56, maxHeight: 120, paddingTop: 4, paddingBottom: 10, textAlignVertical: "top" }} />
           <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+            <Pressable accessibilityLabel={`Attach pictures from your Library${picked.length ? ` (${picked.length})` : ""}`} onPress={() => setAttachOpen(true)} style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center", backgroundColor: picked.length ? t.active : "transparent" }}><Plus size={18} color={t.fg} />{picked.length ? <View style={{ position: "absolute", top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.onAccent, fontSize: 11, fontWeight: "700" }}>{picked.length}</Text></View> : null}</Pressable>
             {opt(<Shapes size={15} color={t.muted} />, kind, () => cycle(KINDS, kind, setKind))}
             {opt(<Type size={15} color={t.muted} />, input, () => cycle(INPUTS, input, setInput))}
-            <Pressable accessibilityLabel="Create" disabled={!idea.trim()} onPress={() => start(brief(idea.trim()))} style={{ marginLeft: "auto", width: 44, height: 44, borderRadius: 12, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: idea.trim() ? 1 : 0.5 }}><ArrowUp size={18} color={t.onAccent} /></Pressable>
+            {opt(<Palette size={15} color={t.muted} />, look, () => cycle(LOOKS, look, setLook))}
+            <Pressable accessibilityLabel="Create" disabled={!idea.trim()} onPress={() => start(brief(idea.trim()), picked.map((x) => (x.type === "upload" ? `up_${x.id}` : x.id)))} style={{ marginLeft: "auto", width: 44, height: 44, borderRadius: 12, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: idea.trim() ? 1 : 0.5 }}><ArrowUp size={18} color={t.onAccent} /></Pressable>
           </View>
         </View>
       </View>
@@ -143,6 +154,7 @@ export default function Tools() {
           {hot.length === 0 ? <Text style={{ color: t.muted, margin: 30 }}>No tools match “{query}”.</Text> : null}
         </View>
       )}
+      <VideoRefsSheet open={attachOpen} onClose={() => setAttachOpen(false)} title="Attach pictures" projectId={current?.id} pics={picked} onPics={(l) => setPicked(l.slice(0, MAX_ATTACH))} picMax={MAX_ATTACH} clips={[]} onClips={() => {}} clipMax={0} sounds={[]} onSounds={() => {}} soundMax={0} />
     </Page>
   );
 }

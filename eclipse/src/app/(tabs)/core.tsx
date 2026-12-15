@@ -1,7 +1,7 @@
 import { useFloatingAtlas } from "@/lib/atlas/float";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Brain, ChevronDown, Clock, Layers, Mic, Plug, Plus, Puzzle, SquarePen, Wrench, X } from "lucide-react-native";
-import { useEffect, useState } from "react";
+import { Brain, Check, ChevronDown, Clock, Gauge, Layers, Mic, Plug, Plus, Puzzle, SquarePen, Trash2, Wrench, X } from "lucide-react-native";
+import { useEffect, useRef, useState } from "react";
 import { Image, Pressable, ScrollView, View } from "react-native";
 import { Text } from "@/components/AppText";
 import { AtlasPanel } from "@/components/AtlasPanel";
@@ -12,9 +12,12 @@ import { Page } from "@/components/Shell";
 import { VideoRefsSheet, type PicPick } from "@/components/VideoRefsSheet";
 import { Muted, Row, Sheet } from "@/components/kit";
 import { errText, useApi } from "@/lib/api";
+import { API_URL } from "@/lib/config";
 import type { ControlPatch } from "@/lib/atlas/store";
 import { useAtlasHost } from "@/lib/atlas/store";
-import { useCoreChat } from "@/lib/core-chat";
+import { useCoreChat, type Att } from "@/lib/core-chat";
+import { connectModels, useConnectModel } from "@/lib/connect-models";
+import { Alert } from "@/components/AppAlert";
 import { usePickPicture } from "@/lib/pick-upload";
 import { pickDocument, pickVideo } from "@/lib/atlas/attach";
 import { useSession } from "@/lib/session";
@@ -22,7 +25,8 @@ import { useDictation } from "@/lib/use-dictation";
 import { useDraftText } from "@/lib/draft";
 import { useTheme } from "@/theme";
 
-const MODELS = [{ id: "auto", name: "Auto" }, { id: "claude-opus-5-5", name: "Core Max" }, { id: "claude-sonnet-5-5", name: "Core Pro" }, { id: "claude-haiku-5-5", name: "Core Lite" }];
+const MAX_ATTACH = 50; // pictures riding with one message (the web's limit)
+const MODELS = connectModels;
 
 export default function Core() {
   const t = useTheme();
@@ -32,7 +36,7 @@ export default function Core() {
   const { current } = useSession();
   const chat = useCoreChat(current?.id);
   const [text, setText] = useDraftText("core");
-  const [model, setModel] = useState(MODELS[0]);
+  const { model, setModel } = useConnectModel();
   const [sheet, setSheet] = useState<"" | "model" | "history" | "add">("");
   const [history, setHistory] = useState<{ id: string; title: string }[]>([]);
   const [pics, setPics] = useState<PicPick[]>([]);
@@ -47,8 +51,16 @@ export default function Core() {
   useFloatingAtlas(agentOn && !atlasOpen, () => setAtlasOpen(true));
   const mic = useDictation(text, setText, setNote);
   useEffect(() => { if (sheet === "history") api.get<{ chats: { id: string; title: string }[] }>("/api/connect/chats").then((r) => setHistory(r.chats ?? [])).catch(() => {}); }, [sheet, api]);
-  const { start } = useLocalSearchParams<{ start?: string }>();
-  useEffect(() => { if (start && !chat.busy && !chat.lines.length) chat.send(start, model.id); }, [start]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { start, chat: chatParam, attach } = useLocalSearchParams<{ start?: string; chat?: string; attach?: string }>();
+  // Open an earlier chat (?chat=), or send a message handed over by Skills or Tools (?start=, with pictures picked there in ?attach=), once.
+  const handled = useRef("");
+  useEffect(() => {
+    const key = `${chatParam ?? ""}|${start ?? ""}`;
+    if (key === "|" || handled.current === key) return;
+    handled.current = key;
+    if (chatParam) void chat.open(chatParam).catch(() => setNote("That chat could not be opened."));
+    else if (start && !chat.busy) { const ids = (attach ?? "").split(",").filter((x) => /^[\w-]{1,64}$/.test(x)).slice(0, MAX_ATTACH); chat.send(start, model.id, ids.map((x) => (x.startsWith("up_") ? `up:${x.slice(3)}` : x)), null, ids.map((x) => (x.startsWith("up_") ? { type: "upload" as const, id: x.slice(3), label: "Picture" } : { type: "render" as const, id: x, label: "Picture" }))); }
+  }, [start, chatParam]); // eslint-disable-line react-hooks/exhaustive-deps
   // Pictures go to the assistant as ids: a finished render's id, or "up:<id>" for a picture added from the device.
   const ids = () => pics.map((p) => (p.type === "upload" ? `up:${p.id}` : p.id));
   const go = () => {
@@ -58,7 +70,8 @@ export default function Core() {
       const docText = docs.map((d) => `\n\n[Attached file: ${d.name}]\n${d.text}`).join("");
       const sentClip = clip?.id ?? null;
       setText(""); setPics([]); setDocs([]); setClip(null); setNote("");
-      chat.send(m + docText, model.id, im.length ? im : undefined, sentClip);
+      const attached: Att[] = [...pics.map((x) => ({ type: x.type === "upload" ? "upload" as const : "render" as const, id: x.id, label: x.label })), ...(clip ? [{ type: "video" as const, id: clip.id, label: clip.name }] : [])];
+      chat.send(m + docText, model.id, im, sentClip, attached, docs.map((d) => d.name));
     }
   };
   async function addVideo() {
@@ -77,7 +90,7 @@ export default function Core() {
   }
   async function addPicture() {
     setNote("");
-    try { const u = await pick(current?.id, "asset"); if (u) setPics((l) => [...l, { type: "upload" as const, id: u.id, label: u.name, url: u.imageUrl }].slice(0, 4)); } catch (e) { setNote(errText(e)); }
+    try { const u = await pick(current?.id, "asset"); if (u) setPics((l) => [...l, { type: "upload" as const, id: u.id, label: u.name, url: u.imageUrl }].slice(0, MAX_ATTACH)); } catch (e) { setNote(errText(e)); }
   }
   useAtlasHost({
     page: "core",
@@ -89,19 +102,29 @@ export default function Core() {
       options: () => [`Core models (id = name): ${MODELS.map((m) => `${m.id} = ${m.name}`).join("; ")}`],
       apply: (p: ControlPatch) => {
         const set: string[] = [], refused: string[] = [];
-        if (p.model) { const want = p.model.trim().toLowerCase(); const hit = MODELS.find((m) => m.id.toLowerCase() === want || m.name.toLowerCase() === want); if (hit) { setModel(hit); set.push(`Model ${hit.name}`); } else refused.push(`The model "${p.model}" isn't in the list.`); }
+        if (p.model) { const want = p.model.trim().toLowerCase(); const hit = MODELS.find((m) => m.id.toLowerCase() === want || m.name.toLowerCase() === want); if (hit) { setModel(hit.id); set.push(`Model ${hit.name}`); } else refused.push(`The model "${p.model}" isn't in the list.`); }
         if (p.prompt) { setText(p.prompt); set.push("Message"); }
         if (p.ratio || p.count != null || p.quality || p.duration != null || p.sound != null || p.fixed_seed != null) refused.push("Core has no such settings; only its model and message can be set.");
         return { set, refused };
       },
     },
     dom: () => [
-      { name: "Model", kind: "select", value: model.name, options: MODELS.map((m) => m.name), run: (v) => { const hit = MODELS.find((m) => m.name === v); if (hit) setModel(hit); } },
+      { name: "Model", kind: "select", value: model.name, options: MODELS.map((m) => m.name), run: (v) => { const hit = MODELS.find((m) => m.name === v); if (hit) setModel(hit.id); } },
       { name: "Message", kind: "field", value: text, run: (v) => setText(v ?? "") },
       { name: "Send", kind: "press", run: () => { if (text.trim()) go(); } },
     ],
   });
 
+  // Editing a sent message: the thread is cut back before it, and its words and files go back into the box.
+  async function editLine(index: number) {
+    setNote("");
+    const r = await chat.edit(index);
+    if (typeof r === "string") { setNote(r); return; }
+    setText(r.text);
+    setPics(r.att.filter((a) => a.type !== "video").map((a) => ({ type: a.type === "upload" ? "upload" as const : "render" as const, id: a.id, label: a.label, url: `${API_URL}/api/${a.type === "upload" ? "uploads" : "generations"}/${a.id}/thumb` })));
+    const v = r.att.find((a) => a.type === "video");
+    setClip(v ? { id: v.id, name: v.label } : null);
+  }
   const chip = { height: 38, borderRadius: 19, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, paddingHorizontal: 14, flexDirection: "row" as const, alignItems: "center" as const, gap: 7 };
   const empty = (
     <View style={{ alignItems: "center", gap: 10, paddingTop: 24 }}>
@@ -147,20 +170,25 @@ export default function Core() {
         <Pressable accessibilityLabel="History" onPress={() => setSheet("history")} style={round}><Clock size={18} color={t.fg} /></Pressable>
         <Pressable accessibilityLabel="New chat" onPress={chat.reset} style={round}><SquarePen size={18} color={t.fg} /></Pressable>
       </View>
-      <ChatView lines={chat.lines} busy={chat.busy} empty={empty} />
+      <ChatView lines={chat.lines} busy={chat.busy} empty={empty} onEdit={editLine} />
       <Sheet open={sheet === "add"} onClose={() => setSheet("")} title="Add a file">
         <Row label="Picture" sub="From your photos" onPress={() => { setSheet(""); void addPicture(); }} />
         <Row label="Video" sub="Kept as one of your videos; Core can watch it" onPress={() => { setSheet(""); void addVideo(); }} />
         <Row label="Document" sub="Text, Word or notes; read with your message" onPress={() => { setSheet(""); void addFile(); }} />
       </Sheet>
-      <Sheet open={sheet === "model"} onClose={() => setSheet("")} title="Model">{MODELS.map((m) => <Row key={m.id} label={m.name} selected={m.id === model.id} onPress={() => { setModel(m); setSheet(""); }} />)}</Sheet>
-      <Sheet open={sheet === "history"} onClose={() => setSheet("")} title="Chats" tall>{history.length ? history.map((h) => <Row key={h.id} label={h.title || "Untitled chat"} onPress={() => { chat.open(h.id); setSheet(""); }} />) : <Muted>No chats yet.</Muted>}</Sheet>
-      <VideoRefsSheet open={picking} onClose={() => setPicking(false)} title="Ingredients" projectId={current?.id} pics={pics} onPics={(l) => setPics(l.slice(0, 4))} picMax={4} clips={[]} onClips={() => {}} clipMax={0} sounds={[]} onSounds={() => {}} soundMax={0} />
+      <Sheet open={sheet === "model"} onClose={() => setSheet("")} title="Choose a model">{MODELS.map((m) => <Row key={m.id} label={m.tag ? `${m.name} · ${m.tag}` : m.name} sub={m.blurb} selected={m.id === model.id} left={m.id === "auto" ? <Gauge size={20} color={t.fg} /> : <Text style={{ color: t.fg, fontWeight: "700", fontSize: 16, width: 20, textAlign: "center" }}>{m.vendor.slice(0, 1).toUpperCase()}</Text>} right={m.id === model.id ? <Check size={18} color={t.accent} /> : undefined} onPress={() => { setModel(m.id); setSheet(""); }} />)}</Sheet>
+      <Sheet open={sheet === "history"} onClose={() => setSheet("")} title="History" tall>{history.length ? history.map((h) => <Row key={h.id} label={h.title || "Untitled chat"} onPress={() => { void chat.open(h.id); setSheet(""); }} right={<Pressable accessibilityLabel={`Delete ${h.title}`} hitSlop={8} onPress={() => Alert.alert(`Delete “${h.title}”?`, "This cannot be undone.", [{ text: "Cancel", style: "cancel" }, { text: "Delete", style: "destructive", onPress: () => { setHistory((l) => l.filter((x) => x.id !== h.id)); api.del(`/api/connect/chats/${h.id}`).catch(() => setNote("Could not delete that chat.")); } }])} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Trash2 size={16} color={t.muted} /></Pressable>} />) : <Muted>No chats yet. Start one from Core and it will be saved here.</Muted>}</Sheet>
+      <VideoRefsSheet open={picking} onClose={() => setPicking(false)} title="Ingredients" projectId={current?.id} pics={pics} onPics={(l) => setPics(l.slice(0, MAX_ATTACH))} picMax={MAX_ATTACH} clips={[]} onClips={() => {}} clipMax={0} sounds={[]} onSounds={() => {}} soundMax={0} />
       <AtlasPanel open={atlasOpen} onClose={() => setAtlasOpen(false)} />
     </Page>
   );
 }
 
 function PicImg({ uri }: { uri: string }) {
-  return <Image source={{ uri }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />;
+  const api = useApi();
+  const [headers, setHeaders] = useState<Record<string, string> | undefined>();
+  const mine = uri.startsWith(API_URL);
+  useEffect(() => { if (!mine) return; let live = true; api.getToken().then((tk) => { if (live && tk) setHeaders({ Authorization: `Bearer ${tk}` }); }).catch(() => {}); return () => { live = false; }; }, [api, mine]);
+  if (mine && !headers) return null;
+  return <Image source={mine ? { uri, headers } : { uri }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />;
 }

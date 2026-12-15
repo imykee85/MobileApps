@@ -1,4 +1,7 @@
 import { ArrowUp, Brain, Folder, Heart, Package, Palette, Plus, Trash2, Upload, User as UserIcon } from "lucide-react-native";
+import * as DocumentPicker from "expo-document-picker";
+import { memoryFileToText } from "@/lib/memory-file";
+import { ImportMemory } from "@/components/ImportMemory";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Pressable, ScrollView, View } from "react-native";
 import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
@@ -51,7 +54,6 @@ export default function Memory() {
   const [text, setText] = useState("");
   const [msg, setMsg] = useState("");
   const [importing, setImporting] = useState(false);
-  const [pasted, setPasted] = useState("");
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => api.get<{ items: Item[] }>("/api/memory").then((r) => setItems(r.items ?? [])).catch((e) => { setItems([]); setMsg(errText(e)); }), [api]);
   useEffect(() => { load(); }, [load]);
@@ -64,13 +66,35 @@ export default function Memory() {
     try { const d = await api.post<Item>("/api/memory", { topic: saveTopic, text: text.trim() }); setText(""); setItems((l) => [d, ...(l ?? [])]); } catch (e) { setMsg(errText(e, "Could not save that.")); } finally { setBusy(false); }
   }
   async function remove(id: string) { setItems((l) => l?.filter((i) => i.id !== id) ?? null); await api.del(`/api/memory/${id}`).catch(() => { setMsg("Could not delete that."); load(); }); }
-  async function doImport() {
-    if (!pasted.trim() || busy) return;
-    setBusy(true); setMsg("");
+  // The + takes a file: text (.txt, .md, .csv, .json) or Word are read here, a PDF or a picture is read by the assistant (/api/memory/extract), which answers with labelled
+  // lines. Each line becomes a memory under the chosen topic, and lines that start with a label such as "Style:" go under that topic.
+  async function uploadFile() {
+    if (busy) return;
+    setMsg("");
+    const r = await DocumentPicker.getDocumentAsync({ type: "*/*", copyToCacheDirectory: true, multiple: false });
+    if (r.canceled || !r.assets[0]) return;
+    const a = r.assets[0];
+    const name = a.name;
+    const isDocx = /\.docx$/i.test(name);
+    const isRead = /\.pdf$/i.test(name) || /^image\/(png|jpeg|webp)$/.test(a.mimeType ?? "");
+    const isText = /\.(txt|md|markdown|csv|json)$/i.test(name) || (a.mimeType ?? "").startsWith("text/");
+    if (!isDocx && !isRead && !isText) { setMsg("Upload a text file (.txt, .md, .csv, .json), a Word file, a PDF or a picture."); return; }
+    const blob = await (await fetch(a.uri)).blob();
+    if (isText && blob.size > 200_000) { setMsg("That file is larger than 200 KB. Please use a smaller one."); return; }
+    if ((isRead || isDocx) && blob.size > 3_000_000) { setMsg("PDFs, Word files and pictures up to 3 MB can be read."); return; }
+    setBusy(true);
     try {
-      const d = await api.post<{ added: number; skipped?: number }>("/api/memory/import", { topic: saveTopic, text: pasted });
-      setImporting(false); setPasted(""); setMsg(`Added ${d.added} ${d.added === 1 ? "memory" : "memories"}${d.skipped ? ` (${d.skipped} skipped, memory is full)` : ""}.`); load();
-    } catch (e) { setMsg(errText(e, "Could not import that.")); } finally { setBusy(false); }
+      let body: string;
+      if (isDocx) { const mammoth = await import("mammoth"); body = (await mammoth.extractRawText({ arrayBuffer: await blob.arrayBuffer() })).value; }
+      else if (isRead) {
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        const d = await api.post<{ text?: string }>("/api/memory/extract", { data: btoa(bin) });
+        body = String(d.text ?? "");
+      } else body = memoryFileToText(name, await blob.text());
+      const d = await api.post<{ added: number; skipped?: number }>("/api/memory/import", { topic: saveTopic, text: body });
+      setMsg(`Added ${d.added} ${d.added === 1 ? "memory" : "memories"} from ${name}${d.skipped ? ` (${d.skipped} skipped, memory is full)` : ""}.`); load();
+    } catch (e) { setMsg(errText(e, "That file could not be read.")); } finally { setBusy(false); }
   }
 
   const node = (x: (typeof TOPICS)[number], back: Animated.AnimatedInterpolation<string>) => {
@@ -92,7 +116,7 @@ export default function Memory() {
     <View style={{ padding: 12, gap: 8, backgroundColor: t.bg }}>
       {msg ? <Text style={{ color: t.danger, fontSize: 14, textAlign: "center" }}>{msg}</Text> : null}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 8, borderWidth: 1, borderColor: t.line2, borderRadius: 999, backgroundColor: t.box }}>
-        <Pressable accessibilityLabel="Upload a file" onPress={() => setImporting(true)} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.active, alignItems: "center", justifyContent: "center" }}><Plus size={18} color={t.fg} /></Pressable>
+        <Pressable accessibilityLabel="Upload a file" onPress={() => void uploadFile()} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.active, alignItems: "center", justifyContent: "center" }}><Plus size={18} color={t.fg} /></Pressable>
         <TextInput value={text} onChangeText={setText} placeholder="Add a memory" placeholderTextColor={t.placeholder} maxLength={400} style={{ flex: 1, minWidth: 0, color: t.fg, fontSize: 15 }} onSubmitEditing={() => void add()} returnKeyType="done" />
         <Pressable accessibilityLabel="Topic for this memory" onPress={() => setSaveTopic(ORDER[(ORDER.indexOf(saveTopic) + 1) % ORDER.length])} style={{ height: 36, paddingHorizontal: 12, borderWidth: 1, borderColor: t.line2, borderRadius: 999, backgroundColor: t.input, justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 13 }}>{TOPICS.find((x) => x.id === saveTopic)?.label}</Text></Pressable>
         <Pressable accessibilityLabel="Save memory" disabled={!text.trim() || busy} onPress={() => void add()} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: text.trim() && !busy ? t.accent : t.line, alignItems: "center", justifyContent: "center" }}><ArrowUp size={18} color={t.onAccent} /></Pressable>
@@ -135,16 +159,7 @@ export default function Memory() {
         ))}
       </View>
 
-      <CnModal open={importing} onClose={() => setImporting(false)} title="Bring your memory to Eclipse" line="Paste your notes, one memory per line. Start a line with Projects:, Products:, Characters:, Style: or Tastes: to file it under that topic.">
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 10 }}>
-          {TOPICS.map((x) => <Pressable key={x.id} onPress={() => setSaveTopic(x.id)} style={{ paddingHorizontal: 14, height: 36, borderRadius: 999, borderWidth: 1, borderColor: saveTopic === x.id ? t.accent : t.line2, backgroundColor: t.input, justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 14 }}>{x.label}</Text></Pressable>)}
-        </ScrollView>
-        <TextInput value={pasted} onChangeText={setPasted} multiline placeholder="Paste here" placeholderTextColor={t.placeholder} style={{ minHeight: 140, maxHeight: 240, color: t.fg, fontSize: 15, padding: 12, borderWidth: 1, borderColor: t.line2, borderRadius: 16, backgroundColor: t.input, textAlignVertical: "top" }} />
-        <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 10, marginTop: 12 }}>
-          <CnBtn label="Cancel" onPress={() => setImporting(false)} />
-          <CnBtn red label="Start import" disabled={!pasted.trim() || busy} onPress={() => void doImport()} />
-        </View>
-      </CnModal>
+      <ImportMemory open={importing} onClose={() => setImporting(false)} onImported={(added, skipped) => { setMsg(`Added ${added} ${added === 1 ? "memory" : "memories"}${skipped ? ` (${skipped} skipped, memory is full)` : ""}.`); load(); }} />
     </Page>
   );
 }
