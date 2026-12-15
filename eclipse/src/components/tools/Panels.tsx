@@ -153,9 +153,11 @@ export function CameraPanel({ open, uri, tiers, unit, freeLeft, busy, error, onR
 
 type Quote = { ok: true; outW: number; outH: number; credits: number | null } | { ok: false; error: string } | null;
 /** Upscale for a finished picture: the same panel shell as Relight and Change camera. The result is a new picture; the original stays. */
-export function UpscalePanel({ open, uri, source, onClose, onStarted }: { open: boolean; uri: string; source: { id: string; width: number | null; height: number | null }; onClose: () => void; onStarted: (id?: string) => void }) {
+export function UpscalePanel({ open, uri, source, onClose, onStarted }: { open: boolean; uri: string; source: { id: string; width: number | null; height: number | null; kind?: "image" | "video" }; onClose: () => void; onStarted: (id?: string) => void }) {
   const t = useTheme();
   const api = useApi();
+  const video = source.kind === "video";
+  const [target, setTarget] = useState<"1080p" | "4k">(video && (source.height ?? 0) >= 1080 ? "4k" : "1080p");
   const [preset, setPreset] = useState<Preset>("auto");
   const [scale, setScale] = useState(2);
   const [creativity, setCreativity] = useState(3);
@@ -165,7 +167,7 @@ export function UpscalePanel({ open, uri, source, onClose, onStarted }: { open: 
   const [error, setError] = useState("");
   const seq = useRef(0);
   useEffect(() => { if (open) api.get<{ available?: boolean }>("/api/upscale/quote").then((d) => setAvailable(!!d?.available)).catch(() => setAvailable(false)); }, [open, api]);
-  const body = () => ({ sourceId: source.id, preset, scale, ...(preset === "creative" ? { creativity } : {}) });
+  const body = () => ({ sourceId: source.id, preset, ...(video ? { target } : { scale }), ...(preset === "creative" ? { creativity: video ? creativity / 10 : creativity } : {}) });
   useEffect(() => {
     if (!open || !available) return;
     const mine = ++seq.current; setQuote(null);
@@ -176,7 +178,7 @@ export function UpscalePanel({ open, uri, source, onClose, onStarted }: { open: 
     }, 250);
     return () => clearTimeout(tm);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, available, preset, scale, source.id]);
+  }, [open, available, preset, scale, target, source.id]);
   async function run() {
     if (busy) return;
     setBusy(true); setError("");
@@ -186,12 +188,14 @@ export function UpscalePanel({ open, uri, source, onClose, onStarted }: { open: 
   const note = available === false ? "Upscale isn't available yet." : quote && !quote.ok ? quote.error : "";
   const size = source.width && source.height ? `${source.width} × ${source.height}` : "";
   return (
-    <ToolSheet open={open} onClose={onClose} title="Upscale" subtitle="A sharper, higher-resolution copy of the picture" thumb={uri}>
+    <ToolSheet open={open} onClose={onClose} title="Upscale" subtitle={video ? "A sharper, higher-resolution copy of the clip" : "A sharper, higher-resolution copy of the picture"} thumb={uri || undefined}>
       <Label>Style</Label>
       <Pills items={UP_PRESETS.map((p) => ({ id: p, label: PRESET_LABEL[p] }))} isOn={(id) => preset === id} onPick={(id) => setPreset(id as Preset)} />
-      <Text style={{ color: t.muted, fontSize: 13 }}>{PRESET_HINT.image[preset]}</Text>
-      <Label>Size</Label>
-      <Pills cols={2} items={[2, 4].map((n) => ({ id: String(n), label: `${n}x` }))} isOn={(id) => scale === Number(id)} onPick={(id) => setScale(Number(id))} />
+      <Text style={{ color: t.muted, fontSize: 13 }}>{PRESET_HINT[video ? "video" : "image"][preset]}</Text>
+      <Label>{video ? "Output resolution" : "Size"}</Label>
+      {video
+        ? <Pills cols={2} items={[{ id: "1080p", label: "1080p" }, { id: "4k", label: "4K" }]} isOn={(id) => target === id} onPick={(id) => setTarget(id as "1080p" | "4k")} />
+        : <Pills cols={2} items={[2, 4].map((n) => ({ id: String(n), label: `${n}x` }))} isOn={(id) => scale === Number(id)} onPick={(id) => setScale(Number(id))} />}
       {preset === "creative" ? <Bar label="Creativity" min={1} max={9} value={creativity} onChange={setCreativity} /> : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16, minHeight: 18 }}>
         {size ? <Text style={{ color: t.fg, fontSize: 13, opacity: 0.75 }}>From {size}</Text> : null}

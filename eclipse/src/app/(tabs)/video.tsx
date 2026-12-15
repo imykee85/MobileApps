@@ -1,6 +1,9 @@
 import { useFloatingAtlas } from "@/lib/atlas/float";
 import { Alert } from "@/components/AppAlert";
-import { ArrowRight, ChevronDown, Clapperboard, Image as ImageIcon, Layers, Plus, Video, Volume2, VolumeX, X } from "lucide-react-native";
+import { ArrowRight, ChevronDown, Clapperboard, Image as ImageIcon, Layers, Plus, Sun, Video, Volume2, VolumeX, X, ZoomIn } from "lucide-react-native";
+import * as VideoThumbnails from "expo-video-thumbnails";
+import { RelightPanel, UpscalePanel, type RelightRun } from "@/components/tools/Panels";
+import { relightVideoPrompt } from "@/lib/tools/relight-prompt";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
@@ -125,6 +128,34 @@ export default function VideoStudio() {
   const canGo = (!!prompt.trim() || (live && !caps.promptRequired)) && motionReady && !shotsBad && !seedBad;
   const settingsInUse = seedLocked || !!negative.trim() || creative != null || !!shotList;
   const shown = items.find((r) => r.id === selected) ?? null;
+  // The web's video tools (Relight, Upscale) work on the finished clip in the preview.
+  const toolVid = shown && shown.kind === "video" && shown.status === "completed" && shown.imageUrl ? shown : null;
+  const [panel, setPanel] = useState<"" | "light" | "up">("");
+  const [still, setStill] = useState("");
+  const [toolBusy, setToolBusy] = useState(false), [toolErr, setToolErr] = useState("");
+  useEffect(() => {
+    setStill("");
+    if (!toolVid || panel !== "light") return;
+    let live = true;
+    VideoThumbnails.getThumbnailAsync(toolVid.imageUrl!, { time: 500, quality: 0.8 }).then((r) => { if (live) setStill(r.uri); }).catch(() => {});
+    return () => { live = false; };
+  }, [toolVid?.id, panel === "light"]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!toolVid) setPanel(""); }, [toolVid]);
+  const relightModel = videoModelById("seedance_2_5");
+  const relightUnit = (tier: string) => (config?.creditsOn && toolVid ? videoPrice(relightModel, tier, Math.max(1, Math.ceil(toolVid.durationSec ?? 5)), true, (config?.direct ?? []).includes(relightModel.id) ? "direct" : "higgsfield") : null);
+  async function runRelight(r: RelightRun, confirm = false): Promise<void> {
+    if (!toolVid || toolBusy) return;
+    setToolBusy(true); setToolErr("");
+    try {
+      const d = await api.post<{ id?: string }>("/api/video/edit", { sourceId: toolVid.id, mode: "edit", prompt: relightVideoPrompt(r.lights, r.note), resolution: r.tier, audio: true, confirm: confirm || undefined });
+      if (d?.id) setSelected(d.id);
+      setPanel(""); reload();
+    } catch (e) {
+      const ce = e as { status?: number; body?: { needsConfirm?: boolean; cost?: number } };
+      if (ce?.status === 409 && ce.body?.needsConfirm) { setToolBusy(false); Alert.alert(`This costs ${ce.body.cost} credits`, "Start it?", [{ text: "Cancel", style: "cancel" }, { text: "Start", onPress: () => void runRelight(r, true) }]); return; }
+      setToolErr(errText(e));
+    } finally { setToolBusy(false); }
+  }
 
   // Pending videos are finished by asking their status route (the list does not finish videos).
   const pendingIds = items.filter((r) => r.status === "pending").map((r) => r.id).join(",");
@@ -195,6 +226,8 @@ export default function VideoStudio() {
       screen: [busy ? "A video is being made." : shown?.status === "completed" ? "The preview shows a finished clip." : "The preview is empty.", start ? "A start frame is attached." : "No start frame is attached."],
       tools: toolLines([
         { id: "shotmap", label: "ShotMap", does: "Opens ShotMap, the 3D camera planner: build a rough set, direct the camera and make a guide clip Seedance 2.5 follows. The person builds the scene there.", ready: true },
+        { id: "relight_video", label: "Relight the clip", does: "Opens the Relight panel for the clip in the preview: place lights and change how it is lit. The person sets the lights and presses Make.", ready: !!toolVid, reason: "no finished clip is in the preview" },
+        { id: "upscale_video", label: "Upscale the clip", does: "Opens the Upscale panel: a sharper 1080p or 4K copy of the clip (uses credits).", ready: !!toolVid, reason: "no finished clip is in the preview" },
         { id: "show_clip", label: "Show a clip", params: "id: one of the recent clip ids", does: "Puts an earlier clip from the row under the preview into the preview.", ready: items.length > 0, reason: "there are no clips yet" },
         { id: "use_clip_as_reference", label: "Use clip as reference", does: "Adds the clip in the preview to the prompt box as a reference clip (the model follows its motion or look).", ready: shown?.status === "completed" && shown.kind === "video" && caps.refVideoMax > 0 && vrefs.length < caps.refVideoMax && !vrefs.some((v) => v.id === shown.id), reason: !shown || shown.kind !== "video" ? "no finished clip is in the preview" : caps.refVideoMax > 0 ? "the clip is already a reference or the limit is reached" : `${m.label} takes no reference clips` },
         { id: "multi_shot", label: "Multi-shot", params: `shots: a list of {prompt, duration} (up to ${caps.multiShot?.max ?? 6} shots, ${caps.multiShot?.minSec ?? 1} to ${caps.multiShot?.maxSec ?? 15} s each), or an empty list to switch it off`, does: "Turns on Multi-shot: one clip made of several shots with their own descriptions and lengths.", ready: !!caps.multiShot, reason: `${m.label} has no multi-shot` },
@@ -207,6 +240,8 @@ export default function VideoStudio() {
     runTool: (id, p) => {
       if (id === "clear_attachments") { setStart(null); setEnd(null); setRefs([]); setVrefs([]); setArefs([]); return ""; }
       if (id === "shotmap") { setShotOpen(true); return ""; }
+      if (id === "relight_video") { if (!toolVid) return "There is no finished clip in the preview."; setAtlasOpen(false); setToolErr(""); setPanel("light"); return ""; }
+      if (id === "upscale_video") { if (!toolVid) return "There is no finished clip in the preview."; setAtlasOpen(false); setPanel("up"); return ""; }
       if (id === "show_clip") { const hit = items.find((g) => g.id === (typeof p.id === "string" ? p.id : "")); if (!hit) return "I couldn't find that clip."; setSelected(hit.id); return ""; }
       if (id === "use_clip_as_reference") {
         if (!shown || shown.kind !== "video" || shown.status !== "completed") return "There is no finished clip in the preview.";
@@ -299,6 +334,15 @@ export default function VideoStudio() {
 
   const footer = (
     <View style={{ paddingHorizontal: 9, paddingTop: 8, paddingBottom: 21, backgroundColor: t.bg }}>
+      {toolVid ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 2 }} style={{ marginBottom: 10, flexGrow: 0 }} accessibilityLabel="Video tools">
+          {([["Relight", <Sun key="r" size={14} color={t.fg} />, () => { setToolErr(""); setPanel("light"); }], ["Upscale", <ZoomIn key="u" size={14} color={t.fg} />, () => setPanel("up")]] as [string, ReactNode, () => void][]).map(([label, icon, fn]) => (
+            <Pressable key={label} onPress={fn} style={{ flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
+              {icon}<Text style={{ color: t.fg, fontSize: 15, fontWeight: "500" }}>{label}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : null}
       {error ? <Text style={{ color: t.danger, fontSize: 14, marginBottom: 6 }}>{error}</Text> : null}
       <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.box, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10, gap: 10 }}>
         {start || end || refs.length || vrefs.length || arefs.length ? (
@@ -393,6 +437,10 @@ export default function VideoStudio() {
 
   return (
     <Page title="Video Studio" footer={footer}>
+      {toolVid ? <>
+        <RelightPanel open={panel === "light"} uri={still} tiers={["480p", "720p", "1080p"]} unit={relightUnit} freeLeft={0} busy={toolBusy} error={toolErr} onClose={() => setPanel("")} onRun={(r: RelightRun) => void runRelight(r)} />
+        <UpscalePanel open={panel === "up"} uri="" source={{ id: toolVid.id, width: toolVid.width, height: toolVid.height, kind: "video" }} onClose={() => setPanel("")} onStarted={(id) => { if (id) setSelected(id); reload(); }} />
+      </> : null}
       <AtlasPanel open={atlasOpen} onClose={() => setAtlasOpen(false)} />
       {!current ? <Muted>Create a project on the Dashboard first.</Muted> : preview}
       <Sheet open={sheet === "ratio"} onClose={() => setSheet("")} title="Aspect ratio"><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{m.ratios.map((r) => <Chip key={r} label={r} active={r === ratio} onPress={() => { setRatio(r); setSheet(""); }} />)}</View></Sheet>
