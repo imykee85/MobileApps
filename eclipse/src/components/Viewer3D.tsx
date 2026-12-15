@@ -127,7 +127,7 @@ export const Viewer3D = forwardRef<ViewerApi, { path: string; label: string; wir
       }
     }
     return (
-      <View style={{ flex: 1, backgroundColor: bg === "light" ? "#efece8" : bg === "studio" ? "#2a1212" : "#16161a" }}>
+      <View style={{ flex: 1, alignSelf: "stretch", width: "100%", backgroundColor: bg === "light" ? "#efece8" : bg === "studio" ? "#2a1212" : "#16161a" }}>
         <WV ref={web} source={source} originWhitelist={["*"]} onMessage={onMessage} onLoadEnd={() => { if (!b64) return; const CH = 180000; for (let i = 0; i < b64.length; i += CH) web.current?.injectJavaScript(`window.__parts.push(${JSON.stringify(b64.slice(i, i + CH))});true;`); web.current?.injectJavaScript("window.__done=true;true;"); }} javaScriptEnabled style={{ flex: 1, backgroundColor: "transparent" }} scrollEnabled={false} bounces={false} />
         {state !== "ready" ? <View pointerEvents="none" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: 8 }}>{state === "error" ? <Text style={{ color: t.muted, fontSize: 14 }}>The model could not be shown.</Text> : <><ActivityIndicator color={t.accent} /><Text style={{ color: t.muted, fontSize: 14 }}>Loading model…</Text></>}</View> : null}
       </View>
