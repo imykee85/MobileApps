@@ -4,12 +4,13 @@ import * as Clipboard from "expo-clipboard";
 import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import * as Linking from "expo-linking";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Check, ChevronDown, Copy, CreditCard, Inbox, KeyRound, Lock, Plus, Trash2, TriangleAlert, Users, Zap } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
 import { Image as RNImage, Pressable, ScrollView, Switch, View } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { Row, Sheet } from "@/components/kit";
+import { MenuPick } from "@/components/MenuPick";
 import { LANGS } from "@/lib/languages";
 import { Text, TextInput } from "@/components/AppText";
 import { PaymentMethods, TopUp, UpgradePlans } from "@/components/BillingSections";
@@ -285,12 +286,20 @@ function Team() {
   const { plan } = useAccess();
   const [name, setName] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState("");
   const [email, setEmail] = useState(""), [note, setNote] = useState("");
-  const [members, setMembers] = useState<{ id: string; name: string; role: string }[]>([]);
+  type Mem = { id: string; name: string; role: string; me: boolean; m: { update: (a: { role: string }) => Promise<unknown>; destroy: () => Promise<unknown> } };
+  const [members, setMembers] = useState<Mem[]>([]);
+  const [invites, setInvites] = useState<{ id: string; email: string; revoke: () => Promise<unknown> }[]>([]);
+  const [sure, setSure] = useState<"" | "leave" | "delete" | string>("");
+  const { user } = useUser();
+  const router = useRouter();
+  const loadMembers = useCallback(() => {
+    if (!organization) { setMembers([]); setInvites([]); return; }
+    organization.getMemberships().then((r) => setMembers(r.data.map((m) => ({ id: m.id, name: [m.publicUserData?.firstName, m.publicUserData?.lastName].filter(Boolean).join(" ") || m.publicUserData?.identifier || "Member", role: m.role, me: m.publicUserData?.userId === user?.id, m })))).catch(() => {});
+    if (membership?.role === "org:admin") organization.getInvitations({ status: ["pending"] }).then((r) => setInvites(r.data.map((i) => ({ id: i.id, email: i.emailAddress, revoke: () => i.revoke() })))).catch(() => {});
+    else setInvites([]);
+  }, [organization, membership?.role, user?.id]);
   const isAdmin = membership?.role === "org:admin";
-  useEffect(() => {
-    if (!organization) { setMembers([]); return; }
-    organization.getMemberships().then((r) => setMembers(r.data.map((m) => ({ id: m.id, name: [m.publicUserData?.firstName, m.publicUserData?.lastName].filter(Boolean).join(" ") || m.publicUserData?.identifier || "Member", role: m.role === "org:admin" ? "Admin" : "Member" })))).catch(() => {});
-  }, [organization]);
+  useEffect(() => { loadMembers(); }, [loadMembers]);
   const inATeam = (userMemberships?.count ?? 0) > 0 || !!organization;
   async function create() {
     if (!createOrganization || name.trim().length < 2) return;
@@ -300,14 +309,18 @@ function Team() {
   async function invite() {
     if (!organization || !email.trim()) return;
     setBusy(true); setErr(""); setNote("");
-    try { await organization.inviteMember({ emailAddress: email.trim(), role: "org:member" }); setEmail(""); setNote("Invitation sent."); } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
+    try { await organization.inviteMember({ emailAddress: email.trim(), role: "org:member" }); setEmail(""); setNote("Invitation sent."); loadMembers(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
+  }
+  async function act(fn: () => Promise<unknown>, done?: () => void) {
+    setBusy(true); setErr(""); setNote("");
+    try { await fn(); setSure(""); done?.(); loadMembers(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
   }
   if (plan === "free" && isLoaded && !inATeam) {
     return (
       <View style={{ gap: 12 }}>
         <Text style={h2}>Team</Text>
         <Text style={sub}>Work together in a shared workspace. Everyone in a team uses the same credits, projects and Library.</Text>
-        <View style={{ alignItems: "center", gap: 8, paddingVertical: 28 }}><Users size={46} strokeWidth={1.4} color={t.muted2} /><Text style={{ color: t.fg, fontSize: 17, fontWeight: "600", textAlign: "center" }}>Teams are part of every paid plan</Text><Text style={[meta, { textAlign: "center" }]}>Subscribe to create a team and share credits, projects and the Library.</Text></View>
+        <View style={{ alignItems: "center", gap: 8, paddingVertical: 28 }}><Users size={46} strokeWidth={1.4} color={t.muted2} /><Text style={{ color: t.fg, fontSize: 17, fontWeight: "600", textAlign: "center" }}>Teams are part of every paid plan</Text><Text style={[meta, { textAlign: "center" }]}>Subscribe to create a team and share credits, projects and the Library.</Text><Pressable onPress={() => router.push("/paywall")} style={save(false)}><Text style={{ color: t.onAccent, fontWeight: "500", fontSize: 15 }}>Create a team</Text></Pressable></View>
       </View>
     );
   }
@@ -335,7 +348,28 @@ function Team() {
       {organization ? (
         <View style={{ gap: 10 }}>
           <Text style={h3}>Members</Text>
-          {members.map((m) => <View key={m.id} style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: 10, borderTopWidth: 1, borderTopColor: t.line }}><Text style={{ color: t.fg, fontSize: 15 }}>{m.name}</Text><Text style={{ color: t.muted, fontSize: 13.5 }}>{m.role}</Text></View>)}
+          {members.map((m) => (
+            <View key={m.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, borderTopWidth: 1, borderTopColor: t.line }}>
+              <Text numberOfLines={1} style={{ color: t.fg, fontSize: 17, flex: 1 }}>{m.name}{m.me ? " (you)" : ""}</Text>
+              {isAdmin && !m.me ? (
+                <>
+                  <MenuPick options={[{ id: "org:admin", label: "Admin" }, { id: "org:member", label: "Member" }]} value={m.role} onChange={(r) => void act(() => m.m.update({ role: r }))}><Text style={{ color: t.fg2, fontSize: 15, textDecorationLine: "underline" }}>{m.role === "org:admin" ? "Admin" : "Member"}</Text></MenuPick>
+                  <Pressable accessibilityLabel={`Remove ${m.name}`} disabled={busy} onPress={() => (sure === m.id ? void act(() => m.m.destroy()) : setSure(m.id))} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 6 }}><Text style={{ color: t.danger, fontSize: 15 }}>{sure === m.id ? "Tap again" : "Remove"}</Text></Pressable>
+                </>
+              ) : <Text style={{ color: t.muted, fontSize: 15 }}>{m.role === "org:admin" ? "Admin" : "Member"}</Text>}
+            </View>
+          ))}
+          {isAdmin && invites.length ? (
+            <View style={{ gap: 0 }}>
+              <Text style={label}>PENDING INVITATIONS</Text>
+              {invites.map((i) => (
+                <View key={i.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, borderTopWidth: 1, borderTopColor: t.line }}>
+                  <Text numberOfLines={1} style={{ color: t.fg, fontSize: 17, flex: 1 }}>{i.email}</Text>
+                  <Pressable accessibilityLabel={`Revoke ${i.email}`} disabled={busy} onPress={() => void act(() => i.revoke())} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 6 }}><Text style={{ color: t.danger, fontSize: 15 }}>Revoke</Text></Pressable>
+                </View>
+              ))}
+            </View>
+          ) : null}
           {isAdmin ? (
             <>
               <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" placeholder="Invite by e-mail" placeholderTextColor={t.placeholder} style={input} />
@@ -343,6 +377,11 @@ function Team() {
               {note ? <Text style={meta}>{note}</Text> : null}
             </>
           ) : null}
+          {err ? <Text style={{ color: t.danger, fontSize: 15 }}>{err}</Text> : null}
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 6 }}>
+            <Pressable disabled={busy} onPress={() => (sure === "leave" ? void act(() => membership!.destroy(), () => void setActive?.({ organization: null })) : setSure("leave"))} style={ghost}><Text style={{ color: t.fg, fontSize: 15, fontWeight: "500" }}>{sure === "leave" ? "Tap again to leave" : "Leave team"}</Text></Pressable>
+            {isAdmin ? <Pressable disabled={busy} onPress={() => (sure === "delete" ? void act(() => organization!.destroy(), () => void setActive?.({ organization: null })) : setSure("delete"))} style={ghost}><Text style={{ color: t.danger, fontSize: 15, fontWeight: "500" }}>{sure === "delete" ? "Tap again to delete the team" : "Delete team"}</Text></Pressable> : null}
+          </View>
         </View>
       ) : null}
     </>
