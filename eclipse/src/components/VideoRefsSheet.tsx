@@ -1,19 +1,22 @@
 // The picker behind Start frame, End frame and Ingredients, like the website's ReferencePicker: tabs Ingredients, Assets, My images, My videos and My audio
 // (only the ones the chosen model takes), tap to pick up to the model's limit, and Upload a new picture.
-import { Check, Music, Play } from "lucide-react-native";
+import { Check, Music, Play, X, Upload } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Modal, Pressable, ScrollView, View } from "react-native";
 import { Text } from "@/components/AppText";
-import { Sheet, Tile } from "@/components/kit";
+import { Tile } from "@/components/kit";
+import { ScaleView } from "@/components/ScaleView";
+import { vw } from "@/lib/scale";
 import { IngredientDialog } from "@/components/IngredientDialog";
 import { useApi } from "@/lib/api";
 import { useTheme } from "@/theme";
 
-export type PicPick = { type: "upload" | "render"; id: string; label: string; url: string };
+export type PicPick = { type: "upload" | "render"; id: string; label: string; url: string; sub?: string };
 export type ClipPick = { type: "render"; id: string; label: string; url: string; sec: number | null };
 export type SoundPick = { id: string; label: string };
 type Tab = "ingredients" | "assets" | "images" | "vids" | "sounds";
 const LABEL: Record<Tab, string> = { ingredients: "Ingredients", assets: "Assets", images: "My images", vids: "My videos", sounds: "My audio" };
+const CELL = Math.floor((vw() - 24 - 46 - 20) / 3); // three pictures a row inside the dialog
 const INGREDIENT_KINDS = ["character", "product", "scene"];
 
 export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, picMax, clips, onClips, clipMax, sounds, onSounds, soundMax }: {
@@ -40,9 +43,9 @@ export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, 
   useEffect(() => {
     if (!open) return;
     api.get<{ items: { id: string; imageUrl: string; name: string; kind: string }[] }>("/api/uploads").then((r) => setUploads((r.items ?? []).filter((u) => u.imageUrl).map((u) => ({ type: "upload" as const, id: u.id, label: u.name, url: u.imageUrl, kind: u.kind })))).catch(() => {});
-    api.get<{ items?: { id: string; kind: string; status: string; imageUrl: string | null; prompt: string; durationSec: number | null; deletedAt: string | null }[] }>(`/api/generations?limit=60${projectId ? `&projectId=${projectId}` : ""}`).then((r) => {
+    api.get<{ items?: { id: string; kind: string; status: string; imageUrl: string | null; prompt: string; modelLabel?: string | null; durationSec: number | null; deletedAt: string | null }[] }>(`/api/generations?limit=60${projectId ? `&projectId=${projectId}` : ""}`).then((r) => {
       const l = (r.items ?? []).filter((g) => g.status === "completed" && !g.deletedAt);
-      setImages(l.filter((g) => g.kind !== "video" && g.imageUrl).map((g) => ({ type: "render" as const, id: g.id, label: g.prompt.slice(0, 40), url: g.imageUrl as string })));
+      setImages(l.filter((g) => g.kind !== "video" && g.imageUrl).map((g) => ({ type: "render" as const, id: g.id, label: g.prompt.slice(0, 40), sub: g.modelLabel ?? "", url: g.imageUrl as string })));
       setVideos(l.filter((g) => g.kind === "video").map((g) => ({ type: "render" as const, id: g.id, label: g.prompt.slice(0, 40) || "Video", url: g.imageUrl ?? "", sec: g.durationSec })));
     }).catch(() => {});
     if (soundMax > 0) api.get<{ items?: { id: string; status: string; text: string; modelLabel: string }[] }>("/api/audio").then((r) => setAudio((r.items ?? []).filter((a) => a.status === "completed").map((a) => ({ id: a.id, label: a.text?.slice(0, 40) || a.modelLabel })))).catch(() => {});
@@ -74,21 +77,32 @@ export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, 
   const showUpload = tab === "ingredients" || tab === "assets";
   return (
     <>
-    <Sheet open={open} onClose={onClose} tall title={title}>
+    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
+    <ScaleView>
+    <View style={{ flex: 1, justifyContent: "center", padding: 12 }}>
+    <Pressable accessibilityLabel="Close" onPress={onClose} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.55)" }} />
+    <View style={{ maxHeight: "90%", borderRadius: 28, backgroundColor: t.card, borderWidth: 1, borderColor: t.line, paddingTop: 22, paddingHorizontal: 22, paddingBottom: 18, gap: 12 }}>
+      <Text style={{ color: t.fg, fontSize: 22, fontWeight: "700", paddingRight: 56 }}>{title === "Ingredients" ? "Choose ingredients" : title}</Text>
+      <Pressable accessibilityLabel="Close" onPress={onClose} hitSlop={10} style={{ position: "absolute", top: 16, right: 16, width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><X size={20} color={t.fg} /></Pressable>
+      <Text style={{ color: t.muted, fontSize: 15, lineHeight: 22 }}>
+        {`Choose up to ${[picMax > 0 ? `${picMax} ${picMax === 1 ? "picture" : "pictures"}` : "", clipMax > 0 ? `${clipMax} of your ${clipMax === 1 ? "video" : "videos"}` : "", soundMax > 0 ? `${soundMax} ${soundMax === 1 ? "sound" : "sounds"}` : ""].filter(Boolean).join(" and ")}. The model uses them as a starting point for your prompt. `}
+        {[picMax > 0 ? [pics.length, picMax, "pictures"] : null, clipMax > 0 ? [clips.length, clipMax, "videos"] : null, soundMax > 0 ? [sounds.length, soundMax, "sounds"] : null].filter(Boolean).map((x, i, a) => { const [n, m, w] = x as [number, number, string]; return <Text key={w} style={{ color: t.fg, fontWeight: "700", fontSize: 15 }}>{`${n} of ${m}`}<Text style={{ color: t.muted, fontWeight: "400", fontSize: 15 }}>{` ${w}${i < a.length - 1 ? ", " : " chosen."}`}</Text></Text>; })}
+      </Text>
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingBottom: 4 }}>
       {tabs.length > 1 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 6 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {tabs.map((k) => (
-            <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} onPress={() => setTab(k)} style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: tab === k ? t.fg : t.line2, backgroundColor: tab === k ? t.fg : "transparent", alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ color: tab === k ? t.bg : t.fg, fontSize: 15, fontWeight: "600" }}>{LABEL[k]}</Text>
+            <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} onPress={() => setTab(k)} style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: tab === k ? t.accent : t.line2, backgroundColor: tab === k ? t.active : "transparent", alignItems: "center", justifyContent: "center" }}>
+              <Text style={{ color: t.fg, fontSize: 15, fontWeight: "500" }}>{LABEL[k]}</Text>
             </Pressable>
           ))}
-        </ScrollView>
+        </View>
       ) : null}
       {err ? <Text style={{ color: t.danger, fontSize: 15 }}>{err}</Text> : null}
       {tab === "vids" ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {!videos.length ? <Text style={{ color: t.muted, fontSize: 15 }}>You have no videos yet. Make one in Video Studio.</Text> : null}
-          {videos.map((c) => <Pressable key={c.id} accessibilityRole="checkbox" accessibilityState={{ checked: clips.some((x) => x.id === c.id) }} onPress={() => toggleClip(c)}><Tile size={92} uri={c.url || null} badge={clips.some((x) => x.id === c.id) ? tick : undefined}>{!c.url ? <Play size={18} color={t.muted} /> : null}</Tile></Pressable>)}
+          {videos.map((c) => <Pressable key={c.id} accessibilityRole="checkbox" accessibilityState={{ checked: clips.some((x) => x.id === c.id) }} onPress={() => toggleClip(c)}><Tile size={CELL} uri={c.url || null} badge={clips.some((x) => x.id === c.id) ? tick : undefined}>{!c.url ? <Play size={18} color={t.muted} /> : null}</Tile></Pressable>)}
         </View>
       ) : tab === "sounds" ? (
         <View style={{ gap: 6 }}>
@@ -101,17 +115,22 @@ export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, 
         </View>
       ) : (
         <>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 10, rowGap: 12 }}>
             {pictureList.slice(0, 60).map((p) => {
               const on = pics.some((x) => x.id === p.id);
-              return <Pressable key={`${p.type}${p.id}`} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => togglePic(p)}><Tile size={92} uri={p.url} badge={on ? tick : undefined} /></Pressable>;
+              return <Pressable key={`${p.type}${p.id}`} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => togglePic(p)} style={{ width: CELL }}><Tile size={CELL} uri={p.url} thumb={{ type: p.type, id: p.id }} badge={on ? tick : undefined} /><Text numberOfLines={1} style={{ color: t.fg, fontSize: 13, marginTop: 4 }}>{p.label}</Text>{p.sub ? <Text numberOfLines={1} style={{ color: t.muted, fontSize: 12 }}>{p.sub}</Text> : null}</Pressable>;
             })}
           </View>
-          {!pictureList.length ? <Text style={{ color: t.muted, fontSize: 15 }}>{tab === "images" ? "You have no finished images yet." : `Nothing here yet. Add pictures with Upload a new picture.`}</Text> : null}
-          {showUpload ? <Pressable onPress={() => { setErr(""); onClose(); setAdding(true); }} accessibilityRole="button" style={{ minHeight: 46, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 17 }}>+ Upload a new picture</Text></Pressable> : null}
+          {!pictureList.length ? <Text style={{ color: t.muted, fontSize: 15 }}>{tab === "images" ? "You have no finished images yet." : `Nothing here yet. Add pictures on the Ingredients page.`}</Text> : null}
+          {showUpload ? <Pressable onPress={() => { setErr(""); onClose(); setAdding(true); }} accessibilityRole="button" style={{ minHeight: 46, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8 }}><Upload size={16} color={t.fg} /><Text style={{ color: t.fg, fontSize: 17 }}>Upload a new picture</Text></Pressable> : null}
         </>
       )}
-    </Sheet>
+      </ScrollView>
+      <Pressable accessibilityRole="button" onPress={onClose} style={{ height: 52, borderRadius: 26, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.onAccent, fontSize: 17, fontWeight: "600" }}>Done</Text></Pressable>
+    </View>
+    </View>
+    </ScaleView>
+    </Modal>
     <IngredientDialog open={adding} initial="product" onClose={() => setAdding(false)} onDone={added} />
     </>
   );

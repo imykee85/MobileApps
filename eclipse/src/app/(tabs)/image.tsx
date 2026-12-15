@@ -26,6 +26,7 @@ import { Chip, Muted, Row, Sheet, Tile } from "@/components/kit";
 import { errText, useApi } from "@/lib/api";
 import { useRenders } from "@/lib/hooks";
 import { RATIOS, TIERS, creditsText, pickModel, price, tierResolution } from "@/lib/image-start";
+import { VideoRefsSheet } from "@/components/VideoRefsSheet";
 import { IngredientDialog } from "@/components/IngredientDialog";
 import { SoulIdSheet, type SoulVersion } from "@/components/SoulIdSheet";
 import { resolveMentions } from "@/lib/mentions";
@@ -444,31 +445,10 @@ export default function ImageStudio() {
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{ratios.map((r) => <Chip key={r} label={r === "auto" ? "Auto" : r} active={r === ratio} onPress={() => { setRatio(r); setSheet(""); }} />)}</View>
       </Sheet>
       <ModelPicker open={sheet === "model"} onClose={() => setSheet("")} models={models} value={model?.id ?? null} tier={tier} onPick={(m) => setModel(m)} />
-      <Sheet open={sheet === "refs"} onClose={() => setSheet("")} title="Ingredients" tall>
-        {/* The website's ReferencePicker: Ingredients / Assets / My images tabs, tap to pick (several at once, up to the model's limit), Upload a new picture. */}
-        <View style={{ flexDirection: "row", padding: 3, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
-          {([["ingredients", "Ingredients"], ["assets", "Assets"], ["images", "My images"]] as const).map(([k, label]) => (
-            <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: refTab === k }} onPress={() => setRefTab(k)} style={{ flex: 1, minHeight: 44, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: refTab === k ? t.fg : "transparent" }}>
-              <Text style={{ color: refTab === k ? t.bg : t.muted, fontSize: 15, fontWeight: "600" }}>{label}</Text>
-            </Pressable>
-          ))}
-        </View>
-        <Text style={{ color: t.muted, fontSize: 15 }}>{`${refs.length} of ${Math.max(1, model?.maxReferences ?? 8)} chosen`}</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {(refTab === "images"
-            ? items.filter((r) => r.kind === "image" && r.status === "completed" && r.imageUrl).slice(0, 60).map((r) => ({ id: r.id, imageUrl: r.imageUrl as string, name: r.prompt.slice(0, 40), type: "render" as const }))
-            : uploads.filter((u) => u.imageUrl && (refTab === "ingredients" ? ["character", "product", "scene"].includes(u.kind) : u.kind === "asset")).slice(0, 60)
-          ).map((u) => {
-            const on = refs.some((x) => x.id === u.id);
-            return (
-              <Pressable key={u.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => toggleRef(u)}>
-                <Tile size={92} uri={u.imageUrl} badge={on ? <View style={{ position: "absolute", right: 4, top: 4, width: 22, height: 22, borderRadius: 11, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Check size={13} color={t.onAccent} /></View> : undefined} />
-              </Pressable>
-            );
-          })}
-        </View>
-        <Row label="Upload a new picture" onPress={addFromPhone} />
-      </Sheet>
+      <VideoRefsSheet open={sheet === "refs"} onClose={() => setSheet("")} title="Ingredients" projectId={current?.id}
+        pics={refs.map((r) => ({ type: r.type === "render" ? "render" as const : "upload" as const, id: r.id, label: r.name, url: r.imageUrl }))}
+        onPics={(l) => setRefs(l.map((p) => ({ id: p.id, imageUrl: p.url, name: p.label, type: p.type === "render" ? "render" as const : undefined })))}
+        picMax={Math.max(1, model?.maxReferences ?? 8)} clips={[]} onClips={() => {}} clipMax={0} sounds={[]} onSounds={() => {}} soundMax={0} />
       {soulVersion ? <SoulIdSheet open={soulOpen} version={soulVersion} selected={soul?.id ?? null} strength={soulStrength} onPick={pickSoul} onStrength={setSoulStrength} onClose={() => setSoulOpen(false)} /> : null}
       <IngredientDialog open={addingPic} initial="product" onClose={() => setAddingPic(false)} onDone={pictureAdded} />
       <RenderDetails item={open} onClose={() => setOpen(null)} onChanged={reload} />
