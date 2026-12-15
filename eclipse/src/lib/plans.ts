@@ -9,7 +9,7 @@ export type Plan = { id: string; name: string; price: number; credits: number; s
 
 import { Platform } from "react-native";
 
-// iPhone purchases go through Apple (30% fee), so the app shows App Store prices and credits sized to the same net revenue per credit as the website.
+// iPhone purchases go through Apple (30% fee), so the app shows the App Store prices (about 1.45x the website's) and gives the SAME credits as the website.
 const IOS = Platform.OS === "ios";
 
 const webPlans: Plan[] = [
@@ -18,9 +18,9 @@ const webPlans: Plan[] = [
   { id: "scale", name: "Scale", price: 199, credits: 15000, seats: 10 },
 ];
 const iosPlans: Plan[] = [
-  { id: "starter", name: "Starter", price: 27, credits: 2000, seats: 1 },
-  { id: "growth", name: "Growth", price: 70, credits: 5000, seats: 3 },
-  { id: "scale", name: "Scale", price: 299, credits: 17000, seats: 10 },
+  { id: "starter", name: "Starter", price: 27, credits: 1500, seats: 1 },
+  { id: "growth", name: "Growth", price: 70, credits: 4000, seats: 3 },
+  { id: "scale", name: "Scale", price: 299, credits: 15000, seats: 10 },
 ];
 export const plans: Plan[] = IOS ? iosPlans : webPlans;
 
@@ -36,10 +36,10 @@ const webPacks: CreditPack[] = [
   { id: "topup_10000", name: "730 credits", price: 100, credits: 7300 },
 ];
 const iosPacks: CreditPack[] = [
-  { id: "topup_500", name: "50 credits", price: 9, credits: 500 },
-  { id: "topup_2000", name: "200 credits", price: 32, credits: 2000 },
-  { id: "topup_6000", name: "600 credits", price: 89, credits: 6000 },
-  { id: "topup_10000", name: "900 credits", price: 145, credits: 9000 },
+  { id: "topup_500", name: "40 credits", price: 9, credits: 400 },
+  { id: "topup_2000", name: "155 credits", price: 32, credits: 1550 },
+  { id: "topup_6000", name: "430 credits", price: 89, credits: 4300 },
+  { id: "topup_10000", name: "730 credits", price: 145, credits: 7300 },
 ];
 export const creditPacks: CreditPack[] = IOS ? iosPacks : webPacks;
 
