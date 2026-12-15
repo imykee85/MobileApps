@@ -1,3 +1,4 @@
+import { reportTouch } from "@/lib/atlas/look";
 import { ClerkProvider, useAuth } from "@clerk/expo";
 import { tokenCache } from "@clerk/expo/token-cache";
 import { Stack } from "expo-router";
@@ -38,7 +39,7 @@ export default function RootLayout() {
     <ThemeProvider>
       <ClerkProvider publishableKey={CLERK_KEY} tokenCache={tokenCache}>
         <Bar />
-        <ScaleView insets><Routes /></ScaleView>
+        <View style={{ flex: 1 }} onTouchStartCapture={(e) => reportTouch(e.nativeEvent.pageX, e.nativeEvent.pageY)} onTouchMoveCapture={(e) => reportTouch(e.nativeEvent.pageX, e.nativeEvent.pageY)}><ScaleView insets><Routes /></ScaleView></View>
         <AlertHost />
         <RightsGateHost />
       </ClerkProvider>

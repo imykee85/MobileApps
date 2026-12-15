@@ -1,3 +1,4 @@
+import { reportTouch } from "@/lib/atlas/look";
 import * as Clipboard from "expo-clipboard";
 import * as Linking from "expo-linking";
 import { ArrowUp, Copy, History, Maximize2, Minimize2, Pencil, Plus, RotateCcw, Square, SquarePen, Trash2, X } from "lucide-react-native";
@@ -267,6 +268,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
   return (
     <>
       <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
+        <View style={{ flex: 1 }} onTouchStartCapture={(e) => reportTouch(e.nativeEvent.pageX, e.nativeEvent.pageY)} onTouchMoveCapture={(e) => reportTouch(e.nativeEvent.pageX, e.nativeEvent.pageY)}>
         <ScaleView>
           <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.5)" }} onPress={onClose} />
           <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}>
@@ -408,6 +410,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
             </View>
           </KeyboardAvoidingView>
         </ScaleView>
+        </View>
       </Modal>
       <Modal visible={!!viewing} transparent animationType="fade" onRequestClose={() => setViewing(null)}>
         <Pressable onPress={() => setViewing(null)} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.92)", justifyContent: "center", padding: 16 }}>
