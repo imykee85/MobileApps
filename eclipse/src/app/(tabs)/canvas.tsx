@@ -2,7 +2,9 @@ import { Alert } from "@/components/AppAlert";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Copy, ImageIcon, MoreHorizontal, Pencil, Plus, RotateCcw, Trash2, Workflow } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Image, Pressable, View } from "react-native";
+import { ActivityIndicator, Image, Modal, Pressable, Text as RNText, View } from "react-native";
+import { ScaleView } from "@/components/ScaleView";
+import { SCALE } from "@/lib/scale";
 import { Text, TextInput } from "@/components/AppText";
 import { CanvasEditorView } from "@/components/CanvasEditorView";
 import { Page } from "@/components/Shell";
@@ -39,7 +41,9 @@ export default function CanvasLibrary() {
   const [binCount, setBinCount] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
-  const [menu, setMenu] = useState<Meta | null>(null);
+  // The three-dot popup under its card (Rename, Duplicate, Delete), like the dashboard's project menu.
+  const [menu, setMenu] = useState<{ m: Meta; x: number; y: number; w: number } | null>(null);
+  const dotRefs = useRef<Record<string, { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void } | null>>({});
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   const projectId = current?.id;
   const [headers, setHeaders] = useState<Record<string, string> | undefined>();
@@ -120,18 +124,26 @@ export default function CanvasLibrary() {
                     <Pressable onPress={() => confirmForever(m)} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 7, paddingHorizontal: 10, borderWidth: 1, borderColor: t.line2, borderRadius: 10 }}><Trash2 size={14} color={t.danger} /><Text style={{ color: t.danger, fontSize: 12 }}>Delete forever</Text></Pressable>
                   </View>
                 ) : (
-                  <Pressable accessibilityLabel={`More for ${m.name}`} onPress={() => setMenu(m)} style={{ position: "absolute", right: 12, bottom: 12, width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center" }}><MoreHorizontal size={16} color={t.muted} /></Pressable>
+                  <View ref={(r) => { dotRefs.current[m.id] = r as unknown as { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void } | null; }} style={{ position: "absolute", right: 12, bottom: 12 }}><Pressable accessibilityLabel={`More for ${m.name}`} onPress={() => dotRefs.current[m.id]?.measureInWindow((x, y, w, h) => setMenu({ m, x, y: y + h, w }))} style={{ width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center" }}><MoreHorizontal size={16} color={t.muted} /></Pressable></View>
                 )}
               </View>
             ))}
           </View>
         )}
       {tab === "canvases" && items && items.length > 0 ? <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><ImageIcon size={13} color={t.muted} /><Text style={{ color: t.muted, fontSize: 13, flex: 1 }}>Pictures a canvas made stay in your Library even if you delete the canvas.</Text></View> : null}
-      <Sheet open={!!menu} onClose={() => setMenu(null)} title={menu?.name}>
-        <Row label="Rename" left={<Pencil size={16} color={t.fg} />} onPress={() => { if (menu) setRenaming({ id: menu.id, name: menu.name }); setMenu(null); }} />
-        <Row label="Duplicate" left={<Copy size={16} color={t.fg} />} onPress={() => { const m = menu; if (m) void run(m.id, () => duplicate(m)); }} />
-        <Row label="Delete" left={<Trash2 size={16} color={t.danger} />} onPress={() => { const m = menu; if (m) void run(m.id, () => patch(m.id, { action: "trash" })); }} />
-      </Sheet>
+      <Modal visible={!!menu} transparent animationType="fade" onRequestClose={() => setMenu(null)}>
+        <ScaleView>
+          <Pressable accessibilityLabel="Close" style={{ flex: 1 }} onPress={() => setMenu(null)}>
+            {menu ? (
+              <View style={{ position: "absolute", left: Math.max(12, (menu.x + menu.w) / SCALE - 320), top: menu.y / SCALE + 6, width: 320, padding: 6, borderRadius: 18, backgroundColor: t.card, borderWidth: 1, borderColor: t.line2 }}>
+                <Pressable accessibilityRole="menuitem" onPress={() => { const m = menu.m; setMenu(null); setRenaming({ id: m.id, name: m.name }); }} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44 / SCALE, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12 }}><Pencil size={16} color={t.fg} /><RNText style={{ color: t.fg, fontSize: 17 / SCALE }}>Rename</RNText></Pressable>
+                <Pressable accessibilityRole="menuitem" onPress={() => { const m = menu.m; void run(m.id, () => duplicate(m)); }} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44 / SCALE, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12 }}><Copy size={16} color={t.fg} /><RNText style={{ color: t.fg, fontSize: 17 / SCALE }}>Duplicate</RNText></Pressable>
+                <Pressable accessibilityRole="menuitem" onPress={() => { const m = menu.m; void run(m.id, () => patch(m.id, { action: "trash" })); }} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44 / SCALE, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12 }}><Trash2 size={16} color={t.danger} /><RNText style={{ color: t.danger, fontSize: 17 / SCALE }}>Delete</RNText></Pressable>
+              </View>
+            ) : null}
+          </Pressable>
+        </ScaleView>
+      </Modal>
     </Page>
   );
 }
