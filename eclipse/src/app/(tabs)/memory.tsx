@@ -10,7 +10,7 @@ import { Text, TextInput } from "@/components/AppText";
 import { MenuPick } from "@/components/MenuPick";
 import { Page } from "@/components/Shell";
 import { Spinner } from "@/components/kit";
-import { CnBtn, CnModal, ConnectNav } from "@/components/connect/kit";
+import { CnBtn, CnModal } from "@/components/connect/kit";
 import { errText, useApi } from "@/lib/api";
 import { useTheme } from "@/theme";
 
@@ -160,7 +160,6 @@ export default function Memory() {
         <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "62%", paddingHorizontal: 10, paddingBottom: 12, borderWidth: 1, borderColor: t.line2, borderRadius: 22, backgroundColor: t.card }}>
           <Pressable accessibilityLabel="Hide history" onPress={() => setOpen(false)} {...swipe.panHandlers} style={{ height: 30, alignItems: "center", justifyContent: "center" }}><View style={{ width: 38, height: 5, borderRadius: 3, backgroundColor: t.muted2 }} /></Pressable>
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 4 }}>
-            <ConnectNav current="/memory" />
             {items === null ? <Spinner /> : shown.map((i) => (
               <View key={i.id} style={{ padding: 12, paddingRight: 44, borderWidth: 1, borderColor: t.line2, borderRadius: 16, backgroundColor: t.input, gap: 4 }}>
                 <Text style={{ color: t.accent, fontSize: 11, fontWeight: "600", letterSpacing: 0.7, textTransform: "uppercase" }}>{TOPICS.find((x) => x.id === i.topic)?.label}</Text>
