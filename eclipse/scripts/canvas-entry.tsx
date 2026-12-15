@@ -5,6 +5,8 @@ import CanvasView from "@/components/canvas/CanvasView";
 import { ArrowLeft, RotateCcw } from "lucide-react";
 import { loadCanvasDoc, restoreCanvas, type CanvasDoc, type CanvasMeta } from "@/lib/canvas-store";
 import "@/components/app-theme.css";
+import interUrl from "@/app/fonts/Inter-latin.woff2";
+declare module "*.woff2";
 
 type Ecl = { token: string; theme: string; project: string; canvas: string; atlas?: boolean };
 const E = ((window as unknown as { __ECL?: Ecl }).__ECL ?? {}) as Ecl;
@@ -47,21 +49,22 @@ function Editor() {
 // Apple's text sizes: the page is drawn at 570 px for a 428 pt screen (x0.75), so the website's 10 to 14 px labels would show at 8 to 10 pt. Every text is scaled up once
 // (x1.3, never below 15 px = 11 pt, body text lands near 17 pt); inputs and menus follow. The size is kept on the element so it is only changed once.
 const st = document.createElement("style");
-st.textContent = ".cv-wrap :has(> .cv-chip){flex-wrap:wrap!important;row-gap:6px} .cv-chip{height:auto!important;min-height:36px;flex-shrink:0} .cv-chip.cv-sel select{min-height:34px}";
+st.textContent = `@font-face{font-family:"Inter";font-weight:100 900;font-style:normal;src:url(${interUrl}) format("woff2")}html,body,button,input,textarea,select{font-family:"Inter",-apple-system,system-ui,sans-serif!important}` + ".cv-wrap :has(> .cv-chip){flex-wrap:wrap!important;row-gap:6px} .cv-chip{height:auto!important;min-height:36px;flex-shrink:0} .cv-chip.cv-sel select{min-height:34px}";
 document.head.appendChild(st);
 const SKIP = "svg, svg *, .react-flow__minimap, .react-flow__attribution";
 function enlarge(root: ParentNode) {
   const els = root instanceof Element ? [root, ...Array.from(root.querySelectorAll("*"))] : Array.from(root.querySelectorAll("*"));
+  // measure everything first, then change it, so a child that inherits its size is not scaled twice
+  const todo: [HTMLElement, number][] = [];
   for (const el of els as HTMLElement[]) {
     if (!el.style || el.dataset.ap || el.matches?.(SKIP)) continue;
     const tag = el.tagName;
     const direct = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "BUTTON" || Array.from(el.childNodes).some((n) => n.nodeType === 3 && (n.textContent ?? "").trim());
     if (!direct) continue;
     const fs = parseFloat(getComputedStyle(el).fontSize);
-    if (!fs) continue;
-    el.dataset.ap = "1";
-    el.style.setProperty("font-size", `${Math.max(15, Math.round(fs * 1.3 * 10) / 10)}px`, "important");
+    if (fs) todo.push([el, fs]);
   }
+  for (const [el, fs] of todo) { el.dataset.ap = "1"; el.style.setProperty("font-size", `${Math.max(15, Math.round(fs * 1.3 * 10) / 10)}px`, "important"); }
 }
 let queued = false;
 const pending = new Set<Node>();
