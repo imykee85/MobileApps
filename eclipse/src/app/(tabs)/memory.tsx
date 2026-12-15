@@ -22,7 +22,7 @@ const TOPICS = [
   { id: "characters", label: "Characters", icon: UserIcon, ring: 1, angle: 30 }, { id: "tastes", label: "Tastes", icon: Heart, ring: 1, angle: 210 },
 ] as const;
 const ORDER = ["projects", "products", "characters", "style", "tastes"];
-const SIZE = 330, NODE = 52;
+const SIZE = 456, NODE = 52;
 
 function Spin({ seconds, reverse, children }: { seconds: number; reverse?: boolean; children: (back: Animated.AnimatedInterpolation<string>) => React.ReactNode }) {
   const v = useRef(new Animated.Value(0)).current;
