@@ -193,14 +193,35 @@ export default function VideoStudio() {
       prompt, ratio, qty: 1, model: m.label, ingredients: start ? 1 : 0,
       settings: [`Length: ${secs} s`, caps.qualities.length ? `Quality: ${quality}` : "Quality: fixed for this model", caps.audio ? `Sound: ${sound ? "on" : "off"}` : "Sound: not available for this model", `Agent: Atlas (${agentOn ? "on" : "off"})`],
       screen: [busy ? "A video is being made." : shown?.status === "completed" ? "The preview shows a finished clip." : "The preview is empty.", start ? "A start frame is attached." : "No start frame is attached."],
-      tools: toolLines([{ id: "clear_attachments", label: "Clear attachments", does: "Takes the start frame out of the prompt box.", ready: !!start, reason: "nothing is attached" }, { id: "show_clip", label: "Show a clip", params: "id: one of the recent clip ids", does: "Puts an earlier clip from the row under the preview into the preview.", ready: items.length > 0, reason: "there are no clips yet" }]),
-      pictures: start ? [{ type: "upload" as const, id: start.id, role: "start frame", url: start.url }] : [],
+      tools: toolLines([
+        { id: "shotmap", label: "ShotMap", does: "Opens ShotMap, the 3D camera planner: build a rough set, direct the camera and make a guide clip Seedance 2.5 follows. The person builds the scene there.", ready: true },
+        { id: "show_clip", label: "Show a clip", params: "id: one of the recent clip ids", does: "Puts an earlier clip from the row under the preview into the preview.", ready: items.length > 0, reason: "there are no clips yet" },
+        { id: "use_clip_as_reference", label: "Use clip as reference", does: "Adds the clip in the preview to the prompt box as a reference clip (the model follows its motion or look).", ready: shown?.status === "completed" && shown.kind === "video" && caps.refVideoMax > 0 && vrefs.length < caps.refVideoMax && !vrefs.some((v) => v.id === shown.id), reason: !shown || shown.kind !== "video" ? "no finished clip is in the preview" : caps.refVideoMax > 0 ? "the clip is already a reference or the limit is reached" : `${m.label} takes no reference clips` },
+        { id: "multi_shot", label: "Multi-shot", params: `shots: a list of {prompt, duration} (up to ${caps.multiShot?.max ?? 6} shots, ${caps.multiShot?.minSec ?? 1} to ${caps.multiShot?.maxSec ?? 15} s each), or an empty list to switch it off`, does: "Turns on Multi-shot: one clip made of several shots with their own descriptions and lengths.", ready: !!caps.multiShot, reason: `${m.label} has no multi-shot` },
+        { id: "leave_out", label: "Leave out", params: "text: what should not appear (empty to clear)", does: "Sets the 'Leave out' (negative prompt) in the settings.", ready: caps.negativePrompt != null && !mc, reason: `${m.label} has no leave-out box` },
+        { id: "clear_attachments", label: "Clear attachments", does: "Takes the start frame, end frame, reference pictures, clips and sounds out of the box.", ready: !!(start || end || refs.length || vrefs.length || arefs.length), reason: "nothing is attached" },
+      ]),      pictures: start ? [{ type: "upload" as const, id: start.id, role: "start frame", url: start.url }] : [],
     }),
     setPrompt,
     generate: async (o) => { if (o.prompt) setPrompt(o.prompt); await new Promise((r) => setTimeout(r, 200)); genRef.current(); return ""; },
     runTool: (id, p) => {
-      if (id === "clear_attachments") { setStart(null); return ""; }
+      if (id === "clear_attachments") { setStart(null); setEnd(null); setRefs([]); setVrefs([]); setArefs([]); return ""; }
+      if (id === "shotmap") { setShotOpen(true); return ""; }
       if (id === "show_clip") { const hit = items.find((g) => g.id === (typeof p.id === "string" ? p.id : "")); if (!hit) return "I couldn't find that clip."; setSelected(hit.id); return ""; }
+      if (id === "use_clip_as_reference") {
+        if (!shown || shown.kind !== "video" || shown.status !== "completed") return "There is no finished clip in the preview.";
+        if (!caps.refVideoMax) return `${m.label} takes no reference clips.`;
+        if (vrefs.length >= caps.refVideoMax) return `The box already holds ${caps.refVideoMax} clips.`;
+        setVrefs((l) => [...l, { type: "render", id: shown.id, label: shown.prompt.slice(0, 40) || "Video", url: shown.imageUrl ?? "", sec: shown.durationSec }]); return "";
+      }
+      if (id === "multi_shot") {
+        if (!caps.multiShot) return `${m.label} has no multi-shot.`;
+        const raw = Array.isArray(p.shots) ? (p.shots as { prompt?: unknown; duration?: unknown }[]) : [];
+        if (!raw.length) { setShots(null); return ""; }
+        const mx = caps.multiShot.max ?? 6, lo = caps.multiShot.minSec ?? 1, hi = caps.multiShot.maxSec ?? 15;
+        setShots(raw.slice(0, mx).map((x) => ({ prompt: String(x.prompt ?? "").slice(0, caps.multiShot?.promptMax ?? 512), duration: Math.min(hi, Math.max(lo, Math.round(Number(x.duration) || 3))) }))); return "";
+      }
+      if (id === "leave_out") { if (caps.negativePrompt == null) return `${m.label} has no leave-out box.`; setNegative(String(p.text ?? "").slice(0, 500)); return ""; }
       return "That tool isn't on this screen.";
     },
     useFrame: async (f, as) => {

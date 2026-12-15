@@ -26,7 +26,7 @@ import { useSession } from "@/lib/session";
 import { Text, TextInput } from "@/components/AppText";
 import { AtlasPanel } from "@/components/AtlasPanel";
 import { useAtlasHost } from "@/lib/atlas/store";
-import { toolLines } from "@/lib/atlas/tools";
+import { toolLines, type ToolDef } from "@/lib/atlas/tools";
 import { Page } from "@/components/Shell";
 import { useTheme } from "@/theme";
 
@@ -196,9 +196,20 @@ export default function DesignStudio() {
     } catch { setError("That file could not be opened."); }
   }
   const [rename, setRename] = useState<string | null>(null), [sure, setSure] = useState(false);
+  const fitting = models.filter((m) => m.modes.includes(want));
+  function designTools(): ToolDef[] {
+    const done = !!shown?.fileUrl && !making;
+    return [
+      { id: "set_tab", label: "Switch tab", params: "tab: 3d or motion", does: "Switches Design Studio between the 3D generator and Motion (animated graphics).", ready: true },
+      { id: "pick_3d_model", label: "Choose a 3D model", params: `model: one of ${fitting.map((m) => `${m.id} = ${m.label}`).join("; ") || "none"}`, does: "Chooses the 3D model maker for this start (the models listed fit what is in the box).", ready: tab === "3d" && fitting.length > 0, reason: tab !== "3d" ? "open the 3D tab first" : "no 3D model fits what is in the box" },
+      { id: "set_3d_options", label: "3D options", params: "colour_texture (true/false), realistic_materials (true/false), extra_detail (true/false), rig (true/false), leave_out (text)", does: "Sets the options under 'More' and the Colour and texture chip for the chosen model. Free; the person presses Make 3D model.", ready: tab === "3d" && !!model, reason: tab !== "3d" ? "open the 3D tab first" : "no 3D model is chosen" },
+      { id: "show_model", label: "Show a model", params: "id: one of the recent model ids on screen", does: "Shows an earlier 3D model on the stage.", ready: (items ?? []).some((i) => i.fileUrl), reason: "no models made yet" },
+      { id: "add_to_shotmap", label: "Add to ShotMap", does: "Saves the model on the stage into ShotMap and opens Video Studio so it can be placed in a scene.", ready: done, reason: "needs a finished model on the stage" },
+    ];
+  }
   useAtlasHost({
     page: "design",
-    context: () => ({ prompt, ingredients: 0, settings: [`Tab: ${tab === "3d" ? "3D" : "Motion"}`, tab === "3d" ? `Colour and texture: ${colour ? "on" : "off"}` : "", `Agent: Atlas (${agentOn ? "on" : "off"})`].filter(Boolean), screen: [`The ${tab === "3d" ? "3D" : "Motion"} tab is open.`, ...(tab === "motion" && openMotion ? ["A motion is open in the editor. What you write goes into the edit box under the player and Generate sends the change as a new version."] : []), making ? "A 3D model is being made." : shown?.fileUrl ? `The stage shows a finished 3D model: "${shown.name}".` : "The preview is empty."], tools: toolLines([{ id: "set_tab", label: "Switch tab", params: "tab: 3d or motion", does: "Switches Design Studio between the 3D and Motion tabs.", ready: true }, { id: "set_3d_options", label: "Colour and texture", params: "on: true or false", does: "Turns Colour and texture on or off for the next 3D model.", ready: tab === "3d", reason: "open the 3D tab first" }, { id: "pick_3d_model", label: "Choose a 3D model", params: `model: one of ${models.map((m) => `${m.id} = ${m.label}`).join("; ") || "none"}`, does: "Chooses the 3D model maker.", ready: tab === "3d" && models.length > 0, reason: "no models loaded" }]), pictures: [] }),
+    context: () => ({ prompt, ingredients: 0, settings: [`Tab: ${tab === "3d" ? "3D" : "Motion"}`, tab === "3d" ? `Colour and texture: ${colour ? "on" : "off"}` : "", `Agent: Atlas (${agentOn ? "on" : "off"})`].filter(Boolean), screen: [`The ${tab === "3d" ? "3D" : "Motion"} tab is open.`, ...(tab === "motion" && openMotion ? ["A motion is open in the editor. What you write goes into the edit box under the player and Generate sends the change as a new version."] : []), making ? "A 3D model is being made." : shown?.fileUrl ? `The stage shows a finished 3D model: "${shown.name}".` : "The preview is empty."], tools: toolLines(designTools()), pictures: [] }),
     dom: () => [
       { name: "3D", kind: "press", state: tab === "3d", run: () => setTab("3d") },
       { name: "Motion", kind: "press", state: tab === "motion", run: () => setTab("motion") },
@@ -212,7 +223,22 @@ export default function DesignStudio() {
       if (!canGo) return reason || "Describe the model first.";
       await go(); return "";
     },
-    runTool: (id, p) => { if (id === "set_tab") { const w = String(p.tab ?? "").toLowerCase(); if (w === "3d" || w === "motion") { setTab(w); return ""; } return "Choose 3d or motion."; } if (id === "set_3d_options") { setColour(p.on !== false); return ""; } if (id === "pick_3d_model") { const w = String(p.model ?? "").toLowerCase(); const hit = models.find((m) => m.id.toLowerCase() === w || m.label.toLowerCase() === w); if (!hit) return "That model isn't available."; setModelId(hit.id); return ""; } return "That tool isn't on this screen."; },
+    runTool: (id, p) => {
+      if (id === "set_tab") { const w = String(p.tab ?? "").toLowerCase(); if (w === "3d" || w === "motion") { setTab(w); return ""; } return "Choose 3d or motion."; }
+      if (id === "pick_3d_model") { const w = String(p.model ?? "").toLowerCase(); const hit = fitting.find((m) => m.id.toLowerCase() === w || m.label.toLowerCase() === w); if (!hit) return "That model isn't available for what is in the box."; setModelId(hit.id); return ""; }
+      if (id === "set_3d_options") {
+        const flag = (k: string) => (p[k] === undefined ? undefined : p[k] === true || p[k] === "true");
+        const c = flag("colour_texture") ?? (p.on === undefined ? undefined : p.on !== false); if (c !== undefined) setColour(c);
+        const r = flag("realistic_materials"); if (r !== undefined) setPbr(r);
+        const d = flag("extra_detail"); if (d !== undefined) setDetailed(d);
+        const g = flag("rig"); if (g !== undefined) { if (g && !model?.rig) return `${model?.label ?? "This model"} cannot be rigged.`; setRig(g); }
+        if (p.leave_out !== undefined) setAvoid(String(p.leave_out).slice(0, 500));
+        return "";
+      }
+      if (id === "show_model") { const hit = (items ?? []).find((i) => i.id === String(p.id ?? "") && i.fileUrl); if (!hit) return "I couldn't find that model."; setOpen(hit.id); return ""; }
+      if (id === "add_to_shotmap") { if (!shown?.fileUrl || making) return "There is no finished model on the stage."; router.navigate({ pathname: "/video", params: { shotmap: shown.id, name: shown.name } }); return ""; }
+      return "That tool isn't on this screen.";
+    },
   });
 
   const chip = (label: string, opts: { icon?: ReactNode; chevron?: boolean; faded?: boolean; active?: boolean; grow?: boolean; onPress?: () => void } = {}) => (
