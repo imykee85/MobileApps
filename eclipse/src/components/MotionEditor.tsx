@@ -38,7 +38,7 @@ export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, u
   const [playing, setPlaying] = useState(false);
   const [loop, setLoop] = useState(true);
   const [perr, setPerr] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<"" | "remix" | "download" | "versions" | "pin">("");
+  const [sheet, setSheet] = useState<"" | "remix" | "download" | "versions" | "pin" | "details">("");
   const [commenting, setCommenting] = useState(false);
   const [pin, setPin] = useState<{ t: number; x: number; y: number } | null>(null);
   const [pinText, setPinText] = useState("");
@@ -107,7 +107,7 @@ export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, u
       { id: "brand_kit_from_motion", label: "Brand kit from this motion", does: "Remix: makes a new brand kit from this motion's colours, fonts and style.", ready, reason: loadingWhy },
       { id: "add_to_brand_kit", label: "Add to a brand kit", does: "Remix: opens the Remix window to add this motion as an example in a brand kit. The person picks the kit.", ready, reason: loadingWhy },
       { id: "download", label: "Download", does: "Opens the Download window (1080p or 4K, 24/30/60 fps, motion blur). The person chooses and presses Download.", ready, reason: loadingWhy },
-      { id: "show_tab", label: "Versions list", params: "tab: versions", does: "Shows the Versions list.", ready: true },
+      { id: "show_tab", label: "Side panel", params: "tab: versions or details", does: "Shows the Versions list or the Details (settings, plan, prompt, comments).", ready: true },
       { id: "retry_version", label: "Try again", does: "Starts the failed or stopped version again.", ready: v.status === "failed" || v.status === "stopped", reason: "this version did not fail" },
       { id: "stop_version", label: "Stop", does: "Stops the version that is being made.", ready: RUNNING.has(v.status), reason: "nothing is being made" },
       { id: "approve_sound", label: "Approve the sound", does: "Approves the quoted sound parts so they start (uses credits).", ready: v.status === "approval" && !!v.audio, reason: "no sound is waiting for approval" },
@@ -129,7 +129,7 @@ export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, u
         case "brand_kit_from_motion": try { const r = await api.post<{ name: string }>("/api/design/brand-kits", { fromVersion: v.id }); setNote(`Brand kit "${r.name}" is ready. Choose it in Brand kit for your next motion.`); return ""; } catch (e) { return errText(e); }
         case "add_to_brand_kit": setSheet("remix"); return "";
         case "download": setSheet("download"); return "";
-        case "show_tab": setSheet("versions"); return "";
+        case "show_tab": setSheet(String(q.tab) === "details" ? "details" : "versions"); return "";
         case "retry_version": await newVersion({ action: "retry", from: v.id }); return "";
         case "stop_version": await act({ action: "stop" }); return "";
         case "approve_sound": await act({ action: "approve" }); return "";
@@ -175,6 +175,7 @@ export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, u
       <View style={{ flexDirection: "row", gap: 4, alignItems: "center", flexWrap: "nowrap" }}>
         {chip("Remix", () => setSheet("remix"), { icon: <Shuffle size={14} color={t.fg} /> })}
         {chip("Versions", () => setSheet("versions"))}
+        {chip("Details", () => setSheet("details"))}
         {chip("Download", () => { player.current?.pause(); setSheet("download"); }, { icon: <Download size={14} color={t.fg} />, off: !v.code })}
         {chip("Comment", () => { player.current?.pause(); setCommenting((c) => !c); }, { icon: <MessageSquarePlus size={14} color={t.fg} />, on: commenting, off: !v.code })}
         {atlas ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>{atlas}</View> : null}
@@ -243,6 +244,15 @@ export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, u
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{MOTION_ASPECTS.map((a) => <Pressable key={a} disabled={a === v.aspect || !v.code} onPress={() => { setSheet(""); void newVersion({ action: "adapt", from: v.id, aspect: a }); }} style={{ paddingHorizontal: 16, height: 36, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, justifyContent: "center", opacity: a === v.aspect || !v.code ? 0.4 : 1 }}><Text style={{ color: t.fg, fontSize: 14 }}>{a}</Text></Pressable>)}</View>
         <Pressable disabled={!v.code} onPress={async () => { setSheet(""); try { const r = await api.post<{ name: string }>("/api/design/brand-kits", { fromVersion: v.id }); setNote(`Brand kit "${r.name}" is ready. Choose it in Brand kit for your next motion.`); } catch (e) { setError(errText(e)); } }} style={{ paddingVertical: 8, opacity: v.code ? 1 : 0.4 }}><Text style={{ color: t.fg, fontSize: 16, fontWeight: "600" }}>Create brand kit from this motion</Text><Text style={{ color: t.muted, fontSize: 13 }}>Colours, fonts and motion style.</Text></Pressable>
         <Pressable onPress={() => { setSheet(""); Alert.alert("Delete this motion and every version?", undefined, [{ text: "Cancel", style: "cancel" }, { text: "Delete", style: "destructive", onPress: async () => { await api.del(`/api/design/motion/${id}`).catch(() => {}); onBack(); } }]); }} style={{ paddingVertical: 8 }}><Text style={{ color: t.danger, fontSize: 16, fontWeight: "600" }}>Delete motion</Text></Pressable>
+      </Sheet>
+      <Sheet open={sheet === "details"} onClose={() => setSheet("")} title={`Details · v${v.n}`}>
+        <Text style={{ color: t.muted, fontSize: 13, fontWeight: "600" }}>PROMPT</Text>
+        <Text selectable style={{ color: t.fg, fontSize: 15, lineHeight: 22 }}>{m.prompt}</Text>
+        <Text style={{ color: t.muted, fontSize: 13, fontWeight: "600", marginTop: 6 }}>SETTINGS</Text>
+        <Text style={{ color: t.fg, fontSize: 15, lineHeight: 22 }}>{`Aspect ratio ${v.aspect} · ${v.duration} s${m.settings.loop ? " · loops" : ""}\nSound: ${(["voice", "music", "sfx"] as const).filter((k) => m.settings.audio[k]).map((k) => (k === "voice" ? "voiceover" : k === "music" ? "music" : "sound effects")).join(", ") || "none"}\nBrand kit: ${kit?.name ?? "none"}\nApproval: ${m.settings.approval === "auto" ? "auto approve" : "ask first"}\nPictures: ${m.settings.refs.length} · Clips: ${m.settings.clips.length}`}</Text>
+        {v.plan ? <><Text style={{ color: t.muted, fontSize: 13, fontWeight: "600", marginTop: 6 }}>PLAN</Text><Text selectable style={{ color: t.fg, fontSize: 15, lineHeight: 22 }}>{v.plan}</Text></> : null}
+        <Text style={{ color: t.muted, fontSize: 13, fontWeight: "600", marginTop: 6 }}>COMMENTS</Text>
+        {v.comments.length ? v.comments.map((c) => <Text key={c.id} style={{ color: t.fg, fontSize: 15, lineHeight: 22 }}>{fmt(c.t)} · {c.text}{c.used ? " (used)" : ""}</Text>) : <Text style={{ color: t.muted, fontSize: 15 }}>No comments on this version.</Text>}
       </Sheet>
       <Sheet open={sheet === "versions"} onClose={() => setSheet("")} title="Versions">
         {vs.slice().reverse().map((x) => (
