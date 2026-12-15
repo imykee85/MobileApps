@@ -64,7 +64,7 @@ export default function ImageStudio() {
   const [toolErr, setToolErr] = useState("");
   const [toolNote, setToolNote] = useState("");
   const [qty, setQty] = useState(1);
-  const { prompt: carried, tool: toolParam } = useLocalSearchParams<{ prompt?: string; tool?: string }>();
+  const { prompt: carried, tool: toolParam, panel: panelParam } = useLocalSearchParams<{ prompt?: string; tool?: string; panel?: string }>();
   const [prompt, setPrompt] = useState(carried ?? "");
   useEffect(() => { if (carried) setPrompt(carried); }, [carried]);
   const [refs, setRefs] = useState<Ref[]>([]);
@@ -267,6 +267,9 @@ export default function ImageStudio() {
   }
 
   const toolPic = shown && shown.status === "completed" && shown.imageUrl ? shown : null;
+  // The details sheet's Edit image and Variations land here with ?tool=<id>&panel=edit|var and open that panel once the picture is shown.
+  const openedFor = useRef("");
+  useEffect(() => { if (toolParam && (panelParam === "edit" || panelParam === "var") && toolPic?.id === toolParam && openedFor.current !== `${toolParam}:${panelParam}`) { openedFor.current = `${toolParam}:${panelParam}`; setPanel(panelParam); } }, [toolParam, panelParam, toolPic?.id]);
   // A picture that finishes while Atlas is on is reported once: he offers a suggestion, and only a press on his button spends credits.
   useEffect(() => {
     if (!toolPic || !agentOn || REPORTED.has(toolPic.id)) return;

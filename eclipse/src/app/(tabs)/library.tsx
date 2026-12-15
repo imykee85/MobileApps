@@ -114,7 +114,12 @@ export default function Library() {
 
       {tab === "Audio" ? (
         <View style={{ paddingHorizontal: sidePad(), gap: 10 }}>
-          {audio === null ? <Spinner /> : !audioShown.length ? <Empty title="No audio yet" body="Voices, sound effects and music from Audio Studio appear here." /> : audioShown.map((a) => <AudioRow key={a.id} item={a} />)}
+          {audio === null ? <Spinner /> : !audioShown.length ? <Empty title="No audio yet" body="Voices, sound effects and music from Audio Studio appear here." /> : audioShown.map((a) => (
+            <View key={a.id} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+              <View style={{ flex: 1 }}><AudioRow item={a} /></View>
+              <Pressable accessibilityLabel="Download" onPress={() => a.url && Linking.openURL(a.url)} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Download size={18} color={t.fg} /></Pressable>
+            </View>
+          ))}
         </View>
       ) : tab === "Ingredients" ? (
         <View style={{ paddingHorizontal: sidePad() }}>

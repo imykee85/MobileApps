@@ -4,11 +4,13 @@ import { useEvent } from "expo";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
-import { Award, Check, Copy, Download, Film, Link2Off, RotateCcw, Share2, Shuffle, Trash2, Wrench } from "lucide-react-native";
+import { Award, Check, Copy, Download, Film, Grid3x3, Link2Off, Pencil, RotateCcw, Scissors, Share2, Shuffle, Trash2, Volume2, Wrench } from "lucide-react-native";
 import { useEffect, useState, type ReactNode } from "react";
-import { Linking, Share, View } from "react-native";
+import { Linking, Pressable, Share, View } from "react-native";
 import { Text } from "@/components/AppText";
+import { Alert } from "@/components/AppAlert";
 import { Chip, Muted, Sheet } from "@/components/kit";
+import { AddSoundSheet, EditVideoSheet } from "@/components/VideoToolSheets";
 import { errText, useApi } from "@/lib/api";
 import { creditsText, fmtCredits } from "@/lib/credit-units";
 import type { Render } from "@/lib/types";
@@ -42,6 +44,10 @@ export function RenderDetails({ item, onClose, onChanged }: { item: Render | nul
   const [linked, setLinked] = useState(false);
   const [cert, setCert] = useState<{ busy: boolean; code: string | null }>({ busy: false, code: null });
   const [finalBusy, setFinalBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [sound, setSound] = useState(false);
+  const [seedCopied, setSeedCopied] = useState(false);
+  async function copySeed() { if (item?.seed == null) return; await Clipboard.setStringAsync(String(item.seed)); setSeedCopied(true); setTimeout(() => setSeedCopied(false), 1800); }
   useEffect(() => { setNote(""); setLinked(false); setCert({ busy: false, code: null }); }, [item?.id]);
 
   async function copyPrompt() {
@@ -87,8 +93,15 @@ export function RenderDetails({ item, onClose, onChanged }: { item: Render | nul
       const body = video
         ? { prompt: item.prompt, model: item.model, duration: item.durationSec ?? undefined, aspectRatio: item.aspectRatio ?? undefined, resolution: item.resolution ?? undefined, audio: item.hasAudio ?? undefined, projectId: item.projectId ?? undefined, start: item.references?.[0], end: item.references?.[1], ...(sameSeed ? { seed: item.seed, lockSeed: true } : {}) }
         : { prompt: item.prompt, model: item.model, aspectRatio: item.aspectRatio ?? undefined, resolution: item.resolution ?? undefined, projectId: item.projectId ?? undefined, references: item.references ?? [], ...(sameSeed ? { seed: item.seed, lockSeed: true } : {}) };
-      await api.post(video ? "/api/video" : "/api/generate", body);
-      setNote(sameSeed ? "Started with the same seed. It will appear in your Gallery." : "Started a new variation. It will appear in your Gallery.");
+      try { await api.post(video ? "/api/video" : "/api/generate", body); }
+      catch (e) {
+        const d = e as { status?: number; data?: { needsConfirm?: boolean; cost?: number } };
+        if (!(video && d.status === 409 && d.data?.needsConfirm)) throw e;
+        const ok = await new Promise<boolean>((res) => Alert.alert(`This video costs ${fmtCredits(d.data?.cost ?? 0)} credits. Continue?`, undefined, [{ text: "Cancel", style: "cancel", onPress: () => res(false) }, { text: "Continue", onPress: () => res(true) }]));
+        if (!ok) return;
+        await api.post("/api/video", { ...body, confirm: true });
+      }
+      setNote(sameSeed ? `Started with the same seed. It will appear in your Gallery${video ? " in a few minutes" : ""}.` : `Started a new variation. It will appear in your Gallery${video ? " in a few minutes" : ""}.`);
       onChanged?.();
     } catch (e) { setNote(errText(e, "Could not start this render.")); }
   }
@@ -117,9 +130,11 @@ export function RenderDetails({ item, onClose, onChanged }: { item: Render | nul
     add("share", "Share", <Share2 size={15} color={t.fg} />, share);
     if (linked) add("stop", "Stop sharing", <Link2Off size={15} color={t.fg} />, stopSharing);
     if (item.status === "completed") add("tools", "Tools", <Wrench size={15} color={t.fg} />, () => { onClose(); router.push({ pathname: item.kind === "video" ? "/video" : "/image", params: { tool: item.id } }); });
+    if (item.kind === "video" && item.status === "completed") add("sound", "Add sound", <Volume2 size={15} color={t.fg} />, () => setSound(true));
+    if (item.kind === "video" && item.status === "completed") add("editv", "Edit video", <Scissors size={15} color={t.fg} />, () => setEditing(true));
+    if (item.kind !== "video" && item.status === "completed") add("editi", "Edit image", <Pencil size={15} color={t.fg} />, () => { onClose(); router.push({ pathname: "/image", params: { tool: item.id, panel: "edit" } }); });
+    if (item.kind !== "video" && item.status === "completed") add("vars", "Variations", <Grid3x3 size={15} color={t.fg} />, () => { onClose(); router.push({ pathname: "/image", params: { tool: item.id, panel: "var" } }); });
     add("cert", cert.busy ? "Issuing…" : cert.code ? "Certificate ✓" : "Certificate", <Award size={15} color={t.fg} />, certify, cert.busy);
-    if (item.seed != null) add("same", "Same seed", <RotateCcw size={15} color={t.fg} />, () => void again(true));
-    if (item.seed != null) add("var", "Variation", <Shuffle size={15} color={t.fg} />, () => void again(false));
     if (item.kind === "video" && item.draft && !item.finalMade) add("f1080", finalBusy ? "Starting…" : `1080p${item.finalCredits != null ? ` · ${fmtCredits(item.finalCredits)}` : ""}`, <Film size={15} color={t.fg} />, () => void makeFinal("1080p"), finalBusy);
     if (item.kind === "video" && item.draft && !item.finalMade && item.final4k) add("f4k", finalBusy ? "Starting…" : `4K${item.final4kCredits != null ? ` · ${fmtCredits(item.final4kCredits)}` : ""}`, <Film size={15} color={t.fg} />, () => void makeFinal("4k"), finalBusy);
     add("del", "Delete", <Trash2 size={15} color={t.danger} />, del);
@@ -129,7 +144,8 @@ export function RenderDetails({ item, onClose, onChanged }: { item: Render | nul
   const rows: ReactNode[][] = [];
   for (let i = 0; i < chips.length; i += perRow) rows.push(chips.slice(i, i + perRow));
   return (
-    <Sheet open={!!item} onClose={onClose} tall>
+    <>
+    <Sheet open={!!item && !editing && !sound} onClose={onClose} tall>
       {item ? (
         <View style={{ gap: 14 }}>
           <View style={{ gap: 8 }}>{rows.map((r, i) => <View key={i} style={{ flexDirection: "row", gap: 8 }}>{r}</View>)}</View>
@@ -140,9 +156,16 @@ export function RenderDetails({ item, onClose, onChanged }: { item: Render | nul
             {facts.filter((r): r is [string, string] => !!r[1]).map(([k, v]) => <View key={k} style={{ flexDirection: "row", justifyContent: "space-between", gap: 16 }}><Text style={{ color: t.muted }}>{k}</Text><Text style={{ color: t.fg, flexShrink: 1, textAlign: "right" }}>{v}</Text></View>)}
           </View>
           {item.seed != null ? (
-            <View style={{ gap: 8 }}>
-              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}><Text style={{ color: t.muted }}>Seed</Text><Text style={{ color: t.fg }} selectable>{item.seed}</Text></View>
-              <Text style={{ color: t.muted2, fontSize: 12 }}>Similar results with the same seed, not identical.</Text>
+            <View style={{ gap: 10 }}>
+              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                <Text style={{ color: t.muted }}>Seed</Text>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><Text style={{ color: t.fg }} selectable>{item.seed}</Text><Pressable accessibilityLabel="Copy seed" onPress={copySeed} hitSlop={10} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>{seedCopied ? <Check size={16} color={t.fg} /> : <Copy size={16} color={t.fg} />}</Pressable></View>
+              </View>
+              <View style={{ flexDirection: "row", gap: 8 }}>
+                <Chip label="Re-run with this seed" icon={<RotateCcw size={14} color={t.fg} />} onPress={() => void again(true)} style={{ flex: 1, justifyContent: "center", paddingHorizontal: 8 }} />
+                <Chip label="New variation" icon={<Shuffle size={14} color={t.fg} />} onPress={() => void again(false)} style={{ flex: 1, justifyContent: "center", paddingHorizontal: 8 }} />
+              </View>
+              <Text style={{ color: t.muted2, fontSize: 13 }}>Similar results with the same seed, not identical.</Text>
             </View>
           ) : null}
           <Text style={{ color: t.muted2, fontSize: 12, fontWeight: "700", letterSpacing: 1.1 }}>PROMPT</Text>
@@ -150,5 +173,8 @@ export function RenderDetails({ item, onClose, onChanged }: { item: Render | nul
         </View>
       ) : null}
     </Sheet>
+    <AddSoundSheet video={sound ? item : null} onClose={() => setSound(false)} />
+    <EditVideoSheet video={editing ? item : null} onClose={() => setEditing(false)} onStarted={onChanged} />
+    </>
   );
 }
