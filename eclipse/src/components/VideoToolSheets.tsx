@@ -1,11 +1,15 @@
 // "Edit video" and "Add sound" on a finished video, copied from the web's EditVideoDialog and AddSoundDialog (src/components/generate, src/components/voice).
-import { ChevronDown, Scissors, Volume2 } from "lucide-react-native";
+import { useAudioPlayer } from "expo-audio";
+import { useEvent } from "expo";
+import { useVideoPlayer, VideoView } from "expo-video";
+import { ChevronDown, Download, Film, Scissors, Volume2, X } from "lucide-react-native";
+import { Linking } from "react-native";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { Alert } from "@/components/AppAlert";
-import { AudioRow } from "@/components/AudioRow";
 import { MenuPick } from "@/components/MenuPick";
+import { AudioRow } from "@/components/AudioRow";
 import { Sheet } from "@/components/kit";
 import { errText, useApi } from "@/lib/api";
 import { fmtCredits } from "@/lib/credit-units";
@@ -85,7 +89,80 @@ export function EditVideoSheet({ video, onClose, onStarted }: { video: Render | 
 }
 
 type VoiceModel = { id: string; kinds: string[]; options: { videoInput?: boolean; maxVariants?: number | null; formats?: string[] | null }; maxChars: number; ready: boolean };
-type TakeItem = AudioItem & { variants?: { url: string | null; durationMs: number | null; fileName: string }[] | null };
+type TakeItem = AudioItem & { variants?: { url: string | null; durationMs: number | null; fileName: string }[] | null; videoUrl?: string | null; canMux?: boolean };
+
+
+// The web's SoundTake: the clip plays MUTED and the chosen sound plays with it, kept in step (play, pause, seek), so the result is heard as it will be used. "Download video with sound"
+// merges the chosen variant into the video on a cloud computer (a media.mux job) and opens the result; it shows only while that feature is switched on (canMux).
+function SoundTake({ item, list, pick, setPick }: { item: TakeItem; list: { url: string | null; durationMs: number | null; fileName: string }[]; pick: number; setPick: (n: number) => void }) {
+  const t = useTheme();
+  const api = useApi();
+  const chosen = list[Math.min(pick, Math.max(0, list.length - 1))];
+  const hasVideo = !!item.videoUrl;
+  const video = useVideoPlayer(item.videoUrl ?? null, (p) => { p.muted = true; p.loop = false; });
+  const audio = useAudioPlayer(chosen?.url ? { uri: chosen.url } : null);
+  const playing = useEvent(video, "playingChange", { isPlaying: video.playing });
+  useEffect(() => {
+    if (!hasVideo) return;
+    try { if (playing.isPlaying) { audio.seekTo(video.currentTime); audio.play(); } else audio.pause(); } catch { /* released */ }
+  }, [playing.isPlaying]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { // a seek in the video moves the sound with it
+    if (!hasVideo) return;
+    const h = setInterval(() => { try { if (video.playing && Math.abs(audio.currentTime - video.currentTime) > 0.35) audio.seekTo(video.currentTime); } catch { /* released */ } }, 500);
+    return () => clearInterval(h);
+  }, [hasVideo]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [mux, setMux] = useState<{ id: string | null; busy: boolean; error: string; url: string | null; variant: number }>({ id: null, busy: false, error: "", url: null, variant: 0 });
+  const stop = useRef(false);
+  useEffect(() => () => { stop.current = true; }, []);
+  async function withSound() {
+    const variant = pick + 1;
+    if (mux.url && mux.variant === variant) { void Linking.openURL(mux.url); return; }
+    stop.current = false;
+    setMux({ id: null, busy: true, error: "", url: null, variant });
+    try {
+      const r = await api.post<{ job: { id: string } }>("/api/sandbox/jobs", { kind: "media.mux", input: { audioJobId: item.id, variant } });
+      setMux((m) => ({ ...m, id: r.job.id }));
+      for (let misses = 0; !stop.current;) {
+        await new Promise((res) => setTimeout(res, 2000));
+        try {
+          const d = await api.get<{ job: { status: string; output?: { url?: string }; error?: { message?: string } } }>(`/api/sandbox/jobs/${r.job.id}`);
+          misses = 0;
+          if (["succeeded", "failed", "canceled", "expired"].includes(d.job.status)) {
+            const url = d.job.status === "succeeded" && typeof d.job.output?.url === "string" ? d.job.output.url : null;
+            if (url) { setMux({ id: null, busy: false, error: "", url, variant }); void Linking.openURL(url); }
+            else setMux((m) => ({ ...m, id: null, busy: false, error: d.job.error?.message ?? "The video with sound could not be made. Nothing was charged." }));
+            return;
+          }
+        } catch { if (++misses > 10) break; }
+      }
+      if (stop.current) return;
+      setMux((m) => ({ ...m, id: null, busy: false, error: "The video with sound could not be made. Nothing was charged." }));
+    } catch (e) { setMux((m) => ({ ...m, busy: false, error: errText(e, "It could not be started. Please try again.") })); }
+  }
+  async function cancel() {
+    stop.current = true;
+    if (mux.id) { try { await api.post(`/api/sandbox/jobs/${mux.id}/cancel`, {}); } catch { /* already ended */ } }
+    setMux((m) => ({ ...m, id: null, busy: false }));
+  }
+  if (!chosen?.url) return null;
+  return (
+    <View style={{ gap: 12 }}>
+      {hasVideo ? <VideoView player={video} style={{ width: "100%", aspectRatio: 16 / 9, borderRadius: 14, backgroundColor: "#000" }} nativeControls contentFit="contain" /> : null}
+      {!hasVideo ? <AudioRow key={`${item.id}-${pick}`} item={{ ...item, url: chosen.url, durationMs: chosen.durationMs }} /> : null}
+      {list.length > 1 ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{list.map((_, i) => <Pill key={i} label={`Variant ${i + 1}`} on={i === pick} onPress={() => setPick(i)} />)}</View> : null}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        <Pressable onPress={() => void Linking.openURL(chosen.url!)} style={{ minHeight: 44, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, borderWidth: 1, borderColor: t.line2 }}><Download size={14} color={t.fg} /><Text style={{ color: t.fg2, fontSize: 15, fontWeight: "500" }}>Download sound</Text></Pressable>
+        {hasVideo && item.canMux ? (
+          <Pressable disabled={mux.busy} onPress={() => void withSound()} style={{ minHeight: 44, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, borderWidth: 1, borderColor: t.line2 }}>
+            {mux.busy ? <ActivityIndicator size="small" color={t.fg} /> : <Film size={14} color={t.fg} />}<Text style={{ color: t.fg2, fontSize: 15, fontWeight: "500" }}>{mux.busy ? "Making the video" : "Download video with sound"}</Text>
+          </Pressable>
+        ) : null}
+        {mux.busy && mux.id ? <Pressable accessibilityLabel="Cancel" onPress={() => void cancel()} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><X size={14} color={t.fg} /></Pressable> : null}
+      </View>
+      {mux.error ? <Text style={{ color: t.danger, fontSize: 15 }}>{mux.error}</Text> : null}
+    </View>
+  );
+}
 
 // Sound for a finished video (Mirelo): an optional description, keep the speech or not, how many variants, the file format and the price (asked BEFORE anything starts).
 export function AddSoundSheet({ video, onClose }: { video: Render | null; onClose: () => void }) {
@@ -147,8 +224,7 @@ export function AddSoundSheet({ video, onClose }: { video: Render | null; onClos
         <View style={{ gap: 12 }}><Text style={{ color: t.danger, fontSize: 17 }}>{item.error ?? "The sound could not be made."}</Text><Pill label="Try again" onPress={() => setItem(null)} /></View>
       ) : (
         <View style={{ gap: 12 }}>
-          {list.length > 1 ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{list.map((_, i) => <Pill key={i} label={`Variant ${i + 1}`} on={i === pick} onPress={() => setPick(i)} />)}</View> : null}
-          {chosen ? <AudioRow key={`${item.id}-${pick}`} item={{ ...item, url: chosen.url, durationMs: chosen.durationMs }} /> : null}
+          <SoundTake item={item} list={list} pick={pick} setPick={setPick} />
           <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21 }}>Every variant is saved under Audio Studio. Play the video to hear it with the new sound.</Text>
         </View>
       )}

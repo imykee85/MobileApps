@@ -4,7 +4,7 @@ import { useEvent } from "expo";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
-import { Award, Check, Copy, Download, Film, Grid3x3, Link2Off, Pencil, RotateCcw, Scissors, Share2, Shuffle, Trash2, Volume2, Wrench } from "lucide-react-native";
+import { Award, Check, Copy, Download, Film, Grid3x3, Info, Link2Off, Pencil, RotateCcw, Scissors, Share2, Shuffle, Trash2, Volume2, Wrench } from "lucide-react-native";
 import { useEffect, useState, type ReactNode } from "react";
 import { Linking, Pressable, Share, View } from "react-native";
 import { Text } from "@/components/AppText";
@@ -35,7 +35,8 @@ function bytes(n: number): string {
 }
 const FORMATS: Record<string, string> = { "image/png": "PNG", "image/jpeg": "JPEG", "image/webp": "WebP", "video/mp4": "MP4", "video/quicktime": "MOV", "video/webm": "WebM" };
 
-export function RenderDetails({ item, onClose, onChanged }: { item: Render | null; onClose: () => void; onChanged?: () => void }) {
+// `collapsible` (Image Studio and Video Studio, like the web) keeps the facts hidden until the "i" button is pressed, and drops the Tools button.
+export function RenderDetails({ item, onClose, onChanged, collapsible = false }: { item: Render | null; onClose: () => void; onChanged?: () => void; collapsible?: boolean }) {
   const t = useTheme();
   const api = useApi();
   const router = useRouter();
@@ -44,11 +45,12 @@ export function RenderDetails({ item, onClose, onChanged }: { item: Render | nul
   const [linked, setLinked] = useState(false);
   const [cert, setCert] = useState<{ busy: boolean; code: string | null }>({ busy: false, code: null });
   const [finalBusy, setFinalBusy] = useState(false);
+  const [info, setInfo] = useState(false);
   const [editing, setEditing] = useState(false);
   const [sound, setSound] = useState(false);
   const [seedCopied, setSeedCopied] = useState(false);
   async function copySeed() { if (item?.seed == null) return; await Clipboard.setStringAsync(String(item.seed)); setSeedCopied(true); setTimeout(() => setSeedCopied(false), 1800); }
-  useEffect(() => { setNote(""); setLinked(false); setCert({ busy: false, code: null }); }, [item?.id]);
+  useEffect(() => { setInfo(false); setNote(""); setLinked(false); setCert({ busy: false, code: null }); }, [item?.id]);
 
   async function copyPrompt() {
     if (!item) return;
@@ -125,15 +127,16 @@ export function RenderDetails({ item, onClose, onChanged }: { item: Render | nul
   if (item) {
     const flex = { flex: 1, justifyContent: "center" as const, paddingHorizontal: 8 };
     const add = (key: string, label: string, icon: ReactNode, onPress: () => void, disabled?: boolean) => chips.push(<Chip key={key} label={label} icon={icon} onPress={onPress} disabled={disabled} style={flex} />);
+    if (collapsible) add("info", "Details", <Info size={15} color={t.fg} />, () => setInfo((v) => !v));
     add("copy", copied ? "Copied" : "Copy prompt", copied ? <Check size={15} color={t.fg} /> : <Copy size={15} color={t.fg} />, copyPrompt);
     if (item.imageUrl) add("dl", "Download", <Download size={15} color={t.fg} />, () => Linking.openURL(item.imageUrl!));
     add("share", "Share", <Share2 size={15} color={t.fg} />, share);
     if (linked) add("stop", "Stop sharing", <Link2Off size={15} color={t.fg} />, stopSharing);
-    if (item.status === "completed") add("tools", "Tools", <Wrench size={15} color={t.fg} />, () => { onClose(); router.push({ pathname: item.kind === "video" ? "/video" : "/image", params: { tool: item.id } }); });
+    if (!collapsible && item.status === "completed") add("tools", "Tools", <Wrench size={15} color={t.fg} />, () => { onClose(); router.push({ pathname: item.kind === "video" ? "/video" : "/image", params: { tool: item.id } }); });
     if (item.kind === "video" && item.status === "completed") add("sound", "Add sound", <Volume2 size={15} color={t.fg} />, () => setSound(true));
     if (item.kind === "video" && item.status === "completed") add("editv", "Edit video", <Scissors size={15} color={t.fg} />, () => setEditing(true));
-    if (item.kind !== "video" && item.status === "completed") add("editi", "Edit image", <Pencil size={15} color={t.fg} />, () => { onClose(); router.push({ pathname: "/image", params: { tool: item.id, panel: "edit" } }); });
-    if (item.kind !== "video" && item.status === "completed") add("vars", "Variations", <Grid3x3 size={15} color={t.fg} />, () => { onClose(); router.push({ pathname: "/image", params: { tool: item.id, panel: "var" } }); });
+    if (item.kind !== "video" && !collapsible && item.status === "completed") add("editi", "Edit image", <Pencil size={15} color={t.fg} />, () => { onClose(); router.push({ pathname: "/image", params: { tool: item.id, panel: "edit" } }); });
+    if (item.kind !== "video" && !collapsible && item.status === "completed") add("vars", "Variations", <Grid3x3 size={15} color={t.fg} />, () => { onClose(); router.push({ pathname: "/image", params: { tool: item.id, panel: "var" } }); });
     add("cert", cert.busy ? "Issuing…" : cert.code ? "Certificate ✓" : "Certificate", <Award size={15} color={t.fg} />, certify, cert.busy);
     if (item.kind === "video" && item.draft && !item.finalMade) add("f1080", finalBusy ? "Starting…" : `1080p${item.finalCredits != null ? ` · ${fmtCredits(item.finalCredits)}` : ""}`, <Film size={15} color={t.fg} />, () => void makeFinal("1080p"), finalBusy);
     if (item.kind === "video" && item.draft && !item.finalMade && item.final4k) add("f4k", finalBusy ? "Starting…" : `4K${item.final4kCredits != null ? ` · ${fmtCredits(item.final4kCredits)}` : ""}`, <Film size={15} color={t.fg} />, () => void makeFinal("4k"), finalBusy);
@@ -152,10 +155,10 @@ export function RenderDetails({ item, onClose, onChanged }: { item: Render | nul
           {item.status === "failed" ? <Muted>{item.error ?? "This one did not finish."}</Muted> :
             item.imageUrl ? (item.kind === "video" ? <Video uri={item.imageUrl} ratio={ratioOf(item)} /> : <Image source={{ uri: item.imageUrl }} style={{ width: "100%", aspectRatio: ratioOf(item), borderRadius: 14 }} contentFit="contain" />) : <Muted>Still being made...</Muted>}
           {note ? <Text style={{ color: t.muted }}>{note}</Text> : null}
-          <View style={{ gap: 8 }}>
+          {!collapsible || info ? <View style={{ gap: 8 }}>
             {facts.filter((r): r is [string, string] => !!r[1]).map(([k, v]) => <View key={k} style={{ flexDirection: "row", justifyContent: "space-between", gap: 16 }}><Text style={{ color: t.muted }}>{k}</Text><Text style={{ color: t.fg, flexShrink: 1, textAlign: "right" }}>{v}</Text></View>)}
-          </View>
-          {item.seed != null ? (
+          </View> : null}
+          {item.seed != null && (!collapsible || info) ? (
             <View style={{ gap: 10 }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
                 <Text style={{ color: t.muted }}>Seed</Text>

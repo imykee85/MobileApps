@@ -462,7 +462,7 @@ export default function ImageStudio() {
         picMax={Math.max(1, model?.maxReferences ?? 8)} clips={[]} onClips={() => {}} clipMax={0} sounds={[]} onSounds={() => {}} soundMax={0} />
       {soulVersion ? <SoulIdSheet open={soulOpen} version={soulVersion} selected={soul?.id ?? null} strength={soulStrength} onPick={pickSoul} onStrength={setSoulStrength} onClose={() => setSoulOpen(false)} /> : null}
       <IngredientDialog open={addingPic} initial="product" onClose={() => setAddingPic(false)} onDone={pictureAdded} />
-      <RenderDetails item={open} onClose={() => setOpen(null)} onChanged={reload} />
+      <RenderDetails collapsible item={open} onClose={() => setOpen(null)} onChanged={reload} />
     </Page>
   );
 }

@@ -481,7 +481,7 @@ export default function VideoStudio() {
       }} />
       <AgentMenu open={agentMenu} onClose={() => setAgentMenu(false)} onPick={setAgentName} />
       <VideoSettingsSheet open={sheet === "settings"} onClose={() => setSheet("")} label={m.label} seed={caps.seed} seedLocked={seedLocked} onSeedLocked={setSeedLocked} seedText={seedText} onSeedText={setSeedText} seedBad={seedBad} negMax={caps.negativePrompt} negative={negative} onNegative={setNegative} cfg={caps.cfgScale} creative={creative} onCreative={setCreative} multiShot={!!caps.multiShot} shotsOn={!!shotList} onShots={(on) => setShots(on ? [{ prompt: "", duration: 3 }, { prompt: "", duration: 3 }] : null)} />
-      <RenderDetails item={open} onClose={() => setOpen(null)} onChanged={reload} />
+      <RenderDetails collapsible item={open} onClose={() => setOpen(null)} onChanged={reload} />
     </Page>
   );
 }
