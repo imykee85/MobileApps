@@ -1,3 +1,4 @@
+import { AgentBall } from "@/components/NavIcons";
 import { useFloatingAtlas } from "@/lib/atlas/float";
 import * as SecureStore from "expo-secure-store";
 import * as Linking from "expo-linking";
@@ -409,7 +410,7 @@ export default function ImageStudio() {
           {chip("Canvas", openCanvas, { grow: true }, <Workflow size={14} color={t.fg} />)}
           {chip("Fixed seed", seedSupported ? () => setSeedOn((v) => !v) : undefined, { grow: true, disabled: !seedSupported }, <Sprout size={14} color={t.fg} />)}
           <Pressable onPress={() => { if (seedSupported) setSeedOn((v) => !v); }} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: seedLive ? t.accent : t.line2, padding: 2, alignItems: seedLive ? "flex-end" : "flex-start", opacity: seedSupported ? 1 : 0.4 }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>
-          {chip("Atlas", () => { setAgentOn(true); setAtlasOpen(true); }, { grow: true }, <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.fg }} />)}
+          {chip("Atlas", () => { setAgentOn(true); setAtlasOpen(true); }, { grow: true }, <AgentBall size={16} color={t.fg} />)}
           <Pressable onPress={() => { const on = !agentOn; setAgentOn(on); if (on) setAtlasOpen(true); }} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: agentOn ? t.accent : t.line2, padding: 2, alignItems: agentOn ? "flex-end" : "flex-start" }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>
         </View>
         {seedLive ? (

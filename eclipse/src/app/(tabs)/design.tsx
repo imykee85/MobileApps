@@ -1,3 +1,4 @@
+import { AgentBall } from "@/components/NavIcons";
 import { useFloatingAtlas } from "@/lib/atlas/float";
 import { ArrowRight, Camera, Check, Download, Loader2, Pencil, Rotate3d, Search, Trash2, X, Box, Clapperboard, ChevronDown, FolderOpen, Layers, Mic, MonitorPlay, Music, Palette, Plus, SlidersHorizontal, LayoutTemplate, Workflow } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -294,7 +295,7 @@ export default function DesignStudio() {
   );
   const round = (icon: ReactNode, key: string, onPress?: () => void) => <Pressable key={key} onPress={onPress} style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}>{icon}</Pressable>;
   const sw = <Pressable onPress={() => { const on = !agentOn; setAgentOn(on); if (on) setAtlasOpen(true); }} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: agentOn ? t.accent : t.line2, padding: 2, alignItems: agentOn ? "flex-end" : "flex-start" }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>;
-  const atlas = (key: string) => [chip("Atlas", { icon: <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.fg }} />, grow: true, onPress: () => { setAgentOn(true); setAtlasOpen(true); } }), <View key={`${key}-sw`}>{sw}</View>];
+  const atlas = (key: string) => [chip("Atlas", { icon: <AgentBall size={16} color={t.fg} />, grow: true, onPress: () => { setAgentOn(true); setAtlasOpen(true); } }), <View key={`${key}-sw`}>{sw}</View>];
 
   const footer = (
     <View style={{ paddingHorizontal: 9, paddingTop: 8, paddingBottom: 21, backgroundColor: t.bg }}>

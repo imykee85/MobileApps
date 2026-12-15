@@ -1,3 +1,4 @@
+import { AgentBall } from "@/components/NavIcons";
 import { useFloatingAtlas } from "@/lib/atlas/float";
 import * as DocumentPicker from "expo-document-picker";
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from "expo-audio";
@@ -252,7 +253,7 @@ export default function AudioStudio() {
     </Pressable>
   );
   const sw = <Pressable onPress={() => { const on = !agentOn; setAgentOn(on); if (on) setAtlasOpen(true); }} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: agentOn ? t.accent : t.line2, padding: 2, alignItems: agentOn ? "flex-end" : "flex-start" }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>;
-  const atlas = [chip("Atlas", { icon: <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.fg }} />, onPress: () => { setAgentOn(true); setAtlasOpen(true); } }), <View key="atlas-sw">{sw}</View>];
+  const atlas = [chip("Atlas", { icon: <AgentBall size={16} color={t.fg} />, onPress: () => { setAgentOn(true); setAtlasOpen(true); } }), <View key="atlas-sw">{sw}</View>];
   const modelChip = <MenuPick key="model-menu" options={list.map((x) => ({ id: x.id, label: x.label }))} value={model?.id ?? ""} onChange={(id) => setMid((c) => ({ ...c, [mode]: id }))}>{chip(model?.label ?? "Model", { chevron: true })}</MenuPick>;
 
   const row = (children: ReactNode) => <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>{children}</View>;

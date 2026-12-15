@@ -1,3 +1,4 @@
+import { AgentBall } from "@/components/NavIcons";
 import { ArrowUp, Plus, Send } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
@@ -28,7 +29,7 @@ export function AtlasPair({ on, onSwitch }: { on: boolean; onChip?: () => void; 
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
       <Pressable onPress={() => setOpen(true)} style={{ height: 38, borderRadius: 19, borderWidth: 1, borderColor: t.line2, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 7, maxWidth: 150 }}>
-        <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: t.fg }} /><Text numberOfLines={1} style={{ color: t.fg, fontSize: 14, fontWeight: "500", flexShrink: 1 }}>{label}</Text>
+        <AgentBall size={16} color={t.fg} /><Text numberOfLines={1} style={{ color: t.fg, fontSize: 14, fontWeight: "500", flexShrink: 1 }}>{label}</Text>
       </Pressable>
       <Pressable accessibilityLabel="Agent help on or off" onPress={onSwitch} style={{ width: 38, height: 22, borderRadius: 11, backgroundColor: on ? t.accent : t.line2, padding: 2, alignItems: on ? "flex-end" : "flex-start" }}><View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: "#fff" }} /></Pressable>
       <Sheet open={open} onClose={() => setOpen(false)} title="Choose your agent">

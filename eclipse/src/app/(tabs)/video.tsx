@@ -1,3 +1,4 @@
+import { AgentBall } from "@/components/NavIcons";
 import { useFloatingAtlas } from "@/lib/atlas/float";
 import { Alert } from "@/components/AppAlert";
 import { ArrowRight, ChevronDown, Clapperboard, Film, Image as ImageIcon, Layers, Plus, Sun, Video, Volume2, VolumeX, X, ZoomIn } from "lucide-react-native";
@@ -427,7 +428,7 @@ export default function VideoStudio() {
           </>}
           {chip(refs.length + vrefs.length + arefs.length ? `Ingredients (${refs.length + vrefs.length + arefs.length})` : "Ingredients", { icon: <Layers size={14} color={t.fg} />, grow: true, faded: !mc && ((!caps.refMax && !caps.refVideoMax) || !!start || !!end), onPress: (mc || ((caps.refMax || caps.refVideoMax) && !start && !end)) ? () => setSheet("refs") : undefined })}
           {chip(motion ? "Motion: subject" : "Motion", { icon: <Video size={14} color={t.fg} />, grow: true, active: !!motion, onPress: () => setMotionMenu(true) })}
-          {chip(agentName, { icon: <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.fg }} />, grow: true, onPress: () => setAgentMenu(true) })}
+          {chip(agentName, { icon: <AgentBall size={16} color={t.fg} />, grow: true, onPress: () => setAgentMenu(true) })}
           <Pressable onPress={() => { const on = !agentOn; setAgentOn(on); if (on) setAtlasOpen(true); }} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: agentOn ? t.accent : t.line2, padding: 2, alignItems: agentOn ? "flex-end" : "flex-start" }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>
         </View>
           <Pressable accessibilityLabel="Settings" onPress={() => setSheet("settings")} style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: settingsInUse ? t.accent : t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}><Settings size={16} color={t.fg} />{settingsInUse ? <View style={{ position: "absolute", top: 5, right: 5, width: 7, height: 7, borderRadius: 4, backgroundColor: t.accent }} /> : null}</Pressable>
