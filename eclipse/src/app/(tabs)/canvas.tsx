@@ -42,6 +42,8 @@ export default function CanvasLibrary() {
   const [menu, setMenu] = useState<Meta | null>(null);
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   const projectId = current?.id;
+  const [headers, setHeaders] = useState<Record<string, string> | undefined>();
+  useEffect(() => { let live = true; api.getToken().then((tk) => { if (live && tk) setHeaders({ Authorization: `Bearer ${tk}` }); }).catch(() => {}); return () => { live = false; }; }, [api]);
   const load = useCallback(async () => {
     if (!projectId) return;
     const api = apiRef.current;
@@ -104,7 +106,7 @@ export default function CanvasLibrary() {
             {items.map((m) => (
               <View key={m.id} style={{ width: "48.5%", gap: 10, padding: 10, borderWidth: 1, borderColor: t.line2, borderRadius: 16, backgroundColor: t.card, opacity: busy === m.id ? 0.6 : 1 }}>
                 <Pressable disabled={tab === "bin" || busy === m.id} onPress={() => router.push({ pathname: "/canvas", params: { c: m.id } })} style={{ aspectRatio: 4 / 3, borderRadius: 10, overflow: "hidden", backgroundColor: t.input, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}>
-                  {m.thumbId ? <Image source={{ uri: `${API_URL}/api/generations/${m.thumbId}/thumb` }} style={{ width: "100%", height: "100%" }} /> : <Workflow size={28} strokeWidth={1.3} color={t.muted2} />}
+                  {m.thumbId ? <Image source={{ uri: `${API_URL}/api/generations/${m.thumbId}/thumb`, headers }} style={{ width: "100%", height: "100%" }} /> : <Workflow size={28} strokeWidth={1.3} color={t.muted2} />}
                 </Pressable>
                 <View style={{ paddingHorizontal: 4, paddingRight: 30, gap: 2 }}>
                   {renaming?.id === m.id ? (

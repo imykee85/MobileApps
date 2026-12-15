@@ -2,7 +2,8 @@
 import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
 import CanvasView from "@/components/canvas/CanvasView";
-import { loadCanvasDoc, type CanvasDoc, type CanvasMeta } from "@/lib/canvas-store";
+import { ArrowLeft, RotateCcw } from "lucide-react";
+import { loadCanvasDoc, restoreCanvas, type CanvasDoc, type CanvasMeta } from "@/lib/canvas-store";
 import "@/components/app-theme.css";
 
 type Ecl = { token: string; theme: string; project: string; canvas: string; atlas?: boolean };
@@ -28,8 +29,19 @@ XMLHttpRequest.prototype.send = function (this: XMLHttpRequest & { __u?: string 
 function Editor() {
   const [state, setState] = useState<{ meta: CanvasMeta; doc: CanvasDoc } | "missing" | null>(null);
   useEffect(() => { loadCanvasDoc(E.project, E.canvas).then((r) => setState(r ?? "missing")).catch(() => setState("missing")); }, []);
+  const back = () => post({ k: "close" });
   if (state === null) return <div className="cv-loading">Loading canvas...</div>;
-  if (state === "missing" || state.meta.deletedAt) return <div className="cv-loading cv-lost"><p>This canvas could not be found. It may have been deleted.</p><button type="button" className="cv-btn" onClick={() => post({ k: "close" })}>Back to your canvases</button></div>;
-  return <CanvasView projectId={E.project} canvasId={E.canvas} meta={state.meta} doc={state.doc} onBack={() => post({ k: "close" })} />;
+  if (state === "missing") return <div className="cv-loading cv-lost"><p>This canvas could not be found. It may have been deleted for good.</p><button type="button" className="cv-btn" onClick={back}><ArrowLeft size={14} /> Back to your canvases</button></div>;
+  // Opened while it sits in Recently deleted: offer to restore it rather than silently editing a deleted canvas (as the website does).
+  if (state.meta.deletedAt) return (
+    <div className="cv-loading cv-lost">
+      <p>&ldquo;{state.meta.name}&rdquo; is in Recently deleted.</p>
+      <div className="cv-lost-btns">
+        <button type="button" className="cv-go" onClick={async () => { try { await restoreCanvas(E.project, E.canvas); setState({ ...state, meta: { ...state.meta, deletedAt: null } }); } catch {} }}><RotateCcw size={14} /> Restore it</button>
+        <button type="button" className="cv-btn" onClick={back}><ArrowLeft size={14} /> Back to your canvases</button>
+      </div>
+    </div>
+  );
+  return <CanvasView projectId={E.project} canvasId={E.canvas} meta={state.meta} doc={state.doc} onBack={back} />;
 }
 createRoot(document.getElementById("root")!).render(<Editor />);
