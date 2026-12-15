@@ -33,6 +33,7 @@ const MODES: { id: Mode; label: string; start: string; greeting: string; media: 
   { id: "guide", label: "Guide", icon: MessagesSquare, start: "Answer a few questions and your brief builds up step by step.", greeting: "What product are we making this video for?", media: true },
 ];
 const MEDIA = [{ label: "Character", icon: User }, { label: "Product", icon: Package }, { label: "Location", icon: MapPin }, { label: "Style", icon: Palette }] as const;
+const MAX_ATTACH = 50; // the web's limit
 let seq = 1;
 const hasPlan = (p: Treatment) => !!(p.title || p.logline || p.structure.length);
 
@@ -113,11 +114,19 @@ export default function TreatmentScreen() {
   }
   async function addPicture(role: string) {
     setError("");
-    try { const u = await pick(current?.id, "asset"); if (u) setPics((p) => [...p, { type: "upload" as const, id: u.id, role, label: u.name }].slice(0, 4)); } catch (e) { setError(errText(e)); }
+    try { const u = await pick(current?.id, "asset"); if (u) setPics((p) => [...p, { type: "upload" as const, id: u.id, role, label: u.name }].slice(0, MAX_ATTACH)); } catch (e) { setError(errText(e)); }
   }
   const newPlan = () => { setMsgs([]); setPlan(EMPTY_TREATMENT); setError(""); };
   const toPrompts = () => router.push({ pathname: "/prompts", params: hasPlan(plan) ? { handoff: treatmentText(plan) } : {} });
-  const addLink = () => { const v = linkDraft.trim(); if (v) { setLinks((l) => [...l, /^https?:\/\//i.test(v) ? v : `https://${v}`].slice(0, 2)); setLinkDraft(""); setLinkOpen(false); } };
+  const addLink = () => {
+    const v = linkDraft.trim();
+    if (!v) return;
+    let u: URL | null = null;
+    try { u = new URL(/^https?:\/\//i.test(v) ? v : `https://${v}`); } catch { /* not a web address */ }
+    if (!u || !/^https?:$/.test(u.protocol) || !u.hostname.includes(".")) { setError("That doesn't look like a web address."); return; }
+    if (links.length >= 2) { setError("Two links per message at most."); return; }
+    setLinks((l) => (l.includes(u!.toString()) ? l : [...l, u!.toString()])); setLinkDraft(""); setLinkOpen(false); setError("");
+  };
 
   useAtlasHost({
     page: "treatment",
@@ -135,7 +144,7 @@ export default function TreatmentScreen() {
   const pill = { height: 40, borderRadius: 20, alignItems: "center" as const, justifyContent: "center" as const, flexDirection: "row" as const, gap: 6 };
   const footer = (
     <PromptDock plane
-      text={text} onText={setText} placeholder={mode === "brief" ? "Paste your brief or attach a file..." : "Say what you have in mind..."} onSend={() => send()} busy={busy} error={error}
+      text={text} onText={setText} placeholder={mode === "brief" ? "Paste your brief or attach a file..." : "Type your answer..."} onSend={() => send()} busy={busy} error={error}
       above={(files.length || pics.length || links.length || linkOpen) ? (
         <View style={{ gap: 8 }}>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
@@ -199,8 +208,8 @@ export default function TreatmentScreen() {
       </ScrollView>
       <VideoRefsSheet open={!!pickRole} onClose={() => setPickRole(null)} title={pickRole ? `${pickRole}: pictures for the planner` : "Pictures"} projectId={current?.id}
         pics={pics.filter((p) => p.role === pickRole).map((p) => ({ type: p.type as "upload" | "render", id: p.id, label: p.label, url: p.url ?? "" }))}
-        onPics={(next) => setPics((cur) => [...cur.filter((p) => p.role !== pickRole), ...next.map((n) => ({ type: n.type, id: n.id, role: pickRole ?? "", label: n.label, url: n.url }))].slice(0, 4))}
-        picMax={Math.max(1, 4 - pics.filter((p) => p.role !== pickRole).length)} clips={[]} onClips={() => {}} clipMax={0} sounds={[]} onSounds={() => {}} soundMax={0} />
+        onPics={(next) => setPics((cur) => [...cur.filter((p) => p.role !== pickRole), ...next.map((n) => ({ type: n.type, id: n.id, role: pickRole ?? "", label: n.label, url: n.url }))].slice(0, MAX_ATTACH))}
+        picMax={Math.max(1, MAX_ATTACH - pics.filter((p) => p.role !== pickRole).length)} clips={[]} onClips={() => {}} clipMax={0} sounds={[]} onSounds={() => {}} soundMax={0} />
       <Sheet open={more} onClose={() => setMore(false)} title="More options">
         <Row label="Copy the treatment" onPress={() => { if (hasPlan(plan)) Clipboard.setStringAsync(treatmentText(plan)); setMore(false); }} left={<Copy size={18} color={t.fg} />} />
         <Row label="Share as a text file" onPress={() => { if (hasPlan(plan)) Share.share({ message: treatmentText(plan), title: plan.title || "Treatment" }); setMore(false); }} left={<FileText size={18} color={t.fg} />} />

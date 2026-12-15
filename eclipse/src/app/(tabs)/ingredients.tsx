@@ -1,13 +1,10 @@
-import { ArrowRight, Box, Clapperboard, Plus, Trash2, User } from "lucide-react-native";
-import { useCallback, useEffect, useState } from "react";
+import { ArrowRight, Box, Clapperboard, User } from "lucide-react-native";
+import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
-import { Alert } from "@/components/AppAlert";
-import { IngredientDialog } from "@/components/IngredientDialog";
+import { IngredientsPanel } from "@/components/IngredientsPanel";
 import { useRouter } from "expo-router";
 import { Page } from "@/components/Shell";
-import { Spinner, Tile } from "@/components/kit";
-import { errText, useApi } from "@/lib/api";
 import { vw } from "@/lib/scale";
 import { useTheme } from "@/theme";
 
@@ -27,23 +24,9 @@ const cardWidth = () => (vw() - PAD * 2 - GAP) / 2;
 // (each picture with its name, its details and a delete button).
 export default function Ingredients() {
   const t = useTheme();
-  const api = useApi();
-  const router = useRouter();
-  const [items, setItems] = useState<Up[] | null>(null);
-  const [msg, setMsg] = useState("");
+    const router = useRouter();
   const [dialog, setDialog] = useState<Kind | null>(null);
-  const load = useCallback(() => api.get<{ items: Up[] }>("/api/uploads?kind=ingredients").then((r) => setItems(r.items ?? [])).catch(() => setItems([])), [api]);
-  useEffect(() => { load(); }, [load]);
-  const cw = cardWidth();
-
-  function remove(u: Up) {
-    Alert.alert(`Delete “${u.name}” for good?`, "This cannot be undone.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Delete", style: "destructive", onPress: async () => {
-        try { await api.del(`/api/uploads/${u.id}`); load(); } catch (e) { setMsg(errText(e)); }
-      } },
-    ]);
-  }
+  const opened = useCallback(() => setDialog(null), []);
 
   return (
     <Page title="Ingredients">
@@ -63,30 +46,7 @@ export default function Ingredients() {
           );
         })}
       </View>
-      <Pressable onPress={() => setDialog("character")} style={{ alignSelf: "flex-start", minHeight: 46, borderRadius: 999, backgroundColor: t.accent, paddingHorizontal: 24, flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <Plus size={17} color={t.onAccent} /><Text style={{ color: t.onAccent, fontSize: 17, fontWeight: "500" }}>Add ingredient</Text>
-      </Pressable>
-      {msg ? <Text style={{ color: t.danger, fontSize: 15 }}>{msg}</Text> : null}
-      {items === null ? <Spinner /> : items.length ? (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16, columnGap: GAP }}>
-          {items.map((u) => (
-            <View key={u.id} style={{ width: cw, gap: 6 }}>
-              <Tile size={cw} uri={u.imageUrl} thumb={{ type: "upload", id: u.id }} />
-              <Pressable accessibilityLabel={`Delete ${u.name}`} onPress={() => remove(u)} style={{ position: "absolute", top: 6, right: 6, width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(0,0,0,.62)", alignItems: "center", justifyContent: "center" }}>
-                <Trash2 size={18} color="#fff" />
-              </Pressable>
-              <Text style={{ color: t.fg, fontSize: 17, fontWeight: "600" }} numberOfLines={1}>{u.name}</Text>
-              <Text style={{ color: t.muted, fontSize: 13, lineHeight: 18 }} numberOfLines={2}>{[LABEL[u.kind as Kind] ?? "Ingredient", u.width && u.height ? `${u.width}×${u.height}` : null, u.sizeBytes ? size(u.sizeBytes) : null].filter(Boolean).join(" · ")}</Text>
-            </View>
-          ))}
-        </View>
-      ) : (
-        <View style={{ alignItems: "center", gap: 10, marginTop: 24 }}>
-          <Text style={{ color: t.fg, fontSize: 22, fontWeight: "700", textAlign: "center" }}>No ingredients yet</Text>
-          <Text style={{ color: t.muted, fontSize: 17, lineHeight: 24, textAlign: "center" }}>Add a character, product or scene picture above and it will show up here.</Text>
-        </View>
-      )}
-      <IngredientDialog open={!!dialog} initial={dialog ?? "character"} onClose={() => setDialog(null)} onDone={() => load()} />
+      <IngredientsPanel openWith={dialog} onOpened={opened} empty={{ title: "No ingredients yet", copy: "Add a character, product or scene picture above and it will show up here." }} />
     </Page>
   );
 }

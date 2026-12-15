@@ -7,7 +7,7 @@ import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 import * as DocumentPicker from "expo-document-picker";
 import { File as FsFile } from "expo-file-system";
 import * as Linking from "expo-linking";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Image } from "expo-image";
 import { useDock } from "@/lib/dock";
 import { MotionEditor } from "@/components/MotionEditor";
@@ -165,6 +165,9 @@ export default function DesignStudio() {
   const [kits, setKits] = useState<BrandKitItem[]>([]);
   const [motions, setMotions] = useState<MotionSummary[] | null>(null);
   const [openMotion, setOpenMotion] = useState<string | null>(null);
+  // The Library's "Open" lands here with ?tab=3d|motion&open=<id>, like the web.
+  const link = useLocalSearchParams<{ tab?: string; open?: string }>();
+  useEffect(() => { if (link.tab === "motion") { setTab("motion"); if (link.open) setOpenMotion(String(link.open)); } else if (link.tab === "3d") { setTab("3d"); if (link.open) setOpen(String(link.open)); } }, [link.tab, link.open]);
   const dock = useDock();
   const editHost = useRef<{ set: (t: string) => void; send: () => Promise<string>; tools: () => ToolDef[]; run: (id: string, p: Record<string, unknown>) => Promise<string> | string; make: (o: { kind: "image" | "video"; prompt: string; ratio?: string }) => Promise<string> } | null>(null);
   const [kitText, setKitText] = useState(""); const [kitUrl, setKitUrl] = useState(""); const [kitBusy, setKitBusy] = useState(false);

@@ -8,6 +8,7 @@ import { AudioRow } from "@/components/AudioRow";
 import { LoopClip } from "@/components/LoopClip";
 import { Page } from "@/components/Shell";
 import { Empty, Spinner } from "@/components/kit";
+import { IngredientsPanel } from "@/components/IngredientsPanel";
 import { RenderDetails } from "@/components/RenderDetails";
 import { useApi, useAuthHeaders } from "@/lib/api";
 import { API_URL } from "@/lib/config";
@@ -55,7 +56,6 @@ export default function Library() {
   const search = q.trim().toLowerCase();
   const { items, loading, error, reload } = useRenders({ limit: search ? 500 : limit });
   const [audio, setAudio] = useState<AudioItem[] | null>(null);
-  const [ing, setIng] = useState<Up[] | null>(null);
   const [role, setRole] = useState<string>("all");
   const [design, setDesign] = useState<string>("all");
   const [rows3d, setRows3d] = useState<Design3D[] | null>(null);
@@ -66,8 +66,7 @@ export default function Library() {
   const headers = useAuthHeaders();
   const last = useRef(0);
 
-  useEffect(() => { if (tab === "Audio" && !audio) api.get<{ items: AudioItem[] }>("/api/audio?scope=studio").then((r) => setAudio(r.items ?? [])).catch(() => setAudio([])); }, [tab, audio, api]);
-  useEffect(() => { if (tab === "Ingredients" && !ing) api.get<{ items: Up[] }>("/api/uploads?kind=ingredients").then((r) => setIng(r.items ?? [])).catch(() => setIng([])); }, [tab, ing, api]);
+  useEffect(() => { if (tab === "Audio" && !audio) api.get<{ items: AudioItem[] }>("/api/audio").then((r) => setAudio(r.items ?? [])).catch(() => setAudio([])); }, [tab, audio, api]);
   useEffect(() => {
     if (tab !== "Design" || rows3d) return;
     api.get<{ items?: Design3D[] }>("/api/design/3d").then((r) => setRows3d((r.items ?? []).filter((x) => x.status === "completed"))).catch(() => setRows3d([]));
@@ -88,7 +87,7 @@ export default function Library() {
   const cell = Math.floor((W - GAP * 3) / 4);
   const rowH = cell + 4 + 15 + 4 + 13 + GAP;
 
-  const roleList = (ing ?? []).filter((u) => (role === "all" || u.kind === role) && (!search || u.name.toLowerCase().includes(search)));
+  const audioShown = (audio ?? []).filter((a) => a.status === "completed" && a.url && a.kind !== "stt" && (!search || (a.text ?? "").toLowerCase().includes(search) || (a.voiceName ?? "").toLowerCase().includes(search)));
   const dRows = [
     ...(design === "motion" ? [] : (rows3d ?? []).map((i) => ({ kind: "3d" as const, at: i.createdAt, i }))),
     ...(design === "3d" ? [] : (motions ?? []).map((i) => ({ kind: "motion" as const, at: i.updatedAt, i }))),
@@ -115,26 +114,11 @@ export default function Library() {
 
       {tab === "Audio" ? (
         <View style={{ paddingHorizontal: sidePad(), gap: 10 }}>
-          {audio === null ? <Spinner /> : !audio.length ? <Empty title="No audio yet" body="Voices, sound effects and music from Audio Studio appear here." /> : audio.map((a) => <AudioRow key={a.id} item={a} />)}
+          {audio === null ? <Spinner /> : !audioShown.length ? <Empty title="No audio yet" body="Voices, sound effects and music from Audio Studio appear here." /> : audioShown.map((a) => <AudioRow key={a.id} item={a} />)}
         </View>
       ) : tab === "Ingredients" ? (
         <View style={{ paddingHorizontal: sidePad() }}>
-          {ing === null ? <Spinner /> : !roleList.length ? (
-            <Pressable onPress={() => router.push("/ingredients")} style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 28, padding: 28, backgroundColor: t.card, alignItems: "center", gap: 10 }}>
-              <FolderOpen size={46} strokeWidth={1.4} color={t.muted} />
-              <Text style={{ color: t.fg, fontSize: 20, fontWeight: "600" }}>No ingredients yet</Text>
-              <Text style={{ color: t.muted, fontSize: 15, lineHeight: 22, textAlign: "center" }}>Characters, products and scenes you add appear here, ready to reuse in any project.</Text>
-            </Pressable>
-          ) : (
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: GAP }}>
-              {roleList.map((u) => (
-                <Pressable key={u.id} onPress={() => router.push("/ingredients")} style={{ width: cell, gap: 4 }}>
-                  <Image source={{ uri: `${API_URL}/api/uploads/${u.id}/thumb`, headers }} recyclingKey={u.id} cachePolicy="disk" transition={0} style={{ width: cell, height: cell, borderRadius: 10, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }} contentFit="cover" />
-                  <Text numberOfLines={1} style={{ color: t.muted, fontSize: 11 }}>{u.name}</Text>
-                </Pressable>
-              ))}
-            </View>
-          )}
+          <IngredientsPanel role={role as "all" | "character" | "product" | "scene"} sidePadding={sidePad()} empty={{ title: "No ingredients yet", copy: "Characters, products and scenes you add appear here, ready to reuse in any project." }} />
         </View>
       ) : tab === "Design" ? (
         <View style={{ paddingHorizontal: sidePad(), gap: 10 }}>
@@ -144,7 +128,7 @@ export default function Library() {
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>{r.kind === "3d" ? <Box size={14} color={t.fg} /> : <Clapperboard size={14} color={t.fg} />}<Text numberOfLines={1} style={{ color: t.fg, fontSize: 15, fontWeight: "600", flexShrink: 1 }}>{r.kind === "3d" ? r.i.name : r.i.title || "Motion"}</Text></View>
                 <Text style={{ color: t.muted, fontSize: 12 }}>{r.kind === "3d" ? `${r.i.modelLabel} · 3D model` : `Motion · ${r.i.aspect} · ${r.i.versions} version${r.i.versions === 1 ? "" : "s"}`}</Text>
               </View>
-              <Pressable onPress={() => router.push("/design")} hitSlop={6}><Text style={{ color: t.fg, fontSize: 13, fontWeight: "600", textDecorationLine: "underline" }}>Open</Text></Pressable>
+              <Pressable onPress={() => router.push({ pathname: "/design", params: { tab: r.kind === "3d" ? "3d" : "motion", open: r.i.id } } as never)} hitSlop={6}><Text style={{ color: t.fg, fontSize: 13, fontWeight: "600", textDecorationLine: "underline" }}>Open</Text></Pressable>
               {r.kind === "3d" && r.i.fileUrl ? <Pressable onPress={() => Linking.openURL(`${r.i.fileUrl}${r.i.fileUrl!.includes("?") ? "&" : "?"}download=1`)} hitSlop={8}><Download size={18} color={t.fg} /></Pressable> : null}
             </View>
           ))}

@@ -30,7 +30,7 @@ const ENGINES: Engine[] = [
 type Msg = { id: string; role: "user" | "assistant"; text: string; pics?: { type: "upload" | "render"; id: string; label: string }[]; error?: boolean };
 type Past = { id: string; at: number; title: string; messages: Msg[] };
 const uid = () => Math.random().toString(36).slice(2, 10);
-const MAX_PICS = 4;
+const MAX_PICS = 50; // the web's limit (MAX_ATTACH)
 
 // An answer is split into the prompts to copy (fenced code blocks; for a one-prompt engine the whole answer) and the words around them.
 function parts(engine: Engine, text: string): { kind: "prompt" | "text"; text: string }[] {
