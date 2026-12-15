@@ -44,4 +44,32 @@ function Editor() {
   );
   return <CanvasView projectId={E.project} canvasId={E.canvas} meta={state.meta} doc={state.doc} onBack={back} />;
 }
+// Apple's text sizes: the page is drawn at 570 px for a 428 pt screen (x0.75), so the website's 10 to 14 px labels would show at 8 to 10 pt. Every text is scaled up once
+// (x1.3, never below 15 px = 11 pt, body text lands near 17 pt); inputs and menus follow. The size is kept on the element so it is only changed once.
+const st = document.createElement("style");
+st.textContent = ".cv-wrap :has(> .cv-chip){flex-wrap:wrap!important;row-gap:6px} .cv-chip{height:auto!important;min-height:36px;flex-shrink:0} .cv-chip.cv-sel select{min-height:34px}";
+document.head.appendChild(st);
+const SKIP = "svg, svg *, .react-flow__minimap, .react-flow__attribution";
+function enlarge(root: ParentNode) {
+  const els = root instanceof Element ? [root, ...Array.from(root.querySelectorAll("*"))] : Array.from(root.querySelectorAll("*"));
+  for (const el of els as HTMLElement[]) {
+    if (!el.style || el.dataset.ap || el.matches?.(SKIP)) continue;
+    const tag = el.tagName;
+    const direct = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "BUTTON" || Array.from(el.childNodes).some((n) => n.nodeType === 3 && (n.textContent ?? "").trim());
+    if (!direct) continue;
+    const fs = parseFloat(getComputedStyle(el).fontSize);
+    if (!fs) continue;
+    el.dataset.ap = "1";
+    el.style.setProperty("font-size", `${Math.max(15, Math.round(fs * 1.3 * 10) / 10)}px`, "important");
+  }
+}
+let queued = false;
+const pending = new Set<Node>();
+new MutationObserver((ms) => {
+  for (const m of ms) m.addedNodes.forEach((n) => { if (n.nodeType === 1) pending.add(n); });
+  if (queued || !pending.size) return;
+  queued = true;
+  requestAnimationFrame(() => { queued = false; const list = Array.from(pending); pending.clear(); list.forEach((n) => enlarge(n as Element)); });
+}).observe(document.documentElement, { childList: true, subtree: true });
+
 createRoot(document.getElementById("root")!).render(<Editor />);
