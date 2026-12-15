@@ -338,7 +338,7 @@ export default function VideoStudio() {
   const footer = (
     <View style={{ paddingHorizontal: 9, paddingTop: 8, paddingBottom: 21, backgroundColor: t.bg }}>
       {toolVid ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 2 }} style={{ marginBottom: 10, flexGrow: 0 }} accessibilityLabel="Video tools">
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 2, flexGrow: 1, justifyContent: "center" }} style={{ marginBottom: 10, flexGrow: 0 }} accessibilityLabel="Video tools">
           {([["Relight", <Sun key="r" size={14} color={t.fg} />, () => { setToolErr(""); setPanel("light"); }], ["Editor", <Film key="e" size={14} color={t.fg} />, () => setPanel("edit")], ["Upscale", <ZoomIn key="u" size={14} color={t.fg} />, () => setPanel("up")]] as [string, ReactNode, () => void][]).map(([label, icon, fn]) => (
             <Pressable key={label} onPress={fn} style={{ flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
               {icon}<Text style={{ color: t.fg, fontSize: 15, fontWeight: "500" }}>{label}</Text>
