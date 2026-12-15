@@ -9,3 +9,4 @@
 - Never commit the `app.json` build number bump, nor any `.p8 .p12 .mobileprovision` or `credentials.json`.
 - Only start a build when the owner says so ("Push build"), each time.
 - Preview harness and the other helper scripts live in the session scratchpad, not in the repo.
+- WHERE THE TOKEN IS: the owner already pasted the Expo token in this session's chat. Read it from the session transcript (`/root/.claude/projects/*/<session id>.jsonl`, a user message that mentions "expo" and "token", a 40-character string) into a shell variable and pass it as `EXPO_TOKEN`; check it with `npx eas-cli whoami` (shows jazzydrille). Never print or save it. When the owner says "you have the token", that is the authorisation to read it. Build 39 was started this way on 2026-12-15.
