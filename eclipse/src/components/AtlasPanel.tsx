@@ -217,6 +217,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
   const [text, setText] = useState("");
   const [atts, setAtts] = useState<Attach[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [upPct, setUpPct] = useState<number | null>(null);
   const [attErr, setAttErr] = useState("");
   const [docs, setDocs] = useState<AttachedDoc[]>([]);
   const [addMenu, setAddMenu] = useState(false);
@@ -245,7 +246,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
   async function addVideo() {
     if (busy || !room) return;
     setAddMenu(false); setAttErr(""); setUploading(true);
-    try { const v = await pickVideo(api, current?.id, undefined); if (v) setAtts((a) => [...a, v].slice(-MAX_ATTACH)); } catch (e) { setAttErr(errText(e)); } finally { setUploading(false); }
+    try { const v = await pickVideo(api, current?.id, setUpPct); if (v) setAtts((a) => [...a, v].slice(-MAX_ATTACH)); } catch (e) { setAttErr(errText(e)); } finally { setUploading(false); }
   }
   async function addFile() {
     if (busy || !room) return;
@@ -384,7 +385,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, paddingHorizontal: 16, paddingBottom: 6, alignItems: "center" }}>
                   {atts.map((a) => <View key={a.id}>{thumb(a, 44)}<Pressable accessibilityLabel={`Remove ${a.name}`} onPress={() => setAtts((l) => l.filter((x) => x.id !== a.id))} style={{ position: "absolute", top: -4, right: -4, width: 18, height: 18, borderRadius: 9, backgroundColor: t.card, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><X size={11} color={t.fg} /></Pressable></View>)}
                   {docs.map((d, i) => <View key={`${d.name}-${i}`} style={{ flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderColor: t.line2, borderRadius: 14, paddingHorizontal: 10, height: 28 }}><Text style={{ color: t.fg, fontSize: 13 }} numberOfLines={1}>{d.name}</Text><Pressable onPress={() => setDocs((l) => l.filter((_, j) => j !== i))}><X size={12} color={t.muted} /></Pressable></View>)}
-                  {uploading ? <ActivityIndicator size="small" color={t.muted} /> : null}
+                  {uploading ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><ActivityIndicator size="small" color={t.muted} />{upPct != null && upPct < 1 ? <Text style={{ color: t.muted, fontSize: 13 }}>Uploading… {Math.round(upPct * 100)}%</Text> : null}</View> : null}
                   {attErr ? <Text style={{ color: t.danger, fontSize: 13 }}>{attErr}</Text> : null}
                 </View>
               ) : null}

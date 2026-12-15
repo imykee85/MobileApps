@@ -76,6 +76,7 @@ export default function DesignStudio() {
   const making = (items ?? []).some((i) => i.status === "pending" || i.status === "saving");
   useEffect(() => { if (!making) return; const id = setTimeout(() => void load(), 5000); return () => clearTimeout(id); }, [making, items, load]);
   const [upBusy, setUpBusy] = useState(0);
+  const [upProg, setUpProg] = useState<number | null>(null);
   // "+" adds a file from the device (any picture, video or sound) to Assets, and a picture also becomes the next ingredient, like the web.
   async function fromDevice() {
     if (!(await askRights())) return;
@@ -86,13 +87,13 @@ export default function DesignStudio() {
     if (!kind) { setNote("That file type can't be used here. Add a picture, a video or a sound."); return; }
     setUpBusy((n) => n + 1);
     try {
-      const done = await uploadAsset(apiRef.current, { uri: a.uri, name: a.name, size: a.size ?? 0, mime: a.mimeType ?? "", kind }, a.name.replace(/\.[^.]+$/, "").slice(0, 80) || "File", current?.id ?? null);
+      const done = await uploadAsset(apiRef.current, { uri: a.uri, name: a.name, size: a.size ?? 0, mime: a.mimeType ?? "", kind }, a.name.replace(/\.[^.]+$/, "").slice(0, 80) || "File", current?.id ?? null, setUpProg);
       if (kind !== "picture") { setNote(kind === "video" ? "Video added to Assets." : "Sound added to Assets."); return; }
       const id = (done as { id?: string } | void)?.id;
       if (!id) { setNote("Picture added to Assets."); return; }
       const pic = { id, imageUrl: `/api/uploads/${id}/file`, name: a.name, type: "upload" as const };
       if (tab === "motion") setMpics((l) => [...l, pic as never].slice(0, 8)); else setPicked((l) => [...l, pic].slice(0, maxPics));
-    } catch (e) { setError(errText(e)); } finally { setUpBusy((n) => n - 1); }
+    } catch (e) { setError(errText(e)); } finally { setUpBusy((n) => n - 1); setUpProg(null); }
   }
   const loadUploads = useCallback(() => apiRef.current.get<{ items: (Pic & { kind: string })[] }>("/api/uploads").then((r) => setUploads((r.items ?? []).map((u) => ({ ...u, type: "upload" as const })))).catch(() => {}), []);
   // The model list shows every model. Until one is chosen, the model follows what you add: nothing means words, one picture means one picture, more means several views.
@@ -303,7 +304,7 @@ export default function DesignStudio() {
           </ScrollView>
         ) : null}
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, marginBottom: 5 }}>
-          <Pressable accessibilityLabel="Add from your device" disabled={upBusy > 0} onPress={() => void fromDevice()} style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", marginTop: 2 }}>{upBusy > 0 ? <ActivityIndicator size="small" color={t.fg} /> : <Plus size={16} color={t.fg} />}</Pressable>
+          <Pressable accessibilityLabel="Add from your device" disabled={upBusy > 0} onPress={() => void fromDevice()} style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", marginTop: 2 }}>{upBusy > 0 ? (upProg != null && upProg < 1 ? <Text style={{ color: t.fg, fontSize: 11, fontWeight: "600" }}>{Math.round(upProg * 100)}</Text> : <ActivityIndicator size="small" color={t.fg} />) : <Plus size={16} color={t.fg} />}</Pressable>
           <TextInput value={prompt} onChangeText={setPrompt} multiline placeholder={tab === "3d" ? "Describe the model you imagine, or add a picture..." : "A 10-second logo reveal for a coffee brand, warm tones, steam rising..."} placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, lineHeight: 24, minHeight: tab === "3d" ? 48 : 72, paddingTop: 4 }} />
         </View>
         {tab === "3d" && mode === "text" && model?.id === "tripo_3d" ? <TextInput value={avoid} onChangeText={setAvoid} placeholder="Leave out: blurry, flat, extra parts" placeholderTextColor={t.placeholder} style={{ color: t.fg, fontSize: 16, paddingVertical: 4 }} /> : null}

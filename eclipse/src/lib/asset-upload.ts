@@ -15,9 +15,21 @@ export function kindOf(name: string, mime: string): AssetKind | null {
   return null;
 }
 
+// A PUT that reports how much has been sent (0 to 1), so the Upload button can say "Uploading… 40%" like the web.
+export function putWithProgress(url: string, body: Blob, type: string, onProgress?: (f: number) => void): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open("PUT", url); x.setRequestHeader("Content-Type", type);
+    x.upload.onprogress = (e) => { if (e.lengthComputable && e.total) onProgress?.(e.loaded / e.total); };
+    x.onload = () => { if (x.status >= 200 && x.status < 300) { onProgress?.(1); resolve(); } else reject(new Error("The upload was refused. Please try again.")); };
+    x.onerror = () => reject(new Error("The upload could not be sent. Please try again."));
+    x.send(body);
+  });
+}
+
 type Fn = { post: <T>(path: string, body?: unknown) => Promise<T>; upload: <T>(path: string, form: FormData) => Promise<T> };
 
-export async function uploadAsset(api: Fn, f: Picked, name: string, projectId: string | null): Promise<{ id?: string } | void> {
+export async function uploadAsset(api: Fn, f: Picked, name: string, projectId: string | null, onProgress?: (f: number) => void): Promise<{ id?: string } | void> {
   const ext = f.name.split(".").pop()?.toLowerCase() ?? "";
   if (f.kind === "picture") {
     // Redrawn to at most 2048 px as a JPEG so it fits the 4 MB request the host allows (the phone cannot assume the storage upload is reachable).
@@ -34,14 +46,12 @@ export async function uploadAsset(api: Fn, f: Picked, name: string, projectId: s
     const type = f.mime.startsWith("video/") ? f.mime : VIDEO_EXT[ext] ?? "video/mp4";
     const st = await api.post<{ url?: string; key?: string }>("/api/uploads/direct/start", { fileKind: "video", contentType: type, size: blob.size });
     if (!st.url || !st.key) throw new Error("Could not start the upload.");
-    const put = await fetch(st.url, { method: "PUT", headers: { "Content-Type": type }, body: blob });
-    if (!put.ok) throw new Error("The upload was refused. Please try again.");
+    await putWithProgress(st.url, blob, type, onProgress);
     return api.post<{ id?: string }>("/api/uploads/direct/finish", { fileKind: "video", key: st.key, name, projectId, rights: true });
   }
   const type = f.mime.startsWith("audio/") ? f.mime : AUDIO_EXT[ext] ?? "audio/mpeg";
   const st = await api.post<{ url?: string; key?: string }>("/api/audio/upload", { step: "start", contentType: type, size: blob.size });
   if (!st.url || !st.key) throw new Error("Could not start the upload.");
-  const put = await fetch(st.url, { method: "PUT", headers: { "Content-Type": type }, body: blob });
-  if (!put.ok) throw new Error("The upload was refused. Please try again.");
+  await putWithProgress(st.url, blob, type, onProgress);
   await api.post("/api/audio/upload", { step: "finish", key: st.key, name, durationMs: null, projectId });
 }

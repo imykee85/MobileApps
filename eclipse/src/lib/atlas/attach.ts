@@ -1,3 +1,4 @@
+import { putWithProgress } from "@/lib/asset-upload";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import type { Attach, AttachedDoc } from "./store";
@@ -21,10 +22,7 @@ export async function pickVideo(api: Api, projectId: string | null | undefined, 
   const blob = await (await fetch(a.uri)).blob();
   const s = await api.post<{ url?: string; key?: string }>("/api/uploads/direct/start", { fileKind: "video", contentType, size: blob.size });
   if (!s.url || !s.key) throw new Error("Could not start the upload.");
-  onProgress?.(0.1);
-  const put = await fetch(s.url, { method: "PUT", headers: { "Content-Type": contentType }, body: blob });
-  if (!put.ok) throw new Error(`The upload was refused (${put.status}). Please try again.`);
-  onProgress?.(1);
+  await putWithProgress(s.url, blob, contentType, onProgress);
   const f = await api.post<{ id?: string }>("/api/uploads/direct/finish", { fileKind: "video", key: s.key, name, projectId: projectId ?? null, rights: true });
   if (!f.id) throw new Error("The file could not be checked. Please try again.");
   return { kind: "video", id: f.id, name };

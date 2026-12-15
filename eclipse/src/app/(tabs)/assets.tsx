@@ -32,6 +32,7 @@ function UploadDialog({ open, onClose, onDone }: { open: boolean; onClose: () =>
   const [file, setFile] = useState<Picked | null>(null);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
+  const [prog, setProg] = useState<number | null>(null);
   const [err, setErr] = useState("");
   // iPhone cannot show a second pop-up (the file picker, the agreement) on top of this one: the dialog steps aside while it is up and comes back after.
   const [away, setAway] = useState(false);
@@ -51,7 +52,7 @@ function UploadDialog({ open, onClose, onDone }: { open: boolean; onClose: () =>
     if (!file || busy) return;
     setBusy(true); setErr("");
     if (!(await aside(() => askRights()))) { setBusy(false); return; }
-    try { await uploadAsset(api, file, name.trim() || "Asset", current?.id ?? null); onDone(); onClose(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
+    try { await uploadAsset(api, file, name.trim() || "Asset", current?.id ?? null, setProg); onDone(); onClose(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); setProg(null); }
   }
   const ready = !!file && !busy;
   return (
@@ -70,7 +71,8 @@ function UploadDialog({ open, onClose, onDone }: { open: boolean; onClose: () =>
               <TextInput value={name} onChangeText={setName} maxLength={80} placeholder="e.g. Front view" placeholderTextColor={t.placeholder} style={{ height: 46, paddingHorizontal: 16, borderWidth: 1, borderColor: t.line2, borderRadius: 14, backgroundColor: t.input, color: t.fg, fontSize: 15 }} />
             </View>
             {err ? <Text style={{ color: t.danger, fontSize: 14 }}>{err}</Text> : null}
-            <Pressable onPress={submit} disabled={!ready} style={{ minHeight: 46, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: ready ? 1 : 0.45 }}><Text style={{ color: t.onAccent, fontSize: 16, fontWeight: "600" }}>{busy ? "Uploading…" : "Upload"}</Text></Pressable>
+            <Pressable onPress={submit} disabled={!ready} style={{ minHeight: 46, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: ready ? 1 : 0.45 }}><Text style={{ color: t.onAccent, fontSize: 16, fontWeight: "600" }}>{busy ? (prog != null && prog < 1 ? `Uploading… ${Math.round(prog * 100)}%` : "Checking…") : "Upload"}</Text></Pressable>
+            {busy && prog != null ? <View style={{ height: 4, borderRadius: 4, overflow: "hidden", backgroundColor: t.line2 }}><View style={{ width: `${Math.round(prog * 100)}%`, height: 4, backgroundColor: t.accent }} /></View> : null}
           </View>
         </View>
       </ScaleView>
