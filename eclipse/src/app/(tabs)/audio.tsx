@@ -90,6 +90,8 @@ export default function AudioStudio() {
   const apiRef = useRef(api);
   apiRef.current = api;
   const [atlasOpen, setAtlasOpen] = useState(false);
+  const [playReq, setPlayReq] = useState<{ id: string; n: number } | null>(null);
+  const [newKind, setNewKind] = useState<"clone" | "design">("clone");
   const [agentOn, setAgentOn] = useState(false);
   useFloatingAtlas(agentOn && !atlasOpen, () => setAtlasOpen(true));
   const makeRef = useRef<() => void>(() => {});
@@ -201,9 +203,13 @@ export default function AudioStudio() {
       settings: [`Mode: ${MODES.find((x) => x.id === mode)?.label}`, mode === "speak" ? `Voice: ${voice?.name ?? "none chosen"}` : "", mode === "speak" && model?.supports.speed ? `Speed: ${speed}x` : "", `Agent: Atlas (${agentOn ? "on" : "off"})`].filter(Boolean),
       screen: [busy ? "A take is being made." : "Nothing is being made.", `The ${MODES.find((x) => x.id === mode)?.label} tab is open.`],
       tools: toolLines([
-        ...(["speak", "transcribe", "effects", "music"] as Mode[]).map((id) => ({ id: `set_mode_${id}`, label: `Open ${MODES.find((x) => x.id === id)!.label}`, does: `Switches Audio Studio to the ${MODES.find((x) => x.id === id)!.label} tab.`, ready: mode !== id, reason: "it is already open" })),
-        ...(mode === "speak" && model?.supports.speed ? [{ id: "set_speed", label: "Set speed", params: "value: 0.7 to 1.2", does: "Sets how fast the voice speaks.", ready: true }] : []),
-        ...(mode === "speak" ? [{ id: "pick_voice", label: "Pick a voice", params: `name: one of ${voices.slice(0, 12).map((v) => v.name).join(", ")}`, does: "Chooses the voice for the next take.", ready: voices.length > 0, reason: "no voices are loaded" }] : []),
+        { id: "set_mode", label: "Switch mode", params: "mode: speak, transcribe, effects or music", does: "Switches Audio Studio to Speak (script to voice), Transcribe (recording to text), Effects (sound effects) or Music.", ready: true },
+        { id: "pick_voice", label: "Pick a voice", params: `voice: a voice name from the strip (${voices.slice(0, 8).map((v) => v.name).join(", ") || "none loaded"})`, does: "Chooses the voice for Speak. Free; the person still presses Generate.", ready: mode === "speak" && voices.length > 0, reason: mode === "speak" ? "no voices are loaded yet" : "this is only in Speak mode" },
+        { id: "search_voices", label: "Search voices", does: "Opens the full voice list with search, to find the right voice.", ready: mode === "speak", reason: "this is only in Speak mode" },
+        { id: "new_voice", label: "Make a new voice", params: "kind: clone (from a recording of the person's own voice) or design (from a description)", does: "Opens the New voice window on the chosen tab. The person adds the recording or description and presses its buttons (cloning asks for consent).", ready: mode === "speak" && models.length > 0, reason: mode === "speak" ? "voices are not available yet" : "this is only in Speak mode" },
+        { id: "set_speed", label: "Set speed", params: "speed: 0.7 to 1.2 (1 is normal)", does: "Sets the speaking speed for the chosen model.", ready: mode === "speak" && !!model?.supports.speed, reason: mode === "speak" ? "this model has no speed control" : "this is only in Speak mode" },
+        { id: "add_tag", label: "Add a delivery tag", params: `tag: one the model reads (${(model?.tags ?? []).slice(0, 8).join(" ") || "none"})`, does: "Adds a delivery tag (for example [whispers]) at the end of the script.", ready: mode === "speak" && !!model?.tags?.length, reason: mode === "speak" ? "this model reads no tags" : "this is only in Speak mode" },
+        { id: "play_take", label: "Play a take", params: "id: a take id from the latest takes", does: "Plays one of the latest takes so it can be checked.", ready: (takes ?? []).some((x) => x.status === "completed" && !!x.url), reason: "there are no finished takes" },
       ]),
       pictures: [],
     }),
@@ -218,9 +224,13 @@ export default function AudioStudio() {
       { name: PLACEHOLDER[mode] ? "Script" : "Script", kind: "field", value: text, run: (v) => setText(v ?? "") },
     ],
     runTool: (id, p) => {
-      if (id === "set_speed") { if (!model?.supports.speed) return "This model has no speed setting."; const n = Number(p.value); if (!(n >= 0.7 && n <= 1.2)) return "Speed goes from 0.7 to 1.2."; setSpeed(n); return ""; }
-      if (id.startsWith("set_mode_")) { setMode(id.slice(9) as Mode); return ""; }
-      if (id === "pick_voice") { const want = typeof p.name === "string" ? p.name.trim().toLowerCase() : ""; const v = voices.find((x) => x.name.toLowerCase() === want); if (!v) return "I couldn't find that voice."; setVoice(v); return ""; }
+      if (id === "set_speed") { if (!model?.supports.speed) return "This model has no speed setting."; const n = Number(p.speed ?? p.value); if (!(n >= 0.7 && n <= 1.2)) return "Speed goes from 0.7 to 1.2."; setSpeed(n); return ""; }
+      if (id === "set_mode") { const w = String(p.mode ?? "").toLowerCase(); if (!(["speak", "transcribe", "effects", "music"] as string[]).includes(w)) return "Choose speak, transcribe, effects or music."; setMode(w as Mode); return ""; }
+      if (id === "pick_voice") { const want = String(p.voice ?? p.name ?? "").trim().toLowerCase(); const v = voices.find((x) => x.name.toLowerCase() === want); if (!v) return "I couldn't find that voice."; setVoice(v); return ""; }
+      if (id === "search_voices") { setAtlasOpen(false); setSheet("voice"); return ""; }
+      if (id === "new_voice") { setNewKind(String(p.kind) === "design" ? "design" : "clone"); setAtlasOpen(false); setSheet("new"); return ""; }
+      if (id === "add_tag") { const g = String(p.tag ?? "").trim(); if (!g) return "Say which tag."; if (!(model?.tags ?? []).includes(g)) return `${model?.label ?? "This model"} doesn't read that tag.`; addTag(g); return ""; }
+      if (id === "play_take") { const hit = (takes ?? []).find((x) => x.id === String(p.id ?? "") && x.status === "completed" && x.url); if (!hit) return "I couldn't find that take."; setPlayReq({ id: hit.id, n: Date.now() }); return ""; }
       return "That tool isn't on this screen.";
     },
     controls: {
@@ -336,7 +346,7 @@ export default function AudioStudio() {
           ))}
         </ScrollView>
       ) : null}
-      {takes === null ? <ActivityIndicator color={t.accent} style={{ marginTop: 30 }} /> : !takes.length ? <Text style={{ color: t.muted, fontSize: 14, textAlign: "center", marginTop: 40 }}>Your takes appear here.</Text> : <View style={{ marginTop: 16 }}>{takes.map((a) => <AudioRow key={a.id} item={a} onPlay={setNowPlaying} />)}</View>}
+      {takes === null ? <ActivityIndicator color={t.accent} style={{ marginTop: 30 }} /> : !takes.length ? <Text style={{ color: t.muted, fontSize: 14, textAlign: "center", marginTop: 40 }}>Your takes appear here.</Text> : <View style={{ marginTop: 16 }}>{takes.map((a) => <AudioRow key={a.id} item={a} onPlay={setNowPlaying} playReq={playReq} />)}</View>}
       <Sheet open={sheet === "model"} onClose={() => setSheet("")} title="Model" tall>{list.map((m) => <Row key={m.id} label={m.label} sub={m.providerLabel} selected={m.id === model?.id} onPress={() => { setMid((x) => ({ ...x, [mode]: m.id })); setSheet(""); }} />)}</Sheet>
       <Sheet open={sheet === "words"} onClose={() => setSheet("")} title="Word tags">{(model?.drama?.wordTags ?? []).map((g) => <Row key={g} label={`<${g}>`} onPress={() => wrap(`<${g}>`, `</${g}>`)} />)}</Sheet>
       <Sheet open={sheet === "speakers"} onClose={() => setSheet("")} title="Speakers">
@@ -354,7 +364,7 @@ export default function AudioStudio() {
         ) : null}
       </Sheet>
       <Sheet open={sheet === "tags"} onClose={() => setSheet("")} title="Delivery tags">{(model?.tags ?? []).map((g) => <Row key={g} label={g} onPress={() => addTag(g)} />)}</Sheet>
-      <VoiceCreator open={sheet === "new"} onClose={() => setSheet("")} models={models} provider={model?.provider ?? null} cloneCost={costs.clone} designCost={costs.design} consentText={consentText} onCreated={(v, prov) => { const nv = v as Voice & { id?: string }; const m = models.find((x) => x.provider === prov && x.kind === "tts"); if (m) setMid((x) => ({ ...x, speak: m.id })); const own = { ...nv, voiceId: nv.voiceId ?? nv.id ?? "", own: true } as Voice; setVoices((vs) => [own, ...vs.filter((x) => x.voiceId !== own.voiceId)]); setVoice(own); }} />
+      <VoiceCreator initial={newKind} open={sheet === "new"} onClose={() => setSheet("")} models={models} provider={model?.provider ?? null} cloneCost={costs.clone} designCost={costs.design} consentText={consentText} onCreated={(v, prov) => { const nv = v as Voice & { id?: string }; const m = models.find((x) => x.provider === prov && x.kind === "tts"); if (m) setMid((x) => ({ ...x, speak: m.id })); const own = { ...nv, voiceId: nv.voiceId ?? nv.id ?? "", own: true } as Voice; setVoices((vs) => [own, ...vs.filter((x) => x.voiceId !== own.voiceId)]); setVoice(own); }} />
       <VoiceSheet open={sheet === "voice"} onClose={() => setSheet("")} voices={voices} selected={voice?.voiceId} onPick={setVoice} onNew={() => setSheet("new")} />
     </Page>
   );

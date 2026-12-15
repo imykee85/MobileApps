@@ -16,12 +16,14 @@ type Preview = { token: string; sig: string; url: string };
 const MAX_BYTES = 4_000_000;
 const sizeOf = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1000))} KB`);
 
-export function VoiceCreator({ open, onClose, models, provider, cloneCost, designCost, consentText, onCreated }: {
+export function VoiceCreator({ open, onClose, models, provider, cloneCost, designCost, consentText, onCreated, initial }: {
+  initial?: "clone" | "design";
   open: boolean; onClose: () => void; models: CreatorModel[]; provider: string | null; cloneCost: number | null; designCost: number | null; consentText: string; onCreated: (v: unknown, provider: string) => void;
 }) {
   const t = useTheme();
   const api = useApi();
-  const [mode, setMode] = useState<"clone" | "design">("clone");
+  const [mode, setMode] = useState<"clone" | "design">(initial ?? "clone");
+  useEffect(() => { if (open && initial) setMode(initial); }, [open, initial]);
   const [prov, setProv] = useState(provider ?? "");
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
