@@ -63,7 +63,7 @@ function showPage() {
   if (!main) return;
   const k = PANEL_W / LAYOUT_W;
   document.querySelectorAll("header, .creators-club, .mcp-banner, .why-video, .club-back").forEach((el) => ((el as HTMLElement).style.display = "none"));
-  Object.assign(main.style, { position: "relative", width: LAYOUT_W + "px", zoom: String(k), margin: "0", padding: "0", background: "#000", overflow: "visible" });
+  Object.assign(main.style, { position: "relative", width: LAYOUT_W + "px", margin: "0", padding: "0", background: "#000", overflow: "visible" });
   const want = PAGE.map((q) => main.querySelector(q) as HTMLElement | null).filter(Boolean) as HTMLElement[];
   Array.from(main.children).forEach((el) => { (el as HTMLElement).style.display = want.includes(el as HTMLElement) ? "" : "none"; });
   want.forEach((sec) => {
@@ -99,27 +99,44 @@ function showPage() {
   const line = demo ? demo.querySelector<HTMLElement>(".atl-line") : null;
   if (demo && line && dots.length > 1) {
     const dr = demo.getBoundingClientRect(), a = dots[0].getBoundingClientRect(), z = dots[dots.length - 1].getBoundingClientRect();
-    line.style.top = ((a.top + a.height / 2 - dr.top) / k) + "px";
-    line.style.height = ((z.top + z.height / 2 - (a.top + a.height / 2)) / k) + "px";
+    line.style.top = (a.top + a.height / 2 - dr.top) + "px";
+    line.style.height = (z.top + z.height / 2 - (a.top + a.height / 2)) + "px";
   }
-  // The "Start creating" bars and numbers are drawn by the web's script, which the app's page does not run: start them here (bars rise, numbers count up).
-  if (!main.dataset.studio) {
-    main.dataset.studio = "1";
-    main.querySelectorAll<HTMLElement>(".sf-col").forEach((col) => {
-      col.querySelectorAll<HTMLElement>(".sf-bar i").forEach((el, i) => window.setTimeout(() => el.classList.add("on"), i * 90));
-      const num = col.querySelector<HTMLElement>("b");
-      // the real figure is in the label ("3k+ Creators"); the drawn number starts at 0
-      const txt = num ? ((num.getAttribute("aria-label") || "").split(" ")[0] || num.textContent || "") : "";
-      const mt = txt.match(/^([\d.]+)(.*)$/);
-      if (!num || !mt) return;
-      const target = parseFloat(mt[1]), suffix = mt[2], t0 = Date.now(), dur = 1600;
-      const timer = window.setInterval(() => {
-        const p = Math.min(1, (Date.now() - t0) / dur), v = target * (1 - Math.pow(1 - p, 3));
-        num.textContent = (p < 1 ? Math.round(v) : target) + suffix;
-        if (p >= 1) window.clearInterval(timer);
+  // The "Start creating" bars and numbers are drawn by the web's script, which the app's page does not run: they start when the section scrolls into view (window.__vis) and play again each time it comes back.
+  const studio = main.querySelector<HTMLElement>(".try-cta");
+  const cols = Array.from(main.querySelectorAll<HTMLElement>(".sf-col"));
+  const figures = cols.map((col) => {
+    const num = col.querySelector<HTMLElement>("b");
+    const txt = num ? ((num.getAttribute("aria-label") || "").split(" ")[0] || num.textContent || "") : "";
+    const mt = txt.match(/^([\d.]+)(.*)$/);
+    return { col, num, target: mt ? parseFloat(mt[1]) : 0, suffix: mt ? mt[2] : "" };
+  });
+  const timers: number[] = [];
+  const reset = () => { timers.splice(0).forEach((t) => { window.clearTimeout(t); window.clearInterval(t); }); figures.forEach((f) => { f.col.querySelectorAll<HTMLElement>(".sf-bar i").forEach((el) => el.classList.remove("on")); if (f.num) f.num.textContent = "0" + f.suffix; }); };
+  const play = () => {
+    reset();
+    figures.forEach((f) => {
+      f.col.querySelectorAll<HTMLElement>(".sf-bar i").forEach((el, i) => timers.push(window.setTimeout(() => el.classList.add("on"), i * 90)));
+      if (!f.num) return;
+      const num = f.num, t0 = Date.now(), dur = 1600;
+      const id = window.setInterval(() => {
+        const p = Math.min(1, (Date.now() - t0) / dur), v = f.target * (1 - Math.pow(1 - p, 3));
+        num.textContent = (p < 1 ? Math.round(v) : f.target) + f.suffix;
+        if (p >= 1) window.clearInterval(id);
       }, 30);
+      timers.push(id);
     });
-  }
+  };
+  reset();
+  let inView = false;
+  (window as unknown as { __vis: (top: number, bottom: number) => void }).__vis = (top, bottom) => {
+    if (!studio) return;
+    const r = studio.getBoundingClientRect(), mid = r.top + window.scrollY + r.height / 2;
+    const now = mid > top && mid < bottom;
+    if (now && !inView) play();
+    if (!now && inView && (r.top + window.scrollY > bottom || r.top + window.scrollY + r.height < top)) reset();
+    inView = now;
+  };
   const h = Math.ceil(main.getBoundingClientRect().height);
   const rn = (window as unknown as { ReactNativeWebView?: { postMessage: (s: string) => void } }).ReactNativeWebView;
   rn?.postMessage(JSON.stringify({ k: "height", h }));

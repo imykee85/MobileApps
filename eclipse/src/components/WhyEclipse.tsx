@@ -26,14 +26,16 @@ function Film({ onClose }: { onClose: () => void }) {
   const insets = useSafeAreaInsets();
   const [src, setSrc] = useState(FILM_URL);
   useEffect(() => { let live = true; fetchFilm().then((uri) => { if (live && uri) setSrc(uri); }); return () => { live = false; }; }, []);
+  const [sy, setSy] = useState(0);
+  const [vh, setVh] = useState(0);
   const player = useVideoPlayer(src, (p) => { p.play(); });
   return (
     <ScaleView insets>
       <View style={{ flex: 1, backgroundColor: "#f0ede8" }}>
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ backgroundColor: "#f0ede8" }}>
+        <ScrollView scrollEventThrottle={50} onScroll={(e) => setSy(e.nativeEvent.contentOffset.y)} onLayout={(e) => setVh(e.nativeEvent.layout.height)} showsVerticalScrollIndicator={false} contentContainerStyle={{ backgroundColor: "#f0ede8" }}>
           {/* the screen starts with the One canvas section: the film sits inside it, above its heading, on the section's own background */}
           <View style={{ height: insets.top + 32 }} />
-          <HomePage film={<VideoView player={player} style={{ width: "100%", height: "100%" }} contentFit="cover" nativeControls />} />
+          <HomePage scrollY={sy - (insets.top + 32)} viewH={vh} film={<VideoView player={player} style={{ width: "100%", height: "100%" }} contentFit="cover" nativeControls />} />
         </ScrollView>
         <Pressable accessibilityLabel="Close" onPress={onClose} hitSlop={10} style={{ position: "absolute", top: insets.top + 8, right: 16, width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(0,0,0,0.12)", alignItems: "center", justifyContent: "center", zIndex: 5 }}>
           <X size={24} color="#111" />

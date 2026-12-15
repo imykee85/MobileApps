@@ -1,4 +1,4 @@
-import { type ComponentType, type ReactNode, type Ref, useEffect, useMemo, useState } from "react";
+import { type ComponentType, type ReactNode, type Ref, useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { WebView } from "react-native-webview";
 import { SLIDES_CSS, SLIDES_JS } from "@/generated/slides-page";
@@ -8,14 +8,16 @@ import { API_URL } from "@/lib/config";
 // Your studio is waiting, Core. The website's own sections (scripts/build-slides.mjs) with their curves, no buttons, every text on Apple's standard sizes.
 // The page is as tall as its content; the screen around it scrolls.
 const WV = WebView as unknown as ComponentType<Record<string, unknown> & { ref?: Ref<WebView> }>;
-const PAGE_W = 570;
+const PAGE_W = 856; // the width the site lays its landing page out at on a 428 pt phone; the web view fits it to the screen
 
-export function HomePage({ film }: { film?: ReactNode } = {}) {
+export function HomePage({ film, scrollY, viewH }: { film?: ReactNode; scrollY?: number; viewH?: number } = {}) {
+  const wv = useRef<WebView>(null);
   const [width, setWidth] = useState(PAGE_W);
   const [h, setH] = useState(0);
   // Shown only once the page has told its height and had a moment to paint: a web view that is 1 px tall, or still being drawn, shows its black default (a thin line, then a black block) under the film.
   const [shown, setShown] = useState(false);
   const [slot, setSlot] = useState<{ l: number; t: number; w: number } | null>(null);
+  useEffect(() => { if (!shown || scrollY === undefined || !viewH) return; const f = PAGE_W / width; wv.current?.injectJavaScript(`window.__vis&&window.__vis(${scrollY * f},${(scrollY + viewH) * f});true;`); }, [shown, scrollY, viewH, width]);
   useEffect(() => { if (!h) return; const id = setTimeout(() => setShown(true), 160); return () => clearTimeout(id); }, [h]);
   const source = useMemo(() => ({
     html: `<!doctype html><html><head><meta name="viewport" content="width=${PAGE_W}"><style>${SLIDES_CSS}</style><style>html,body{margin:0;overflow:hidden;background:#f0ede8}.club-back,.creators-club{display:none!important}.audience-card{box-sizing:border-box;aspect-ratio:1.64;min-height:0!important;height:auto}.core-section{padding-bottom:0!important}.audience-section h2,.section-kicker.kicker-center span{font-size:44px!important}.audience-sub,#examples .wow-reveal{font-size:30px!important}</style></head><body><div id="root"></div><script>${SLIDES_JS}</script></body></html>`,
@@ -24,6 +26,7 @@ export function HomePage({ film }: { film?: ReactNode } = {}) {
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width || PAGE_W)} style={{ width: "100%", height: h ? Math.round((h * width) / PAGE_W) : 1, overflow: "hidden", opacity: shown ? 1 : 0, backgroundColor: "#f0ede8" }}>
       <WV
+        ref={wv}
         source={source}
         originWhitelist={["*"]}
         scrollEnabled={false}
