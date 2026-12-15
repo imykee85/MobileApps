@@ -109,12 +109,12 @@ export function AvatarMenu({ open, onClose, go, onSignOut }: { open: boolean; on
               {row("Name", ic(UserIcon), { value: name })}
               {row("Current plan", ic(Package), { value: plan ? PLAN_NAME[plan] : "Free" })}
               {row("Manage subscription", ic(SlidersHorizontal), { onPress: billing, chev: true })}
+              {row("Settings", ic(Settings), { onPress: () => go("/settings"), chev: true })}
             </Group>
             <Group title="Your work">
               {row("Academy", ic(GraduationCap), { onPress: () => go("/academy"), chev: true })}
               {row("Portfolio", ic(LayoutGrid), { onPress: () => go("/portfolio"), chev: true })}
               {row("Certificates", ic(Award), { onPress: () => go("/certificates"), chev: true })}
-              {row("Settings", ic(Settings), { onPress: () => go("/settings"), chev: true })}
             </Group>
             <Group title="Help and legal">
               {row("Support", ic(Headset), { onPress: () => go("/support"), chev: true })}
