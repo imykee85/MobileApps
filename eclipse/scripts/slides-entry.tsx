@@ -77,6 +77,12 @@ function showPage() {
       el.style.fontSize = pt / 0.5 + "px";
     });
   });
+  // A text box is as tall as its rows at the website's own text size; with the larger Apple size its rows need more room (the placeholder's second line was cut off).
+  main.querySelectorAll<HTMLTextAreaElement>("textarea").forEach((t) => {
+    const c = getComputedStyle(t), lh = parseFloat(c.lineHeight), pad = parseFloat(c.paddingTop) + parseFloat(c.paddingBottom) + parseFloat(c.borderTopWidth) + parseFloat(c.borderBottomWidth);
+    const hh = Math.ceil(t.rows * lh + pad) + "px";
+    t.style.minHeight = hh; t.style.maxHeight = hh; t.style.height = hh;
+  });
   // the line under each section heading is 15 pt, so it reads as large as the "ALL CREATED WITH ECLIPSE." line (capitals look bigger than small letters at the same size)
   main.querySelectorAll<HTMLElement>("#examples .wow-reveal, .audience-sub, .atl-sub, .results-head p, .core-head p").forEach((el) => { el.style.fontSize = "30px"; el.style.lineHeight = "1.4"; });
   // Owner's markup: the "One canvas" heading takes the size of "What would you like to make?", and its paragraph the size of the line under that heading.
