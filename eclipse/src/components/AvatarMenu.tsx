@@ -111,9 +111,9 @@ export function AvatarMenu({ open, onClose, go, onSignOut }: { open: boolean; on
               {row("Manage subscription", ic(SlidersHorizontal), { onPress: billing, chev: true })}
             </Group>
             <Group title="Your work">
+              {row("Academy", ic(GraduationCap), { onPress: () => go("/academy"), chev: true })}
               {row("Portfolio", ic(LayoutGrid), { onPress: () => go("/portfolio"), chev: true })}
               {row("Certificates", ic(Award), { onPress: () => go("/certificates"), chev: true })}
-              {row("Academy", ic(GraduationCap), { soon: true })}
               {row("Settings", ic(Settings), { onPress: () => go("/settings"), chev: true })}
             </Group>
             <Group title="Help and legal">
