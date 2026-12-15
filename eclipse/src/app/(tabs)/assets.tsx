@@ -140,9 +140,9 @@ export default function Assets() {
         <Pressable onPress={() => setAdding(true)} style={{ height: 46, borderRadius: 23, backgroundColor: t.accent, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", gap: 6 }}>
           <Plus size={16} color={t.onAccent} /><Text style={{ color: t.onAccent, fontWeight: "600", fontSize: 16 }}>Upload</Text>
         </Pressable>
-        <TextInput value={find} onChangeText={setFind} placeholder="Find by name or @name" placeholderTextColor={t.placeholder} style={{ flex: 1, maxWidth: 260, minHeight: 38, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input, color: t.fg, fontSize: 14 }} />
+        <TextInput value={find} onChangeText={setFind} placeholder="Find by name or @name" placeholderTextColor={t.placeholder} style={{ flex: 1, height: 46, paddingVertical: 0, paddingHorizontal: 18, borderRadius: 23, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input, color: t.fg, fontSize: 16 }} />
       </View>
-      <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>{TABS.map((x) => <Chip key={x} label={x} active={tab === x} onPress={() => setTab(x)} />)}</View>
+      <View style={{ flexDirection: "row", gap: 8 }}>{TABS.map((x) => <Chip key={x} label={x} active={tab === x} onPress={() => setTab(x)} style={{ flex: 1, minHeight: 44, justifyContent: "center" }} />)}</View>
       {pics === null ? <Spinner /> : empty ? (
         <View style={{ alignItems: "center", gap: 10, marginTop: 24 }}>
           <Text style={{ color: t.fg, fontSize: 22, fontWeight: "700", textAlign: "center" }}>No assets yet</Text>
