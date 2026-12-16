@@ -43,7 +43,7 @@ export function AuthShell({ title, subtitle, children, back, photo }: { title: s
 
       <View style={{ flex: 1, paddingBottom: kb }}>
         <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: 22, paddingTop: insets.top + 60, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
-          <View style={{ backgroundColor: card, borderRadius: 26, padding: 22, gap: 14, borderWidth: 1, borderColor: t.line, shadowColor: "#000", shadowOpacity: t.mode === "dark" ? 0 : 0.08, shadowRadius: 24, shadowOffset: { width: 0, height: 10 } }}>
+          <View style={{ backgroundColor: card, borderRadius: 28, padding: 22, gap: 14, borderWidth: 1, borderColor: t.line, shadowColor: "#000", shadowOpacity: t.mode === "dark" ? 0 : 0.08, shadowRadius: 24, shadowOffset: { width: 0, height: 10 } }}>
             <View style={{ alignItems: "center", gap: 8 }}>
               <Image source={{ uri: `${API_URL}/icon.svg` }} style={{ width: 56, height: 56, borderRadius: 14 }} contentFit="contain" />
               <Text style={{ color: t.fg, fontSize: pt(34), fontWeight: "700", letterSpacing: -0.6, textTransform: "lowercase" }}>{title}</Text>

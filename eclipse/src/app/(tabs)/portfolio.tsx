@@ -113,7 +113,7 @@ export default function Portfolio() {
           {published ? pillBtn("Unpublish", unpublish, { off: busy }) : null}
           {pillBtn(published ? "Update page" : "Publish", publish, { primary: true, off: busy })}
         </View>
-        {error ? <Text style={{ color: "#c00707", fontSize: 12.5 }}>{error}</Text> : <Text style={{ color: t.muted, fontSize: 12.5 }}>{note || (online === false ? "Sign in to save and publish your portfolio." : "Your draft saves as you type.")}</Text>}
+        {error ? <Text style={{ color: "#c00707", fontSize: 13 }}>{error}</Text> : <Text style={{ color: t.muted, fontSize: 13 }}>{note || (online === false ? "Sign in to save and publish your portfolio." : "Your draft saves as you type.")}</Text>}
       </View>
 
       <View style={card}>

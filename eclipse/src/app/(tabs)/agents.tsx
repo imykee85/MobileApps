@@ -134,8 +134,8 @@ export default function Agents() {
         <View style={{ gap: 6 }}><Text style={{ color: t.muted, fontSize: 13 }}>What is it good at?</Text><TextInput value={role} onChangeText={setRole} maxLength={80} placeholder="For example fashion lookbooks" placeholderTextColor={t.placeholder} style={field} /></View>
         <View style={{ gap: 6 }}><Text style={{ color: t.muted, fontSize: 13 }}>How should it behave?</Text><TextInput value={instructions} onChangeText={setInstructions} maxLength={1500} multiline placeholder="Tone, focus, what to ask first, what to avoid…" placeholderTextColor={t.placeholder} style={[field, { minHeight: 120, textAlignVertical: "top" }]} /></View>
         <AgentKnowledge items={staged} onAdd={stage} onRemove={(key) => setStaged((l) => l.filter((i) => i.key !== key))} />
-        <Text style={{ color: t.muted, fontSize: 12.5, lineHeight: 18 }}>Your agent follows these notes inside Eclipse's rules: it can only propose, and nothing is made or charged until you press a button. You can have up to 5.</Text>
-        {err ? <Text style={{ color: t.danger, fontSize: 13.5 }}>{err}</Text> : null}
+        <Text style={{ color: t.muted, fontSize: 13, lineHeight: 18 }}>Your agent follows these notes inside Eclipse's rules: it can only propose, and nothing is made or charged until you press a button. You can have up to 5.</Text>
+        {err ? <Text style={{ color: t.danger, fontSize: 14 }}>{err}</Text> : null}
         <Pressable onPress={save} disabled={busy || name.trim().length < 2 || instructions.trim().length < 10} style={{ height: 44, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: busy || name.trim().length < 2 || instructions.trim().length < 10 ? 0.5 : 1 }}><Text style={{ color: t.onAccent, fontSize: 15, fontWeight: "500" }}>{busy ? "Saving…" : "Save agent"}</Text></Pressable>
       </Sheet>
     </Page>

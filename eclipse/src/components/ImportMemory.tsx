@@ -65,7 +65,7 @@ export function ImportMemory({ open, onClose, onImported }: { open: boolean; onC
       <ScaleView>
         <Pressable style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: "rgba(0,0,0,0.6)" }} onPress={() => { if (!busy) onClose(); }} />
         <View pointerEvents="box-none" style={{ flex: 1, justifyContent: "center", padding: 18 }}>
-          <View style={{ maxHeight: "92%", borderWidth: 1, borderColor: t.line2, borderRadius: 26, backgroundColor: t.card }}>
+          <View style={{ maxHeight: "92%", borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.card }}>
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 12 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                 {source ? round("Back", <ChevronLeft size={18} color={t.fg} />, () => { setSource(null); setError(""); }) : <Text style={{ flex: 1, color: t.fg, fontSize: 22, fontWeight: "700" }}>Import memory</Text>}
@@ -75,7 +75,7 @@ export function ImportMemory({ open, onClose, onImported }: { open: boolean; onC
               {!source ? (
                 <>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                    <View style={{ flexDirection: "row" }}>{["claude", "openai", "gemini", "perplexity", "meta"].map((b, i) => <View key={b} style={{ marginLeft: i ? -12 : 0, borderRadius: 21, borderWidth: 2, borderColor: t.card }}><BrandLogo brand={b} size={42} /></View>)}</View>
+                    <View style={{ flexDirection: "row" }}>{["claude", "openai", "gemini", "perplexity", "meta"].map((b, i) => <View key={b} style={{ marginLeft: i ? -12 : 0, borderRadius: 20, borderWidth: 2, borderColor: t.card }}><BrandLogo brand={b} size={42} /></View>)}</View>
                     <Text style={{ color: t.muted, fontSize: 13 }}>About 3 min</Text>
                   </View>
                   <Text style={{ color: t.fg, fontSize: 22, fontWeight: "700" }}>Bring your memory to Eclipse</Text>

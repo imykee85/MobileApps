@@ -75,10 +75,10 @@ export default function Tools() {
 
       <View style={{ marginTop: 26, marginBottom: 8 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 18 }}>
-          <View style={{ width: 46, height: 46, borderRadius: 13, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Wrench size={22} color={t.onAccent} /></View>
+          <View style={{ width: 46, height: 46, borderRadius: 12, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Wrench size={22} color={t.onAccent} /></View>
           <Text style={{ flex: 1, color: t.fg, fontSize: 26, fontWeight: "800", letterSpacing: -1 }}>What do you want to build?</Text>
         </View>
-        <View style={{ paddingTop: 14, paddingBottom: 12, paddingLeft: 18, paddingRight: 14, borderWidth: 1, borderColor: t.line2, borderRadius: 26, backgroundColor: t.box }}>
+        <View style={{ paddingTop: 14, paddingBottom: 12, paddingLeft: 18, paddingRight: 14, borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.box }}>
           <TextInput value={idea} onChangeText={setIdea} multiline placeholder="Describe a tool, for example: turn my product photo into a lookbook" placeholderTextColor={t.placeholder} accessibilityLabel="Describe a tool"
             style={{ color: t.fg, fontSize: 16, lineHeight: 24, minHeight: 56, maxHeight: 120, paddingTop: 4, paddingBottom: 10, textAlignVertical: "top" }} />
           <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>

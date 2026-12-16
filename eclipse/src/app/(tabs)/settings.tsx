@@ -57,7 +57,7 @@ function useStyles() {
     h2: { color: t.fg, fontSize: 20, fontWeight: "600" as const, letterSpacing: -0.2 },
     h3: { color: t.fg, fontSize: 17, fontWeight: "700" as const },
     sub: { color: t.muted, fontSize: 15, lineHeight: 22.5, marginTop: -6, marginBottom: 10 },
-    meta: { color: t.muted, fontSize: 13.5, lineHeight: 20 },
+    meta: { color: t.muted, fontSize: 14, lineHeight: 20 },
     label: { color: t.muted2, fontSize: 11, fontWeight: "500" as const, letterSpacing: 2.6, marginBottom: -6 },
     input: { color: t.fg, fontSize: 16, height: 50, paddingHorizontal: 16, borderWidth: 1, borderColor: t.line2, borderRadius: 14, backgroundColor: t.input },
     ghost: { flexDirection: "row" as const, alignItems: "center" as const, gap: 6, alignSelf: "flex-start" as const, paddingVertical: 10, paddingHorizontal: 18, borderRadius: 999, borderWidth: 1, borderColor: t.line2 },
@@ -116,7 +116,7 @@ function Profile() {
           </View>
           <View style={{ gap: 8 }}>
             <Pressable onPress={avatar} disabled={busy} style={ghost}><Plus size={15} color={t.fg} /><Text style={{ color: t.fg, fontSize: 15, fontWeight: "500" }}>Change avatar</Text></Pressable>
-            <Text style={{ color: t.muted2, fontSize: 12.5 }}>PNG, JPEG or WebP · max 15 MB</Text>
+            <Text style={{ color: t.muted2, fontSize: 13 }}>PNG, JPEG or WebP · max 15 MB</Text>
           </View>
         </View>
         <Text style={label}>FULL NAME</Text>
@@ -142,9 +142,9 @@ function Profile() {
           <TriangleAlert size={20} color="#ff6b6b" />
           <View style={{ flex: 1, gap: 6 }}>
             <Text style={{ color: "#ff6b6b", fontWeight: "700", fontSize: 13, letterSpacing: 0.6 }}>WARNING: THIS CANNOT BE UNDONE</Text>
-            <Text style={{ color: t.fg2, fontSize: 14.5, lineHeight: 21 }}>Deleting your account removes, for good:</Text>
-            {["all your projects, images, videos, voice takes, canvases, uploads and memory", "your credits, balance and history. Any credits you have left are lost", "your portfolio and certificates. Their public links stop working", "your connected apps, API keys and saved agents, skills and tools"].map((x) => <Text key={x} style={{ color: t.fg2, fontSize: 14.5, lineHeight: 21 }}>{`• ${x}`}</Text>)}
-            <Text style={{ color: t.fg2, fontSize: 14.5, lineHeight: 21 }}>If you have a subscription we try to end it for you; check your payment account afterwards. Download anything you want to keep first.</Text>
+            <Text style={{ color: t.fg2, fontSize: 15, lineHeight: 21 }}>Deleting your account removes, for good:</Text>
+            {["all your projects, images, videos, voice takes, canvases, uploads and memory", "your credits, balance and history. Any credits you have left are lost", "your portfolio and certificates. Their public links stop working", "your connected apps, API keys and saved agents, skills and tools"].map((x) => <Text key={x} style={{ color: t.fg2, fontSize: 15, lineHeight: 21 }}>{`• ${x}`}</Text>)}
+            <Text style={{ color: t.fg2, fontSize: 15, lineHeight: 21 }}>If you have a subscription we try to end it for you; check your payment account afterwards. Download anything you want to keep first.</Text>
           </View>
         </View>
         <Text style={label}>TYPE DELETE TO CONFIRM</Text>
@@ -257,7 +257,7 @@ function Billing() {
         {(c?.lockedTopup ?? 0) > 0 ? <Text style={meta}>{`${fmt(c!.lockedTopup!)} more top-up credits are saved. They unlock when you subscribe to a plan.`}</Text> : null}
         <Text style={meta}>Plan credits renew monthly and do not roll over. Top-up credits last 90 days and can be used while you are subscribed.</Text>
         {(c?.grants ?? []).filter((g) => g.expiresAt).map((g, i) => (
-          <View key={i} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 10, borderTopWidth: 1, borderTopColor: t.line }}><View><Text style={{ color: t.fg, fontSize: 15 }}>{g.source === "plan" ? "Plan credits" : "Top-up credits"}</Text><Text style={{ color: t.muted2, fontSize: 12.5 }}>{`Added ${day(g.grantedAt)} · expire ${day(g.expiresAt!)}`}</Text></View><Text style={{ color: t.fg, fontWeight: "600" }}>{fmt(g.remaining)}</Text></View>
+          <View key={i} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 10, borderTopWidth: 1, borderTopColor: t.line }}><View><Text style={{ color: t.fg, fontSize: 15 }}>{g.source === "plan" ? "Plan credits" : "Top-up credits"}</Text><Text style={{ color: t.muted2, fontSize: 13 }}>{`Added ${day(g.grantedAt)} · expire ${day(g.expiresAt!)}`}</Text></View><Text style={{ color: t.fg, fontWeight: "600" }}>{fmt(g.remaining)}</Text></View>
         ))}
         <CancelPlan />
       </View>
@@ -268,7 +268,7 @@ function Billing() {
         <Text style={h3}>Credit history</Text>
         {c && c.history.length > 0 ? <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 18, overflow: "hidden" }}>{c.history.map((e, i) => (
           <View key={e.id} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 12, paddingHorizontal: 16, borderTopWidth: i ? 1 : 0, borderTopColor: t.line }}>
-            <View style={{ flex: 1 }}><Text style={{ color: t.fg, fontSize: 15 }}>{describe(e)}</Text><Text style={{ color: t.muted2, fontSize: 12.5 }}>{new Date(e.createdAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</Text></View>
+            <View style={{ flex: 1 }}><Text style={{ color: t.fg, fontSize: 15 }}>{describe(e)}</Text><Text style={{ color: t.muted2, fontSize: 13 }}>{new Date(e.createdAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</Text></View>
             <Text style={{ color: e.delta > 0 ? "#3ecf8e" : t.fg2, fontWeight: "600" }}>{e.delta > 0 ? "+" : "-"}{fmt(Math.abs(e.delta))}</Text>
           </View>
         ))}</View> : (
@@ -427,7 +427,7 @@ function Code({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 18, backgroundColor: t.input }}>
-      <Text selectable style={{ color: t.fg, fontSize: 13.5, lineHeight: 21.6, fontFamily: "Courier", paddingVertical: 18, paddingLeft: 20, paddingRight: 64 }}>{text}</Text>
+      <Text selectable style={{ color: t.fg, fontSize: 14, lineHeight: 21.6, fontFamily: "Courier", paddingVertical: 18, paddingLeft: 20, paddingRight: 64 }}>{text}</Text>
       <Pressable accessibilityLabel="Copy" onPress={() => { Clipboard.setStringAsync(text); setCopied(true); setTimeout(() => setCopied(false), 1800); }} style={{ position: "absolute", top: 12, right: 12, width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}>{copied ? <Check size={16} color={t.fg} /> : <Copy size={16} color={t.fg} />}</Pressable>
     </View>
   );
@@ -453,7 +453,7 @@ function ApiKeys() {
   async function revoke(id: string, grant = false) { setConfirming(null); try { await api.del(grant ? `/api/oauth/grants/${id}` : `/api/keys/${id}`); } catch { setError("Could not remove that."); } await load(); }
   const row = (id: string, title: string, small: string, danger: string) => (
     <View key={id} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, borderTopWidth: 1, borderTopColor: t.line }}>
-      <KeyRound size={16} color={t.muted} /><View style={{ flex: 1 }}><Text style={{ color: t.fg, fontSize: 15, fontWeight: "600" }}>{title}</Text><Text style={{ color: t.muted2, fontSize: 12.5 }}>{small}</Text></View>
+      <KeyRound size={16} color={t.muted} /><View style={{ flex: 1 }}><Text style={{ color: t.fg, fontSize: 15, fontWeight: "600" }}>{title}</Text><Text style={{ color: t.muted2, fontSize: 13 }}>{small}</Text></View>
       {confirming === id ? <Pressable onPress={() => revoke(id, danger === "Disconnect")} style={[ghost, { borderColor: t.danger }]}><Text style={{ color: t.danger, fontSize: 14 }}>{danger}</Text></Pressable> : <Pressable accessibilityLabel={`${danger} ${title}`} onPress={() => setConfirming(id)} hitSlop={8}><Trash2 size={15} color={t.muted} /></Pressable>}
     </View>
   );
@@ -470,13 +470,13 @@ function ApiKeys() {
       {error ? <Text style={{ color: t.danger, fontSize: 14 }}>{error}</Text> : null}
       {keys === null ? <Text style={meta}>Loading…</Text> : keys.length === 0 ? <Text style={meta}>No active keys yet.</Text> : keys.map((k) => row(k.id, k.name, `${k.prefix}… · made ${when(k.createdAt)} · last used ${when(k.lastUsedAt)}`, "Revoke"))}
       <Text style={[h3, { marginTop: 24 }]}>Connect from Claude</Text>
-      <Text style={[meta, { fontSize: 12.5, color: t.muted2 }]}>{`In Claude, open Settings, Connectors, add a custom connector, and enter ${API_URL}/api/mcp. Claude asks you to sign in to Eclipse and allow it. No key is needed.`}</Text>
+      <Text style={[meta, { fontSize: 13, color: t.muted2 }]}>{`In Claude, open Settings, Connectors, add a custom connector, and enter ${API_URL}/api/mcp. Claude asks you to sign in to Eclipse and allow it. No key is needed.`}</Text>
       {apps.map((a) => row(a.id, a.name, `Connected ${when(a.connectedAt)} · last used ${when(a.lastUsedAt)}`, "Disconnect"))}
       <Text style={[h3, { marginTop: 24 }]}>Connect from the command line</Text>
       <Code text={claude} />
       <Text style={[h3, { marginTop: 24 }]}>Other MCP clients</Text>
       <Code text={json} />
-      <Text style={[meta, { fontSize: 12.5, color: t.muted2 }]}>{`Streamable HTTP at ${API_URL}/api/mcp. Tools: list_models, generate_image, generate_video, get_render, list_renders, get_credits, ask_atlas, ask_core, list_agents, ask_agent. Core needs the Growth plan; Atlas is included from Starter with a daily allowance, and your own agents (made on the Agents page) can be called by name with ask_agent, or by starting a message with @ and their name. Commands: image, video, atlas, storyboard, core, balance, agent (in Claude Code they are /mcp__eclipse__image and so on).`}</Text>
+      <Text style={[meta, { fontSize: 13, color: t.muted2 }]}>{`Streamable HTTP at ${API_URL}/api/mcp. Tools: list_models, generate_image, generate_video, get_render, list_renders, get_credits, ask_atlas, ask_core, list_agents, ask_agent. Core needs the Growth plan; Atlas is included from Starter with a daily allowance, and your own agents (made on the Agents page) can be called by name with ask_agent, or by starting a message with @ and their name. Commands: image, video, atlas, storyboard, core, balance, agent (in Claude Code they are /mcp__eclipse__image and so on).`}</Text>
     </View>
   );
 }

@@ -134,7 +134,7 @@ function ModalBody({ onClose, title, line, children }: { onClose: () => void; ti
     <>
       <Pressable style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: "rgba(0,0,0,0.6)" }} onPress={onClose} />
       <View pointerEvents="box-none" style={{ flex: 1, justifyContent: "center", padding: 18, paddingBottom: 18 + kb }}>
-        <View style={{ maxHeight: "90%", borderWidth: 1, borderColor: t.line2, borderRadius: 26, backgroundColor: t.card }}>
+        <View style={{ maxHeight: "90%", borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.card }}>
           <Pressable accessibilityLabel="Close" onPress={onClose} hitSlop={8} style={{ position: "absolute", top: 16, right: 16, zIndex: 3, width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: t.hover, borderWidth: 1, borderColor: t.line2 }}><X size={17} color={t.fg} /></Pressable>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 24 }}>
             <Text style={{ color: t.fg, fontSize: 22, fontWeight: "700", marginBottom: 6, paddingRight: 44 }}>{title}</Text>
