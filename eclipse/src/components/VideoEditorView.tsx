@@ -15,7 +15,7 @@ import { useAppearance } from "@/lib/appearance";
 const WV = WebView as unknown as ComponentType<Record<string, unknown> & { ref?: Ref<WebView> }>;
 export type EditorVideo = { id: string; fileName?: string | null; durationSec?: number | null; aspectRatio?: string | null };
 
-export const editorHtml = (ecl: object) => `<!doctype html><html data-app-theme="${(ecl as { theme: string }).theme}" data-accent="${(ecl as { accent?: string }).accent ?? "red"}"><head><meta name="viewport" content="width=570,user-scalable=no"><style>${EDITOR_CSS}</style><style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%}*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--a-bg,#000);color:var(--a-fg,#fff);font-family:-apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif}#root{height:100%}</style></head><body><div id="root" class="a-theme"></div><script>window.__ECL=${JSON.stringify(ecl)}</script><script>${EDITOR_JS}</script></body></html>`;
+export const editorHtml = (ecl: object) => `<!doctype html><html data-app-theme="${(ecl as { theme: string }).theme}" data-accent="${(ecl as { accent?: string }).accent ?? "red"}"><head><meta name="viewport" content="width=570,user-scalable=no"><style>${EDITOR_CSS}</style><style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%}*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:transparent;color:var(--a-fg,#fff);font-family:-apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif}#root{height:100%}</style></head><body><div id="root" class="a-theme"></div><script>window.__ECL=${JSON.stringify(ecl)}</script><script>${EDITOR_JS}</script></body></html>`;
 
 export function VideoEditorView({ open, video, projectId, onClose, onSaved }: { open: boolean; video: EditorVideo | null; projectId: string; onClose: () => void; onSaved: (id?: string) => void }) {
   const t = useTheme(); const app = useAppearance();
@@ -59,10 +59,10 @@ export function VideoEditorView({ open, video, projectId, onClose, onSaved }: { 
     } catch { /* ignore */ }
   }
   return (
-    <Modal visible={open} animationType="slide" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: t.bg }}>
+    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
+      <View style={{ flex: 1, backgroundColor: "transparent" }}>
         <AtlasPanel open={atlasOpen} onClose={() => { setAtlasOpen(false); run(`window.dispatchEvent(new CustomEvent("eclipse-atlas",{detail:false}))`); }} />
-        {source ? <WV ref={web} source={source} originWhitelist={["*"]} onMessage={onMessage} javaScriptEnabled domStorageEnabled allowsInlineMediaPlayback mediaPlaybackRequiresUserAction={false} style={{ flex: 1, backgroundColor: "transparent" }} /> : null}
+        {source ? <WV ref={web} opaque={false} source={source} originWhitelist={["*"]} onMessage={onMessage} javaScriptEnabled domStorageEnabled allowsInlineMediaPlayback mediaPlaybackRequiresUserAction={false} style={{ flex: 1, backgroundColor: "transparent" }} /> : null}
       </View>
     </Modal>
   );
