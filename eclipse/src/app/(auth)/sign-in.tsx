@@ -102,7 +102,7 @@ export default function SignIn() {
   );
 
   return (
-    <AuthShell title="sign in" subtitle="Welcome back. Enter your credentials to continue." photo={PHOTO}>
+    <AuthShell title="sign in" subtitle="Welcome back. Enter your credentials to continue." back photo={PHOTO}>
       <SocialButtons />
       <Divider label="or continue with email" />
       <View style={{ gap: 6 }}>{label("Email")}<Field value={emailAddress} onChangeText={setEmail} placeholder="you@studio.com" keyboardType="email-address" autoComplete="email" /></View>
