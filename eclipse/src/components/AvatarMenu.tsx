@@ -108,7 +108,7 @@ export function AvatarMenu({ open, onClose, go, onSignOut }: { open: boolean; on
               {row("Email", ic(Mail), { value: email })}
               {row("Name", ic(UserIcon), { value: name })}
               {row("Current plan", ic(Package), { value: plan ? PLAN_NAME[plan] : "Free" })}
-              {row("Manage subscription", ic(SlidersHorizontal), { onPress: billing, chev: true })}
+              {row("Manage subscription", ic(SlidersHorizontal), { onPress: () => void Linking.openURL("https://eclipse.cosmoslabsai.com/settings?tab=billing"), ext: true })}
               {row("Settings", ic(Settings), { onPress: () => go("/settings"), chev: true })}
             </Group>
             <Group title="Your work">
