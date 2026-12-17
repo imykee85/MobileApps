@@ -132,7 +132,16 @@ function Profile() {
         <Text style={label}>LANGUAGE</Text>
         <Pressable onPress={() => setLangOpen(true)} style={[input, { borderRadius: 999, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }]}><Text style={{ color: t.fg, fontSize: 16 }}>{LANGS.find((l) => l.code === lang)?.native ?? "English"}</Text><ChevronDown size={18} color={t.muted} /></Pressable>
         <Sheet open={langOpen} onClose={() => setLangOpen(false)} title="Language">
-          {LANGS.map((l) => <Row key={l.code} label={l.native} selected={lang === l.code} right={lang === l.code ? <Check size={16} color={t.fg} /> : undefined} onPress={() => { setLang(l.code); SecureStore.setItemAsync("eclipse-lang", l.code).catch(() => {}); setLangOpen(false); }} />)}
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+            {LANGS.map((l) => { const on = lang === l.code; return (
+              <Pressable key={l.code} onPress={() => { setLang(l.code); SecureStore.setItemAsync("eclipse-lang", l.code).catch(() => {}); setLangOpen(false); }} style={{ width: "48%", flexGrow: 1, minHeight: 64, justifyContent: "center", paddingHorizontal: 16, paddingVertical: 10, borderRadius: 18, borderWidth: on ? 1.5 : 1, borderColor: on ? t.accent : t.line2, backgroundColor: on ? t.active : t.input }}>
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
+                  <Text numberOfLines={1} style={{ color: t.fg, fontSize: 17, fontWeight: "600", flexShrink: 1 }}>{l.native}</Text>
+                  {on ? <Check size={16} color={t.accent} /> : null}
+                </View>
+                {l.name !== l.native ? <Text numberOfLines={1} style={{ color: t.muted, fontSize: 13, marginTop: 2 }}>{l.name}</Text> : null}
+              </Pressable>); })}
+          </View>
         </Sheet>
       </View>
       <Security />
