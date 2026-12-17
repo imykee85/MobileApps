@@ -394,13 +394,13 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
                   {cmds.map((c) => <Pressable key={c.id} onPress={() => setText(`/${c.id} `)} style={{ paddingHorizontal: 12, paddingVertical: 9, flexDirection: "row", gap: 8 }}><Text style={{ color: t.fg, fontSize: 15, fontWeight: "600" }}>/{c.id}</Text><Text style={{ color: t.muted, fontSize: 14, flex: 1 }} numberOfLines={1}>{c.hint}</Text></Pressable>)}
                 </ScrollView>
               ) : null}
-              <View style={{ paddingHorizontal: 14, paddingTop: 6, paddingBottom: kb > 0 ? 10 : 24 }}>
-                <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 22, backgroundColor: t.input, paddingVertical: 4, paddingLeft: 4, paddingRight: 4, flexDirection: "row", alignItems: "flex-end", gap: 6 }}>
-                  <Pressable accessibilityLabel="Add a file" disabled={busy || !room} onPress={() => void addAny()} style={{ width: 36, height: 44, alignItems: "center", justifyContent: "center", opacity: busy ? 0.5 : 1 }}><Plus size={18} color={t.muted} /></Pressable>
-                  <TextInput value={text} onChangeText={setText} multiline placeholder="Message Atlas…" placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, maxHeight: 100, minHeight: 44, paddingTop: 11, paddingBottom: 11 }} />
+              <View style={{ padding: 12, paddingBottom: kb > 0 ? 12 : 24, borderTopWidth: 1, borderTopColor: t.line }}>
+                <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 22, backgroundColor: t.box, padding: 8, flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
+                  <Pressable accessibilityLabel="Add a file" disabled={busy || !room} onPress={() => void addAny()} style={{ width: 32, height: 32, borderRadius: 999, alignItems: "center", justifyContent: "center", opacity: busy ? 0.5 : 1 }}><Plus size={17} color={t.muted} /></Pressable>
+                  <TextInput value={text} onChangeText={setText} multiline placeholder="Message Atlas…" placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, lineHeight: 22, maxHeight: 100, minHeight: 32, paddingTop: 5, paddingBottom: 5, textAlignVertical: "center" }} />
                   {busy
-                    ? <Pressable accessibilityLabel="Stop" onPress={() => atlas.stop()} style={{ width: 44, height: 44, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Square size={14} color={t.onAccent} /></Pressable>
-                    : <Pressable accessibilityLabel="Send" onPress={submit} disabled={!text.trim() || uploading} style={{ width: 44, height: 44, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: !text.trim() || uploading ? 0.4 : 1 }}><ArrowUp size={20} color={t.onAccent} /></Pressable>}
+                    ? <Pressable accessibilityLabel="Stop" onPress={() => atlas.stop()} style={{ width: 32, height: 32, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Square size={13} color={t.onAccent} /></Pressable>
+                    : <Pressable accessibilityLabel="Send" onPress={submit} disabled={!text.trim() || uploading} style={{ width: 32, height: 32, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: !text.trim() || uploading ? 0.5 : 1 }}><ArrowUp size={18} color={t.onAccent} /></Pressable>}
                 </View>
               </View>
             </View>
