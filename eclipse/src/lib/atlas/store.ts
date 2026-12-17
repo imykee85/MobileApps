@@ -51,11 +51,15 @@ async function runDom(tool: string, p: Record<string, unknown>): Promise<string>
 // The server knows Atlas as "Atlas" (capital A); older builds saved "atlas", which the server refused with "Choose an agent first."
 const agentName = (a: string) => (a.toLowerCase() === "atlas" ? "Atlas" : a);
 let choice: { agent: string; effort: string } = { agent: "Atlas", effort: "pro" };
-SecureStore.getItemAsync("eclipse-agent").then((v) => { if (v) choice.agent = agentName(v); }).catch(() => {});
-SecureStore.getItemAsync("eclipse-agent-effort").then((v) => { if (v) choice.effort = v; }).catch(() => {});
+const choiceReady = Promise.all([
+  SecureStore.getItemAsync("eclipse-agent").then((v) => { if (v) choice.agent = agentName(v); }).catch(() => {}),
+  SecureStore.getItemAsync("eclipse-agent-effort").then((v) => { if (v) choice.effort = v; }).catch(() => {}),
+]);
 export function setAgentChoice(input: { agent?: string; effort?: string }) {
   const p = input.agent ? { ...input, agent: agentName(input.agent) } : input;
+  const before = choice.agent;
   choice = { ...choice, ...p };
+  if (choice.agent !== before) { loaded = false; messages = []; past = []; emit(); if (api) void load(); }
   if (p.agent) SecureStore.setItemAsync("eclipse-agent", p.agent).catch(() => {});
   if (p.effort) SecureStore.setItemAsync("eclipse-agent-effort", p.effort).catch(() => {});
 }
@@ -65,8 +69,9 @@ const doneSubs = new Set<() => void>();
 /** Called after every reply, so the credits pill can fetch the balance again. */
 export function fireAtlasDone() { doneSubs.forEach((f) => f()); }
 export function onAtlasDone(f: () => void) { doneSubs.add(f); return () => { doneSubs.delete(f); }; }
-const CHAT_KEY = "eclipse-agent-chat-atlas";
-const PAST_KEY = "eclipse-agent-history-atlas";
+// The website keeps each agent's chat under its own name ("Atlas" with a capital A), so the keys follow the chosen agent: a chat started on the site shows up here, and the other way round.
+const chatKey = () => `eclipse-agent-chat-${choice.agent}`;
+const pastKey = () => `eclipse-agent-history-${choice.agent}`;
 type Api = { get: <T>(p: string) => Promise<T>; post: <T>(p: string, b?: unknown) => Promise<T>; put: <T>(p: string, b?: unknown) => Promise<T>; del: <T>(p: string) => Promise<T> };
 let api: Api | null = null;
 let host: Host | null = null;
@@ -87,19 +92,20 @@ function save(key: string) {
   dirty.add(key);
   if (saveTimer) clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    for (const k of dirty) { const value = JSON.stringify(k === CHAT_KEY ? messages.slice(-120) : past.slice(0, 30)); api?.put("/api/chat-state", { key: k, value, clientAt: Date.now() }).catch(() => {}); }
+    for (const k of dirty) { const value = JSON.stringify(k === chatKey() ? messages.slice(-120) : past.slice(0, 30)); api?.put("/api/chat-state", { key: k, value, clientAt: Date.now() }).catch(() => {}); }
     dirty.clear();
   }, 1200);
 }
-const setMsgs = (m: Msg[]) => { messages = m; save(CHAT_KEY); emit(); };
-const setPast = (p: Past[]) => { past = p; save(PAST_KEY); emit(); };
+const setMsgs = (m: Msg[]) => { messages = m; save(chatKey()); emit(); };
+const setPast = (p: Past[]) => { past = p; save(pastKey()); emit(); };
 const add = (m: Omit<Msg, "id">) => setMsgs([...messages, { ...m, id: uid() }]);
 
 async function load() {
   if (loaded || !api) return;
   loaded = true;
+  await choiceReady;
   const read = async (key: string) => { try { const r = await api!.get<{ value?: string }>(`/api/chat-state?key=${encodeURIComponent(key)}`); const v = JSON.parse(r.value ?? "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
-  const [m, p] = await Promise.all([read(CHAT_KEY), read(PAST_KEY)]);
+  const [m, p] = await Promise.all([read(chatKey()), read(pastKey())]);
   if (!messages.length) messages = m.filter((x: Msg) => x && typeof x.id === "string");
   past = p.filter((c: Past) => c && Array.isArray(c.messages));
   emit();

@@ -3,11 +3,13 @@ import * as Clipboard from "expo-clipboard";
 import * as Linking from "expo-linking";
 import { ArrowUp, Copy, History, Maximize2, Minimize2, Pencil, Plus, RotateCcw, Square, SquarePen, Trash2, X } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Dimensions, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, Dimensions, Modal, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { Image } from "expo-image";
 import { AtlasBot } from "@/components/AtlasBot";
-import { ScaleView } from "@/components/ScaleView";
+import { ScaleView, useKeyboard } from "@/components/ScaleView";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SCALE } from "@/lib/scale";
 import { errText, useApi } from "@/lib/api";
 import { API_URL } from "@/lib/config";
 import { matchCommands } from "@/lib/atlas/commands";
@@ -227,6 +229,8 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
   const [refs, setRefs] = useState<HostPicture[]>([]);
   const [nod, setNod] = useState(0);
   const list = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const kb = useKeyboard();
+  const topInset = useSafeAreaInsets().top / SCALE;
 
   useEffect(() => {
     if (!open) return;
@@ -257,7 +261,8 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
   const lastAgent = (() => { for (let i = messages.length - 1; i >= 0; i--) if (messages[i].role === "agent" && !messages[i].note) return i; return -1; })();
   const cmds = matchCommands(text);
   const chips = CHIPS.filter((c) => !c.needsRef || refs.length > 0);
-  const height = big ? Dimensions.get("window").height * 0.92 : 600;
+  const winH = Dimensions.get("window").height / SCALE;
+  const height = kb > 0 ? Math.max(260, winH - kb - topInset - 6) : big ? winH * 0.92 : winH * 0.64;
   const act = (id: string, icon: React.ReactNode, fn: () => void) => <Pressable key={id} accessibilityLabel={id} onPress={fn} hitSlop={6}>{icon}</Pressable>;
   const thumb = (a: Attach, size = 44) => <Pressable key={a.id} onPress={() => setViewing(a)}>{a.url ? <Image source={{ uri: a.url }} style={{ width: size, height: size, borderRadius: 8 }} contentFit="cover" /> : <View style={{ width: size, height: size, borderRadius: 8, backgroundColor: t.line }} />}</Pressable>;
 
@@ -267,10 +272,10 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
         <View style={{ flex: 1 }} onTouchStartCapture={(e) => reportTouch(e.nativeEvent.pageX, e.nativeEvent.pageY)} onTouchMoveCapture={(e) => reportTouch(e.nativeEvent.pageX, e.nativeEvent.pageY)}>
         <ScaleView>
           <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.5)" }} onPress={onClose} />
-          <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}>
+          <View style={{ position: "absolute", left: 0, right: 0, bottom: kb }}>
             <View style={{ height, backgroundColor: t.card, borderTopLeftRadius: 26, borderTopRightRadius: 26, borderWidth: 1, borderColor: t.line, paddingTop: 10 }}>
               <View style={{ alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: t.line2 }} />
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 10 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 2 }}>
                 <AtlasBot size={30} thinking={busy} nod={nod} />
                 <Text style={{ color: t.fg, fontSize: 17, fontWeight: "700", flex: 1 }}>Atlas</Text>
                 <Round label="Open the Atlas manual" onPress={() => Linking.openURL(`${API_URL}/manual/atlas`)}><Text style={{ color: t.muted, fontSize: 15, fontWeight: "700" }}>?</Text></Round>
@@ -296,19 +301,19 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
                 </ScrollView>
               ) : (
                 <>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingBottom: 6 }}>
-                    <Text style={{ color: t.muted, fontSize: 12, letterSpacing: 1, textTransform: "uppercase" }}>Using</Text>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, marginTop: 12, marginBottom: 2 }}>
+                    <Text style={{ color: t.muted, fontSize: 12, marginRight: 2 }}>Using</Text>
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, alignItems: "center" }} style={{ flexGrow: 0, flex: 1 }}>
                       {refs.map((r, i) => (
                         <View key={r.id + i}>
-                          {r.url ? <Image source={{ uri: r.url }} style={{ width: 36, height: 36, borderRadius: 8 }} contentFit="cover" /> : <View style={{ width: 36, height: 36, borderRadius: 8, backgroundColor: t.line }} />}
-                          <View style={{ position: "absolute", left: 2, bottom: 2, minWidth: 14, height: 14, borderRadius: 7, backgroundColor: "rgba(0,0,0,0.7)", alignItems: "center", justifyContent: "center", paddingHorizontal: 3 }}><Text style={{ color: "#fff", fontSize: 10 }}>{i + 1}</Text></View>
+                          <View style={{ width: 44, height: 44, borderRadius: 10, overflow: "hidden", borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>{r.url ? <Image source={{ uri: r.url }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : null}</View>
+                          <View style={{ position: "absolute", left: 3, top: 3, minWidth: 16, height: 16, borderRadius: 7, backgroundColor: "rgba(0,0,0,0.66)", alignItems: "center", justifyContent: "center", paddingHorizontal: 5 }}><Text style={{ color: "#fff", fontSize: 10 }}>{i + 1}</Text></View>
                         </View>
                       ))}
-                      <Pressable accessibilityLabel="Add a picture" disabled={busy || !room} onPress={() => void addAny()} style={{ width: 36, height: 36, borderRadius: 999, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Plus size={16} color={t.muted} /></Pressable>
+                      <Pressable accessibilityLabel="Add a picture" disabled={busy || !room} onPress={() => void addAny()} style={{ width: 44, height: 44, borderRadius: 10, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center", opacity: busy || !room ? 0.4 : 1 }}><Plus size={16} color={t.muted} /></Pressable>
                     </ScrollView>
                   </View>
-                  <ScrollView ref={list} style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled" onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}>
+                  <ScrollView ref={list} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 14, paddingVertical: 10, gap: 8 }} keyboardShouldPersistTaps="handled" onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}>
                     {messages.length === 0 ? <Text style={{ color: t.muted, fontSize: 15 }}>Say hello, or tell me what you want to make.</Text> : null}
                     {messages.length === 0 ? (
                       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
@@ -316,7 +321,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
                       </View>
                     ) : null}
                     {messages.map((m: Msg, at) => (
-                      <View key={m.id} style={m.role === "user" ? { alignSelf: "flex-end", maxWidth: "86%", gap: 6 } : { gap: 8 }}>
+                      <View key={m.id} style={m.role === "user" ? { alignSelf: "flex-end", maxWidth: "92%", gap: 6, backgroundColor: t.bubble, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 9 } : { gap: 8, maxWidth: "92%", paddingHorizontal: 12, paddingVertical: 9 }}>
                         {m.attach && m.attach.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, justifyContent: m.role === "user" ? "flex-end" : "flex-start" }}>{m.attach.map((a) => thumb(a, 96))}</View> : null}
                         {m.docs && m.docs.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, justifyContent: m.role === "user" ? "flex-end" : "flex-start" }}>{m.docs.map((d, i) => <Text key={i} style={{ color: t.muted, fontSize: 13, borderWidth: 1, borderColor: t.line2, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3 }}>{d.name}</Text>)}</View> : null}
                         {editing?.id === m.id ? (
@@ -329,8 +334,8 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
                           </View>
                         ) : m.text ? (
                           m.role === "user"
-                            ? <View style={{ backgroundColor: t.input, borderRadius: 18, padding: 12, borderWidth: 1, borderColor: t.line }}><Text style={{ color: t.fg, fontSize: 16 }} selectable>{m.text}</Text></View>
-                            : <Text style={{ color: m.error ? t.danger : m.note ? t.muted : t.fg, fontSize: m.note ? 13 : 16, lineHeight: 22 }} selectable>{m.text}</Text>
+                            ? <Text style={{ color: t.fg, fontSize: 17.3, lineHeight: 24 }} selectable>{m.text}</Text>
+                            : <Text style={{ color: m.error ? t.danger : m.note ? t.muted : t.fg, fontSize: m.note ? 19 : 17.3, lineHeight: m.note ? 26 : 24 }} selectable>{m.text}</Text>
                         ) : null}
                         {m.frames && m.frames.length ? (
                           <View style={{ gap: 8 }}>
@@ -389,17 +394,17 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
                   {cmds.map((c) => <Pressable key={c.id} onPress={() => setText(`/${c.id} `)} style={{ paddingHorizontal: 12, paddingVertical: 9, flexDirection: "row", gap: 8 }}><Text style={{ color: t.fg, fontSize: 15, fontWeight: "600" }}>/{c.id}</Text><Text style={{ color: t.muted, fontSize: 14, flex: 1 }} numberOfLines={1}>{c.hint}</Text></Pressable>)}
                 </ScrollView>
               ) : null}
-              <View style={{ padding: 12, paddingBottom: 24, borderTopWidth: 1, borderTopColor: t.line }}>
-                <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 22, backgroundColor: t.box, padding: 8, flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
-                  <Pressable accessibilityLabel="Add a file" disabled={busy || !room} onPress={() => void addAny()} style={{ width: 32, height: 32, borderRadius: 999, alignItems: "center", justifyContent: "center", opacity: busy ? 0.5 : 1 }}><Plus size={17} color={t.muted} /></Pressable>
-                  <TextInput value={text} onChangeText={setText} multiline placeholder="Message Atlas…" placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, maxHeight: 100, minHeight: 32 }} />
+              <View style={{ paddingHorizontal: 14, paddingTop: 6, paddingBottom: kb > 0 ? 10 : 24 }}>
+                <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 22, backgroundColor: t.input, paddingVertical: 4, paddingLeft: 4, paddingRight: 4, flexDirection: "row", alignItems: "flex-end", gap: 6 }}>
+                  <Pressable accessibilityLabel="Add a file" disabled={busy || !room} onPress={() => void addAny()} style={{ width: 36, height: 44, alignItems: "center", justifyContent: "center", opacity: busy ? 0.5 : 1 }}><Plus size={18} color={t.muted} /></Pressable>
+                  <TextInput value={text} onChangeText={setText} multiline placeholder="Message Atlas…" placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, maxHeight: 100, minHeight: 44, paddingTop: 11, paddingBottom: 11 }} />
                   {busy
-                    ? <Pressable accessibilityLabel="Stop" onPress={() => atlas.stop()} style={{ width: 32, height: 32, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Square size={13} color={t.onAccent} /></Pressable>
-                    : <Pressable accessibilityLabel="Send" onPress={submit} disabled={!text.trim() || uploading} style={{ width: 32, height: 32, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: !text.trim() || uploading ? 0.5 : 1 }}><ArrowUp size={18} color={t.onAccent} /></Pressable>}
+                    ? <Pressable accessibilityLabel="Stop" onPress={() => atlas.stop()} style={{ width: 44, height: 44, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Square size={14} color={t.onAccent} /></Pressable>
+                    : <Pressable accessibilityLabel="Send" onPress={submit} disabled={!text.trim() || uploading} style={{ width: 44, height: 44, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: !text.trim() || uploading ? 0.4 : 1 }}><ArrowUp size={20} color={t.onAccent} /></Pressable>}
                 </View>
               </View>
             </View>
-          </KeyboardAvoidingView>
+          </View>
         </ScaleView>
         </View>
       </Modal>
