@@ -19,7 +19,7 @@ const REVIEW_URL = "itms-apps://apps.apple.com/app/id6844403491?action=write-rev
 export default function Support() {
   const t = useTheme();
   const router = useRouter();
-  const email = process.env.EXPO_PUBLIC_CONTACT_EMAIL ?? "";
+  const email = process.env.EXPO_PUBLIC_CONTACT_EMAIL ?? "cosmoslabsai@outlook.com";
   const card = { gap: 16, padding: 16, borderWidth: 1, borderColor: t.line2, borderRadius: 14, backgroundColor: t.card };
   const btn = { height: 40, borderRadius: 20, borderWidth: 1, borderColor: t.line2, alignItems: "center" as const, justifyContent: "center" as const, flexDirection: "row" as const, gap: 6 };
   return (
