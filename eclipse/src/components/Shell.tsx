@@ -58,7 +58,7 @@ export function Header({ title, back, account }: { title: string; back?: boolean
   const here = usePathname();
   // The web shows the "?" only on screens that have a manual page (src/lib/manual.ts sectionFor); Design Studio has one per tab.
   const manual = ({ "/image": "image", "/video": "video", "/audio": "voice", "/design": "design3d", "/canvas": "canvas", "/treatment": "treatment", "/prompts": "prompts", "/core": "core" } as Record<string, string>)[here] ?? "";
-  const home = title === "Dashboard" || !!account; // the dashboard header shows the logo (it opens the menu) and a bell, like the web's
+  const home = title === "Dashboard" || !!account; // the dashboard header shows the logo (a plain picture, it does nothing when tapped) and a bell, like the web's
   const go = (href: Href) => { setMenu(false); setMe(false); router.push(href); };
   const initials = (user?.firstName?.[0] ?? user?.primaryEmailAddress?.emailAddress?.[0] ?? "E").toUpperCase();
   return (
@@ -70,7 +70,7 @@ export function Header({ title, back, account }: { title: string; back?: boolean
             <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} hitSlop={6} style={{ width: 40, height: 44, alignItems: "center", justifyContent: "center" }}><ChevronLeft size={22} color={t.fg} /></Pressable>
           </>
         ) : home ? (
-          <Pressable accessibilityLabel="Menu" onPress={() => setMenu(true)} hitSlop={8}><LogoMark size={49} /></Pressable>
+          <View accessible={false}><LogoMark size={49} /></View>
         ) : (
           <Pressable accessibilityLabel={back ? "Back" : "Open menu"} onPress={() => (back ? router.back() : setMenu(true))} hitSlop={4} style={{ width: 44, height: 44, marginRight: -2, alignItems: "center", justifyContent: "center" }}>{back ? <ChevronLeft size={22} color={t.fg} /> : <Menu size={22} color={t.fg} />}</Pressable>
         )}
