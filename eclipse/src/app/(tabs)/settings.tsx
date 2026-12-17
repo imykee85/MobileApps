@@ -23,9 +23,9 @@ import { credits as toCredits } from "@/lib/hooks";
 import { PLAN_NAME, useAccess } from "@/lib/use-access";
 import { useTheme, useThemePref } from "@/theme";
 
-const TABS = ["Profile", "Appearance", "Billing", "Team", "Security", "API/MCP"] as const;
+const TABS = ["Profile", "Appearance", "Billing", "Team", "API/MCP"] as const;
 type Tab = (typeof TABS)[number];
-const fromParam = (v?: string): Tab => ({ appearance: "Appearance", billing: "Billing", team: "Team", security: "Security", api: "API/MCP" } as Record<string, Tab>)[(v ?? "").toLowerCase()] ?? "Profile";
+const fromParam = (v?: string): Tab => ({ appearance: "Appearance", billing: "Billing", team: "Team", api: "API/MCP" } as Record<string, Tab>)[(v ?? "").toLowerCase()] ?? "Profile";
 
 // Settings, copied from the web: Profile, Appearance, Billing, Team, Security and API/MCP. Payments on iPhone go through Apple.
 export default function Settings() {
@@ -35,7 +35,7 @@ export default function Settings() {
   useEffect(() => { if (p) setTab(fromParam(p)); }, [p]);
   return (
     <Page title="Settings" account>
-      <Text style={{ color: t.muted, fontSize: 16, lineHeight: 24, marginTop: 0 }}>Manage your profile, billing, team and security.</Text>
+      <Text style={{ color: t.muted, fontSize: 16, lineHeight: 24, marginTop: 0 }}>Manage your profile, billing and team.</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginTop: 11 }} contentContainerStyle={{ gap: 2, padding: 4, borderWidth: 1, borderColor: t.line2, borderRadius: 999, backgroundColor: t.input, flexGrow: 1, justifyContent: "center" }}>
         {TABS.map((x) => (
           <Pressable key={x} onPress={() => setTab(x)} style={{ paddingVertical: 10, paddingHorizontal: 16, borderRadius: 999, backgroundColor: tab === x ? t.active : "transparent" }}>
@@ -44,7 +44,7 @@ export default function Settings() {
         ))}
       </ScrollView>
       <View style={{ gap: 44, marginTop: 12, paddingVertical: 24, paddingHorizontal: 20, borderWidth: 1, borderColor: t.line, borderRadius: 24, backgroundColor: t.card }}>
-        {tab === "Profile" ? <Profile /> : tab === "Appearance" ? <Appearance /> : tab === "Billing" ? <Billing /> : tab === "Team" ? <Team /> : tab === "Security" ? <Security /> : <ApiKeys />}
+        {tab === "Profile" ? <Profile /> : tab === "Appearance" ? <Appearance /> : tab === "Billing" ? <Billing /> : tab === "Team" ? <Team /> : <ApiKeys />}
       </View>
     </Page>
   );
@@ -135,6 +135,7 @@ function Profile() {
           {LANGS.map((l) => <Row key={l.code} label={l.native} selected={lang === l.code} right={lang === l.code ? <Check size={16} color={t.fg} /> : undefined} onPress={() => { setLang(l.code); SecureStore.setItemAsync("eclipse-lang", l.code).catch(() => {}); setLangOpen(false); }} />)}
         </Sheet>
       </View>
+      <Security />
       <View style={{ gap: 14 }}>
         <Text style={h2}>Delete account</Text>
         <Text style={sub}>Permanently remove your account and everything in it.</Text>
