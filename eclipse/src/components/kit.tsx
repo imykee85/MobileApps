@@ -1,7 +1,7 @@
 // Small shared pieces the screens are built from, in the web app's look (outlined pills, cards, bottom sheets).
 import { useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, Animated, Modal, Pressable, ScrollView, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
-import { X } from "lucide-react-native";
+import { Check, X } from "lucide-react-native";
 import { Text } from "@/components/AppText";
 import { Image } from "expo-image";
 import { ScaleView, useKeyboard } from "@/components/ScaleView";
@@ -49,7 +49,7 @@ export function Empty({ title, body, icon }: { title: string; body?: string; ico
 export function Spinner({ pad = 24 }: { pad?: number }) { const t = useTheme(); return <View style={{ padding: pad, alignItems: "center" }}><ActivityIndicator color={t.accent} /></View>; }
 
 // A bottom sheet over the page (full width, only the top corners round), the same as the phone pop-ups on the web.
-function SheetBody({ onClose, title, children, tall, open }: { onClose: () => void; title?: string; children: ReactNode; tall?: boolean; open: boolean }) {
+function SheetBody({ onClose, title, children, tall, open, lift }: { onClose: () => void; title?: string; children: ReactNode; tall?: boolean; open: boolean; lift?: number }) {
   const t = useTheme();
   const kb = useKeyboard(); // a sheet with a text box rises above the keyboard instead of hiding behind it
   const [y] = useState(() => new Animated.Value(40));
@@ -61,16 +61,16 @@ function SheetBody({ onClose, title, children, tall, open }: { onClose: () => vo
         <View style={[s.grab, { backgroundColor: t.line2 }]} />
         <Pressable accessibilityLabel="Close" onPress={onClose} hitSlop={10} style={{ position: "absolute", top: 12, right: 14, zIndex: 5, width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: t.hover, borderWidth: 1, borderColor: t.line2 }}><X size={17} color={t.fg} /></Pressable>
         {title ? <Text style={{ color: t.fg, fontSize: 18, fontWeight: "700", paddingLeft: 18, paddingRight: 64, paddingBottom: 8 }}>{title}</Text> : null}
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 18, paddingTop: title ? 6 : 44, gap: 10 }}>{children}</ScrollView>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 18, paddingTop: title ? 6 : 44, gap: 10, paddingBottom: 18 + (lift ?? 0) }}>{children}</ScrollView>
       </Animated.View>
     </>
   );
 }
 
-export function Sheet({ open, onClose, title, children, tall }: { open: boolean; onClose: () => void; title?: string; children: ReactNode; tall?: boolean }) {
+export function Sheet({ open, onClose, title, children, tall, lift }: { open: boolean; onClose: () => void; title?: string; children: ReactNode; tall?: boolean; lift?: number }) {
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-      <ScaleView><SheetBody open={open} onClose={onClose} title={title} tall={tall}>{children}</SheetBody></ScaleView>
+      <ScaleView><SheetBody open={open} onClose={onClose} title={title} tall={tall} lift={lift}>{children}</SheetBody></ScaleView>
     </Modal>
   );
 }
@@ -85,6 +85,20 @@ export function Row({ label, sub, onPress, selected, right, left }: { label: str
         {sub ? <Text style={{ color: t.muted, fontSize: 14 }} numberOfLines={2}>{sub}</Text> : null}
       </View>
       {right}
+    </Pressable>
+  );
+}
+
+// A plain list row for pick lists: no card, just the label, an optional small line and a hairline under it.
+export function ListRow({ label, sub, onPress, selected, last }: { label: string; sub?: string; onPress?: () => void; selected?: boolean; last?: boolean }) {
+  const t = useTheme();
+  return (
+    <Pressable onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 13, borderBottomWidth: last ? 0 : 1, borderBottomColor: t.line }}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={{ color: t.fg, fontSize: 16, fontWeight: "600" }} numberOfLines={1}>{label}</Text>
+        {sub ? <Text style={{ color: t.muted, fontSize: 14 }} numberOfLines={1}>{sub}</Text> : null}
+      </View>
+      {selected ? <Check size={16} color={t.fg} /> : null}
     </Pressable>
   );
 }

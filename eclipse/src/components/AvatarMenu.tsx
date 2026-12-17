@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { Text } from "@/components/AppText";
 import { BrandLogo } from "@/components/BrandLogo";
-import { Row, Sheet } from "@/components/kit";
+import { ListRow, Row, Sheet } from "@/components/kit";
 import { ScaleView } from "@/components/ScaleView";
 import { useApi } from "@/lib/api";
 import { credits as toCredits } from "@/lib/hooks";
@@ -139,9 +139,11 @@ export function AvatarMenu({ open, onClose, go, onSignOut }: { open: boolean; on
           </ScrollView>
         </Animated.View>
       </ScaleView>
-      <Sheet open={ws} onClose={() => setWs(false)} title="Workspace">
-        <Row label={`${first}'s Workspace`} sub="Personal" selected={!organization} right={!organization ? <Check size={16} color={t.fg} /> : undefined} onPress={() => { setActive?.({ organization: null }); setWs(false); }} />
-        {(userMemberships?.data ?? []).map((m) => <Row key={m.id} label={m.organization.name} sub="Team" selected={organization?.id === m.organization.id} right={organization?.id === m.organization.id ? <Check size={16} color={t.fg} /> : undefined} onPress={() => { setActive?.({ organization: m.organization.id }); setWs(false); }} />)}
+      <Sheet open={ws} onClose={() => setWs(false)} title="Workspace" lift={60}>
+        <View>
+          <ListRow label={`${first}'s Workspace`} sub="Personal" selected={!organization} last={!(userMemberships?.data ?? []).length} onPress={() => { setActive?.({ organization: null }); setWs(false); }} />
+          {(userMemberships?.data ?? []).map((m, i, all) => <ListRow key={m.id} label={m.organization.name} sub="Team" selected={organization?.id === m.organization.id} last={i === all.length - 1} onPress={() => { setActive?.({ organization: m.organization.id }); setWs(false); }} />)}
+        </View>
       </Sheet>
     </Modal>
   );
