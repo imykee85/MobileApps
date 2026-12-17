@@ -32,16 +32,16 @@ export default function Support() {
         </View>
       </View>
       <Pressable onPress={() => Linking.openURL(`mailto:${email}?subject=Eclipse%20support`)} style={[btn, { paddingHorizontal: 16 }]}><Mail size={15} color={t.fg} /><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>Email support</Text></Pressable>
+      <View style={card}>
+        <View><Text style={{ color: t.fg, fontSize: 16, fontWeight: "600" }}>Rate Eclipse</Text><Text style={{ color: t.muted, fontSize: 14, lineHeight: 21, marginTop: 4 }}>Enjoying Eclipse? A rating on the App Store helps other creators find it.</Text></View>
+        <Pressable onPress={() => Linking.openURL(REVIEW_URL)} style={btn}><Star size={15} color={t.fg} /><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>Rate on the App Store</Text></Pressable>
+      </View>
       {TOPICS.map((x) => (
         <View key={x.title} style={card}>
           <View><Text style={{ color: t.fg, fontSize: 16, fontWeight: "600" }}>{x.title}</Text><Text style={{ color: t.muted, fontSize: 14, lineHeight: 21, marginTop: 4 }}>{x.text}</Text></View>
           <Pressable onPress={() => (typeof x.href === "string" && x.href.startsWith("http") ? Linking.openURL(x.href) : router.push(x.href as Href))} style={btn}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{x.cta}</Text></Pressable>
         </View>
       ))}
-      <View style={card}>
-        <View><Text style={{ color: t.fg, fontSize: 16, fontWeight: "600" }}>Rate Eclipse</Text><Text style={{ color: t.muted, fontSize: 14, lineHeight: 21, marginTop: 4 }}>Enjoying Eclipse? A rating on the App Store helps other creators find it.</Text></View>
-        <Pressable onPress={() => Linking.openURL(REVIEW_URL)} style={btn}><Star size={15} color={t.fg} /><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>Rate on the App Store</Text></Pressable>
-      </View>
     </Page>
   );
 }
