@@ -24,7 +24,7 @@ export function HomePage({ film, scrollY, viewH }: { film?: ReactNode; scrollY?:
     baseUrl: API_URL,
   }), []);
   return (
-    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width || PAGE_W)} style={{ width: "100%", height: h ? Math.round((h * width) / PAGE_W) : 1, overflow: "hidden", opacity: shown ? 1 : 0, backgroundColor: "#f0ede8" }}>
+    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width || PAGE_W)} style={{ width: "100%", height: h ? Math.round((h * width) / PAGE_W) - 2 : 1, overflow: "hidden", opacity: shown ? 1 : 0, backgroundColor: "#f0ede8" }}>
       <WV
         ref={wv}
         source={source}
