@@ -40,6 +40,7 @@ export default function Agents() {
   const [failed, setFailed] = useState(false);
   const [staged, setStaged] = useState<(KItem & { draft: KnowledgeDraft })[]>([]);
   const [notice, setNotice] = useState("");
+  const [delErr, setDelErr] = useState("");
   useEffect(() => {
     if (!know) return;
     setItems(null); setFailed(false);
@@ -64,7 +65,7 @@ export default function Agents() {
       choose(clean);
       setOpen(false); setName(""); setRole(""); setInstructions(""); setStaged([]); load();
       setNotice(problems.length ? `${clean} is saved. ${problems.length === 1 ? "One item" : `${problems.length} items`} could not be added (${problems.join("; ")}). Add ${problems.length === 1 ? "it" : "them"} again from the agent's Knowledge button.` : "");
-    } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
+    } catch (e) { setErr(errText(e, "Could not save the agent.")); } finally { setBusy(false); }
   }
   async function stage(draft: KnowledgeDraft, chars: number): Promise<string | null> {
     if (staged.length >= KNOWLEDGE.maxItems) return `An agent can hold up to ${KNOWLEDGE.maxItems} items.`;
@@ -72,7 +73,10 @@ export default function Agents() {
     setStaged((l) => [...l, { key: `${Date.now()}-${l.length}`, kind: draft.kind, name: draft.name, chars, draft }]);
     return null;
   }
-  const remove = (a: Agent) => Alert.alert(`Delete the agent ${a.name}?`, undefined, [{ text: "Cancel", style: "cancel" }, { text: "Delete", style: "destructive", onPress: async () => { await api.del(`/api/user-agents/${a.id}`).catch(() => {}); if (picked === a.name) choose("Atlas"); load(); } }]);
+  // As on the web: a failed delete says so and the agent stays listed; the chosen agent is left as it is.
+  const remove = (a: Agent) => Alert.alert(`Delete the agent ${a.name}?`, undefined, [{ text: "Cancel", style: "cancel" }, { text: "Delete", style: "destructive", onPress: async () => {
+    try { await api.del(`/api/user-agents/${a.id}`); setDelErr(""); load(); } catch { setDelErr("Could not delete the agent."); }
+  } }]);
   const cards = [{ name: "Atlas", blurb: ATLAS_BLURB, id: "" }, ...(mine ?? []).map((a) => ({ name: a.name, blurb: a.role || "Your own agent.", id: a.id }))];
   const box = { alignItems: "center" as const, gap: 8, minHeight: 250, paddingTop: 28, paddingHorizontal: 20, paddingBottom: 24, borderWidth: 1, borderRadius: 28 };
   const icon = { width: 52, height: 52, borderRadius: 14, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input, alignItems: "center" as const, justifyContent: "center" as const, marginBottom: 8 };
@@ -109,6 +113,7 @@ export default function Agents() {
           </Pressable>
         </View>
       )}
+      {delErr ? <Text style={{ color: t.danger, fontSize: 14, lineHeight: 21 }}>{delErr}</Text> : null}
       {notice ? <Text style={{ color: t.muted, fontSize: 14, lineHeight: 21 }}>{notice}</Text> : null}
       <Sheet open={effortOpen} onClose={() => setEffortOpen(false)} title="How hard your agent thinks">
         {EFFORTS.map((e) => <Row key={e.id} label={e.name} sub={e.blurb} selected={e.id === effort} onPress={() => { setEffort(e.id); setAgentChoice({ effort: e.id }); setEffortOpen(false); }} />)}
@@ -134,7 +139,7 @@ export default function Agents() {
         <View style={{ gap: 6 }}><Text style={{ color: t.muted, fontSize: 13 }}>What is it good at?</Text><TextInput value={role} onChangeText={setRole} maxLength={80} placeholder="For example fashion lookbooks" placeholderTextColor={t.placeholder} style={field} /></View>
         <View style={{ gap: 6 }}><Text style={{ color: t.muted, fontSize: 13 }}>How should it behave?</Text><TextInput value={instructions} onChangeText={setInstructions} maxLength={1500} multiline placeholder="Tone, focus, what to ask first, what to avoid…" placeholderTextColor={t.placeholder} style={[field, { minHeight: 120, textAlignVertical: "top" }]} /></View>
         <AgentKnowledge items={staged} onAdd={stage} onRemove={(key) => setStaged((l) => l.filter((i) => i.key !== key))} />
-        <Text style={{ color: t.muted, fontSize: 13, lineHeight: 18 }}>Your agent follows these notes inside Eclipse's rules: it can only propose, and nothing is made or charged until you press a button. You can have up to 5.</Text>
+        <Text style={{ color: t.muted, fontSize: 13, lineHeight: 18 }}>Your agent follows these notes inside Eclipse&apos;s rules: it can only propose, and nothing is made or charged until you press a button. You can have up to 5.</Text>
         {err ? <Text style={{ color: t.danger, fontSize: 14 }}>{err}</Text> : null}
         <Pressable onPress={save} disabled={busy || name.trim().length < 2 || instructions.trim().length < 10} style={{ height: 44, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: busy || name.trim().length < 2 || instructions.trim().length < 10 ? 0.5 : 1 }}><Text style={{ color: t.onAccent, fontSize: 15, fontWeight: "500" }}>{busy ? "Saving…" : "Save agent"}</Text></Pressable>
       </Sheet>
