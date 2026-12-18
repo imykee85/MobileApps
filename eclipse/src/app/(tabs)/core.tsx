@@ -39,7 +39,7 @@ export default function Core() {
   const [text, setText] = useDraftText("core");
   const { model, setModel } = useConnectModel();
   const [sheet, setSheet] = useState<"" | "model" | "history" | "add">("");
-  const [history, setHistory] = useState<{ id: string; title: string }[]>([]);
+  const [history, setHistory] = useState<{ id: string; title: string; updatedAt?: string }[]>([]);
   const [pics, setPics] = useState<PicPick[]>([]);
   const [picking, setPicking] = useState(false);
   // Add a file, like the website: a picture, a video (kept as one of your videos, watched by Core) or a text document (kept with the message, up to 4).
@@ -53,7 +53,7 @@ export default function Core() {
   const [atlasOpen, setAtlasOpen] = useState(false);
   useFloatingAtlas(agentOn && !atlasOpen, () => setAtlasOpen(true));
   const mic = useDictation(text, setText, setNote);
-  useEffect(() => { if (sheet === "history") api.get<{ chats: { id: string; title: string }[] }>("/api/connect/chats").then((r) => setHistory(r.chats ?? [])).catch(() => {}); }, [sheet, api]);
+  useEffect(() => { if (sheet === "history") api.get<{ chats: { id: string; title: string; updatedAt?: string }[] }>("/api/connect/chats").then((r) => setHistory(r.chats ?? [])).catch(() => {}); }, [sheet, api]);
   const { start, chat: chatParam, attach } = useLocalSearchParams<{ start?: string; chat?: string; attach?: string }>();
   // Open an earlier chat (?chat=), or send a message handed over by Skills or Tools (?start=, with pictures picked there in ?attach=), once.
   const handled = useRef("");
@@ -182,7 +182,7 @@ export default function Core() {
       </View>
       <ChatView lines={chat.lines} busy={chat.busy} empty={empty} onEdit={editLine} />
       <Sheet open={sheet === "model"} onClose={() => setSheet("")} title="Choose a model">{MODELS.map((m) => <Row key={m.id} label={m.tag ? `${m.name} · ${m.tag}` : m.name} sub={m.blurb} selected={m.id === model.id} left={m.id === "auto" ? <Gauge size={20} color={t.fg} /> : <Text style={{ color: t.fg, fontWeight: "700", fontSize: 16, width: 20, textAlign: "center" }}>{m.vendor.slice(0, 1).toUpperCase()}</Text>} right={m.id === model.id ? <Check size={18} color={t.accent} /> : undefined} onPress={() => { setModel(m.id); setSheet(""); }} />)}</Sheet>
-      <Sheet open={sheet === "history"} onClose={() => setSheet("")} title="History" tall>{history.length ? history.map((h) => <Row key={h.id} label={h.title || "Untitled chat"} onPress={() => { void chat.open(h.id); setSheet(""); }} right={<Pressable accessibilityLabel={`Delete ${h.title}`} hitSlop={8} onPress={() => Alert.alert(`Delete “${h.title}”?`, "This cannot be undone.", [{ text: "Cancel", style: "cancel" }, { text: "Delete", style: "destructive", onPress: () => { setHistory((l) => l.filter((x) => x.id !== h.id)); api.del(`/api/connect/chats/${h.id}`).catch(() => setNote("Could not delete that chat.")); } }])} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Trash2 size={16} color={t.muted} /></Pressable>} />) : <Muted>No chats yet. Start one from Core and it will be saved here.</Muted>}</Sheet>
+      <Sheet open={sheet === "history"} onClose={() => setSheet("")} title="History" tall>{history.length ? history.map((h) => <Row key={h.id} label={h.title || "Untitled chat"} sub={h.updatedAt ? new Date(h.updatedAt).toLocaleString() : undefined} onPress={() => { void chat.open(h.id); setSheet(""); }} right={<Pressable accessibilityLabel={`Delete ${h.title}`} hitSlop={8} onPress={() => Alert.alert(`Delete “${h.title}”?`, "This cannot be undone.", [{ text: "Cancel", style: "cancel" }, { text: "Delete", style: "destructive", onPress: () => { setHistory((l) => l.filter((x) => x.id !== h.id)); api.del(`/api/connect/chats/${h.id}`).catch(() => setNote("Could not delete that chat.")); } }])} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Trash2 size={16} color={t.muted} /></Pressable>} />) : <Muted>No chats yet. Start one from Core and it will be saved here.</Muted>}</Sheet>
       <AttachmentViewer item={viewing} onClose={() => setViewing(null)} />
       <VideoRefsSheet open={picking} onClose={() => setPicking(false)} title="Ingredients" projectId={current?.id} pics={pics} onPics={(l) => setPics(l.slice(0, MAX_ATTACH))} picMax={MAX_ATTACH} clips={[]} onClips={() => {}} clipMax={0} sounds={[]} onSounds={() => {}} soundMax={0} />
       <AtlasPanel open={atlasOpen} onClose={() => setAtlasOpen(false)} />

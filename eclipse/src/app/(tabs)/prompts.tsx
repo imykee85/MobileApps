@@ -209,8 +209,8 @@ export default function Prompts() {
           <View style={{ marginTop: 10, borderWidth: 1, borderColor: t.line2, borderRadius: 18, backgroundColor: t.card, padding: 8 }}>
             {past.length === 0 ? <Text style={{ color: t.muted, fontSize: 14, padding: 10 }}>No earlier chats yet. Press New chat to keep this one and start another.</Text> : past.map((c) => (
               <View key={c.id} style={{ flexDirection: "row", alignItems: "center" }}>
-                <Pressable onPress={() => openPast(c.id)} style={{ flex: 1, padding: 10 }}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }} numberOfLines={1}>{c.title}</Text><Text style={{ color: t.muted2, fontSize: 12 }}>{new Date(c.at).toLocaleDateString(undefined, { day: "numeric", month: "short" })} · {c.messages.filter((m) => m.role === "user").length} messages</Text></Pressable>
-                <Pressable accessibilityLabel="Delete" onPress={() => savePast(past.filter((x) => x.id !== c.id))} hitSlop={8} style={{ padding: 10 }}><Trash2 size={14} color={t.muted} /></Pressable>
+                <Pressable onPress={() => openPast(c.id)} style={{ flex: 1, padding: 10 }}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }} numberOfLines={1}>{c.title}</Text><Text style={{ color: t.muted2, fontSize: 12 }}>{new Date(c.at).toLocaleDateString(undefined, { day: "numeric", month: "short" })} · {c.messages.filter((m) => m.role === "user").length} message{c.messages.filter((m) => m.role === "user").length === 1 ? "" : "s"}</Text></Pressable>
+                <Pressable accessibilityLabel={`Delete ${c.title}`} onPress={() => savePast(past.filter((x) => x.id !== c.id))} hitSlop={8} style={{ padding: 10 }}><Trash2 size={14} color={t.muted} /></Pressable>
               </View>
             ))}
           </View>
