@@ -211,7 +211,7 @@ export default function Dashboard() {
                     <View ref={(r) => { dotRefs.current[p.id] = r as unknown as { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void } | null; }}><Pressable hitSlop={10} accessibilityLabel={`More options for ${p.name}`} onPress={() => dotRefs.current[p.id]?.measureInWindow((x, y, w, h) => setPop({ p, x, y: y + h, w }))}><MoreHorizontal size={20} color={fInk} /></Pressable></View>
                   </View>
                   <View style={{ height: 1, backgroundColor: "rgba(11,58,92,.25)" }} />
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><Clock size={16} color={fInk} /><RNText style={{ color: fInk, fontSize: 11 / SCALE }}>Last edited {ago(p.updatedAt)}</RNText></View>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><Clock size={16} color={fInk} /><RNText style={{ color: fInk, fontSize: 12 / SCALE }}>Last edited {ago(p.updatedAt)}</RNText></View>
                 </View>
               </Pressable>
             ))}
@@ -276,7 +276,7 @@ export default function Dashboard() {
         <Row2 gap={16}>
           <ToolCard title="Generate an image" onPress={() => router.push("/image")}><Image source={{ uri: site("/dashboard/tools-image.jpg") }} style={StyleSheet.absoluteFill} contentFit="cover" /></ToolCard>
           <ToolCard title="Generate a video" onPress={() => router.push("/video")}><LoopClip src="/dashboard/generate-card.mp4" poster="/dashboard/generate-card-poster.jpg" style={StyleSheet.absoluteFill} /></ToolCard>
-          <ToolCard title="Agentic Assistance" onPress={() => router.push("/core")}><Image source={{ uri: site("/dashboard/agentic-image.jpg") }} style={StyleSheet.absoluteFill} contentFit="cover" /></ToolCard>
+          <ToolCard title="Agentic Assistance" onPress={() => router.push("/agents")}><Image source={{ uri: site("/dashboard/agentic-image.jpg") }} style={StyleSheet.absoluteFill} contentFit="cover" /></ToolCard>
         </Row2>
       </Sec>
 
