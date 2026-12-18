@@ -62,6 +62,9 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
   const [draft, setDraft] = useState<Pt[]>([]);
   const [lastOp, setLastOp] = useState<EditOp>("prompt");
   const [box, setBox] = useState({ w: 300, h: 300 });
+  // The picture area has one fixed height (ends above the buttons, so the sheet does not scroll); the picture is fitted inside it at its own proportions.
+  const PICTURE_H = 692; // design units: about 519 pt on a 428 pt-wide iPhone
+  const [stage, setStage] = useState({ w: 0, h: 0 });
   const root = steps[0]?.id ?? cur.id;
   const [origUrl, setOrigUrl] = useState<string | null>(null);
   useEffect(() => { if (!compare) return; if (root === cur.id) { setOrigUrl(cur.imageUrl); return; } api.get<{ imageUrl?: string }>(`/api/generations/${root}`).then((d) => setOrigUrl(d.imageUrl ?? null)).catch(() => {}); }, [compare, root, cur.id, cur.imageUrl, api]);
@@ -84,6 +87,8 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
   const issue = problem(op, text, pins, hasSel);
   const selecting = mode === "retouch" && !hand;
   const ratio = cur.width && cur.height ? cur.width / cur.height : 1;
+  const fitW = Math.min(stage.w || 300, (stage.h || PICTURE_H) * ratio);
+  const fitH = fitW / ratio;
 
   // ---- the picture view: a transformed frame inside a fixed box; touches are mapped back to 0..1 of the picture ----
   const live = useRef({ selecting, tool, size, z, pan, hand, mode, tab, box, pins });
@@ -232,7 +237,8 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
 
             {seg([{ id: "edit", label: EDIT_NAME, icon: <Pencil size={15} color={mode === "edit" ? t.bg : t.fg} /> }, { id: "retouch", label: RETOUCH_NAME, icon: <Bandage size={15} color={mode === "retouch" ? t.bg : t.fg} /> }], (id) => mode === id, (id) => setMode(id as Mode), true)}
 
-            <View style={{ alignSelf: "center", width: "100%", maxWidth: 300 * Math.max(0.6, Math.min(1.4, ratio)), aspectRatio: ratio, borderRadius: 16, overflow: "hidden", backgroundColor: t.input }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width || 300, h: e.nativeEvent.layout.height || 300 })} {...responder.panHandlers}>
+            <View onLayout={(e) => setStage({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={{ height: PICTURE_H, width: "100%", alignItems: "center", justifyContent: "center" }}>
+            <View style={{ width: fitW, height: fitH, borderRadius: 16, overflow: "hidden", backgroundColor: t.input }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width || 300, h: e.nativeEvent.layout.height || 300 })} {...responder.panHandlers}>
               <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: W, height: H, transform: [{ translateX: pan.x }, { translateY: pan.y }, { scale: z }] }}>
                 {stageUri ? <Image source={{ uri: stageUri }} style={{ width: W, height: H }} contentFit="fill" /> : null}
                 {overUri ? <Image source={{ uri: overUri }} style={{ position: "absolute", left: 0, top: 0, width: W, height: H }} contentFit="fill" /> : null}
@@ -255,6 +261,7 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
                 <Pressable accessibilityLabel="Zoom in" onPress={() => zoomBy(1.3)} style={{ width: 26, height: 26, alignItems: "center", justifyContent: "center" }}><ZoomIn size={15} color="#f4f1ed" /></Pressable>
                 <Pressable accessibilityLabel="Move the picture" onPress={() => setHand((v) => !v)} style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: hand ? t.accent : "transparent" }}><Hand size={15} color="#f4f1ed" /></Pressable>
                 <Pressable accessibilityLabel="Compare with the original" onPress={() => setCompare((v) => !v)} style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: compare ? t.accent : "transparent" }}><Columns2 size={15} color="#f4f1ed" /></Pressable>
+              </View>
               </View>
             </View>
 
