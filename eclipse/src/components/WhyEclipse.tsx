@@ -1,4 +1,5 @@
-import { Play, X } from "lucide-react-native";
+import { Play } from "lucide-react-native";
+import { CloseButton } from "@/components/CloseButton";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useEffect, useState } from "react";
 import { File as FsFile, Paths } from "expo-file-system";
@@ -39,9 +40,7 @@ function Film({ onClose }: { onClose: () => void }) {
           {/* two empty lines under the last section so its text does not run into the edge of the phone */}
           <View style={{ height: 64 }} />
         </ScrollView>
-        <Pressable accessibilityLabel="Close" onPress={onClose} hitSlop={10} style={{ position: "absolute", top: insets.top + 8, right: 16, width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(0,0,0,0.12)", alignItems: "center", justifyContent: "center", zIndex: 5 }}>
-          <X size={24} color="#111" />
-        </Pressable>
+        <CloseButton onPress={onClose} style={{ position: "absolute", top: insets.top + 8, right: 16, zIndex: 5 }} />
       </View>
     </ScaleView>
   );

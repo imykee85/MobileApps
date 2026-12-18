@@ -1,6 +1,7 @@
+import { CloseButton } from "@/components/CloseButton";
 import { useRouter, usePathname, type Href } from "expo-router";
 import { useUser } from "@clerk/expo";
-import { Bell, Box, ChevronDown, Clapperboard, FolderOpen, Images, Layers, LayoutDashboard, Lightbulb, MessageSquareText, Mic, Settings, Workflow, X } from "lucide-react-native";
+import { Bell, Box, ChevronDown, Clapperboard, FolderOpen, Images, Layers, LayoutDashboard, Lightbulb, MessageSquareText, Mic, Settings, Workflow } from "lucide-react-native";
 import { useEffect, useState, type ReactNode } from "react";
 import { Animated, Modal, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -101,7 +102,7 @@ export function SideDrawer({ open, onClose }: { open: boolean; onClose: () => vo
               <Text numberOfLines={1} style={{ color: t.fg, fontSize: 16, fontWeight: "600", lineHeight: 21 }}>{name}</Text>
               <Text style={{ color: t.muted2, fontSize: 13, lineHeight: 17 }}>Trial plan</Text>
             </View>
-            <Pressable accessibilityLabel="Close menu" onPress={onClose} hitSlop={8} style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}><X size={20} color={t.fg} /></Pressable>
+            <CloseButton label="Close menu" onPress={onClose} />
           </View>
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 12, paddingTop: 2 }}>
             <Section items={utilities} go={go} here={here} />

@@ -1,3 +1,4 @@
+import { CloseButton } from "@/components/CloseButton";
 import { pickDeviceDocs } from "@/lib/device-pick";
 import { AgentBall } from "@/components/NavIcons";
 import { useFloatingAtlas } from "@/lib/atlas/float";
@@ -374,7 +375,7 @@ export default function DesignStudio() {
         {tab === "3d" && local && !making ? (
           <View style={{ alignSelf: "stretch", flexDirection: "row", alignItems: "center", gap: 8 }}>
             <Text numberOfLines={1} style={{ color: t.fg, fontSize: 16, fontWeight: "600", flex: 1 }}>{local.name} <Text style={{ color: t.muted, fontSize: 13, fontWeight: "400" }}>on this device only</Text></Text>
-            <Pressable accessibilityLabel="Close" onPress={() => setLocal(null)} style={{ padding: 6 }}><X size={16} color={t.fg} /></Pressable>
+            <CloseButton onPress={() => setLocal(null)} />
           </View>
         ) : null}
         {tab === "3d" && local && !making ? (
@@ -459,7 +460,7 @@ export default function DesignStudio() {
       <Sheet open={sheet === "model"} onClose={() => { setSheet(""); setMq(""); }} tall>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
           <Text style={{ color: t.fg, fontSize: 18, fontWeight: "700" }}>3D model</Text>
-          <Pressable accessibilityLabel="Close" onPress={() => { setSheet(""); setMq(""); }} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}><X size={18} color={t.fg} /></Pressable>
+          <CloseButton onPress={() => { setSheet(""); setMq(""); }} />
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 42, paddingHorizontal: 12, borderRadius: 21, borderWidth: 1, borderColor: t.line, backgroundColor: t.input }}>
           <Search size={16} color={t.muted} />

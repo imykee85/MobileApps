@@ -1,3 +1,4 @@
+import { CloseButton } from "@/components/CloseButton";
 import { pickFromDevice } from "@/lib/device-pick";
 import { Image } from "expo-image";
 import { Modal, Pressable, View } from "react-native";
@@ -5,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Text, TextInput } from "@/components/AppText";
 import { ScaleView } from "@/components/ScaleView";
 import { askRights } from "@/components/RightsGate";
-import { X } from "lucide-react-native";
+
 import { errText } from "@/lib/api";
 import { useSendPicture, type UploadedPicture } from "@/lib/pick-upload";
 import { useSession } from "@/lib/session";
@@ -59,7 +60,7 @@ export function IngredientDialog({ open, initial, kinds = ["character", "product
         <Pressable style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: "rgba(0,0,0,0.66)" }} onPress={() => !busy && onClose()} />
         <View pointerEvents="box-none" style={{ flex: 1, justifyContent: "center", padding: 16 }}>
           <View style={{ gap: 14, padding: 24, borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.bg }}>
-            <Pressable accessibilityLabel="Close" onPress={onClose} disabled={busy} hitSlop={8} style={{ position: "absolute", top: 12, right: 12, zIndex: 2, width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><X size={18} color={t.fg} /></Pressable>
+            <CloseButton onPress={onClose} disabled={busy} style={{ position: "absolute", top: 12, right: 12, zIndex: 2 }} />
             <Text style={{ color: t.fg, fontSize: 22, fontWeight: "700", paddingRight: 44 }}>{kinds.length > 1 ? "Add an ingredient" : "Add a picture"}</Text>
             {kinds.length > 1 ? <View style={{ flexDirection: "row", gap: 8 }}>
               {kinds.map((k) => (

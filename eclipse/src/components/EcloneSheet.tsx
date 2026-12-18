@@ -1,4 +1,5 @@
-import { X } from "lucide-react-native";
+import { CloseButton } from "@/components/CloseButton";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { Image } from "expo-image";
@@ -49,7 +50,7 @@ export function EcloneSheet({ open, onClose, sourceId, sourceLabel, pictureIds, 
   const head = (sub: string) => (
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
       <View style={{ flex: 1 }}><Text style={{ color: t.fg, fontSize: 18, fontWeight: "700" }}>{FEATURE_NAME}</Text><Text numberOfLines={1} style={{ color: t.muted, fontSize: 13 }}>{sub}</Text></View>
-      <Pressable accessibilityLabel="Close" onPress={onClose} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}><X size={18} color={t.fg} /></Pressable>
+      <CloseButton onPress={onClose} />
     </View>
   );
   if (run) {

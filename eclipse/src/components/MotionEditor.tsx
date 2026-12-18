@@ -1,3 +1,4 @@
+import { CloseButton } from "@/components/CloseButton";
 import { Alert } from "@/components/AppAlert";
 import { ArrowLeft, Download, MessageSquarePlus, Pause, Pencil, Play, Repeat, Send, Shuffle, Square, Star, Trash2, X } from "lucide-react-native";
 import type { ToolDef } from "@/lib/atlas/tools";
@@ -196,7 +197,7 @@ export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, u
         <View style={{ flex: 1 }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
             <Text style={{ color: t.fg, fontSize: 13, fontWeight: "600" }}>v{other.n}</Text>
-            <Pressable accessibilityLabel="Stop comparing" onPress={() => setCmp(null)} hitSlop={10}><X size={14} color={t.fg} /></Pressable>
+            <CloseButton label="Stop comparing" onPress={() => setCmp(null)} style={{ width: 30, height: 30, borderRadius: 15 }} />
           </View>
           <View style={{ width: "100%", aspectRatio: other.aspect.split(":").map(Number)[0] / other.aspect.split(":").map(Number)[1], borderRadius: 16, overflow: "hidden", borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
             <MotionPlayer ref={player2} spec={spec2} audio={null} token={token} />
