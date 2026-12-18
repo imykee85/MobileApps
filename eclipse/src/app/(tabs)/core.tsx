@@ -9,6 +9,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { ChatView } from "@/components/ChatView";
 import { AtlasPair, PromptDock, RoundBtn } from "@/components/PromptDock";
 import { Page } from "@/components/Shell";
+import { AttachmentViewer, type Viewed } from "@/components/AttachmentViewer";
 import { VideoRefsSheet, type PicPick } from "@/components/VideoRefsSheet";
 import { Muted, Row, Sheet } from "@/components/kit";
 import { errText, useApi } from "@/lib/api";
@@ -44,6 +45,8 @@ export default function Core() {
   // Add a file, like the website: a picture, a video (kept as one of your videos, watched by Core) or a text document (kept with the message, up to 4).
   const [docs, setDocs] = useState<{ name: string; text: string }[]>([]);
   const [clip, setClip] = useState<{ id: string; name: string } | null>(null);
+  const [viewing, setViewing] = useState<Viewed | null>(null);
+  async function openClip() { if (!clip) return; const src = await api.authSource(`/api/generations/${clip.id}/file`); setViewing({ kind: "video", uri: src.uri, headers: src.headers as Record<string, string>, name: clip.name }); }
   const [uploading, setUploading] = useState(false);
   const [note, setNote] = useState("");
   const [agentOn, setAgentOn] = useState(false);
@@ -137,11 +140,21 @@ export default function Core() {
             <Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>Connectors</Text>
           </Pressable>
         </ScrollView>
-        {pics.length ? <View style={{ flexDirection: "row", gap: 8 }}>{pics.map((p) => <Pressable key={p.id} onPress={() => setPics(pics.filter((x) => x.id !== p.id))}><View style={{ width: 52, height: 52, borderRadius: 10, backgroundColor: t.card, overflow: "hidden" }}><View style={{ flex: 1, backgroundColor: t.input }} />{p.url ? <PicImg uri={p.url} /> : null}</View></Pressable>)}</View> : null}
+        {pics.length ? <View style={{ flexDirection: "row", gap: 8 }}>{pics.map((p) => (
+          <View key={p.id} style={{ width: 52, height: 52 }}>
+            <Pressable accessibilityLabel={`Open ${p.label}`} onPress={() => setViewing({ kind: "picture", uri: p.url, name: p.label })} style={{ width: 52, height: 52, borderRadius: 10, backgroundColor: t.card, overflow: "hidden" }}><View style={{ flex: 1, backgroundColor: t.input }} />{p.url ? <PicImg uri={p.url} /> : null}</Pressable>
+            <Pressable accessibilityLabel={`Remove ${p.label}`} onPress={() => setPics(pics.filter((x) => x.id !== p.id))} hitSlop={6} style={{ position: "absolute", right: -4, top: -4, width: 20, height: 20, borderRadius: 10, backgroundColor: t.card, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><X size={12} color={t.fg} /></Pressable>
+          </View>
+        ))}</View> : null}
         {docs.length || clip || uploading ? (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {uploading ? <Muted>Adding the video…</Muted> : null}
-            {clip ? <Pressable accessibilityLabel={`Remove ${clip.name}`} onPress={() => setClip(null)} style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}><Text style={{ color: t.fg, fontSize: 14 }} numberOfLines={1}>{`Video: ${clip.name}`}</Text><X size={12} color={t.muted} /></Pressable> : null}
+            {clip ? (
+              <View style={{ flexDirection: "row", alignItems: "center", minHeight: 36, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
+                <Pressable accessibilityLabel={`Open video ${clip.name}`} onPress={() => void openClip()} style={{ flexDirection: "row", alignItems: "center", minHeight: 36, paddingLeft: 12, paddingRight: 4, maxWidth: 240 }}><Text style={{ color: t.fg, fontSize: 14 }} numberOfLines={1}>{`Video: ${clip.name}`}</Text></Pressable>
+                <Pressable accessibilityLabel={`Remove ${clip.name}`} onPress={() => setClip(null)} hitSlop={6} style={{ paddingHorizontal: 10, minHeight: 36, justifyContent: "center" }}><X size={12} color={t.muted} /></Pressable>
+              </View>
+            ) : null}
             {docs.map((d, k) => <Pressable key={`${d.name}-${k}`} accessibilityLabel={`Remove ${d.name}`} onPress={() => setDocs((l) => l.filter((_, n) => n !== k))} style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}><Text style={{ color: t.fg, fontSize: 14 }} numberOfLines={1}>{d.name}</Text><X size={12} color={t.muted} /></Pressable>)}
           </View>
         ) : null}
@@ -165,6 +178,7 @@ export default function Core() {
       <ChatView lines={chat.lines} busy={chat.busy} empty={empty} onEdit={editLine} />
       <Sheet open={sheet === "model"} onClose={() => setSheet("")} title="Choose a model">{MODELS.map((m) => <Row key={m.id} label={m.tag ? `${m.name} · ${m.tag}` : m.name} sub={m.blurb} selected={m.id === model.id} left={m.id === "auto" ? <Gauge size={20} color={t.fg} /> : <Text style={{ color: t.fg, fontWeight: "700", fontSize: 16, width: 20, textAlign: "center" }}>{m.vendor.slice(0, 1).toUpperCase()}</Text>} right={m.id === model.id ? <Check size={18} color={t.accent} /> : undefined} onPress={() => { setModel(m.id); setSheet(""); }} />)}</Sheet>
       <Sheet open={sheet === "history"} onClose={() => setSheet("")} title="History" tall>{history.length ? history.map((h) => <Row key={h.id} label={h.title || "Untitled chat"} onPress={() => { void chat.open(h.id); setSheet(""); }} right={<Pressable accessibilityLabel={`Delete ${h.title}`} hitSlop={8} onPress={() => Alert.alert(`Delete “${h.title}”?`, "This cannot be undone.", [{ text: "Cancel", style: "cancel" }, { text: "Delete", style: "destructive", onPress: () => { setHistory((l) => l.filter((x) => x.id !== h.id)); api.del(`/api/connect/chats/${h.id}`).catch(() => setNote("Could not delete that chat.")); } }])} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Trash2 size={16} color={t.muted} /></Pressable>} />) : <Muted>No chats yet. Start one from Core and it will be saved here.</Muted>}</Sheet>
+      <AttachmentViewer item={viewing} onClose={() => setViewing(null)} />
       <VideoRefsSheet open={picking} onClose={() => setPicking(false)} title="Ingredients" projectId={current?.id} pics={pics} onPics={(l) => setPics(l.slice(0, MAX_ATTACH))} picMax={MAX_ATTACH} clips={[]} onClips={() => {}} clipMax={0} sounds={[]} onSounds={() => {}} soundMax={0} />
       <AtlasPanel open={atlasOpen} onClose={() => setAtlasOpen(false)} />
     </Page>

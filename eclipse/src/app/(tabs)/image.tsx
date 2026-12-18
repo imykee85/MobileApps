@@ -8,6 +8,7 @@ import { ArrowRight, ArrowUp, Camera as CameraIcon, Eraser, Pencil, ScanFace, Su
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
+import { AttachmentViewer, type Viewed } from "@/components/AttachmentViewer";
 import { Image } from "expo-image";
 import { Page } from "@/components/Shell";
 import { RenderDetails, ratioOf } from "@/components/RenderDetails";
@@ -68,6 +69,7 @@ export default function ImageStudio() {
   const [prompt, setPrompt] = useState(carried ?? "");
   useEffect(() => { if (carried) setPrompt(carried); }, [carried]);
   const [refs, setRefs] = useState<Ref[]>([]);
+  const [viewing, setViewing] = useState<Viewed | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sheet, setSheet] = useState<"" | "model" | "ratio" | "refs">("");
@@ -374,7 +376,7 @@ export default function ImageStudio() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {refs.map((r, i) => (
               <View key={r.id}>
-                <Tile size={44} uri={r.imageUrl} />
+                <Pressable accessibilityLabel={`Open picture ${i + 1}`} onPress={() => setViewing({ kind: "picture", uri: r.imageUrl, name: `Picture ${i + 1}` })}><Tile size={44} uri={r.imageUrl} /></Pressable>
                 <View style={{ position: "absolute", left: 3, bottom: 3, minWidth: 14, height: 14, borderRadius: 7, backgroundColor: "rgba(0,0,0,.65)", alignItems: "center", justifyContent: "center", paddingHorizontal: 3 }}><Text style={{ color: "#fff", fontSize: 11, fontWeight: "600" }}>{i + 1}</Text></View>
                 <Pressable onPress={() => setRefs((x) => x.filter((y) => y.id !== r.id))} style={{ position: "absolute", top: -4, right: -4, backgroundColor: t.card, borderRadius: 10, borderWidth: 1, borderColor: t.line2, padding: 2 }}><X size={10} color={t.fg} /></Pressable>
                 {refs.length > 1 ? (
@@ -463,6 +465,7 @@ export default function ImageStudio() {
       {soulVersion ? <SoulIdSheet open={soulOpen} version={soulVersion} selected={soul?.id ?? null} strength={soulStrength} onPick={pickSoul} onStrength={setSoulStrength} onClose={() => setSoulOpen(false)} /> : null}
       <IngredientDialog open={addingPic} initial="product" onClose={() => setAddingPic(false)} onDone={pictureAdded} />
       <RenderDetails collapsible item={open} onClose={() => setOpen(null)} onChanged={reload} />
+    <AttachmentViewer item={viewing} onClose={() => setViewing(null)} />
     </Page>
   );
 }

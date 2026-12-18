@@ -1,4 +1,5 @@
 import { pickDeviceDocs } from "@/lib/device-pick";
+import { AttachmentViewer, type Viewed } from "@/components/AttachmentViewer";
 import { useFloatingAtlas } from "@/lib/atlas/float";
 import * as Clipboard from "expo-clipboard";
 import * as DocumentPicker from "expo-document-picker";
@@ -53,6 +54,9 @@ export default function TreatmentScreen() {
   const [more, setMore] = useState(false);
   const [files, setFiles] = useState<{ name: string; text?: string; pdf?: string }[]>([]);
   const [pics, setPics] = useState<Pic[]>([]);
+  const [viewing, setViewing] = useState<Viewed | null>(null);
+  // A picture added to the chat opens at full size; pictures from Assets come through the signed-in file route.
+  async function openPic(p: Pic) { const src = await api.authSource(`/api/${p.type === "upload" ? "uploads" : "generations"}/${p.id}/file`); setViewing({ kind: "picture", uri: src.uri, headers: src.headers as Record<string, string>, name: p.label }); }
   const [pickRole, setPickRole] = useState<string | null>(null); // Character, Product, Location or Style: opens the website's picker for that role
   const [links, setLinks] = useState<string[]>([]);
   const [linkOpen, setLinkOpen] = useState(false);
@@ -149,7 +153,12 @@ export default function TreatmentScreen() {
       above={(files.length || pics.length || links.length || linkOpen) ? (
         <View style={{ gap: 8 }}>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-            {pics.map((p, i) => <Pressable key={p.id} onPress={() => setPics(pics.filter((_, j) => j !== i))} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input }}><Text style={{ color: t.fg2, fontSize: 13 }}>{p.role}</Text><X size={13} color={t.muted} /></Pressable>)}
+            {pics.map((p, i) => (
+              <View key={p.id} style={{ flexDirection: "row", alignItems: "center", height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input }}>
+                <Pressable accessibilityLabel={`Open ${p.label}`} onPress={() => void openPic(p)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingLeft: 10, paddingRight: 4 }}><Text style={{ color: t.fg2, fontSize: 13 }}>{p.role}</Text></Pressable>
+                <Pressable accessibilityLabel={`Remove ${p.label}`} onPress={() => setPics(pics.filter((_, j) => j !== i))} hitSlop={6} style={{ paddingHorizontal: 8, height: 30, justifyContent: "center" }}><X size={13} color={t.muted} /></Pressable>
+              </View>
+            ))}
             {links.map((l, i) => <Pressable key={l} onPress={() => setLinks(links.filter((_, j) => j !== i))} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input, maxWidth: 220 }}><Link2 size={13} color={t.muted} /><Text numberOfLines={1} style={{ color: t.fg2, fontSize: 13, flexShrink: 1 }}>{l.replace(/^https?:\/\//, "")}</Text><X size={13} color={t.muted} /></Pressable>)}
             {files.map((f, i) => <Pressable key={f.name + i} onPress={() => setFiles(files.filter((_, j) => j !== i))} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input, maxWidth: 220 }}><FileText size={13} color={t.muted} /><Text numberOfLines={1} style={{ color: t.fg2, fontSize: 13, flexShrink: 1 }}>{f.name}</Text><X size={13} color={t.muted} /></Pressable>)}
           </View>
@@ -217,6 +226,7 @@ export default function TreatmentScreen() {
         <Row label="Start a new treatment" onPress={() => { newPlan(); setMore(false); }} left={<Trash2 size={18} color={t.fg} />} />
       </Sheet>
       <AtlasPanel open={atlasOpen} onClose={() => setAtlasOpen(false)} />
+    <AttachmentViewer item={viewing} onClose={() => setViewing(null)} />
     </Page>
   );
 }

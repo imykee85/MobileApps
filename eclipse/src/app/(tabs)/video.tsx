@@ -21,6 +21,7 @@ import { Page } from "@/components/Shell";
 import { RenderDetails, ratioOf } from "@/components/RenderDetails";
 import { Chip, Muted, Row, Sheet, Tile } from "@/components/kit";
 import { ApiError, errText, useApi } from "@/lib/api";
+import { AttachmentViewer, type Viewed } from "@/components/AttachmentViewer";
 import { useRenders } from "@/lib/hooks";
 import { usePickPicture } from "@/lib/pick-upload";
 import { resolveMentions } from "@/lib/mentions";
@@ -47,6 +48,9 @@ type Shot = { prompt: string; duration: number };
 export default function VideoStudio() {
   const t = useTheme();
   const api = useApi();
+  const [viewing, setViewing] = useState<Viewed | null>(null);
+  async function openClip(id: string, label: string) { const src = await api.authSource(`/api/generations/${id}/file`); setViewing({ kind: "video", uri: src.uri, headers: src.headers as Record<string, string>, name: label }); }
+  async function openSound(id: string, label: string) { const src = await api.authSource(`/api/audio/${id}/file`); setViewing({ kind: "audio", uri: src.uri, headers: src.headers as Record<string, string>, name: label }); }
   const router = useRouter();
   const pick = usePickPicture();
   const { current } = useSession();
@@ -352,20 +356,20 @@ export default function VideoStudio() {
       <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.box, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10, gap: 10 }}>
         {start || end || refs.length || vrefs.length || arefs.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingTop: 6 }} style={{ flexGrow: 0 }}>
-            {[...(start ? [{ k: "start", tag: mc ? "Picture" : "Start", url: start.url, rm: () => setStart(null) }] : []), ...(end ? [{ k: "end", tag: "End", url: end.url, rm: () => setEnd(null) }] : []),
-              ...refs.map((r, n) => ({ k: `r${r.id}`, tag: String(n + 1), url: r.url, rm: () => setRefs((l) => l.filter((x) => x.id !== r.id)) })),
-              ...vrefs.map((v, n) => ({ k: `v${v.id}`, tag: mc ? "Motion" : `V${n + 1}`, url: v.url, rm: () => setVrefs((l) => l.filter((x) => x.id !== v.id)) }))].map((a) => (
+            {[...(start ? [{ k: "start", tag: mc ? "Picture" : "Start", url: start.url, rm: () => setStart(null), open: () => setViewing({ kind: "picture", uri: start.url, name: "Start frame" }) }] : []), ...(end ? [{ k: "end", tag: "End", url: end.url, rm: () => setEnd(null), open: () => setViewing({ kind: "picture", uri: end.url, name: "End frame" }) }] : []),
+              ...refs.map((r, n) => ({ k: `r${r.id}`, tag: String(n + 1), url: r.url, rm: () => setRefs((l) => l.filter((x) => x.id !== r.id)), open: () => setViewing({ kind: "picture", uri: r.url, name: `Picture ${n + 1}` }) })),
+              ...vrefs.map((v, n) => ({ k: `v${v.id}`, tag: mc ? "Motion" : `V${n + 1}`, url: v.url, rm: () => setVrefs((l) => l.filter((x) => x.id !== v.id)), open: () => void openClip(v.id, v.label) }))].map((a) => (
               <View key={a.k} style={{ width: 54 }}>
-                <Tile size={54} uri={a.url || null} />
+                <Pressable accessibilityLabel={`Open ${a.tag}`} onPress={a.open} style={{ width: 54, height: 54 }}><Tile size={54} uri={a.url || null} /></Pressable>
                 <View style={{ position: "absolute", left: 3, bottom: 3, paddingHorizontal: 5, height: 16, borderRadius: 8, backgroundColor: "rgba(0,0,0,0.65)", justifyContent: "center" }}><Text style={{ color: "#fff", fontSize: 10, fontWeight: "700" }}>{a.tag}</Text></View>
                 <Pressable onPress={a.rm} style={{ position: "absolute", top: -4, right: -4, backgroundColor: t.card, borderRadius: 10, borderWidth: 1, borderColor: t.line2, padding: 3 }}><X size={10} color={t.fg} /></Pressable>
               </View>
             ))}
             {arefs.map((a, n) => (
-              <View key={a.id} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignSelf: "center" }}>
+              <Pressable key={a.id} accessibilityLabel={`Open sound ${a.label}`} onPress={() => void openSound(a.id, a.label)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignSelf: "center" }}>
                 <Music size={13} color={t.fg} /><Text style={{ color: t.fg, fontSize: 13, fontWeight: "700" }}>A{n + 1}</Text><Text numberOfLines={1} style={{ color: t.muted, fontSize: 13, maxWidth: 90 }}>{a.label}</Text>
                 <Pressable onPress={() => setArefs((l) => l.filter((x) => x.id !== a.id))}><X size={12} color={t.fg} /></Pressable>
-              </View>
+              </Pressable>
             ))}
           </ScrollView>
         ) : null}
@@ -482,6 +486,7 @@ export default function VideoStudio() {
       <AgentMenu open={agentMenu} onClose={() => setAgentMenu(false)} onPick={setAgentName} />
       <VideoSettingsSheet open={sheet === "settings"} onClose={() => setSheet("")} label={m.label} seed={caps.seed} seedLocked={seedLocked} onSeedLocked={setSeedLocked} seedText={seedText} onSeedText={setSeedText} seedBad={seedBad} negMax={caps.negativePrompt} negative={negative} onNegative={setNegative} cfg={caps.cfgScale} creative={creative} onCreative={setCreative} multiShot={!!caps.multiShot} shotsOn={!!shotList} onShots={(on) => setShots(on ? [{ prompt: "", duration: 3 }, { prompt: "", duration: 3 }] : null)} />
       <RenderDetails collapsible item={open} onClose={() => setOpen(null)} onChanged={reload} />
+    <AttachmentViewer item={viewing} onClose={() => setViewing(null)} />
     </Page>
   );
 }

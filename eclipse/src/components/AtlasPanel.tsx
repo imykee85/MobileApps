@@ -20,6 +20,7 @@ import type { PlanState } from "@/lib/atlas/plan";
 import type { MissionSpec, MissionView } from "@/lib/atlas/mission-spec";
 import { creditsText } from "@/lib/image-start";
 import { usePickPicture } from "@/lib/pick-upload";
+import { AttachmentViewer, type Viewed } from "@/components/AttachmentViewer";
 import { useSession } from "@/lib/session";
 import { useTheme } from "@/theme";
 
@@ -226,6 +227,14 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
   const { current } = useSession();
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
   const [viewing, setViewing] = useState<Attach | null>(null);
+  const [viewingItem, setViewingItem] = useState<Viewed | null>(null);
+  // Opens a picture or video added in the chat at full size: pictures from their own address, videos through the signed-in file route.
+  async function openAttach(a: Attach) {
+    setViewing(a);
+    if (a.kind === "picture" && a.url) { setViewingItem({ kind: "picture", uri: a.url, name: a.name }); return; }
+    const src = await api.authSource(`/api/generations/${a.id}/file`);
+    setViewingItem({ kind: "video", uri: src.uri, headers: src.headers as Record<string, string>, name: a.name });
+  }
   const [refs, setRefs] = useState<HostPicture[]>([]);
   const [nod, setNod] = useState(0);
   const list = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -264,7 +273,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
   const winH = Dimensions.get("window").height / SCALE;
   const height = kb > 0 ? Math.max(260, winH - kb - topInset - 6) : big ? winH * 0.92 : winH * 0.64;
   const act = (id: string, icon: React.ReactNode, fn: () => void) => <Pressable key={id} accessibilityLabel={id} onPress={fn} hitSlop={6}>{icon}</Pressable>;
-  const thumb = (a: Attach, size = 44) => <Pressable key={a.id} onPress={() => setViewing(a)}>{a.url ? <Image source={{ uri: a.url }} style={{ width: size, height: size, borderRadius: 8 }} contentFit="cover" /> : <View style={{ width: size, height: size, borderRadius: 8, backgroundColor: t.line }} />}</Pressable>;
+  const thumb = (a: Attach, size = 44) => <Pressable key={a.id} onPress={() => void openAttach(a)}>{a.url ? <Image source={{ uri: a.url }} style={{ width: size, height: size, borderRadius: 8 }} contentFit="cover" /> : <View style={{ width: size, height: size, borderRadius: 8, backgroundColor: t.line }} />}</Pressable>;
 
   return (
     <>
@@ -408,11 +417,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
         </ScaleView>
         </View>
       </Modal>
-      <Modal visible={!!viewing} transparent animationType="fade" onRequestClose={() => setViewing(null)}>
-        <Pressable onPress={() => setViewing(null)} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.92)", justifyContent: "center", padding: 16 }}>
-          {viewing?.url ? <Image source={{ uri: viewing.url }} style={{ width: "100%", height: "80%" }} contentFit="contain" /> : null}
-        </Pressable>
-      </Modal>
+      <AttachmentViewer item={viewingItem} onClose={() => { setViewing(null); setViewingItem(null); }} />
     </>
   );
 }
