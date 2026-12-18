@@ -59,7 +59,9 @@ export default function ImageStudio() {
   useFloatingAtlas(agentOn && !atlasOpen, () => setAtlasOpen(true));
   const [credits, setCredits] = useState<{ freeImages?: number } | null>(null);
   useEffect(() => { api.get<{ freeImages?: number }>("/api/credits").then(setCredits).catch(() => {}); }, [api]);
-  const [panel, setPanel] = useState<"" | "skin" | "light" | "cam" | "var" | "edit" | "up">("");
+  const [panelKeep, setPanelKeep] = useDraftText("image-panel");
+  const panel = panelKeep as "" | "skin" | "light" | "cam" | "var" | "edit" | "up";
+  const setPanel = (v: "" | "skin" | "light" | "cam" | "var" | "edit" | "up") => setPanelKeep(v);
   const [upAvailable, setUpAvailable] = useState(false);
   useEffect(() => { api.get<{ available?: boolean }>("/api/upscale/quote").then((d) => setUpAvailable(!!d?.available)).catch(() => {}); }, [api]);
   const [submitting, setSubmitting] = useState(false);
@@ -73,7 +75,9 @@ export default function ImageStudio() {
   const [viewing, setViewing] = useState<Viewed | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [sheet, setSheet] = useState<"" | "model" | "ratio" | "refs">("");
+  const [sheetKeep, setSheetKeep] = useDraftText("image-sheet"); // open sheet and tool panel are kept too
+  const sheet = sheetKeep as "" | "model" | "ratio" | "refs";
+  const setSheet = (v: "" | "model" | "ratio" | "refs") => setSheetKeep(v);
   const [selected, setSelected] = useState<string | null>(null);
   useEffect(() => { if (toolParam) setSelected(toolParam); }, [toolParam]);
   const [open, setOpen] = useState<Render | null>(null);

@@ -31,3 +31,9 @@ export function useFreshKeptLinks<T extends Keep>(api: Api, items: T[], set: (v:
     });
   }, [count, api, set]);
 }
+
+// A fresh signed link for one finished picture (kept sessions reopen with an old one).
+export async function freshRenderLink(api: Api, id: string): Promise<string | null> {
+  const map = await freshLinks(api);
+  return map.get(id) ?? null;
+}

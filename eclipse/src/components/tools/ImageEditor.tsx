@@ -1,4 +1,6 @@
 import { useDraftText } from "@/lib/draft";
+import { File as KeepFile, Paths } from "expo-file-system";
+import { freshRenderLink } from "@/lib/pick-refresh";
 import * as ImageManipulator from "expo-image-manipulator";
 import { Bandage, Brush, Check, ChevronDown, Columns2, Download, Hand, History, Lasso, Paperclip, Pencil, Redo2, Trash2, Undo2, X, ZoomIn, ZoomOut } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -24,6 +26,23 @@ type Tool = "brush" | "lasso";
 type Cell = { id: string | null; status: "pending" | "completed" | "failed"; error?: string; url?: string };
 type Step = { id: string; parentId: string | null; op: string; prompt: string; createdAt: string };
 type MaskModel = ImageModel & { maskEdit?: boolean };
+type Session = { sourceId: string; cur: Render; mode: Mode; tab: "prompt" | "visual"; pins: Pin[]; shapes: Shape[]; si: number; steps: Step[] };
+const SESSION_FILE = "draft-editor-session.json";
+function readSession(sourceId: string): Session | null {
+  try {
+    const f = new KeepFile(Paths.document, SESSION_FILE);
+    if (!f.exists) return null;
+    const v = JSON.parse(f.textSync()) as Session;
+    return v && v.sourceId === sourceId && v.cur ? v : null;
+  } catch { return null; }
+}
+function writeSession(sourceId: string, rest: Omit<Session, "sourceId">) {
+  try {
+    const f = new KeepFile(Paths.document, SESSION_FILE);
+    if (!f.exists) f.create();
+    f.write(JSON.stringify({ sourceId, ...rest }));
+  } catch { /* nothing to keep */ }
+}
 const OP_LABEL: Record<string, string> = { original: "Original", prompt: "Edit", visual: "Edit (pins)", replace: "Replace", erase: "Erase" };
 const MASK_W = 384;
 
@@ -32,16 +51,22 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
   const t = useTheme();
   const api = useApi();
   const pick = usePickPicture();
-  const [cur, setCur] = useState<Render>(source);
-  const [mode, setMode] = useState<Mode>("edit");
-  const [tab, setTab] = useState<"prompt" | "visual">("prompt");
+  // The editing session (picture, mode, pins, shapes, history) is kept on the phone and comes back on the same picture.
+  const [seed] = useState<Session | null>(() => readSession(source.id));
+  const [cur, setCur] = useState<Render>(seed?.cur ?? source);
+  const [mode, setMode] = useState<Mode>(seed?.mode ?? "edit");
   const [rop, setRop] = useState<"replace" | "erase">("replace");
   const [tool, setTool] = useState<Tool>("brush");
   const [toolMenu, setToolMenu] = useState(false);
   const [hand, setHand] = useState(false);
   const [size, setSize] = useState(55);
   const [text, setText] = useDraftText("editor");
-  const [pins, setPins] = useState<Pin[]>([]);
+  const [tab, setTab] = useState<"prompt" | "visual">(seed?.tab ?? "prompt");
+  useEffect(() => {
+    if (seed?.cur?.id) void freshRenderLink(api, seed.cur.id).then((u) => { if (u) setCur((c) => (c.id === seed.cur?.id ? { ...c, imageUrl: u } : c)); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const [pins, setPins] = useState<Pin[]>(seed?.pins ?? []);
   const [userRefs, setUserRefs] = useState<{ id: string; imageUrl: string }[]>([]);
   const [models, setModels] = useState<MaskModel[]>([]);
   const [modelId, setModelId] = useState("auto");
@@ -53,15 +78,18 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
   const [cells, setCells] = useState<Cell[] | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [keeping, setKeeping] = useState(false);
-  const [steps, setSteps] = useState<Step[]>([]);
+  const [steps, setSteps] = useState<Step[]>(seed?.steps ?? []);
   const [showHistory, setShowHistory] = useState(false);
   const [compare, setCompare] = useState(false);
   const [z, setZ] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [shapes, setShapes] = useState<Shape[]>([]);
-  const [si, setSi] = useState(0); // how many shapes are applied (undo and redo move this)
+  const [shapes, setShapes] = useState<Shape[]>(seed?.shapes ?? []);
+  const [si, setSi] = useState(seed?.si ?? 0); // how many shapes are applied (undo and redo move this)
   const [draft, setDraft] = useState<Pt[]>([]);
   const [lastOp, setLastOp] = useState<EditOp>("prompt");
+  useEffect(() => {
+    writeSession(source.id, { cur, mode, tab, pins, shapes, si, steps });
+  }, [source.id, cur, mode, tab, pins, shapes, si, steps]);
   const [box, setBox] = useState({ w: 300, h: 300 });
   const root = steps[0]?.id ?? cur.id;
   const [origUrl, setOrigUrl] = useState<string | null>(null);
