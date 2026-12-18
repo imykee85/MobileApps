@@ -14,6 +14,7 @@ import { maskPng, rasterize, toBase64, type Pt, type Shape } from "@/lib/tools/e
 import { EDIT_NAME, RETOUCH_NAME, problem, promptEdit, retouchEdit, retouchMasked, visualEdit, type EditOp, type Pin } from "@/lib/tools/edit-prompt";
 import { toolModel } from "@/lib/tools/picture-tools";
 import { usePickPicture } from "@/lib/pick-upload";
+import { uploadPicture } from "@/lib/asset-upload";
 import type { ImageModel, Render } from "@/lib/types";
 import { useTheme } from "@/theme";
 
@@ -157,11 +158,7 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
   async function uploadMask(b64: string, name: string): Promise<string> {
     if (!(await askRights())) throw new Error("Upload cancelled.");
     const out = await ImageManipulator.manipulateAsync(`data:image/png;base64,${b64}`, [], { format: ImageManipulator.SaveFormat.PNG });
-    const form = new FormData();
-    form.append("file", { uri: out.uri, name: `${name}.png`, type: "image/png" } as unknown as Blob);
-    form.append("kind", "asset"); form.append("rights", "1");
-    if (projectId) form.append("projectId", projectId);
-    const up = await api.upload<{ id: string }>("/api/uploads", form);
+    const up = await uploadPicture(api, out.uri, name, "asset", projectId, undefined, undefined, true);
     return up.id;
   }
   async function generate() {

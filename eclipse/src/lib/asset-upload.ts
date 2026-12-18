@@ -29,16 +29,22 @@ export function putWithProgress(url: string, body: Blob, type: string, onProgres
 
 type Fn = { post: <T>(path: string, body?: unknown) => Promise<T>; upload: <T>(path: string, form: FormData) => Promise<T> };
 
+/** A picture to Assets: redrawn as a JPEG (at most 2048 px), sent straight to storage and finished by the server. Expo's upload code cannot read the old form-data picture part, so pictures do not go through a form. */
+export async function uploadPicture(api: Pick<Fn, "post">, uri: string, name: string, kind: string, projectId: string | null | undefined, width?: number, height?: number, png = false): Promise<{ id: string; name: string; imageUrl: string; kind: string }> {
+  const long = Math.max(width ?? 0, height ?? 0);
+  const type = png ? "image/png" : "image/jpeg";
+  const out = await ImageManipulator.manipulateAsync(uri, long > 2048 && width && height ? [{ resize: width >= height ? { width: 2048 } : { height: 2048 } }] : [], { compress: 0.85, format: png ? ImageManipulator.SaveFormat.PNG : ImageManipulator.SaveFormat.JPEG });
+  const blob = await (await fetch(out.uri)).blob();
+  const st = await api.post<{ url?: string; key?: string }>("/api/uploads/direct/start", { fileKind: "image", contentType: type, size: blob.size });
+  if (!st.url || !st.key) throw new Error("Could not start the upload.");
+  await putWithProgress(st.url, blob, type);
+  return api.post<{ id: string; name: string; imageUrl: string; kind: string }>("/api/uploads/direct/finish", { fileKind: "image", key: st.key, name: name.replace(/\.[^.]+$/, "").slice(0, 80) || "Picture", kind, projectId: projectId ?? null, rights: true });
+}
+
 export async function uploadAsset(api: Fn, f: Picked, name: string, projectId: string | null, onProgress?: (f: number) => void): Promise<{ id?: string } | void> {
   const ext = f.name.split(".").pop()?.toLowerCase() ?? "";
   if (f.kind === "picture") {
-    // Redrawn to at most 2048 px as a JPEG so it fits the 4 MB request the host allows (the phone cannot assume the storage upload is reachable).
-    const out = await ImageManipulator.manipulateAsync(f.uri, [{ resize: { width: 2048 } }], { compress: 0.85, format: ImageManipulator.SaveFormat.JPEG }).catch(() => null);
-    const form = new FormData();
-    form.append("file", { uri: out?.uri ?? f.uri, name: `${f.name.replace(/\.[^.]+$/, "")}.jpg`, type: "image/jpeg" } as unknown as Blob);
-    form.append("kind", "asset"); form.append("name", name); form.append("rights", "1");
-    if (projectId) form.append("projectId", projectId);
-    await api.upload("/api/uploads", form);
+    await uploadPicture(api, f.uri, `${name}`, "asset", projectId, undefined, undefined);
     return;
   }
   const blob = await (await fetch(f.uri)).blob();

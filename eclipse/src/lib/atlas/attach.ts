@@ -1,6 +1,5 @@
 import { pickDeviceDocs } from "@/lib/device-pick";
-import { kindOf, putWithProgress, uploadAsset } from "@/lib/asset-upload";
-import * as ImageManipulator from "expo-image-manipulator";
+import { kindOf, putWithProgress, uploadAsset, uploadPicture } from "@/lib/asset-upload";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import type { Attach, AttachedDoc } from "./store";
@@ -63,12 +62,7 @@ export async function attachFromDevice(api: Api, projectId: string | null | unde
   const kind = kindOf(a.name, a.mimeType ?? "");
   if (kind === "picture") {
     if (!(await askRights())) return null;
-    const out = await ImageManipulator.manipulateAsync(a.uri, [{ resize: { width: 2048 } }], { compress: 0.85, format: ImageManipulator.SaveFormat.JPEG }).catch(() => null);
-    const form = new FormData();
-    form.append("file", { uri: out?.uri ?? a.uri, name: `${a.name.replace(/\.[^.]+$/, "")}.jpg`, type: "image/jpeg" } as unknown as Blob);
-    form.append("kind", "asset"); form.append("rights", "1");
-    if (projectId) form.append("projectId", projectId);
-    const u = await api.upload<{ id: string; name: string; imageUrl: string }>("/api/uploads", form);
+    const u = await uploadPicture(api, a.uri, a.name, "asset", projectId);
     return { att: { kind: "picture", id: u.id, name: u.name, url: u.imageUrl } };
   }
   if (kind === "video") {

@@ -206,7 +206,7 @@ function FrameImage({ id }: { id: string }) {
 
 const Round = ({ label, onPress, children, on, off }: { label: string; onPress: () => void; children: React.ReactNode; on?: boolean; off?: boolean }) => {
   const t = useTheme();
-  return <Pressable accessibilityLabel={label} disabled={off} onPress={onPress} hitSlop={6} style={{ width: 30, height: 30, borderRadius: 999, alignItems: "center", justifyContent: "center", borderWidth: on ? 1 : 0, borderColor: t.accent, opacity: off ? 0.4 : 1 }}>{children}</Pressable>;
+  return <Pressable accessibilityLabel={label} disabled={off} onPress={onPress} hitSlop={6} style={{ width: 38, height: 38, borderRadius: 999, alignItems: "center", justifyContent: "center", borderWidth: on ? 1 : 0, borderColor: t.accent, opacity: off ? 0.4 : 1 }}>{children}</Pressable>;
 };
 
 export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -278,11 +278,11 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 2 }}>
                 <AtlasBot size={30} thinking={busy} nod={nod} />
                 <Text style={{ color: t.fg, fontSize: 17, fontWeight: "700", flex: 1 }}>Atlas</Text>
-                <Round label="Open the Atlas manual" onPress={() => Linking.openURL(`${API_URL}/manual/atlas`)}><Text style={{ color: t.muted, fontSize: 15, fontWeight: "700" }}>?</Text></Round>
-                <Round label="Chat history" on={showPast} onPress={() => setShowPast((v) => !v)}><History size={16} color={t.muted} /></Round>
-                <Round label="New chat" off={busy} onPress={() => { atlas.newChat(); setShowPast(false); }}><SquarePen size={15} color={t.muted} /></Round>
-                <Round label={big ? "Make smaller" : "Expand"} onPress={() => setBig((b) => !b)}>{big ? <Minimize2 size={16} color={t.muted} /> : <Maximize2 size={16} color={t.muted} />}</Round>
-                <Round label="Close" onPress={onClose}><X size={18} color={t.muted} /></Round>
+                <Round label="Open the Atlas manual" onPress={() => Linking.openURL(`${API_URL}/manual/atlas`)}><Text style={{ color: t.muted, fontSize: 19, fontWeight: "700" }}>?</Text></Round>
+                <Round label="Chat history" on={showPast} onPress={() => setShowPast((v) => !v)}><History size={21} color={t.muted} /></Round>
+                <Round label="New chat" off={busy} onPress={() => { atlas.newChat(); setShowPast(false); }}><SquarePen size={20} color={t.muted} /></Round>
+                <Round label={big ? "Make smaller" : "Expand"} onPress={() => setBig((b) => !b)}>{big ? <Minimize2 size={21} color={t.muted} /> : <Maximize2 size={21} color={t.muted} />}</Round>
+                <Round label="Close" onPress={onClose}><X size={22} color={t.muted} /></Round>
               </View>
 
               {showPast ? (
