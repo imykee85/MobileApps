@@ -24,7 +24,7 @@ export function HomePage({ film, scrollY, viewH }: { film?: ReactNode; scrollY?:
     baseUrl: API_URL,
   }), []);
   return (
-    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width || PAGE_W)} style={{ width: "100%", height: h ? Math.round((h * width) / PAGE_W) - 2 : 1, overflow: "hidden", opacity: shown ? 1 : 0, backgroundColor: "#f0ede8" }}>
+    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width || PAGE_W)} style={{ width: "100%", height: h ? Math.round((h * width) / PAGE_W) : 1, overflow: "hidden", opacity: shown ? 1 : 0, backgroundColor: "#f0ede8" }}>
       <WV
         ref={wv}
         source={source}
@@ -41,6 +41,8 @@ export function HomePage({ film, scrollY, viewH }: { film?: ReactNode; scrollY?:
         opaque={false}
         style={{ flex: 1, backgroundColor: "#f0ede8" }}
       />
+      {/* covers the thin line under the last section with the page's own beige */}
+      <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 4, backgroundColor: "#f0ede8" }} />
       {film && slot && h ? <View style={{ position: "absolute", left: slot.l * width, top: slot.t * Math.round((h * width) / PAGE_W), width: slot.w * width, height: (slot.w * width * 9) / 16, borderRadius: 24, overflow: "hidden", backgroundColor: "#000" }}>{film}</View> : null}
     </View>
   );
