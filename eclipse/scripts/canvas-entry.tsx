@@ -15,6 +15,8 @@ document.documentElement.dataset.appTheme = E.theme === "light" ? "light" : "dar
 // the web's preview-mode helpers read the open project from the browser
 try { localStorage.setItem("eclipse-project", JSON.stringify({ id: E.project, name: "" })); } catch {}
 
+// Full screen: the app covers the whole phone (its header and tab bar too) when the editor goes full screen, so tell the app when the editor's full-screen state changes.
+{ let lastFull = false; const check = () => { const on = !!document.querySelector(".cv-wrap.is-full"); if (on !== lastFull) { lastFull = on; post({ k: "full", on }); } }; new MutationObserver(check).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class"], childList: true }); }
 const sameOrigin = (u: string) => u.startsWith("/") || u.startsWith(location.origin);
 const orig = window.fetch.bind(window);
 window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {

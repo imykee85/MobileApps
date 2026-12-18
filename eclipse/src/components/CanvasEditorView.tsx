@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentType, Ref } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, Modal, View } from "react-native";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { CANVAS_CSS, CANVAS_JS } from "@/generated/canvas-page";
 import { AtlasPanel } from "@/components/AtlasPanel";
@@ -20,6 +20,7 @@ export function CanvasEditorView({ projectId, canvasId, onClose }: { projectId: 
   const web = useRef<WebView>(null);
   const [token, setToken] = useState<string | null>(null);
   const [atlasOpen, setAtlasOpen] = useState(false);
+  const [full, setFull] = useState(false); // the editor's full-screen mode covers the whole phone, as on the web
   const ctx = useRef<WebCtx>({ prompt: "", settings: [], screen: [] });
   const opts = useRef<string[]>([]);
   const waits = useRef(new Map<string, (r: { set: string[]; refused: string[] }) => void>());
@@ -41,25 +42,30 @@ export function CanvasEditorView({ projectId, canvasId, onClose }: { projectId: 
     const id = setInterval(refresh, 40_000);
     return () => { live = false; clearInterval(id); };
   }, []);
+  const hasToken = token !== null;
   const source = useMemo(() => {
     if (!token) return null;
     const ecl = { accent: app.accent, token, theme: t.mode === "light" ? "light" : "dark", project: projectId, canvas: canvasId };
     const html = `<!doctype html><html data-app-theme="${ecl.theme}" data-accent="${ecl.accent}"><head><meta name="viewport" content="width=570,user-scalable=no"><style>${CANVAS_CSS}</style><style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%}*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--a-bg,#000);color:var(--a-fg,#fff);font-family:-apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif;-webkit-text-size-adjust:100%}#root{height:100%}.cv-wrap:not(.is-full),.cv-loading{top:0!important;bottom:0!important;z-index:1!important}.cv-dock .cv-pop{bottom:0!important}</style></head><body><div id="root" class="a-theme"></div><script>window.__ECL=${JSON.stringify(ecl)}</script><script>${CANVAS_JS}</script></body></html>`;
     return { html, baseUrl: API_URL };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token === null, projectId, canvasId]);
+  }, [hasToken, projectId, canvasId]);
   function onMessage(e: WebViewMessageEvent) {
     try {
       const m = JSON.parse(e.nativeEvent.data) as { k: string; ctx?: typeof ctx.current; options?: string[]; id?: string; r?: { set: string[]; refused: string[] }; on?: boolean };
       if (m.k === "close") onClose();
+      else if (m.k === "full") setFull(!!m.on);
       else if (onWebMessage(m as never, refs)) { /* context, applied settings and tool answers */ }
       else if (m.k === "atlas") { setAtlasOpen(!!m.on); run(`window.dispatchEvent(new CustomEvent("eclipse-atlas",{detail:${m.on ? "true" : "false"}}))`); }
     } catch { /* ignore */ }
   }
-  return (
+  const view = (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       {source ? <WV ref={web} source={source} originWhitelist={["*"]} onMessage={onMessage} javaScriptEnabled domStorageEnabled allowsInlineMediaPlayback mediaPlaybackRequiresUserAction={false} style={{ flex: 1, backgroundColor: "transparent" }} bounces={false} /> : <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><ActivityIndicator color={t.accent} /></View>}
       <AtlasPanel open={atlasOpen} onClose={() => { setAtlasOpen(false); run(`window.dispatchEvent(new CustomEvent("eclipse-atlas",{detail:false}))`); }} />
     </View>
   );
+  // Full screen opens the editor in a full-screen layer over the app's header and tab bar. The editor restarts there (its work is saved as you go).
+  if (full) return <Modal visible presentationStyle="fullScreen" animationType="fade" supportedOrientations={["portrait"]} onRequestClose={() => { setFull(false); run('document.querySelector(".cv-wrap.is-full .cv-fit")?.click();true;'); }}>{view}</Modal>;
+  return view;
 }
