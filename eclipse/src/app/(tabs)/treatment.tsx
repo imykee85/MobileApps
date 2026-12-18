@@ -1,4 +1,5 @@
 import { pickDeviceDocs } from "@/lib/device-pick";
+import { useFreshKeptLinks } from "@/lib/pick-refresh";
 import { AttachmentViewer, type Viewed } from "@/components/AttachmentViewer";
 import { useFloatingAtlas } from "@/lib/atlas/float";
 import * as Clipboard from "expo-clipboard";
@@ -21,7 +22,7 @@ import { useDictation } from "@/lib/use-dictation";
 import { readKey, writeKey } from "@/lib/chat-sync";
 import { useSession } from "@/lib/session";
 import { cleanTreatment, EMPTY_TREATMENT, treatmentText, type Treatment } from "@/lib/treatment";
-import { useDraftText } from "@/lib/draft";
+import { useDraftList, useDraftText } from "@/lib/draft";
 import { useTheme } from "@/theme";
 
 type Mode = "brief" | "concept" | "guide";
@@ -52,8 +53,9 @@ export default function TreatmentScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [more, setMore] = useState(false);
-  const [files, setFiles] = useState<{ name: string; text?: string; pdf?: string }[]>([]);
-  const [pics, setPics] = useState<Pic[]>([]);
+  const [files, setFiles] = useDraftList<{ name: string; text?: string; pdf?: string }>("treatment-files");
+  const [pics, setPics] = useDraftList<Pic>("treatment-pics");
+  useFreshKeptLinks(api, pics, setPics);
   const [viewing, setViewing] = useState<Viewed | null>(null);
   function openDoc(d: { name: string; text?: string; pdf?: string }) {
     if (d.pdf) { setViewing({ kind: "pdf", uri: `data:application/pdf;base64,${d.pdf}`, name: d.name }); return; }
@@ -62,8 +64,10 @@ export default function TreatmentScreen() {
   // A picture added to the chat opens at full size; pictures from Assets come through the signed-in file route.
   async function openPic(p: Pic) { const src = await api.authSource(`/api/${p.type === "upload" ? "uploads" : "generations"}/${p.id}/file`); setViewing({ kind: "picture", uri: src.uri, headers: src.headers as Record<string, string>, name: p.label }); }
   const [pickRole, setPickRole] = useState<string | null>(null); // Character, Product, Location or Style: opens the website's picker for that role
-  const [links, setLinks] = useState<string[]>([]);
-  const [linkOpen, setLinkOpen] = useState(false);
+  const [links, setLinks] = useDraftList<string>("treatment-links");
+  const [linkOpenKeep, setLinkOpenKeep] = useDraftText("treatment-link-open");
+  const linkOpen = linkOpenKeep === "1";
+  const setLinkOpen = (v: boolean | ((c: boolean) => boolean)) => setLinkOpenKeep((c) => ((typeof v === "function" ? v(c === "1") : v) ? "1" : ""));
   const [linkDraft, setLinkDraft] = useState("");
   const [agentOn, setAgentOn] = useState(false);
   const [atlasOpen, setAtlasOpen] = useState(false);

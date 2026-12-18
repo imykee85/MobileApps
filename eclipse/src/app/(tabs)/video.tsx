@@ -1,4 +1,5 @@
-import { useDraftText } from "@/lib/draft";
+import { useDraftList, useDraftOne, useDraftText } from "@/lib/draft";
+import { useFreshKeptLinks } from "@/lib/pick-refresh";
 import { AgentBall } from "@/components/NavIcons";
 import { useFloatingAtlas } from "@/lib/atlas/float";
 import { Alert } from "@/components/AppAlert";
@@ -74,11 +75,16 @@ export default function VideoStudio() {
   const [quality, setQuality] = useState<string>("");
   const [sound, setSound] = useState(true);
   const [prompt, setPrompt] = useDraftText("video");
-  const [start, setStart] = useState<Pic | null>(null);
-  const [end, setEnd] = useState<Pic | null>(null);
-  const [refs, setRefs] = useState<PicPick[]>([]);
-  const [vrefs, setVrefs] = useState<ClipPick[]>([]);
-  const [arefs, setArefs] = useState<SoundPick[]>([]);
+  // Pictures, clips and sounds in the box are kept on the phone, so they are there after the app closes
+  const [start, setStart] = useDraftOne<Pic>("video-start");
+  const [end, setEnd] = useDraftOne<Pic>("video-end");
+  const [refs, setRefs] = useDraftList<PicPick>("video-refs");
+  const [vrefs, setVrefs] = useDraftList<ClipPick>("video-vrefs");
+  const [arefs, setArefs] = useDraftList<SoundPick>("video-arefs");
+  useFreshKeptLinks(api, refs, setRefs);
+  useFreshKeptLinks(api, vrefs, setVrefs);
+  useFreshKeptLinks(api, start ? [start] : [], (fn) => setStart((c) => (c ? fn([c])[0] ?? null : c)));
+  useFreshKeptLinks(api, end ? [end] : [], (fn) => setEnd((c) => (c ? fn([c])[0] ?? null : c)));
   const [seedLocked, setSeedLocked] = useState(false);
   const [seedText, setSeedText] = useState("");
   const [negative, setNegative] = useState("");
@@ -87,7 +93,10 @@ export default function VideoStudio() {
   const [rowW, setRowW] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [sheet, setSheet] = useState<"" | "model" | "ratio" | "secs" | "quality" | "start" | "end" | "refs" | "settings" | "eclone">("");
+  type Sheet = "" | "model" | "ratio" | "secs" | "quality" | "start" | "end" | "refs" | "settings" | "eclone";
+  const [sheetKeep, setSheetKeep] = useDraftText("video-sheet"); // the open sheet is kept too
+  const sheet = sheetKeep as Sheet;
+  const setSheet = (v: Sheet | ((c: Sheet) => Sheet)) => setSheetKeep((c) => (typeof v === "function" ? v(c as Sheet) : v));
   const [open, setOpen] = useState<Render | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [atlasOpen, setAtlasOpen] = useState(false);

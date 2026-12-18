@@ -1,4 +1,5 @@
 import { useFloatingAtlas } from "@/lib/atlas/float";
+import { useFreshKeptLinks } from "@/lib/pick-refresh";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Brain, Check, ChevronDown, Clock, Gauge, Layers, Mic, Plug, Plus, Puzzle, SquarePen, Trash2, Wrench, X } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
@@ -23,7 +24,7 @@ import { usePickPicture } from "@/lib/pick-upload";
 import { attachFromDevice } from "@/lib/atlas/attach";
 import { useSession } from "@/lib/session";
 import { useDictation } from "@/lib/use-dictation";
-import { useDraftText } from "@/lib/draft";
+import { useDraftList, useDraftOne, useDraftText } from "@/lib/draft";
 import { useTheme } from "@/theme";
 
 const MAX_ATTACH = 50; // pictures riding with one message (the web's limit)
@@ -38,13 +39,16 @@ export default function Core() {
   const chat = useCoreChat(current?.id);
   const [text, setText] = useDraftText("core");
   const { model, setModel } = useConnectModel();
-  const [sheet, setSheet] = useState<"" | "model" | "history" | "add">("");
+  const [sheetKeep, setSheetKeep] = useDraftText("core-sheet");
+  const sheet = sheetKeep as "" | "model" | "history" | "add";
+  const setSheet = (v: "" | "model" | "history" | "add") => setSheetKeep(v);
   const [history, setHistory] = useState<{ id: string; title: string; updatedAt?: string }[]>([]);
-  const [pics, setPics] = useState<PicPick[]>([]);
+  const [pics, setPics] = useDraftList<PicPick>("core-pics");
+  useFreshKeptLinks(api, pics, setPics);
   const [picking, setPicking] = useState(false);
   // Add a file, like the website: a picture, a video (kept as one of your videos, watched by Core) or a text document (kept with the message, up to 4).
-  const [docs, setDocs] = useState<{ name: string; text: string }[]>([]);
-  const [clip, setClip] = useState<{ id: string; name: string } | null>(null);
+  const [docs, setDocs] = useDraftList<{ name: string; text: string }>("core-docs");
+  const [clip, setClip] = useDraftOne<{ id: string; name: string }>("core-clip");
   const [viewing, setViewing] = useState<Viewed | null>(null);
   async function openClip() { if (!clip) return; const src = await api.authSource(`/api/generations/${clip.id}/file`); setViewing({ kind: "video", uri: src.uri, headers: src.headers as Record<string, string>, name: clip.name }); }
   const [uploading, setUploading] = useState(false);

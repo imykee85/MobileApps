@@ -36,3 +36,16 @@ export function useDraftList<T>(key: string): [T[], (v: T[] | ((c: T[]) => T[]))
   }, []);
   return [items, set];
 }
+
+// A single kept item (a start frame, an end frame), stored as a one-item list.
+export function useDraftOne<T>(key: string): [T | null, (v: T | null | ((c: T | null) => T | null)) => void] {
+  const [list, set] = useDraftList<T>(key);
+  const value = list[0] ?? null;
+  const setOne = useCallback((v: T | null | ((c: T | null) => T | null)) => {
+    set((c) => {
+      const next = typeof v === "function" ? (v as (c: T | null) => T | null)(c[0] ?? null) : (v as T | null);
+      return next ? [next] : [];
+    });
+  }, [set]);
+  return [value, setOne];
+}

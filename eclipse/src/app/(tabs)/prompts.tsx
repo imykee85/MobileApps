@@ -1,4 +1,5 @@
 import { pickDeviceDocs } from "@/lib/device-pick";
+import { useFreshKeptLinks } from "@/lib/pick-refresh";
 import * as Clipboard from "expo-clipboard";
 import * as DocumentPicker from "expo-document-picker";
 import { File as FsFile } from "expo-file-system";
@@ -19,7 +20,7 @@ import { readKey, writeKey } from "@/lib/chat-sync";
 import { kindOf, uploadAsset, uploadPicture } from "@/lib/asset-upload";
 import { useSession } from "@/lib/session";
 import { useDictation } from "@/lib/use-dictation";
-import { useDraftList, useDraftText } from "@/lib/draft";
+import { useDraftList, useDraftOne, useDraftText } from "@/lib/draft";
 import { useTheme } from "@/theme";
 
 type Engine = { id: "master" | "kling" | "seedance"; name: string; blurb: string; forModel: "image" | "video" };
@@ -67,8 +68,9 @@ export default function Prompts() {
   const past = pastBy[engineId] ?? [];
   const [text, setText] = useDraftText("prompts");
   const [pics, setPics] = useDraftList<PicPick>("prompts-pics");
-  const [docs, setDocs] = useState<{ name: string; text?: string; pdf?: string }[]>([]);
-  const [clip, setClip] = useState<{ id: string; label: string } | null>(null);
+  useFreshKeptLinks(api, pics, setPics);
+  const [docs, setDocs] = useDraftList<{ name: string; text?: string; pdf?: string }>("prompts-docs");
+  const [clip, setClip] = useDraftOne<{ id: string; label: string }>("prompts-clip");
   const [viewing, setViewing] = useState<Viewed | null>(null);
   function openDoc(d: { name: string; text?: string; pdf?: string }) {
     if (d.pdf) { setViewing({ kind: "pdf", uri: `data:application/pdf;base64,${d.pdf}`, name: d.name }); return; }
