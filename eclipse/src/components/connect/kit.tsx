@@ -9,14 +9,14 @@ import { useTheme } from "@/theme";
 
 // The shared pieces of the web's Core pages (src/components/connect/connect.css): the header with a back arrow, the row of links between the Core pages, the underline tabs,
 // the search row with its two square buttons, the red-on-black section heading, pill buttons and the centred dialog.
-export function ConnectHeader({ title, line, back = "/core" }: { title: string; line: string; back?: string }) {
+export function ConnectHeader({ title, line, back = "/core", badge }: { title: string; line: string; back?: string; badge?: React.ReactNode }) {
   const t = useTheme();
   const router = useRouter();
   return (
     <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 6 }}>
       <Pressable accessibilityLabel="Back to Core" onPress={() => router.navigate(back as never)} style={{ width: 40, height: 40, marginLeft: -10, marginTop: -2, alignItems: "center", justifyContent: "center" }}><ChevronLeft size={22} color={t.fg} /></Pressable>
       <View style={{ flex: 1 }}>
-        <Text style={{ color: t.fg, fontSize: 26, fontWeight: "700", letterSpacing: -0.8, marginTop: 2 }}>{title}</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" }}><Text style={{ color: t.fg, fontSize: 26, fontWeight: "700", letterSpacing: -0.8, marginTop: 2 }}>{title}</Text>{badge}</View>
         <Text style={{ color: t.muted, fontSize: 15, lineHeight: 22, marginTop: 8 }}>{line}</Text>
       </View>
     </View>

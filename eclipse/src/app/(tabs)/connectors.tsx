@@ -96,8 +96,8 @@ export default function Connectors() {
           <Text numberOfLines={1} style={{ color: t.fg, fontSize: 17, fontWeight: "500" }}>{c.name}</Text>
           <Text numberOfLines={2} style={{ color: t.muted, fontSize: 14, lineHeight: 19 }}>{c.blurb}</Text>
         </View>
-        {on ? <Pressable accessibilityLabel={`${c.name} is connected. Disconnect`} onPress={() => void disconnect(c)} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Check size={20} color={t.onAccent} /></Pressable>
-          : direct ? <Pressable accessibilityLabel={`Connect ${c.name}`} onPress={() => begin(c)} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.active, alignItems: "center", justifyContent: "center" }}><Plus size={20} color={t.fg} /></Pressable>
+        {on ? <Pressable accessibilityLabel={`${c.name} is connected. Disconnect`} onPress={() => void disconnect(c)} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: "rgba(63,138,31,.18)", alignItems: "center", justifyContent: "center" }}><Check size={20} color="#3f8a1f" /></Pressable>
+        : direct ? <Pressable accessibilityLabel={`Connect ${c.name}`} onPress={() => begin(c)} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: t.active, alignItems: "center", justifyContent: "center" }}><Plus size={20} color={t.fg} /></Pressable>
           : <SoonTag />}
       </View>
     );
@@ -105,7 +105,7 @@ export default function Connectors() {
 
   return (
     <Page title="Connectors">
-      <ConnectHeader title="Connectors" line="Link the apps where you publish, store files and chat." />
+      <ConnectHeader title="Connectors" badge={<SoonTag />} line="Link the apps where you publish, store files and chat." />
       <ConnectNav current="/connectors" />
       <View style={{ marginTop: 6 }}>
         <UTabs tabs={[["explore", "Explore"], ["mine", "My connectors"]]} value={tab} onChange={(v) => setTab(v as "explore" | "mine")} />
@@ -133,7 +133,7 @@ export default function Connectors() {
               <H2 icon={<BadgeCheck size={24} color={t.accent} />}>Best workflows</H2>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingBottom: 4 }}>
                 {connectorWorkflows.map((w, i) => (
-                  <View key={w.title} style={{ width: 280, overflow: "hidden", borderWidth: 1, borderColor: t.line2, borderRadius: 22, backgroundColor: t.card }}>
+                  <View key={w.title} style={{ width: 300, overflow: "hidden", borderWidth: 1, borderColor: t.line2, borderRadius: 22, backgroundColor: t.card }}>
                     <FlowArt i={i} art={w.art} brand={w.brand} w={278} />
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, paddingHorizontal: 14 }}><BrandLogo brand={w.brand} size={40} /><Text style={{ flex: 1, color: t.fg, fontSize: 16, fontWeight: "500", lineHeight: 21 }}>{w.title}</Text></View>
                   </View>
