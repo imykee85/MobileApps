@@ -68,7 +68,7 @@ export function ImportMemory({ open, onClose, onImported }: { open: boolean; onC
           <View style={{ maxHeight: "92%", borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.card }}>
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 12 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                {source ? round("Back", <ChevronLeft size={18} color={t.fg} />, () => { setSource(null); setError(""); }) : <Text style={{ flex: 1, color: t.fg, fontSize: 22, fontWeight: "700" }}>Import memory</Text>}
+                {source ? round("Back", <ChevronLeft size={18} color={t.fg} />, () => { setSource(null); setError(""); }) : <Text style={{ flex: 1, color: t.fg, fontSize: 18, fontWeight: "600" }}>Import memory</Text>}
                 {source ? <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 6 }}><Text style={{ color: t.muted, fontSize: 14 }}>Import memory</Text><ChevronRight size={14} color={t.muted} /><Text style={{ color: t.fg, fontSize: 14, fontWeight: "700" }}>{source.name}</Text></View> : null}
                 {round("Close", <Text style={{ color: t.fg, fontSize: 18 }}>×</Text>, onClose)}
               </View>
@@ -76,14 +76,14 @@ export function ImportMemory({ open, onClose, onImported }: { open: boolean; onC
                 <>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                     <View style={{ flexDirection: "row" }}>{["claude", "openai", "gemini", "perplexity", "meta"].map((b, i) => <View key={b} style={{ marginLeft: i ? -12 : 0, borderRadius: 20, borderWidth: 2, borderColor: t.card }}><BrandLogo brand={b} size={42} /></View>)}</View>
-                    <Text style={{ color: t.muted, fontSize: 13 }}>About 3 min</Text>
+                    <Text style={{ color: t.muted, fontSize: 12 }}>About 3 min</Text>
                   </View>
-                  <Text style={{ color: t.fg, fontSize: 22, fontWeight: "700" }}>Bring your memory to Eclipse</Text>
+                  <Text style={{ color: t.fg, fontSize: 19, fontWeight: "600", letterSpacing: -0.2 }}>Bring your memory to Eclipse</Text>
                   <Text style={{ color: t.muted, fontSize: 15, lineHeight: 22 }}>Move what other assistants already know about you into your Eclipse memory.</Text>
-                  <Text style={{ color: t.muted, fontSize: 13, fontWeight: "600", letterSpacing: 1 }}>IMPORT FROM</Text>
+                  <Text style={{ color: t.muted, fontSize: 13, margin: 0 }}>Import from</Text>
                   {SOURCES.map((s) => (
                     <Pressable key={s.id} onPress={() => { setSource(s); setError(""); }} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingVertical: 10, paddingHorizontal: 6, borderRadius: 14 }}>
-                      <BrandLogo brand={s.brand} size={38} /><Text style={{ flex: 1, color: t.fg, fontSize: 17, fontWeight: "600" }}>{s.name}</Text><ChevronRight size={16} color={t.muted} />
+                      <BrandLogo brand={s.brand} size={38} /><Text style={{ flex: 1, color: t.fg, fontSize: 16 }}>{s.name}</Text><ChevronRight size={16} color={t.muted} />
                     </Pressable>
                   ))}
                 </>
