@@ -1,5 +1,5 @@
 import * as SecureStore from "expo-secure-store";
-import { cloneElement, useEffect, useState, type ReactElement } from "react";
+import { cloneElement, useEffect, useRef, useState, type ReactElement } from "react";
 import { menuGroups } from "@/components/Shell";
 import { ConnectMark } from "@/components/NavIcons";
 import * as Haptics from "expo-haptics";
@@ -42,6 +42,9 @@ function Bar() {
   const [w, setW] = useState(0);
   // Press and hold on Create: a small list of the Create studios floats above the bar (the same list as the double tap).
   const [holdMenu, setHoldMenu] = useState(false);
+  // Press and hold on the Create tab: a timer of our own (not the platform long press), so the menu opens and buzzes after about half a second.
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const holdFired = useRef(false);
   const createItems = menuGroups("").find((g) => g.title === "Create")?.items ?? [];
   const [x] = useState(() => new Animated.Value(0));
   // The glass pill stretches a little while it travels and settles back, so it reads as one liquid piece rather than a sliding box.
@@ -83,7 +86,8 @@ function Bar() {
             const sl = g.name === "create" && slot && path !== "/create" ? menuGroups("").flatMap((x) => x.items).find((i) => i.href === slot) : null;
             const label = sl ? sl.label : g.label;
             return (
-              <Pressable key={g.name} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} onLongPress={g.name === "create" ? () => { void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); setHoldMenu(true); } : undefined} onPress={() => {
+              <Pressable key={g.name} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} onPressIn={g.name === "create" ? () => { holdFired.current = false; if (holdTimer.current) clearTimeout(holdTimer.current); holdTimer.current = setTimeout(() => { holdFired.current = true; void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); setHoldMenu(true); }, 450); } : undefined} onPressOut={g.name === "create" ? () => { if (holdTimer.current) clearTimeout(holdTimer.current); } : undefined} onPress={() => {
+                if (g.name === "create" && holdFired.current) { holdFired.current = false; return; }
                 router.navigate(g.name === "create" && slot ? (slot as never) : g.href);
               }} style={{ flex: 1, alignItems: "center", gap: 3, paddingVertical: 9 }}>
                 {sl ? cloneElement(sl.icon as ReactElement<{ color?: string }>, { color: on ? t.fg : t.muted }) : g.name === "core" ? <ConnectMark size={24} color={on ? t.fg : t.muted} /> : <I size={24} color={on ? t.fg : t.muted} />}
