@@ -9,6 +9,7 @@ import { ActivityIndicator, Image, Pressable, ScrollView, View } from "react-nat
 import { Text, TextInput } from "@/components/AppText";
 import { ImageStudioIcon } from "@/components/NavIcons";
 import { PromptDock, RoundBtn } from "@/components/PromptDock";
+import { AttachmentViewer, type Viewed } from "@/components/AttachmentViewer";
 import { Page } from "@/components/Shell";
 import { VideoRefsSheet, type PicPick } from "@/components/VideoRefsSheet";
 import { API_URL } from "@/lib/config";
@@ -68,6 +69,8 @@ export default function Prompts() {
   const [pics, setPics] = useState<PicPick[]>([]);
   const [docs, setDocs] = useState<{ name: string; text?: string; pdf?: string }[]>([]);
   const [clip, setClip] = useState<{ id: string; label: string } | null>(null);
+  const [viewing, setViewing] = useState<Viewed | null>(null);
+  async function openClip() { if (!clip) return; const s = await api.authSource(`/api/generations/${clip.id}/file`); setViewing({ kind: "video", uri: s.uri, headers: s.headers as Record<string, string>, name: clip.label }); }
   const [clipBusy, setClipBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
@@ -155,8 +158,21 @@ export default function Prompts() {
       <PromptDock text={text} onText={setText} placeholder={engine.forModel === "video" ? "Describe the video you want..." : "Describe the image you want..."} onSend={send} busy={busy} error={note}
         above={(pics.length || docs.length || clip) ? (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            {pics.map((p, i) => <Pressable key={p.id} onPress={() => setPics(pics.filter((x) => x.id !== p.id))}><Image source={{ uri: p.url }} style={{ width: 52, height: 52, borderRadius: 999 }} /><View style={{ position: "absolute", left: 3, top: 3, width: 18, height: 18, borderRadius: 9, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.onAccent, fontSize: 11, fontWeight: "700" }}>{i + 1}</Text></View></Pressable>)}
-            {clip ? <Pressable onPress={() => setClip(null)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input }}><Text style={{ color: t.fg2, fontSize: 13 }} numberOfLines={1}>Video: {clip.label}</Text><X size={13} color={t.muted} /></Pressable> : null}
+            {pics.map((p, i) => (
+              <View key={p.id} style={{ width: 52, height: 52 }}>
+                <Pressable accessibilityLabel={`Open ${p.label}`} onPress={() => setViewing({ kind: "picture", uri: p.url, name: p.label })} style={{ width: 52, height: 52 }}>
+                  <Image source={{ uri: p.url }} style={{ width: 52, height: 52, borderRadius: 999 }} />
+                  <View style={{ position: "absolute", left: 3, top: 3, width: 18, height: 18, borderRadius: 9, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.onAccent, fontSize: 11, fontWeight: "700" }}>{i + 1}</Text></View>
+                </Pressable>
+                <Pressable accessibilityLabel={`Remove ${p.label}`} onPress={() => setPics(pics.filter((x) => x.id !== p.id))} hitSlop={6} style={{ position: "absolute", right: -4, top: -4, width: 20, height: 20, borderRadius: 10, backgroundColor: t.card, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><X size={12} color={t.fg} /></Pressable>
+              </View>
+            ))}
+            {clip ? (
+              <View style={{ flexDirection: "row", alignItems: "center", height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input }}>
+                <Pressable accessibilityLabel={`Open video ${clip.label}`} onPress={() => void openClip()} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingLeft: 10, paddingRight: 4, maxWidth: 240 }}><Text style={{ color: t.fg2, fontSize: 13 }} numberOfLines={1}>Video: {clip.label}</Text></Pressable>
+                <Pressable accessibilityLabel="Remove the video" onPress={() => setClip(null)} hitSlop={6} style={{ paddingHorizontal: 8, height: 30, justifyContent: "center" }}><X size={13} color={t.muted} /></Pressable>
+              </View>
+            ) : null}
             {docs.map((d, i) => <Pressable key={d.name + i} onPress={() => setDocs(docs.filter((_, j) => j !== i))} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input }}><Text style={{ color: t.fg2, fontSize: 13 }} numberOfLines={1}>{d.name}</Text><X size={13} color={t.muted} /></Pressable>)}
           </View>
         ) : null}
@@ -233,6 +249,7 @@ export default function Prompts() {
         ))}
         {busy ? <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 16 }}><ActivityIndicator size="small" color={t.muted} /><Text style={{ color: t.muted, fontSize: 15 }}>Writing your prompt…</Text></View> : null}
       </ScrollView>
+      <AttachmentViewer item={viewing} onClose={() => setViewing(null)} />
       <VideoRefsSheet open={picking} onClose={() => setPicking(false)} title="Ingredients" projectId={current?.id} pics={pics} onPics={(l) => setPics(l.slice(0, MAX_PICS))} picMax={MAX_PICS} clips={[]} onClips={() => {}} clipMax={0} sounds={[]} onSounds={() => {}} soundMax={0} />
     </Page>
   );

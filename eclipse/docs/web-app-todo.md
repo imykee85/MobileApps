@@ -1,0 +1,22 @@
+# Web app to-do (changes made in the mobile app that the website needs too)
+
+Each item was done in the iOS app first. Check it on the website and do the same if the owner wants it there.
+
+| # | Change in the mobile app | Website today | Action for the website |
+|---|---|---|---|
+| 1 | Pictures, videos and sounds added to a prompt box open at full size when tapped | Prompts box pictures do not open; Atlas card does | Make every prompt box attachment open full size (picture, video, sound) |
+| 2 | Tapping a picture in the Prompts box no longer removes it (a separate X removes it) | Tap removes the picture in the Prompts box on phones? (check) | Same: tap opens, X removes |
+| 3 | Settings: Security is inside Profile, above Delete account (no separate tab) | Separate Security tab | Decide: move Security into Profile to match |
+| 4 | Academy shows "Soon" and cannot be opened | Academy opens | Decide whether to mark Academy Soon on the website too |
+| 5 | Language picker is a plain list (no cards) | Language picker is a sheet with cards | Match the plain list if the owner agrees |
+| 6 | Workspace picker is a plain list, raised | Workspace picker differs | Match the plain list |
+| 7 | Support page: Rate Eclipse card first, email button always shown, support address cosmoslabsai@outlook.com | Support page differs | Match the new support page content |
+| 8 | Dashboard top-left logo is not a button (does not open the menu) | Logo opens menu | Make the dashboard logo static |
+| 9 | Ingredients pop-up: tiles select on tap; Assets upload adds an asset | Check the website's Ingredients pop-up tiles | Confirm tiles select; Assets upload uses asset kind |
+| 10 | Prompts "+" attaches pictures to the prompt (up to 50) | Prompts "+" accepts only some files | Make the Prompts "+" attach pictures too |
+| 11 | Atlas history shows the same saved chats as the website | Website history | Keep the same chat keys (done on mobile) |
+| 12 | Picture uploads go straight to storage (no form upload) | Website upload path | Not visible to users; check the website still uploads |
+| 13 | Floating Atlas: tap opens the panel, no spin | Floating Atlas spins on tap | Remove the spin on tap if the owner agrees |
+| 14 | Atlas header icons are larger | Smaller icons | Match the larger icons if the owner agrees |
+
+Owner decisions still needed are marked (check) or "Decide".
