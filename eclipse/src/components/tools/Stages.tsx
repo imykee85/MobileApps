@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { Text } from "@/components/AppText";
 import { STAGE_JS } from "@/generated/stage-page";
+import { Directory, File as FsFile, Paths } from "expo-file-system";
 import { API_URL } from "@/lib/config";
 import { useTheme } from "@/theme";
 
@@ -22,8 +23,21 @@ export function Stage<T extends { rotate: number }>({ uri, items, sel, kind, onS
     baseUrl: API_URL,
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [t.input]);
-  const state = JSON.stringify({ kind, thumb: uri, items, sel });
-  useEffect(() => { if (ready) web.current?.injectJavaScript(`window.__stage&&window.__stage(${state});true;`); }, [ready, state]);
+  // The 3D scene draws the picture as a texture. The picture is fetched by the app and handed to the scene as a data address: the web view cannot read the storage address (it is on another site and blocks it), which left the grey square.
+  const [pic, setPic] = useState<string | null>(null);
+  useEffect(() => {
+    let off = false;
+    setPic(null);
+    (async () => {
+      try {
+        const f = await FsFile.downloadFileAsync(uri, new Directory(Paths.cache));
+        if (!off) setPic(`data:image/jpeg;base64,${f.base64Sync()}`);
+      } catch { /* the scene shows its plain background */ }
+    })();
+    return () => { off = true; };
+  }, [uri]);
+  const state = JSON.stringify({ kind, thumb: pic ?? "", items, sel });
+  useEffect(() => { if (ready && pic) web.current?.injectJavaScript(`window.__stage&&window.__stage(${state});true;`); }, [ready, pic, state]);
   function onMessage(e: WebViewMessageEvent) {
     try {
       const m = JSON.parse(e.nativeEvent.data) as { k: string; i?: number; p?: Record<string, number> };
