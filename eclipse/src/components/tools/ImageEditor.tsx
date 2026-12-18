@@ -1,7 +1,8 @@
 import * as ImageManipulator from "expo-image-manipulator";
 import { ArrowUp, Bandage, Brush, Check, ChevronDown, Columns2, Minus, Plus, Download, Hand, History, Lasso, Paperclip, Pencil, Redo2, Trash2, Undo2, X, ZoomIn, ZoomOut } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Modal, PanResponder, Pressable, ScrollView, Share, View } from "react-native";
+import { ActivityIndicator, Dimensions, Modal, PanResponder, Pressable, ScrollView, Share, View } from "react-native";
+import { SCALE } from "@/lib/scale";
 import { Text, TextInput } from "@/components/AppText";
 import { Image } from "expo-image";
 import Svg, { Circle, Polygon, Polyline } from "react-native-svg";
@@ -66,7 +67,8 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
   const [lastOp, setLastOp] = useState<EditOp>("prompt");
   const [box, setBox] = useState({ w: 300, h: 300 });
   // The picture area has one fixed height (ends above the buttons, so the sheet does not scroll); the picture is fitted inside it at its own proportions.
-  const PICTURE_H = 692; // design units: about 519 pt on a 428 pt-wide iPhone
+  // Fits the screen: the picture area takes the screen height less what sits under it (about 560 design units), so the prompt box and its arrow button stay above the bottom.
+  const PICTURE_H = Math.max(300, Math.round(Dimensions.get("window").height / SCALE * 0.94 - 560));
   const [stage, setStage] = useState({ w: 0, h: 0 });
   const root = steps[0]?.id ?? cur.id;
   const [origUrl, setOrigUrl] = useState<string | null>(null);
