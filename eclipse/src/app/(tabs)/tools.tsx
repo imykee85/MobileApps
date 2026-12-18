@@ -4,6 +4,7 @@ import * as SecureStore from "expo-secure-store";
 import { ArrowDownAZ, ArrowUp, ChevronRight, Film, Image as ImageIcon, Inbox, LayoutGrid, List, Palette, Plus, Shapes, Type, Wrench } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
+import { MenuPick } from "@/components/MenuPick";
 import { VideoRefsSheet, type PicPick } from "@/components/VideoRefsSheet";
 import { useSession } from "@/lib/session";
 import { Text } from "@/components/AppText";
@@ -57,15 +58,14 @@ export default function Tools() {
     setRecent(next); SecureStore.setItemAsync(RECENT_KEY, JSON.stringify(next)).catch(() => {});
     start(x.start);
   }
-  const cycle = (list: string[], cur: string, set: (v: string) => void) => set(list[(list.indexOf(cur) + 1) % list.length]);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = TOOLS.filter((x) => !q || x.name.toLowerCase().includes(q) || x.blurb.toLowerCase().includes(q));
-    return [...list].sort((a, b) => a.name.localeCompare(b.name));
+    return [...list].sort((a, b) => (sort === "name" ? a.name.localeCompare(b.name) : a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name)));
   }, [query, sort]);
   const hot = tab === "mine" ? recent.map((id) => TOOLS.find((x) => x.id === id)).filter((x): x is Tool => Boolean(x)) : tab === "explore" && !query ? shown.slice(0, 4) : shown;
-  const ico = (x: Tool) => <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: t.active, alignItems: "center", justifyContent: "center" }}>{x.id === "edit" ? <Film size={18} color={t.fg} /> : <ImageIcon size={18} color={t.fg} />}</View>;
+  const ico = (x: Tool) => <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: t.active, alignItems: "center", justifyContent: "center" }}>{x.kind === "Video" ? <Film size={18} color={t.fg} /> : <ImageIcon size={18} color={t.fg} />}</View>;
   const openBtn = (x: Tool) => <Pressable onPress={() => open(x)} style={{ paddingVertical: 9, paddingHorizontal: 20, borderRadius: 999, backgroundColor: t.accent }}><Text style={{ color: t.onAccent, fontSize: 15, fontWeight: "500" }}>Open</Text></Pressable>;
   const opt = (icon: React.ReactNode, label: string, onPress: () => void) => <Pressable onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 12, height: 40 }}>{icon}<Text numberOfLines={1} style={{ color: t.muted, fontSize: 15, fontWeight: "500", maxWidth: 150 }}>{label}</Text></Pressable>;
 
@@ -83,9 +83,12 @@ export default function Tools() {
             style={{ color: t.fg, fontSize: 16, lineHeight: 24, minHeight: 56, maxHeight: 120, paddingTop: 4, paddingBottom: 10, textAlignVertical: "top" }} />
           <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
             <Pressable accessibilityLabel={`Attach pictures from your Library${picked.length ? ` (${picked.length})` : ""}`} onPress={() => setAttachOpen(true)} style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center", backgroundColor: picked.length ? t.active : "transparent" }}><Plus size={18} color={t.fg} />{picked.length ? <View style={{ position: "absolute", top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.onAccent, fontSize: 11, fontWeight: "700" }}>{picked.length}</Text></View> : null}</Pressable>
-            {opt(<Shapes size={15} color={t.muted} />, kind, () => cycle(KINDS, kind, setKind))}
-            {opt(<Type size={15} color={t.muted} />, input, () => cycle(INPUTS, input, setInput))}
-            {opt(<Palette size={15} color={t.muted} />, look, () => cycle(LOOKS, look, setLook))}
+            <MenuPick options={KINDS.map((k) => ({ id: k, label: k }))} value={kind} onChange={setKind}>
+              <View accessibilityLabel="Kind of tool" style={{ flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 12, height: 40 }}><Shapes size={15} color={t.muted} /><Text numberOfLines={1} style={{ color: t.muted, fontSize: 15, fontWeight: "500", maxWidth: 150 }}>{kind}</Text></View>
+            </MenuPick>
+            <MenuPick options={INPUTS.map((k) => ({ id: k, label: k }))} value={input} onChange={setInput}>
+              <View accessibilityLabel="What it works on" style={{ flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 12, height: 40 }}><Type size={15} color={t.muted} /><Text numberOfLines={1} style={{ color: t.muted, fontSize: 15, fontWeight: "500", maxWidth: 150 }}>{input}</Text></View>
+            </MenuPick>
             <Pressable accessibilityLabel="Create" disabled={!idea.trim()} onPress={() => start(brief(idea.trim()), picked.map((x) => (x.type === "upload" ? `up_${x.id}` : x.id)))} style={{ marginLeft: "auto", width: 44, height: 44, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: idea.trim() ? 1 : 0.5 }}><ArrowUp size={18} color={t.onAccent} /></Pressable>
           </View>
         </View>
@@ -128,7 +131,7 @@ export default function Tools() {
               <View key={x.id} style={{ flexDirection: "row", alignItems: "center", gap: 16, padding: 10, borderWidth: 1, borderColor: t.line, borderRadius: 22, backgroundColor: t.card }}>
                 <View style={{ width: 112, height: 84, borderRadius: 14, overflow: "hidden" }}>
                   <Image source={{ uri: `${API_URL}${x.image}` }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
-                  <View style={{ position: "absolute", inset: 0, backgroundColor: "rgba(0,0,0,.4)", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#fff", fontSize: 16, fontWeight: "800", textTransform: "uppercase", textAlign: "center" }}>{x.name}</Text></View>
+                  <View style={{ position: "absolute", inset: 0, backgroundColor: "rgba(0,0,0,.4)", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#fff", fontSize: 16, fontWeight: "800", textTransform: "uppercase", textAlign: "center" }}>{x.headline}</Text></View>
                 </View>
                 <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>{ico(x)}<View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={{ color: t.fg, fontSize: 17, fontWeight: "500" }}>{x.name}</Text><Text numberOfLines={1} style={{ color: t.muted, fontSize: 14 }}>{x.blurb}</Text></View></View>
@@ -140,7 +143,7 @@ export default function Tools() {
                 <View style={{ width: "100%", aspectRatio: 16 / 11, borderRadius: 18, overflow: "hidden", borderWidth: 1, borderColor: t.line2, backgroundColor: t.input }}>
                   <Image source={{ uri: `${API_URL}${x.image}` }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
                   <View style={{ position: "absolute", inset: 0, backgroundColor: "rgba(0,0,0,.38)", alignItems: "center", justifyContent: "center", paddingHorizontal: 16 }}>
-                    <Text style={{ color: "#fff", fontSize: 30, fontWeight: "800", letterSpacing: -1.2, textTransform: "uppercase", textAlign: "center" }}>{x.name}</Text>
+                    <Text style={{ color: "#fff", fontSize: 30, fontWeight: "800", letterSpacing: -1.2, textTransform: "uppercase", textAlign: "center" }}>{x.headline}</Text>
                   </View>
                 </View>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 4 }}>
