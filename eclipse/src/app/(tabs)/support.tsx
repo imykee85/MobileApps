@@ -25,7 +25,7 @@ export default function Support() {
   return (
     <Page title="Support" account>
       <View style={[card, { flexDirection: "row", alignItems: "center", marginTop: 4 }]}>
-        <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: "#c00707", alignItems: "center", justifyContent: "center" }}><Headset size={22} color="#fff" /></View>
+        <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Headset size={22} color={t.onAccent} /></View>
         <View style={{ flex: 1 }}>
           <Text style={{ color: t.fg, fontSize: 16, fontWeight: "600" }}>Contact support</Text>
           <Text style={{ color: t.muted, fontSize: 14, lineHeight: 21, marginTop: 4 }}>Email us and include what you were doing, the page you were on and, if you can, a screenshot. It helps us find the problem faster.</Text>

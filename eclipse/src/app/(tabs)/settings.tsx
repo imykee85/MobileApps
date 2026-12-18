@@ -1,3 +1,4 @@
+import Svg, { Polygon } from "react-native-svg";
 import { iap } from "@/lib/purchases";
 import { useAuth, useOrganization, useOrganizationList, useUser } from "@clerk/expo";
 import * as Clipboard from "expo-clipboard";
@@ -191,13 +192,23 @@ function Appearance() {
       <View style={{ gap: 12 }}>
         <Text style={h2}>Accent colour</Text>
         <Text style={sub}>Each pick is two colours: the top-left colour is used in light mode, the bottom-right colour in dark mode.</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-          {ACCENTS.map((a) => (
-            <Pressable key={a.id} accessibilityLabel={a.name} onPress={() => setAccent(a.id)} style={{ width: 48, height: 48, borderRadius: 24, overflow: "hidden", borderWidth: accent === a.id ? 3 : 1, borderColor: accent === a.id ? t.fg : t.line2, alignItems: "center", justifyContent: "center", backgroundColor: a.light }}>
-              {a.light !== a.dark ? <View style={{ position: "absolute", width: 70, height: 70, backgroundColor: a.dark, transform: [{ rotate: "45deg" }, { translateY: 35 }] }} /> : null}
-              {accent === a.id ? <Check size={16} color="#fff" /> : null}
-            </Pressable>
-          ))}
+        {/* The website's pill of swatches: each is a round colour split on the diagonal (light colour top-left, dark colour bottom-right), with a ring on the chosen one. */}
+        <View accessibilityRole="radiogroup" accessibilityLabel="Accent colour" style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignSelf: "center", maxWidth: "100%", gap: 10, paddingVertical: 8, paddingHorizontal: 10, marginTop: 12, borderWidth: 1, borderColor: t.line2, borderRadius: 999, backgroundColor: t.input }}>
+          {ACCENTS.map((a) => {
+            const on = accent === a.id;
+            return (
+              <Pressable key={a.id} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={a.name} onPress={() => setAccent(a.id)} hitSlop={4} style={{ width: 38, height: 38 }}>
+                <View style={{ width: 38, height: 38, borderRadius: 19, overflow: "hidden", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(128,128,128,.35)" }}>
+                  <Svg width={38} height={38} viewBox="0 0 38 38" style={{ position: "absolute" }}>
+                    <Polygon points="0,0 38,0 0,38" fill={a.light} />
+                    <Polygon points="38,0 38,38 0,38" fill={a.dark} />
+                  </Svg>
+                  {on ? <Check size={16} color="#fff" /> : null}
+                </View>
+                {on ? <View pointerEvents="none" style={{ position: "absolute", left: -5, top: -5, width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderColor: t.fg }} /> : null}
+              </Pressable>
+            );
+          })}
         </View>
       </View>
     </>

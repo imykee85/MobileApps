@@ -28,7 +28,6 @@ const EMPTY: Draft = {
 };
 type Media = { id: string; kind: "image" | "video"; width: number | null; height: number | null };
 type Work = { id: string; kind: "image" | "video"; url: string };
-const RED = "#c00707";
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
 const lines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
 
@@ -121,11 +120,11 @@ export default function Portfolio() {
     </View>
   );
   const btn = (text: string, on: () => void, o: { primary?: boolean; off?: boolean; icon?: React.ReactNode } = {}) => (
-    <Pressable key={text} onPress={on} disabled={o.off} style={({ pressed }) => ({ height: 44, borderRadius: 999, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: o.primary ? (pressed ? "#d90b0b" : RED) : "transparent", borderWidth: o.primary ? 0 : 1, borderColor: t.line2, opacity: o.off ? 0.45 : 1 })}>
-      {o.icon}<Text style={{ color: o.primary ? "#fff" : t.fg, fontSize: 15, fontWeight: "500" }}>{text}</Text>
+    <Pressable key={text} onPress={on} disabled={o.off} style={({ pressed }) => ({ height: 44, borderRadius: 999, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: o.primary ? t.accent : "transparent", borderWidth: o.primary ? 0 : 1, borderColor: t.line2, opacity: o.off ? 0.45 : pressed && o.primary ? 0.85 : 1 })}>
+      {o.icon}<Text style={{ color: o.primary ? t.onAccent : t.fg, fontSize: 15, fontWeight: "500" }}>{text}</Text>
     </Pressable>
   );
-  const num = (n: string) => <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: RED, alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#fff", fontSize: 13, fontWeight: "600" }}>{n}</Text></View>;
+  const num = (n: string) => <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.onAccent, fontSize: 13, fontWeight: "600" }}>{n}</Text></View>;
   const site = dark ? { bg: "#0b0b0b", fg: "#f2f2f2" } : { bg: "#faf8f5", fg: "#141414" };
   const phone = device === "phone";
   const siteBox: ViewStyle = { padding: 26, borderRadius: 18, backgroundColor: site.bg, width: "100%", maxWidth: phone ? 320 : undefined, alignSelf: "center" };
@@ -152,7 +151,7 @@ export default function Portfolio() {
           {published ? btn("Unpublish", unpublish, { off: busy }) : null}
           {btn(published ? "Update page" : "Publish", publish, { primary: true, off: busy })}
         </View>
-        {error ? <Text role="alert" style={{ color: RED, fontSize: 13 }}>{error}</Text> : <Text style={{ color: t.muted, fontSize: 13 }}>{note || (online === false ? "Your draft is saved on this device. Sign in to publish." : "Your draft saves as you type.")}</Text>}
+        {error ? <Text role="alert" style={{ color: t.accent, fontSize: 13 }}>{error}</Text> : <Text style={{ color: t.muted, fontSize: 13 }}>{note || (online === false ? "Your draft is saved on this device. Sign in to publish." : "Your draft saves as you type.")}</Text>}
       </View>
 
       <View style={card}>
@@ -178,7 +177,7 @@ export default function Portfolio() {
           const on = d.projectIds.includes(p.id);
           return (
             <Pressable key={p.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => set("projectIds", on ? d.projectIds.filter((x) => x !== p.id) : [...d.projectIds, p.id])} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, paddingHorizontal: 16, borderWidth: 1, borderColor: t.line2, borderRadius: 16, backgroundColor: t.input }}>
-              <View style={{ width: 18, height: 18, borderRadius: 4, borderWidth: 1.5, borderColor: on ? RED : t.line2, backgroundColor: on ? RED : "transparent", alignItems: "center", justifyContent: "center" }}>{on ? <Check size={13} color="#fff" /> : null}</View>
+              <View style={{ width: 18, height: 18, borderRadius: 4, borderWidth: 1.5, borderColor: on ? t.accent : t.line2, backgroundColor: on ? t.accent : "transparent", alignItems: "center", justifyContent: "center" }}>{on ? <Check size={13} color={t.onAccent} /> : null}</View>
               <Text style={{ color: t.fg, fontSize: 15, flexShrink: 1 }}>{p.name}</Text>
             </Pressable>
           );
@@ -196,7 +195,7 @@ export default function Portfolio() {
           <Text style={label}>PHOTOS: PICK A SLOT, THEN A PICTURE</Text>
           <View style={{ flexDirection: "row", gap: 10 }}>
             {SLOTS.map((s) => (
-              <Pressable key={s} onPress={() => setSlot(s)} accessibilityRole="button" accessibilityState={{ selected: slot === s }} style={{ flex: 1, gap: 8, padding: 8, paddingBottom: 10, borderWidth: 1, borderColor: slot === s ? RED : t.line2, borderRadius: 18, backgroundColor: slot === s ? t.active : "transparent" }}>
+              <Pressable key={s} onPress={() => setSlot(s)} accessibilityRole="button" accessibilityState={{ selected: slot === s }} style={{ flex: 1, gap: 8, padding: 8, paddingBottom: 10, borderWidth: 1, borderColor: slot === s ? t.accent : t.line2, borderRadius: 18, backgroundColor: slot === s ? t.active : "transparent" }}>
                 <View style={{ aspectRatio: 1, borderRadius: 12, backgroundColor: t.active, overflow: "hidden" }}>{d.photos[s] ? <Image source={{ uri: d.photos[s] }} style={{ width: "100%", height: "100%" }} /> : null}</View>
                 <Text style={{ color: t.fg, fontSize: 14, textAlign: "center" }}>{s}</Text>
               </Pressable>
@@ -236,7 +235,7 @@ export default function Portfolio() {
               <Text style={{ color: site.fg, fontSize: 26, fontWeight: "700", letterSpacing: -0.5 }}>{d.headline || "Your name"}</Text>
               {d.tagline ? <Text style={{ color: site.fg, opacity: 0.8, fontSize: 14, lineHeight: 22, marginTop: 4 }}>{d.tagline}</Text> : null}
               {(d.role || d.location) ? <Text style={{ color: site.fg, opacity: 0.6, fontSize: 13, marginTop: 2 }}>{[d.role, d.location].filter(Boolean).join(" · ")}</Text> : null}
-              {d.statement ? <View style={{ marginTop: 14, paddingLeft: 14, borderLeftWidth: 2, borderLeftColor: RED }}><Text style={{ color: site.fg, fontSize: 16, fontWeight: "500", lineHeight: 23 }}>{d.statement}</Text></View> : null}
+              {d.statement ? <View style={{ marginTop: 14, paddingLeft: 14, borderLeftWidth: 2, borderLeftColor: t.accent }}><Text style={{ color: site.fg, fontSize: 16, fontWeight: "500", lineHeight: 23 }}>{d.statement}</Text></View> : null}
               {media.length > 0 ? (
                 <>
                   <Text style={h4}>WORK</Text>
