@@ -19,8 +19,10 @@ const LABEL: Record<Tab, string> = { ingredients: "Ingredients", assets: "Assets
 const CELL = Math.floor((vw() - 24 - 46 - 20) / 3); // three pictures a row inside the dialog
 const INGREDIENT_KINDS = ["character", "product", "scene"];
 
-export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, picMax, clips, onClips, clipMax, sounds, onSounds, soundMax }: {
+export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, picMax, clips, onClips, clipMax, sounds, onSounds, soundMax, note, pictureTabsOnly }: {
   open: boolean; onClose: () => void; title: string; projectId?: string | null;
+  note?: string; // the website's ReferencePicker line under the heading, replacing the usual one
+  pictureTabsOnly?: boolean; // the website's picture picker has three tabs: Ingredients, Assets, My images
   pics: PicPick[]; onPics: (l: PicPick[]) => void; picMax: number;
   clips: ClipPick[]; onClips: (l: ClipPick[]) => void; clipMax: number;
   sounds: SoundPick[]; onSounds: (l: SoundPick[]) => void; soundMax: number;
@@ -28,7 +30,7 @@ export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, 
   const t = useTheme();
   const api = useApi();
   const tabs: Tab[] = [
-    ...(picMax > 0 ? (["ingredients", "assets", "images", "library"] as Tab[]) : []),
+    ...(picMax > 0 ? ((pictureTabsOnly ? ["ingredients", "assets", "images"] : ["ingredients", "assets", "images", "library"]) as Tab[]) : []),
     ...(clipMax > 0 ? (["vids"] as Tab[]) : []),
     ...(soundMax > 0 ? (["sounds"] as Tab[]) : []),
   ];
@@ -90,10 +92,11 @@ export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, 
     <View style={{ maxHeight: "90%", borderRadius: 28, backgroundColor: t.card, borderWidth: 1, borderColor: t.line, paddingTop: 22, paddingHorizontal: 22, paddingBottom: 18, gap: 12 }}>
       <Text style={{ color: t.fg, fontSize: 22, fontWeight: "700", paddingRight: 56 }}>{title === "Ingredients" ? "Choose ingredients" : title}</Text>
       <Pressable accessibilityLabel="Close" onPress={onClose} hitSlop={10} style={{ position: "absolute", top: 16, right: 16, width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><X size={20} color={t.fg} /></Pressable>
-      <Text style={{ color: t.muted, fontSize: 15, lineHeight: 22 }}>
+      {note ? <Text style={{ color: t.muted, fontSize: 15, lineHeight: 22 }}>{note}</Text> : null}
+      {!note ? <Text style={{ color: t.muted, fontSize: 15, lineHeight: 22 }}>
         {`Choose up to ${[picMax > 0 ? `${picMax} ${picMax === 1 ? "picture" : "pictures"}` : "", clipMax > 0 ? `${clipMax} of your ${clipMax === 1 ? "video" : "videos"}` : "", soundMax > 0 ? `${soundMax} ${soundMax === 1 ? "sound" : "sounds"}` : ""].filter(Boolean).join(" and ")}. The model uses them as a starting point for your prompt. `}
         {[picMax > 0 ? [pics.length, picMax, "pictures"] : null, clipMax > 0 ? [clips.length, clipMax, "videos"] : null, soundMax > 0 ? [sounds.length, soundMax, "sounds"] : null].filter(Boolean).map((x, i, a) => { const [n, m, w] = x as [number, number, string]; return <Text key={w} style={{ color: t.fg, fontWeight: "700", fontSize: 15 }}>{`${n} of ${m}`}<Text style={{ color: t.muted, fontWeight: "400", fontSize: 15 }}>{` ${w}${i < a.length - 1 ? ", " : " chosen."}`}</Text></Text>; })}
-      </Text>
+      </Text> : null}
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingBottom: 4 }}>
       {tabs.length > 1 ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8 }}>

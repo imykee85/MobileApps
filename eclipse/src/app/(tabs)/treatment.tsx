@@ -229,7 +229,7 @@ export default function TreatmentScreen() {
           </View>
         ) : null}
       </ScrollView>
-      <VideoRefsSheet open={!!pickRole} onClose={() => setPickRole(null)} title={pickRole ? `${pickRole}: pictures for the planner` : "Pictures"} projectId={current?.id}
+      <VideoRefsSheet open={!!pickRole} onClose={() => setPickRole(null)} title="Choose ingredients" note={pickRole ? `Pictures of the ${pickRole.toLowerCase()} for the planner to look at.` : undefined} pictureTabsOnly projectId={current?.id}
         pics={pics.filter((p) => p.role === pickRole).map((p) => ({ type: p.type as "upload" | "render", id: p.id, label: p.label, url: p.url ?? "" }))}
         onPics={(next) => setPics((cur) => [...cur.filter((p) => p.role !== pickRole), ...next.map((n) => ({ type: n.type, id: n.id, role: pickRole ?? "", label: n.label, url: n.url }))].slice(0, MAX_ATTACH))}
         picMax={Math.max(1, MAX_ATTACH - pics.filter((p) => p.role !== pickRole).length)} clips={[]} onClips={() => {}} clipMax={0} sounds={[]} onSounds={() => {}} soundMax={0} />
