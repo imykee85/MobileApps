@@ -484,7 +484,8 @@ function ApiKeys() {
       {error ? <Text style={{ color: t.danger, fontSize: 14 }}>{error}</Text> : null}
       {keys === null ? <Text style={meta}>Loading…</Text> : keys.length === 0 ? <Text style={meta}>No active keys yet.</Text> : keys.map((k) => row(k.id, k.name, `${k.prefix}… · made ${when(k.createdAt)} · last used ${when(k.lastUsedAt)}`, "Revoke"))}
       <Text style={[h3, { marginTop: 24 }]}>Connect from Claude</Text>
-      <Text style={[meta, { fontSize: 13, color: t.muted2 }]}>{`In Claude, open Settings, Connectors, add a custom connector, and enter ${API_URL}/api/mcp. Claude asks you to sign in to Eclipse and allow it. No key is needed.`}</Text>
+      <Text style={[meta, { fontSize: 13, color: t.muted2 }]}>In Claude, open Settings, Connectors, add a custom connector, and enter this address. Claude asks you to sign in to Eclipse and allow it. No key is needed.</Text>
+      <Code text={`${API_URL}/api/mcp`} />
       {apps.map((a) => row(a.id, a.name, `Connected ${when(a.connectedAt)} · last used ${when(a.lastUsedAt)}`, "Disconnect"))}
       <Text style={[h3, { marginTop: 24 }]}>Connect from the command line</Text>
       <Code text={claude} />
