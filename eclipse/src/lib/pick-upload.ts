@@ -21,7 +21,7 @@ export function usePickPicture() {
 // Send a picture that was already chosen (the Ingredients dialog picks first, names it, then uploads). Same path as usePickPicture.
 export function useSendPicture() {
   const api = useApi();
-  return useCallback(async (uri: string, name: string, kind: "character" | "product" | "scene", projectId?: string | null, width?: number, height?: number): Promise<UploadedPicture> => {
+  return useCallback(async (uri: string, name: string, kind: "character" | "product" | "scene" | "asset", projectId?: string | null, width?: number, height?: number): Promise<UploadedPicture> => {
     return uploadPicture(api, uri, (name || "Ingredient").replace(/[^\w .-]+/g, "_").slice(0, 60), kind, projectId, width, height);
   }, [api]);
 }

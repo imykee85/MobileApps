@@ -39,6 +39,7 @@ export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, 
   const [audio, setAudio] = useState<SoundPick[]>([]);
   const [err, setErr] = useState("");
   const [adding, setAdding] = useState(false);
+  const [addKind, setAddKind] = useState<"product" | "asset">("product");
   useEffect(() => { if (open && tabs.length && !tabs.includes(tab)) setTab(tabs[0]); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!open) return;
@@ -102,7 +103,7 @@ export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, 
       {tab === "vids" ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {!videos.length ? <Text style={{ color: t.muted, fontSize: 15 }}>You have no videos yet. Make one in Video Studio.</Text> : null}
-          {videos.map((c) => <Pressable key={c.id} accessibilityRole="checkbox" accessibilityState={{ checked: clips.some((x) => x.id === c.id) }} onPress={() => toggleClip(c)}><Tile size={CELL} uri={c.url || null} badge={clips.some((x) => x.id === c.id) ? tick : undefined}>{!c.url ? <Play size={18} color={t.muted} /> : null}</Tile></Pressable>)}
+          {videos.map((c) => <View key={c.id} accessibilityRole="checkbox" accessibilityState={{ checked: clips.some((x) => x.id === c.id) }}><Tile size={CELL} uri={c.url || null} onPress={() => toggleClip(c)} badge={clips.some((x) => x.id === c.id) ? tick : undefined}>{!c.url ? <Play size={18} color={t.muted} /> : null}</Tile></View>)}
         </View>
       ) : tab === "sounds" ? (
         <View style={{ gap: 6 }}>
@@ -118,11 +119,11 @@ export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, 
           <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 10, rowGap: 12 }}>
             {pictureList.slice(0, 60).map((p) => {
               const on = pics.some((x) => x.id === p.id);
-              return <Pressable key={`${p.type}${p.id}`} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => togglePic(p)} style={{ width: CELL }}><Tile size={CELL} uri={p.url} thumb={{ type: p.type, id: p.id }} badge={on ? tick : undefined} /><Text numberOfLines={1} style={{ color: t.fg, fontSize: 13, marginTop: 4 }}>{p.label}</Text>{p.sub ? <Text numberOfLines={1} style={{ color: t.muted, fontSize: 12 }}>{p.sub}</Text> : null}</Pressable>;
+              return <View key={`${p.type}${p.id}`} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={{ width: CELL }}><Tile size={CELL} uri={p.url} thumb={{ type: p.type, id: p.id }} onPress={() => togglePic(p)} badge={on ? tick : undefined} /><Text numberOfLines={1} style={{ color: t.fg, fontSize: 13, marginTop: 4 }}>{p.label}</Text>{p.sub ? <Text numberOfLines={1} style={{ color: t.muted, fontSize: 12 }}>{p.sub}</Text> : null}</View>;
             })}
           </View>
           {!pictureList.length ? <Text style={{ color: t.muted, fontSize: 15 }}>{tab === "images" ? "You have no finished images yet." : `Nothing here yet. Add pictures on the Ingredients page.`}</Text> : null}
-          {showUpload ? <Pressable onPress={() => { setErr(""); onClose(); setAdding(true); }} accessibilityRole="button" style={{ minHeight: 46, borderRadius: 999, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8 }}><Upload size={16} color={t.fg} /><Text style={{ color: t.fg, fontSize: 17 }}>Upload a new picture</Text></Pressable> : null}
+          {showUpload ? <Pressable onPress={() => { setErr(""); setAddKind(tab === "assets" ? "asset" : "product"); onClose(); setAdding(true); }} disabled={pics.length >= picMax} accessibilityRole="button" style={{ minHeight: 46, borderRadius: 999, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8 }}><Upload size={16} color={t.fg} /><Text style={{ color: t.fg, fontSize: 17 }}>Upload a new picture</Text></Pressable> : null}
         </>
       )}
       </ScrollView>
@@ -131,7 +132,7 @@ export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, 
     </View>
     </ScaleView>
     </Modal>
-    <IngredientDialog open={adding} initial="product" onClose={() => setAdding(false)} onDone={added} />
+    <IngredientDialog open={adding} initial={addKind} kinds={addKind === "asset" ? ["asset"] : ["character", "product", "scene"]} onClose={() => setAdding(false)} onDone={added} />
     </>
   );
 }

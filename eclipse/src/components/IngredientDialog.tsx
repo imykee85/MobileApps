@@ -11,13 +11,13 @@ import { useSendPicture, type UploadedPicture } from "@/lib/pick-upload";
 import { useSession } from "@/lib/session";
 import { useTheme } from "@/theme";
 
-export type Kind = "character" | "product" | "scene";
-const LABEL: Record<Kind, string> = { character: "Character", product: "Product", scene: "Scene" };
-const PLACEHOLDER: Record<Kind, string> = { product: "e.g. Blue bottle", character: "e.g. Maya", scene: "e.g. Rooftop at dusk" };
+export type Kind = "character" | "product" | "scene" | "asset";
+const LABEL: Record<Kind, string> = { character: "Character", product: "Product", scene: "Scene", asset: "Asset" };
+const PLACEHOLDER: Record<Kind, string> = { product: "e.g. Blue bottle", character: "e.g. Maya", scene: "e.g. Rooftop at dusk", asset: "e.g. Summer lookbook" };
 
 // The web's "Add an ingredient" dialog: Character / Product / Scene chips, a picture box, a Name field and Upload.
 // Upload asks the media upload agreement first (askRights), like every other upload.
-export function IngredientDialog({ open, initial, onClose, onDone }: { open: boolean; initial: Kind; onClose: () => void; onDone: (picture: UploadedPicture | null) => void }) {
+export function IngredientDialog({ open, initial, kinds = ["character", "product", "scene"], onClose, onDone }: { open: boolean; initial: Kind; kinds?: Kind[]; onClose: () => void; onDone: (picture: UploadedPicture | null) => void }) {
   const t = useTheme();
   const send = useSendPicture();
   const { current } = useSession();
@@ -60,14 +60,14 @@ export function IngredientDialog({ open, initial, onClose, onDone }: { open: boo
         <View pointerEvents="box-none" style={{ flex: 1, justifyContent: "center", padding: 16 }}>
           <View style={{ gap: 14, padding: 24, borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.bg }}>
             <Pressable accessibilityLabel="Close" onPress={onClose} disabled={busy} hitSlop={8} style={{ position: "absolute", top: 12, right: 12, zIndex: 2, width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><X size={18} color={t.fg} /></Pressable>
-            <Text style={{ color: t.fg, fontSize: 22, fontWeight: "700", paddingRight: 44 }}>Add an ingredient</Text>
-            <View style={{ flexDirection: "row", gap: 8 }}>
-              {(Object.keys(LABEL) as Kind[]).map((k) => (
+            <Text style={{ color: t.fg, fontSize: 22, fontWeight: "700", paddingRight: 44 }}>{kinds.length > 1 ? "Add an ingredient" : "Add a picture"}</Text>
+            {kinds.length > 1 ? <View style={{ flexDirection: "row", gap: 8 }}>
+              {kinds.map((k) => (
                 <Pressable key={k} accessibilityRole="button" onPress={() => setKind(k)} style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: kind === k ? t.accent : t.line2, backgroundColor: kind === k ? t.accent : "transparent", alignItems: "center", justifyContent: "center" }}>
                   <Text style={{ color: kind === k ? t.onAccent : t.fg, fontSize: 15, fontWeight: "500" }}>{LABEL[k]}</Text>
                 </Pressable>
               ))}
-            </View>
+            </View> : null}
             <Pressable onPress={choose} disabled={busy} style={{ height: 200, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, borderRadius: 20, backgroundColor: t.card, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
               {pic ? <Image source={{ uri: pic.uri }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : (
                 <View style={{ alignItems: "center", gap: 6, padding: 16 }}>
