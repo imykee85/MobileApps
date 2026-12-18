@@ -7,6 +7,7 @@ import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, us
 import { useRef } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { AlertHost } from "@/components/AppAlert";
+import { ResumeRoute } from "@/components/ResumeRoute";
 import { RightsGateHost } from "@/components/RightsGate";
 import { Text, TextInput } from "@/components/AppText";
 import { Body, Screen, Title } from "@/components/ui";
@@ -52,7 +53,7 @@ export default function RootLayout() {
     <ThemeProvider>
       <ClerkProvider publishableKey={CLERK_KEY} tokenCache={tokenCache}>
         <Bar />
-        <View style={{ flex: 1 }} onTouchStartCapture={(e) => reportTouch(e.nativeEvent.pageX, e.nativeEvent.pageY)} onTouchMoveCapture={(e) => reportTouch(e.nativeEvent.pageX, e.nativeEvent.pageY)}><ScaleView insets><Routes /></ScaleView></View>
+        <View style={{ flex: 1 }} onTouchStartCapture={(e) => reportTouch(e.nativeEvent.pageX, e.nativeEvent.pageY)} onTouchMoveCapture={(e) => reportTouch(e.nativeEvent.pageX, e.nativeEvent.pageY)}><ScaleView insets><Routes /><ResumeRoute /></ScaleView></View>
         <AlertHost />
         <RightsGateHost />
       </ClerkProvider>
