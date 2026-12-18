@@ -1,3 +1,4 @@
+import { useDraftText } from "@/lib/draft";
 import * as ImageManipulator from "expo-image-manipulator";
 import { Bandage, Brush, Check, ChevronDown, Columns2, Download, Hand, History, Lasso, Paperclip, Pencil, Redo2, Trash2, Undo2, X, ZoomIn, ZoomOut } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -39,7 +40,7 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
   const [toolMenu, setToolMenu] = useState(false);
   const [hand, setHand] = useState(false);
   const [size, setSize] = useState(55);
-  const [text, setText] = useState("");
+  const [text, setText] = useDraftText("editor");
   const [pins, setPins] = useState<Pin[]>([]);
   const [userRefs, setUserRefs] = useState<{ id: string; imageUrl: string }[]>([]);
   const [models, setModels] = useState<MaskModel[]>([]);

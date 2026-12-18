@@ -1,3 +1,4 @@
+import { useDraftText } from "@/lib/draft";
 import { AgentBall } from "@/components/NavIcons";
 import { useFloatingAtlas } from "@/lib/atlas/float";
 import { Alert } from "@/components/AppAlert";
@@ -72,7 +73,7 @@ export default function VideoStudio() {
   const [secs, setSecs] = useState(5);
   const [quality, setQuality] = useState<string>("");
   const [sound, setSound] = useState(true);
-  const [prompt, setPrompt] = useState("");
+  const [prompt, setPrompt] = useDraftText("video");
   const [start, setStart] = useState<Pic | null>(null);
   const [end, setEnd] = useState<Pic | null>(null);
   const [refs, setRefs] = useState<PicPick[]>([]);

@@ -1,3 +1,4 @@
+import { useDraftText } from "@/lib/draft";
 import { pickDeviceDocs } from "@/lib/device-pick";
 import { AgentBall } from "@/components/NavIcons";
 import { useFloatingAtlas } from "@/lib/atlas/float";
@@ -68,7 +69,7 @@ export default function AudioStudio() {
   const [voices, setVoices] = useState<Voice[]>([]);
   const [voice, setVoice] = useState<Voice | null>(null);
   const [takes, setTakes] = useState<AudioItem[] | null>(null);
-  const [text, setText] = useState("");
+  const [text, setText] = useDraftText("audio");
   const [speed, setSpeed] = useState(1);
   const [sfxSec, setSfxSec] = useState<number | null>(null); // null = Auto
   const [variants, setVariants] = useState(1);
