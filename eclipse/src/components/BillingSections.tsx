@@ -13,6 +13,7 @@ import { useAccess } from "@/lib/use-access";
 import { buy as iapBuy, iap, packagesOf, restore } from "@/lib/purchases";
 import type { PurchasesPackage } from "react-native-purchases";
 import { useTheme } from "@/theme";
+import { useLocalPrice } from "@/lib/local-price";
 
 // Top up credits, Payment methods and the plan cards of Settings > Billing, laid out as on the website. Checkout and card pages open in the browser.
 type Pack = { id: string; name: string; price: number; credits: number };
@@ -162,7 +163,8 @@ function WebTopUp() {
     return () => clearTimeout(id);
   }, [sel, credits, a?.enabled, a?.packId, a?.credits]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (failed) return <View><Text style={[h3, { marginBottom: 16 }]}>Top up credits</Text><Text style={meta}>Sign in to a full account to add credits.</Text></View>;
+  const badge = useLocalPrice(selPrice);
+  if (failed) return <View><Text style={[h3, { marginBottom: 16 }]}>Top up credits</Text><Text style={meta}>Sign in to a full account to buy credits.</Text></View>;
   if (!info || !a) return null;
   const pack = a.packId === CUSTOM_PACK_ID && a.credits ? { name: `${fmtCredits(a.credits)} credits` } : info.packs.find((p) => p.id === a.packId) ?? info.packs[0];
   const chipLabel = selPrice === null ? "Choose an amount" : `${fmtCredits(selCredits)} credits`;
@@ -170,7 +172,7 @@ function WebTopUp() {
   return (
     <View>
       <Text style={[h3, { marginBottom: 16 }]}>Top up credits</Text>
-      <Text style={[sub, { marginBottom: 14 }]}>Run out before your plan renews? Choose an amount and keep going. Auto top-up adds the same amount again by itself when your credits run low.</Text>
+      <Text style={[sub, { marginBottom: 14 }]}>Run out before your plan renews? Choose an amount and keep going. Auto top-up buys the same amount again by itself when your credits run low.</Text>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <Pressable onPress={() => setOpen((o) => !o)} style={{ flex: 1, height: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input }}>
           <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6, flexShrink: 1 }}><Text numberOfLines={1} style={{ color: t.fg, fontSize: 15, fontWeight: "600" }}>{chipLabel}</Text>{selPrice !== null ? <Text style={{ color: t.fg2, fontSize: 15 }}>{`$${selPrice.toFixed(2)}`}</Text> : null}</View>
@@ -182,8 +184,8 @@ function WebTopUp() {
         </View>
       </View>
       {open ? (
-        <View style={{ gap: 6, marginTop: 8, padding: 8, borderWidth: 1, borderColor: t.line2, borderRadius: 22, backgroundColor: t.input }}>
-          <Pressable onPress={() => setSel(CUSTOM_PACK_ID)} style={{ minHeight: 46, flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 12, paddingVertical: 6, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: sel === CUSTOM_PACK_ID ? t.accent : "transparent" }}>
+        <View style={{ gap: 6, marginTop: 8, padding: 8, borderWidth: 1, borderColor: t.line2, borderRadius: 24, backgroundColor: t.input }}>
+          <Pressable onPress={() => setSel(CUSTOM_PACK_ID)} style={{ minHeight: 46, flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 12, paddingVertical: 6, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1, borderColor: sel === CUSTOM_PACK_ID ? t.accent : "transparent" }}>
             <Text style={{ color: t.fg, fontSize: 15 }}>Your amount</Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               <TextInput value={amount} keyboardType="number-pad" onFocus={() => setSel(CUSTOM_PACK_ID)} onChangeText={(v) => { setSel(CUSTOM_PACK_ID); setAmount(v.replace(/[^\d]/g, "").slice(0, 5)); }} onSubmitEditing={() => setOpen(false)} style={{ width: 88, height: 40, paddingHorizontal: 12, textAlign: "right", color: t.fg, fontSize: 16, borderWidth: 1, borderColor: t.line2, borderRadius: 14, backgroundColor: t.card }} />
@@ -192,7 +194,7 @@ function WebTopUp() {
             <Text style={{ marginLeft: "auto", color: customCost === null ? "#e5484d" : t.fg2, fontSize: 15 }}>{customCost === null ? `${fmtCredits(info.custom.min)} to ${fmtCredits(info.custom.max)}` : `$${customCost.toFixed(2)}`}</Text>
           </Pressable>
           {info.packs.map((p) => (
-            <Pressable key={p.id} onPress={() => { setSel(p.id); setOpen(false); }} style={{ minHeight: 46, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 6, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: sel === p.id ? t.accent : "transparent" }}>
+            <Pressable key={p.id} onPress={() => { setSel(p.id); setOpen(false); }} style={{ minHeight: 46, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 6, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1, borderColor: sel === p.id ? t.accent : "transparent" }}>
               <Text style={{ color: t.fg, fontSize: 15 }}>{p.name}</Text>
               {p.id === BEST_VALUE_PACK_ID ? <Text style={{ color: "#e5484d", backgroundColor: "rgba(229,72,77,.16)", paddingVertical: 2, paddingHorizontal: 8, borderRadius: 999, overflow: "hidden", fontSize: 11, fontWeight: "600" }}>Best value</Text> : null}
               <Text style={{ marginLeft: "auto", color: t.fg2, fontSize: 15 }}>{`$${p.price}`}</Text>
@@ -201,15 +203,16 @@ function WebTopUp() {
         </View>
       ) : null}
       <Pressable disabled={buyOff} onPress={() => buy(sel, sel === CUSTOM_PACK_ID ? credits : undefined)} style={[primary(buyOff), { marginTop: 14 }]}>
-        <Text style={{ color: buyOff ? t.muted2 : t.onAccent, fontSize: 15, fontWeight: "500" }}>{gated ? "A plan is needed to top up" : selPrice === null ? "Add credits" : `Add credits · $${selPrice.toFixed(2)}`}</Text>
+        <Text style={{ color: buyOff ? t.muted2 : t.onAccent, fontSize: 15, fontWeight: "500" }}>{gated ? "Subscribe to top up" : selPrice === null ? "Buy credits" : `Buy credits · $${selPrice.toFixed(2)}`}</Text>
       </Pressable>
-      {a.enabled && pack ? <Text style={[meta, { marginTop: 14 }]}>{`${pack.name} is added by itself when your credits fall below ${fmtCredits(a.threshold)}, at most ${a.maxPerMonth} a month (used ${a.usedThisMonth}). ${a.hasCard ? "Your saved card is charged." : "Your card is saved the first time you add credits."}`}</Text> : null}
+      {badge ? <View style={{ flexDirection: "row", width: "auto", alignSelf: "flex-start", marginTop: 10 }}><View style={{ paddingVertical: 3, paddingHorizontal: 9, borderWidth: 1, borderColor: t.line2, borderRadius: 999 }}><Text style={{ color: t.fg2, fontSize: 12, fontWeight: "600" }}>{badge}</Text></View></View> : null}
+      {a.enabled && pack ? <Text style={[meta, { marginTop: 14 }]}>{`${pack.name} is added by itself when your credits fall below ${fmtCredits(a.threshold)}, at most ${a.maxPerMonth} a month (used ${a.usedThisMonth}). ${a.hasCard ? "Your saved card is charged." : "Your card is saved the first time you buy credits."}`}</Text> : null}
       {a.lastError ? <Text style={[errStyle, { marginTop: 8 }]}>{a.lastError}</Text> : null}
       {a.actionUrl ? <Pressable onPress={() => openUrl(a.actionUrl!)} style={[primary(false), { marginTop: 8 }]}><Text style={{ color: t.onAccent, fontSize: 15, fontWeight: "500" }}>Confirm the payment</Text></Pressable> : null}
       {notice ? <Text style={[meta, { marginTop: 10, color: t.fg2 }]}>{notice}</Text> : null}
       {error ? <Text style={[errStyle, { marginTop: 8 }]}>{error}</Text> : null}
-      {gated ? <Text style={[meta, { marginTop: 8 }]}>{info.lockedTopup ? `Your ${fmtCredits(info.lockedTopup)} top-up credits are saved. They unlock as soon as you have a plan.` : "Top-ups are available with a plan."}</Text> : null}
-      {locked ? <Text style={[meta, { marginTop: 8 }]}>Only a team admin can add credits for the team.</Text> : null}
+      {gated ? <Text style={[meta, { marginTop: 8 }]}>{info.lockedTopup ? `Your ${fmtCredits(info.lockedTopup)} top-up credits are saved. They unlock as soon as you subscribe to a plan.` : "Top-ups are for subscribers. Choose a plan below to unlock them."}</Text> : null}
+      {locked ? <Text style={[meta, { marginTop: 8 }]}>Only a team admin can buy credits for the team.</Text> : null}
       {!info.paymentsReady ? <Text style={[meta, { marginTop: 8 }]}>Payments are not set up yet.</Text> : null}
     </View>
   );
