@@ -15,7 +15,7 @@ import { API_URL } from "@/lib/config";
 import { errText, useApi } from "@/lib/api";
 import { askRights } from "@/components/RightsGate";
 import { readKey, writeKey } from "@/lib/chat-sync";
-import { kindOf, uploadAsset } from "@/lib/asset-upload";
+import { kindOf, uploadAsset, uploadPicture } from "@/lib/asset-upload";
 import { useSession } from "@/lib/session";
 import { useDictation } from "@/lib/use-dictation";
 import { useDraftText } from "@/lib/draft";
@@ -123,7 +123,13 @@ export default function Prompts() {
           setClipBusy(true);
           try { const r = await uploadAsset(api, { uri: a.uri, name: a.name, size: a.size ?? 0, mime: a.mimeType ?? "", kind: "video" }, a.name.replace(/\.[^.]+$/, "").slice(0, 80) || "Video", current?.id ?? null); if (r && r.id) setClip({ id: r.id, label: a.name }); else setNote("The video could not be added."); } catch (e) { setNote(errText(e)); } finally { setClipBusy(false); }
         }
-        else setNote("Pictures go in with the layers button. Text, PDF and video files can be added here.");
+        else if (kindOf(a.name, a.mimeType ?? "") === "picture") {
+          if (!(await askRights())) return;
+          if (pics.length >= MAX_PICS) { setNote(`You can add up to ${MAX_PICS} pictures.`); return; }
+          setClipBusy(true);
+          try { const u = await uploadPicture(api, a.uri, a.name, "asset", current?.id ?? null); setPics((l) => [...l, { type: "upload" as const, id: u.id, label: u.name, url: u.imageUrl }].slice(0, MAX_PICS)); } catch (e) { setNote(errText(e)); } finally { setClipBusy(false); }
+        }
+        else setNote("This kind of file cannot be added here.");
       } catch { setNote(`Could not read ${a.name}.`); }
     }
     setDocs(next.slice(0, 6));
