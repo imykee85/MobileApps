@@ -7,7 +7,7 @@ import { lastTouchAt, onTouchPoint } from "@/lib/atlas/look";
 // Atlas, the 3D ball of the web (AgentWidget + create.css .aw-*): a round body with a soft highlight (light ball in the dark app, dark ball in the light app), two upright pill eyes set
 // slightly round the front, a ground shadow, floating (3.4 s), blinking (5 s), glancing around; he sways while he works, nods on Apply and spins when you tap him.
 // Sizes follow the web's 64 px box (ball 56, eyes 8 x 17 after the half-scale), scaled to `size`.
-export function AtlasBot({ size = 32, thinking = false, nod = 0 }: { size?: number; thinking?: boolean; nod?: number }) {
+export function AtlasBot({ size = 32, thinking = false, nod = 0, spinOnTap = true }: { size?: number; thinking?: boolean; nod?: number; spinOnTap?: boolean }) {
   const t = useTheme();
   const k = size / 64;
   const float = useRef(new Animated.Value(0)).current;
@@ -57,7 +57,7 @@ export function AtlasBot({ size = 32, thinking = false, nod = 0 }: { size?: numb
   const eye = dark ? "#0d0d0e" : "#f6f3ee";
   const ew = 8 * k, eh = 17 * k;
   return (
-    <Pressable ref={box} onPress={doSpin} accessibilityLabel="Atlas" style={{ width: size, height: size }}>
+    <Pressable ref={box} onPress={spinOnTap ? doSpin : undefined} accessibilityLabel="Atlas" style={{ width: size, height: size }}>
       {/* a soft ground shadow that narrows and fades as he floats up (the web's .aw-ground) */}
       <Animated.View style={{ position: "absolute", left: 6 * k, right: 6 * k, bottom: -13 * k, height: 18 * k, opacity: float.interpolate({ inputRange: [0, 1], outputRange: [0.95, 0.55] }), transform: [{ scaleX: float.interpolate({ inputRange: [0, 1], outputRange: [1, 0.78] }) }] }}>
         <Svg width="100%" height="100%" viewBox="0 0 52 18" preserveAspectRatio="none">

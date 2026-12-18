@@ -34,7 +34,7 @@ export function FloatingAtlas() {
   return (
     <View pointerEvents="box-none" style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, zIndex: 50 }}>
       <View accessibilityRole="button" accessibilityLabel="Open Atlas" {...pan.panHandlers} style={{ position: "absolute", left: pos.x, top: pos.y, width: SIZE, height: SIZE, alignItems: "center", justifyContent: "center" }}>
-        <AtlasBot size={SIZE} />
+        <AtlasBot size={SIZE} spinOnTap={false} />
       </View>
     </View>
   );
