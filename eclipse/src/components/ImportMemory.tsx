@@ -1,5 +1,5 @@
 import * as Clipboard from "expo-clipboard";
-import { Check, ChevronLeft, ChevronRight, Copy, ExternalLink } from "lucide-react-native";
+import { Check, ChevronLeft, ChevronRight, Copy, ExternalLink, X } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Linking, Modal, Pressable, ScrollView, TextInput, View } from "react-native";
 import { Text } from "@/components/AppText";
@@ -59,7 +59,7 @@ export function ImportMemory({ open, onClose, onImported }: { open: boolean; onC
     } catch (e) { setError(errText(e, "Could not import.")); } finally { setBusy(false); }
   }
   const isNotes = source?.id === "notes";
-  const round = (label: string, icon: React.ReactNode, onPress: () => void) => <Pressable accessibilityLabel={label} onPress={onPress} disabled={busy} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}>{icon}</Pressable>;
+  const round = (label: string, icon: React.ReactNode, onPress: () => void) => <Pressable accessibilityLabel={label} onPress={onPress} disabled={busy} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: t.active, alignItems: "center", justifyContent: "center" }}>{icon}</Pressable>;
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={() => { if (!busy) onClose(); }}>
       <ScaleView>
@@ -70,7 +70,7 @@ export function ImportMemory({ open, onClose, onImported }: { open: boolean; onC
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                 {source ? round("Back", <ChevronLeft size={18} color={t.fg} />, () => { setSource(null); setError(""); }) : <Text style={{ flex: 1, color: t.fg, fontSize: 18, fontWeight: "600" }}>Import memory</Text>}
                 {source ? <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 6 }}><Text style={{ color: t.muted, fontSize: 14 }}>Import memory</Text><ChevronRight size={14} color={t.muted} /><Text style={{ color: t.fg, fontSize: 14, fontWeight: "700" }}>{source.name}</Text></View> : null}
-                {round("Close", <Text style={{ color: t.fg, fontSize: 18 }}>×</Text>, onClose)}
+                {round("Close", <X size={18} color={t.fg} />, onClose)}
               </View>
               {!source ? (
                 <>
