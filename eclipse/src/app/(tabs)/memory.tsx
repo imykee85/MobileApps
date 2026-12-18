@@ -19,10 +19,8 @@ import { useTheme } from "@/theme";
 // as round nodes with their counts), "Your creative memory", the remembered list, the Import dialog and the add bar with a topic.
 type Item = { id: string; topic: string; text: string; source: string };
 const TOPICS = [
-  { id: "projects", label: "Projects", icon: Folder, ring: 0, angle: -30 }, { id: "products", label: "Products", icon: Package, ring: 0, angle: 90 }, { id: "style", label: "Style", icon: Palette, ring: 0, angle: 210 },
-  { id: "characters", label: "Characters", icon: UserIcon, ring: 1, angle: 30 }, { id: "tastes", label: "Tastes", icon: Heart, ring: 1, angle: 210 },
-] as const;
-const ORDER = ["projects", "products", "characters", "style", "tastes"];
+  { id: "projects", label: "Projects", icon: Folder, ring: 0, angle: -30 }, { id: "products", label: "Products", icon: Package, ring: 0, angle: 90 }, { id: "characters", label: "Characters", icon: UserIcon, ring: 1, angle: 30 }, { id: "style", label: "Style", icon: Palette, ring: 0, angle: 210 }, { id: "tastes", label: "Tastes", icon: Heart, ring: 1, angle: 210 },
+];
 const SIZE = 456, NODE = 52;
 
 function Spin({ seconds, reverse, children }: { seconds: number; reverse?: boolean; children: (back: Animated.AnimatedInterpolation<string>) => React.ReactNode }) {
