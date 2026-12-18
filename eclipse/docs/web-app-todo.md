@@ -20,4 +20,6 @@ Each item was done in the iOS app first. Check it on the website and do the same
 | 14 | Atlas header icons are larger | Smaller icons | Match the larger icons if the owner agrees |
 | 15 | Documents (PDF, Word, text) open in full when tapped; pictures, videos, sounds and documents in sent chat messages open full size | Website shows names only | Make attachments in chat messages open full size (documents too) |
 
+| 16 | Gaps in sent chat messages: Prompts sent messages do not show attached videos; Core sent messages do not show attached documents (only in the box before sending); Treatment sent messages do not show attached pictures or videos | Website does not show these in the sent message either | Show these attachments in the sent message on the website, and make them open full size |
+
 Owner decisions still needed are marked "Decide".
