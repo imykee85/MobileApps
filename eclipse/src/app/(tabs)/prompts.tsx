@@ -19,7 +19,7 @@ import { readKey, writeKey } from "@/lib/chat-sync";
 import { kindOf, uploadAsset, uploadPicture } from "@/lib/asset-upload";
 import { useSession } from "@/lib/session";
 import { useDictation } from "@/lib/use-dictation";
-import { useDraftText } from "@/lib/draft";
+import { useDraftList, useDraftText } from "@/lib/draft";
 import { useTheme } from "@/theme";
 
 type Engine = { id: "master" | "kling" | "seedance"; name: string; blurb: string; forModel: "image" | "video" };
@@ -66,7 +66,7 @@ export default function Prompts() {
   const msgs = chats[engineId] ?? [];
   const past = pastBy[engineId] ?? [];
   const [text, setText] = useDraftText("prompts");
-  const [pics, setPics] = useState<PicPick[]>([]);
+  const [pics, setPics] = useDraftList<PicPick>("prompts-pics");
   const [docs, setDocs] = useState<{ name: string; text?: string; pdf?: string }[]>([]);
   const [clip, setClip] = useState<{ id: string; label: string } | null>(null);
   const [viewing, setViewing] = useState<Viewed | null>(null);

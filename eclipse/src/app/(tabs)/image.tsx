@@ -13,7 +13,7 @@ import { Image } from "expo-image";
 import { Page } from "@/components/Shell";
 import { RenderDetails, ratioOf } from "@/components/RenderDetails";
 import { ModelPicker } from "@/components/ModelPicker";
-import { useDraftText } from "@/lib/draft";
+import { useDraftList, useDraftText } from "@/lib/draft";
 import { MenuPick } from "@/components/MenuPick";
 import { AtlasPanel } from "@/components/AtlasPanel";
 import { reportEvent, useAtlasHost, type ControlPatch } from "@/lib/atlas/store";
@@ -69,7 +69,7 @@ export default function ImageStudio() {
   const { prompt: carried, tool: toolParam, panel: panelParam } = useLocalSearchParams<{ prompt?: string; tool?: string; panel?: string }>();
   const [prompt, setPrompt] = useDraftText("image");
   useEffect(() => { if (carried) setPrompt(carried); }, [carried]);
-  const [refs, setRefs] = useState<Ref[]>([]);
+  const [refs, setRefs] = useDraftList<Ref>("image-refs");
   const [viewing, setViewing] = useState<Viewed | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

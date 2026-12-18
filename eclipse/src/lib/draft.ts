@@ -18,3 +18,21 @@ export function useDraftText(key: string): [string, (v: string | ((c: string) =>
   }, []);
   return [text, setText];
 }
+
+// A list kept the same way (pictures, clips, files waiting to go with the next message). Stored as JSON; cleared when the list is emptied.
+export function useDraftList<T>(key: string): [T[], (v: T[] | ((c: T[]) => T[])) => void] {
+  const [items, setItems] = useState<T[]>([]);
+  const latest = useRef<T[]>([]);
+  latest.current = items;
+  const file = useRef(new File(Paths.document, `draft-${key}.json`));
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => { try { if (file.current.exists) { const v = JSON.parse(file.current.textSync()) as T[]; if (Array.isArray(v) && v.length) setItems((c) => (c.length ? c : v)); } } catch { /* nothing saved */ } }, []);
+  const set = useCallback((v: T[] | ((c: T[]) => T[])) => {
+    const next = typeof v === "function" ? v(latest.current) : v;
+    latest.current = next;
+    setItems(next);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => { try { if (!file.current.exists) file.current.create(); file.current.write(JSON.stringify(next)); } catch { /* ignore */ } }, 600);
+  }, []);
+  return [items, set];
+}
