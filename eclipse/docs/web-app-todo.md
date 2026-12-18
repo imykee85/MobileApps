@@ -22,4 +22,6 @@ Each item was done in the iOS app first. Check it on the website and do the same
 
 | 16 | Gaps in sent chat messages: Prompts sent messages do not show attached videos; Core sent messages do not show attached documents (only in the box before sending); Treatment sent messages do not show attached pictures or videos | Website does not show these in the sent message either | Show these attachments in the sent message on the website, and make them open full size |
 
+| 17 | Ingredients pop-up has four tabs, centred: Ingredients, Assets, Gallery (this project's pictures, was My images), Library (pictures from all projects) | Website picker has three tabs: Ingredients, Assets, My images | Add the Library tab and rename My images to Gallery |
+
 Owner decisions still needed are marked "Decide".

@@ -14,8 +14,8 @@ import { useTheme } from "@/theme";
 export type PicPick = { type: "upload" | "render"; id: string; label: string; url: string; sub?: string };
 export type ClipPick = { type: "render"; id: string; label: string; url: string; sec: number | null };
 export type SoundPick = { id: string; label: string };
-type Tab = "ingredients" | "assets" | "images" | "vids" | "sounds";
-const LABEL: Record<Tab, string> = { ingredients: "Ingredients", assets: "Assets", images: "My images", vids: "My videos", sounds: "My audio" };
+type Tab = "ingredients" | "assets" | "images" | "library" | "vids" | "sounds";
+const LABEL: Record<Tab, string> = { ingredients: "Ingredients", assets: "Assets", images: "Gallery", library: "Library", vids: "My videos", sounds: "My audio" };
 const CELL = Math.floor((vw() - 24 - 46 - 20) / 3); // three pictures a row inside the dialog
 const INGREDIENT_KINDS = ["character", "product", "scene"];
 
@@ -28,13 +28,14 @@ export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, 
   const t = useTheme();
   const api = useApi();
   const tabs: Tab[] = [
-    ...(picMax > 0 ? (["ingredients", "assets", "images"] as Tab[]) : []),
+    ...(picMax > 0 ? (["ingredients", "assets", "images", "library"] as Tab[]) : []),
     ...(clipMax > 0 ? (["vids"] as Tab[]) : []),
     ...(soundMax > 0 ? (["sounds"] as Tab[]) : []),
   ];
   const [tab, setTab] = useState<Tab>(tabs[0] ?? "ingredients");
   const [uploads, setUploads] = useState<(PicPick & { kind: string })[]>([]);
   const [images, setImages] = useState<PicPick[]>([]);
+  const [libraryImages, setLibraryImages] = useState<PicPick[]>([]);
   const [videos, setVideos] = useState<ClipPick[]>([]);
   const [audio, setAudio] = useState<SoundPick[]>([]);
   const [err, setErr] = useState("");
@@ -48,6 +49,10 @@ export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, 
       const l = (r.items ?? []).filter((g) => g.status === "completed" && !g.deletedAt);
       setImages(l.filter((g) => g.kind !== "video" && g.imageUrl).map((g) => ({ type: "render" as const, id: g.id, label: g.prompt.slice(0, 40), sub: g.modelLabel ?? "", url: g.imageUrl as string })));
       setVideos(l.filter((g) => g.kind === "video").map((g) => ({ type: "render" as const, id: g.id, label: g.prompt.slice(0, 40) || "Video", url: g.imageUrl ?? "", sec: g.durationSec })));
+    }).catch(() => {});
+    // Library: the pictures of every project, not only the one that is open.
+    if (picMax > 0) api.get<{ items?: { id: string; kind: string; status: string; imageUrl: string | null; prompt: string; modelLabel?: string | null; deletedAt: string | null }[] }>("/api/generations?limit=60").then((r) => {
+      setLibraryImages((r.items ?? []).filter((g) => g.status === "completed" && !g.deletedAt && g.kind !== "video" && g.imageUrl).map((g) => ({ type: "render" as const, id: g.id, label: g.prompt.slice(0, 40), sub: g.modelLabel ?? "", url: g.imageUrl as string })));
     }).catch(() => {});
     if (soundMax > 0) api.get<{ items?: { id: string; status: string; text: string; modelLabel: string }[] }>("/api/audio").then((r) => setAudio((r.items ?? []).filter((a) => a.status === "completed").map((a) => ({ id: a.id, label: a.text?.slice(0, 40) || a.modelLabel })))).catch(() => {});
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -74,7 +79,7 @@ export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, 
     onPics([...pics, { type: "upload", id: u.id, label: u.name, url: u.imageUrl }]);
   }
   const tick = <View style={{ position: "absolute", right: 4, top: 4, width: 22, height: 22, borderRadius: 11, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Check size={13} color={t.onAccent} /></View>;
-  const pictureList: PicPick[] = tab === "images" ? images : (uploads as PicPick[]).filter((u) => (tab === "ingredients" ? INGREDIENT_KINDS.includes((u as PicPick & { kind: string }).kind) : (u as PicPick & { kind: string }).kind === "asset"));
+  const pictureList: PicPick[] = tab === "images" ? images : tab === "library" ? libraryImages : (uploads as PicPick[]).filter((u) => (tab === "ingredients" ? INGREDIENT_KINDS.includes((u as PicPick & { kind: string }).kind) : (u as PicPick & { kind: string }).kind === "asset"));
   const showUpload = tab === "ingredients" || tab === "assets";
   return (
     <>
@@ -91,7 +96,7 @@ export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, 
       </Text>
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingBottom: 4 }}>
       {tabs.length > 1 ? (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8 }}>
           {tabs.map((k) => (
             <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} onPress={() => setTab(k)} style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: tab === k ? t.accent : t.line2, backgroundColor: tab === k ? t.active : "transparent", alignItems: "center", justifyContent: "center" }}>
               <Text style={{ color: t.fg, fontSize: 15, fontWeight: "500" }}>{LABEL[k]}</Text>
@@ -122,7 +127,7 @@ export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, 
               return <View key={`${p.type}${p.id}`} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={{ width: CELL }}><Tile size={CELL} uri={p.url} thumb={{ type: p.type, id: p.id }} onPress={() => togglePic(p)} badge={on ? tick : undefined} /><Text numberOfLines={1} style={{ color: t.fg, fontSize: 13, marginTop: 4 }}>{p.label}</Text>{p.sub ? <Text numberOfLines={1} style={{ color: t.muted, fontSize: 12 }}>{p.sub}</Text> : null}</View>;
             })}
           </View>
-          {!pictureList.length ? <Text style={{ color: t.muted, fontSize: 15 }}>{tab === "images" ? "You have no finished images yet." : `Nothing here yet. Add pictures on the Ingredients page.`}</Text> : null}
+          {!pictureList.length ? <Text style={{ color: t.muted, fontSize: 15 }}>{tab === "images" || tab === "library" ? "You have no finished images yet." : `Nothing here yet. Add pictures on the Ingredients page.`}</Text> : null}
           {showUpload ? <Pressable onPress={() => { setErr(""); setAddKind(tab === "assets" ? "asset" : "product"); onClose(); setAdding(true); }} disabled={pics.length >= picMax} accessibilityRole="button" style={{ minHeight: 46, borderRadius: 999, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8 }}><Upload size={16} color={t.fg} /><Text style={{ color: t.fg, fontSize: 17 }}>Upload a new picture</Text></Pressable> : null}
         </>
       )}
