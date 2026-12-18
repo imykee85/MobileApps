@@ -83,7 +83,9 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
   const hasSel = applied.length > 0;
   const issue = problem(op, text, pins, hasSel);
   const selecting = mode === "retouch" && !hand;
-  const ratio = cur.width && cur.height ? cur.width / cur.height : 1;
+  // The picture box takes the picture's real proportions (read from the loaded picture), so it is never stretched.
+  const [loadedRatio, setLoadedRatio] = useState<{ id: string; r: number } | null>(null);
+  const ratio = loadedRatio && loadedRatio.id === cur.id ? loadedRatio.r : cur.width && cur.height ? cur.width / cur.height : 1;
 
   // ---- the picture view: a transformed frame inside a fixed box; touches are mapped back to 0..1 of the picture ----
   const live = useRef({ selecting, tool, size, z, pan, hand, mode, tab, box, pins });
@@ -234,7 +236,7 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
 
             <View style={{ alignSelf: "center", width: "100%", maxWidth: 300 * Math.max(0.6, Math.min(1.4, ratio)), aspectRatio: ratio, borderRadius: 16, overflow: "hidden", backgroundColor: t.input }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width || 300, h: e.nativeEvent.layout.height || 300 })} {...responder.panHandlers}>
               <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: W, height: H, transform: [{ translateX: pan.x }, { translateY: pan.y }, { scale: z }] }}>
-                {stageUri ? <Image source={{ uri: stageUri }} style={{ width: W, height: H }} contentFit="fill" /> : null}
+                {stageUri ? <Image source={{ uri: stageUri }} style={{ width: W, height: H }} contentFit="fill" onLoad={(e) => { const w = e.source?.width, h = e.source?.height; if (w && h) setLoadedRatio({ id: cur.id, r: w / h }); }} /> : null}
                 {overUri ? <Image source={{ uri: overUri }} style={{ position: "absolute", left: 0, top: 0, width: W, height: H }} contentFit="fill" /> : null}
                 {mode === "retouch" && !compare ? (
                   <Svg width={W} height={H} style={{ position: "absolute", left: 0, top: 0, opacity: 0.5 }}>
