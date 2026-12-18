@@ -1,15 +1,11 @@
 import * as ImageManipulator from "expo-image-manipulator";
-import { ArrowUp, Bandage, Brush, Check, ChevronDown, Columns2, Minus, Plus, Download, Hand, History, Lasso, Paperclip, Pencil, Redo2, Trash2, Undo2, X, ZoomIn, ZoomOut } from "lucide-react-native";
+import { Bandage, Brush, Check, ChevronDown, Columns2, Download, Hand, History, Lasso, Paperclip, Pencil, Redo2, Trash2, Undo2, X, ZoomIn, ZoomOut } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Dimensions, Modal, PanResponder, Pressable, ScrollView, Share, View } from "react-native";
-import { SCALE } from "@/lib/scale";
+import { ActivityIndicator, Modal, PanResponder, Pressable, ScrollView, Share, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { Image } from "expo-image";
 import Svg, { Circle, Polygon, Polyline } from "react-native-svg";
-import { ErrText } from "./kit";
-import { MenuPick } from "@/components/MenuPick";
-import { creditsText } from "@/lib/credit-units";
-import { ModelPicker } from "@/components/ModelPicker";
+import { ErrText, GenBtn, Label, NoteField } from "./kit";
 import { ScaleView } from "@/components/ScaleView";
 import { errText, useApi } from "@/lib/api";
 import { askRights } from "@/components/RightsGate";
@@ -50,7 +46,7 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
   const [modelId, setModelId] = useState("auto");
   const [tier, setTier] = useState("2k");
   const [qty, setQty] = useState(2);
-  const [modelSheet, setModelSheet] = useState(false);
+  const [chip, setChip] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [cells, setCells] = useState<Cell[] | null>(null);
@@ -66,10 +62,6 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
   const [draft, setDraft] = useState<Pt[]>([]);
   const [lastOp, setLastOp] = useState<EditOp>("prompt");
   const [box, setBox] = useState({ w: 300, h: 300 });
-  // The picture area has one fixed height (ends above the buttons, so the sheet does not scroll); the picture is fitted inside it at its own proportions.
-  // Fits the screen: the picture area takes the screen height less what sits under it (about 560 design units), so the prompt box and its arrow button stay above the bottom.
-  const PICTURE_H = Math.max(300, Math.round(Dimensions.get("window").height / SCALE * 0.94 - 560));
-  const [stage, setStage] = useState({ w: 0, h: 0 });
   const root = steps[0]?.id ?? cur.id;
   const [origUrl, setOrigUrl] = useState<string | null>(null);
   useEffect(() => { if (!compare) return; if (root === cur.id) { setOrigUrl(cur.imageUrl); return; } api.get<{ imageUrl?: string }>(`/api/generations/${root}`).then((d) => setOrigUrl(d.imageUrl ?? null)).catch(() => {}); }, [compare, root, cur.id, cur.imageUrl, api]);
@@ -92,8 +84,6 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
   const issue = problem(op, text, pins, hasSel);
   const selecting = mode === "retouch" && !hand;
   const ratio = cur.width && cur.height ? cur.width / cur.height : 1;
-  const fitW = Math.min(stage.w || 300, (stage.h || PICTURE_H) * ratio);
-  const fitH = fitW / ratio;
 
   // ---- the picture view: a transformed frame inside a fixed box; touches are mapped back to 0..1 of the picture ----
   const live = useRef({ selecting, tool, size, z, pan, hand, mode, tab, box, pins });
@@ -221,18 +211,12 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
     </View>
   );
   const W = box.w, H = box.h;
-  const sendDisabled = !!issue || !model || busy;
-  const sendButton = (
-    <Pressable accessibilityLabel={busy ? "Generating" : "Generate"} onPress={() => void generate()} disabled={sendDisabled} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: sendDisabled ? 0.45 : 1 }}>
-      {busy ? <ActivityIndicator size="small" color={t.onAccent} /> : <ArrowUp size={18} color={t.onAccent} />}
-    </Pressable>
-  );
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       <ScaleView>
         <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.55)" }} onPress={onClose} />
         <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "94%", backgroundColor: t.card, borderTopLeftRadius: 22, borderTopRightRadius: 22 }}>
-          <ScrollView keyboardShouldPersistTaps="handled" scrollEnabled={!selecting && !(mode === "edit" && tab === "visual")} contentContainerStyle={{ padding: 16, paddingBottom: 12, gap: 10 }} style={{ flexShrink: 1, flexGrow: 0 }} showsVerticalScrollIndicator={false}>
+          <ScrollView keyboardShouldPersistTaps="handled" scrollEnabled={!selecting && !(mode === "edit" && tab === "visual")} contentContainerStyle={{ padding: 16, paddingBottom: 30, gap: 10 }} showsVerticalScrollIndicator={false}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
               {cur.imageUrl ? <Image source={{ uri: cur.imageUrl }} style={{ width: 48, height: 48, borderRadius: 10 }} contentFit="cover" /> : null}
               <View style={{ flex: 1 }}>
@@ -248,8 +232,7 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
 
             {seg([{ id: "edit", label: EDIT_NAME, icon: <Pencil size={15} color={mode === "edit" ? t.bg : t.fg} /> }, { id: "retouch", label: RETOUCH_NAME, icon: <Bandage size={15} color={mode === "retouch" ? t.bg : t.fg} /> }], (id) => mode === id, (id) => setMode(id as Mode), true)}
 
-            <View onLayout={(e) => setStage({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={{ height: PICTURE_H, width: "100%", alignItems: "center", justifyContent: "center" }}>
-            <View style={{ width: fitW, height: fitH, borderRadius: 16, overflow: "hidden", backgroundColor: t.input }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width || 300, h: e.nativeEvent.layout.height || 300 })} {...responder.panHandlers}>
+            <View style={{ alignSelf: "center", width: "100%", maxWidth: 300 * Math.max(0.6, Math.min(1.4, ratio)), aspectRatio: ratio, borderRadius: 16, overflow: "hidden", backgroundColor: t.input }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width || 300, h: e.nativeEvent.layout.height || 300 })} {...responder.panHandlers}>
               <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: W, height: H, transform: [{ translateX: pan.x }, { translateY: pan.y }, { scale: z }] }}>
                 {stageUri ? <Image source={{ uri: stageUri }} style={{ width: W, height: H }} contentFit="fill" /> : null}
                 {overUri ? <Image source={{ uri: overUri }} style={{ position: "absolute", left: 0, top: 0, width: W, height: H }} contentFit="fill" /> : null}
@@ -272,7 +255,6 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
                 <Pressable accessibilityLabel="Zoom in" onPress={() => zoomBy(1.3)} style={{ width: 26, height: 26, alignItems: "center", justifyContent: "center" }}><ZoomIn size={15} color="#f4f1ed" /></Pressable>
                 <Pressable accessibilityLabel="Move the picture" onPress={() => setHand((v) => !v)} style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: hand ? t.accent : "transparent" }}><Hand size={15} color="#f4f1ed" /></Pressable>
                 <Pressable accessibilityLabel="Compare with the original" onPress={() => setCompare((v) => !v)} style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: compare ? t.accent : "transparent" }}><Columns2 size={15} color="#f4f1ed" /></Pressable>
-              </View>
               </View>
             </View>
 
@@ -333,31 +315,37 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
             ) : null}
 
             <ErrText>{error}</ErrText>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: "row", alignItems: "center", gap: 8 }} style={{ flexGrow: 0 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               {mode === "edit"
                 ? seg([{ id: "prompt", label: "Prompt" }, { id: "visual", label: "Visual" }], (id) => tab === id, (id) => setTab(id as "prompt" | "visual"))
                 : seg([{ id: "replace", label: "Replace" }, { id: "erase", label: "Erase" }], (id) => rop === id, (id) => setRop(id as "replace" | "erase"))}
+              <View style={{ flex: 1 }} />
               <Pressable accessibilityLabel="Attach a reference picture" onPress={() => void addRef()} style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}>
                 <Paperclip size={16} color={t.fg} />
                 {userRefs.length ? <View style={{ position: "absolute", top: -3, right: -3, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.onAccent, fontSize: 10 }}>{userRefs.length}</Text></View> : null}
               </Pressable>
-              {/* The same chips as the Image Studio prompt box: count, quality, then the model. */}
-              <View style={{ flexDirection: "row", alignItems: "center", height: 36, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
-                <Pressable accessibilityLabel="Fewer images" hitSlop={6} onPress={() => setQty((n) => Math.max(1, n - 1))} style={{ width: 30, alignItems: "center" }}><Minus size={14} color={t.fg} /></Pressable>
-                <Text style={{ color: t.fg, fontSize: 14, fontWeight: "500", minWidth: 14, textAlign: "center" }}>{qty}</Text>
-                <Pressable accessibilityLabel="More images" hitSlop={6} onPress={() => setQty((n) => Math.min(4, n + 1))} style={{ width: 30, alignItems: "center" }}><Plus size={14} color={t.fg} /></Pressable>
+              <View>
+                <Pressable onPress={() => setChip((v) => !v)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: t.line }}>
+                  <Text style={{ color: t.fg, fontSize: 14 }} numberOfLines={1}>{modelId === "auto" ? "Auto" : model?.label ?? "Model"} · {useTier.toUpperCase()}</Text><ChevronDown size={13} color={t.muted} />
+                </Pressable>
               </View>
-              <MenuPick disabled={tiers.length < 2} options={tiers.map((x) => ({ id: x, label: x.toUpperCase() }))} value={useTier} onChange={setTier}>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 4, height: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
-                  <Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{useTier.toUpperCase()}</Text>
-                  <ChevronDown size={12} color={t.fg} />
+            </View>
+            {chip ? (
+              <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 14, padding: 12, gap: 10, backgroundColor: t.card }}>
+                <Label>Model</Label>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                  {[{ id: "auto", label: `Auto${model ? ` (${model.label})` : ""}` }, ...pool.map((m) => ({ id: m.id, label: m.label }))].map((o) => <Pressable key={o.id} onPress={() => setModelId(o.id)} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: modelId === o.id ? 2 : 1, borderColor: modelId === o.id ? t.accent : t.line }}><Text style={{ color: t.fg, fontSize: 14 }}>{o.label}</Text></Pressable>)}
                 </View>
-              </MenuPick>
-              <Pressable accessibilityLabel="Choose the model" onPress={() => setModelSheet(true)} style={{ flexDirection: "row", alignItems: "center", gap: 4, height: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
-                <Text style={{ color: t.fg, fontSize: 14 }} numberOfLines={1}><Text style={{ color: t.muted }}>Model: </Text>{modelId === "auto" ? "Auto" : model?.label ?? "Auto"}</Text>
-                <ChevronDown size={12} color={t.fg} />
-              </Pressable>
-            </ScrollView>
+                <Label>Resolution</Label>
+                <View style={{ flexDirection: "row", gap: 6 }}>{tiers.map((x) => <Pressable key={x} onPress={() => setTier(x)} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: useTier === x ? 2 : 1, borderColor: useTier === x ? t.accent : t.line }}><Text style={{ color: t.fg, fontSize: 14 }}>{x.toUpperCase()}</Text></Pressable>)}</View>
+                <Label>Images</Label>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                  <Pressable accessibilityLabel="Fewer images" onPress={() => setQty((n) => Math.max(1, n - 1))} style={{ width: 32, height: 32, borderRadius: 999, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 17 }}>−</Text></Pressable>
+                  <Text style={{ color: t.fg, fontSize: 15, fontWeight: "600" }}>{qty}</Text>
+                  <Pressable accessibilityLabel="More images" onPress={() => setQty((n) => Math.min(4, n + 1))} style={{ width: 32, height: 32, borderRadius: 999, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 17 }}>+</Text></Pressable>
+                </View>
+              </View>
+            ) : null}
             {userRefs.length ? (
               <ScrollView horizontal contentContainerStyle={{ gap: 6 }} style={{ flexGrow: 0 }}>
                 {userRefs.map((r) => <View key={r.id}><Image source={{ uri: r.imageUrl }} style={{ width: 44, height: 44, borderRadius: 8 }} contentFit="cover" /><Pressable accessibilityLabel="Remove this reference" onPress={() => setUserRefs((l) => l.filter((x) => x.id !== r.id))} style={{ position: "absolute", top: -4, right: -4, width: 18, height: 18, borderRadius: 9, backgroundColor: t.card, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><X size={11} color={t.fg} /></Pressable></View>)}
@@ -374,23 +362,13 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
                 ))}
                 <Text style={{ color: t.muted, fontSize: 13 }}>{pins.length ? `${pins.length} ${pins.length === 1 ? "point" : "points"}. Tap the picture to add another.` : "Add annotations by tapping on the image"}</Text>
               </View>
-            ) : null}
-          </ScrollView>
-          <View style={{ padding: 12, paddingBottom: 24, gap: 8, borderTopWidth: 1, borderTopColor: t.line }}>
-            {mode === "edit" && tab === "visual" ? <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>{sendButton}</View> : null}
-            {!(mode === "edit" && tab === "visual") ? (
-              <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, borderWidth: 1, borderColor: t.line2, borderRadius: 22, backgroundColor: t.box, padding: 8 }}>
-                <TextInput value={text} onChangeText={setText} multiline placeholder={placeholder} placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, lineHeight: 22, maxHeight: 120, paddingHorizontal: 6, paddingVertical: 4 }} />
-                {sendButton}
-              </View>
-            ) : null}
+            ) : <NoteField value={text} onChange={setText} placeholder={placeholder} />}
             {issue && !error ? <Text style={{ color: t.muted, fontSize: 13 }}>{issue}</Text> : null}
             {models.length && !model ? <ErrText>{mode === "retouch" ? `${RETOUCH_NAME} needs a model that takes a selection, and none is connected yet.` : `${EDIT_NAME} needs a model that edits pictures, and none is connected yet.`}</ErrText> : null}
-            {total != null ? <Text style={{ color: t.muted, fontSize: 13, alignSelf: "flex-end" }}>{freeLeft >= qty ? "Free" : `${creditsText(total)} credits`}</Text> : null}
-          </View>
+            <GenBtn label="Generate" price={total} free={unit != null && freeLeft >= qty} busy={busy} disabled={!!issue || !model} onPress={() => void generate()} />
+          </ScrollView>
         </View>
       </ScaleView>
-      <ModelPicker open={modelSheet} onClose={() => setModelSheet(false)} models={pool} value={modelId === "auto" ? null : modelId} tier={useTier} onPick={(m) => setModelId(m?.id ?? "auto")} />
     </Modal>
   );
 }
