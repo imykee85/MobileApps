@@ -1,6 +1,6 @@
 import * as Clipboard from "expo-clipboard";
 import * as ImageManipulator from "expo-image-manipulator";
-import * as ImagePicker from "expo-image-picker";
+import { pickFromDevice } from "@/lib/device-pick";
 import * as Linking from "expo-linking";
 import { Check, Copy, ExternalLink, Link2, Moon, Plus, Radio, Sun } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -72,12 +72,11 @@ export default function Portfolio() {
   }
   async function pick() {
     try {
-      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) { setError("Allow photo access in Settings to add a photo."); return; }
-      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 1 });
-      if (r.canceled || !r.assets[0]) return;
-      const a = r.assets[0];
-      const out = await ImageManipulator.manipulateAsync(a.uri, [{ resize: a.width >= a.height ? { width: 640 } : { height: 640 } }], { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG, base64: true });
+      // The same iPhone menu as the website's photo upload.
+      const a = await pickFromDevice();
+      if (!a) return;
+      if (a.kind !== "picture") { setError("Add a photo here."); return; }
+      const out = await ImageManipulator.manipulateAsync(a.uri, [{ resize: (a.width ?? 0) >= (a.height ?? 0) ? { width: 640 } : { height: 640 } }], { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG, base64: true });
       set("photos", { ...d.photos, [slot]: `data:image/jpeg;base64,${out.base64}` });
     } catch { setError("That image could not be read."); }
   }

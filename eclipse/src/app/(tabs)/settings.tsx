@@ -2,7 +2,7 @@ import { iap } from "@/lib/purchases";
 import { useAuth, useOrganization, useOrganizationList, useUser } from "@clerk/expo";
 import * as Clipboard from "expo-clipboard";
 import * as ImageManipulator from "expo-image-manipulator";
-import * as ImagePicker from "expo-image-picker";
+import { pickFromDevice } from "@/lib/device-pick";
 import * as Linking from "expo-linking";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Check, ChevronDown, Copy, CreditCard, Inbox, KeyRound, Lock, Plus, Trash2, TriangleAlert, Users, Zap } from "lucide-react-native";
@@ -90,12 +90,12 @@ function Profile() {
     if (!user) return;
     setNote(null);
     try {
-      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) { setNote({ ok: false, text: "Allow photo access in Settings to change your avatar." }); return; }
-      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 1, allowsEditing: true, aspect: [1, 1] });
-      if (r.canceled || !r.assets[0]) return;
+      // The same iPhone menu as the website's avatar upload.
+      const a = await pickFromDevice();
+      if (!a) return;
+      if (a.kind !== "picture") { setNote({ ok: false, text: "Add a picture for your avatar." }); return; }
       setBusy(true);
-      const out = await ImageManipulator.manipulateAsync(r.assets[0].uri, [{ resize: { width: 512 } }], { compress: 0.85, format: ImageManipulator.SaveFormat.JPEG, base64: true });
+      const out = await ImageManipulator.manipulateAsync(a.uri, [{ resize: { width: 512 } }], { compress: 0.85, format: ImageManipulator.SaveFormat.JPEG, base64: true });
       await user.setProfileImage({ file: `data:image/jpeg;base64,${out.base64}` });
       setNote({ ok: true, text: "Avatar updated." });
     } catch (e) { setNote({ ok: false, text: errText(e) }); } finally { setBusy(false); }
