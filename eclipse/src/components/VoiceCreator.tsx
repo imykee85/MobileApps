@@ -1,4 +1,4 @@
-import * as DocumentPicker from "expo-document-picker";
+import { pickDeviceDocs } from "@/lib/device-pick";
 import { useAudioPlayer } from "expo-audio";
 import { Check, ChevronDown, Coins, Pause, Play, Plus, X } from "lucide-react-native";
 import { MenuPick } from "@/components/MenuPick";
@@ -49,7 +49,7 @@ export function VoiceCreator({ open, onClose, models, provider, cloneCost, desig
   function switchMode(m: "clone" | "design") { player.pause(); setPlaying(null); setMode(m); setError(""); setPreviews(null); }
   async function choose() {
     setError("");
-    const r = await DocumentPicker.getDocumentAsync({ type: ["audio/*"], copyToCacheDirectory: true });
+    const r = await pickDeviceDocs({ type: ["audio/*"], copyToCacheDirectory: true });
     if (r.canceled || !r.assets[0]) return;
     const a = r.assets[0];
     if ((a.size ?? 0) > MAX_BYTES) { setFile(null); setError("That recording is too large. Use a clip under 4 MB (about a minute of MP3)."); return; }

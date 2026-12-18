@@ -5,7 +5,6 @@ import { ArrowRight, Camera, Check, Download, Loader2, Pencil, Rotate3d, Search,
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, View } from "react-native";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
-import * as DocumentPicker from "expo-document-picker";
 import { kindOf, uploadAsset } from "@/lib/asset-upload";
 import { File as FsFile } from "expo-file-system";
 import * as Linking from "expo-linking";
@@ -175,7 +174,7 @@ export default function DesignStudio() {
   async function openOwn() {
     setError("");
     try {
-      const r = await DocumentPicker.getDocumentAsync({ type: "*/*", copyToCacheDirectory: true });
+      const r = await pickDeviceDocs({ type: "*/*", copyToCacheDirectory: true });
       if (r.canceled || !r.assets[0]) return;
       const a = r.assets[0];
       const ext = (a.name.split(".").pop() ?? "").toLowerCase();

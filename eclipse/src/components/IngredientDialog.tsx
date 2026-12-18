@@ -1,4 +1,4 @@
-import * as ImagePicker from "expo-image-picker";
+import { pickFromDevice } from "@/lib/device-pick";
 import { Image } from "expo-image";
 import { Modal, Pressable, View } from "react-native";
 import { useEffect, useState } from "react";
@@ -33,16 +33,15 @@ export function IngredientDialog({ open, initial, onClose, onDone }: { open: boo
 
   async function choose() {
     setErr("");
+    // The same iPhone menu as every "+" (Photo Library, Take Photo or Video, Choose Files).
     const r = await aside(async () => {
-      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) return "denied" as const;
-      return ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 1, allowsEditing: false });
+      try { return await pickFromDevice(); } catch (e) { return errText(e); }
     });
-    if (r === "denied") { setErr("Allow photo access in Settings to add a picture."); return; }
-    if (r.canceled || !r.assets[0]) return;
-    const a = r.assets[0];
-    setPic({ uri: a.uri, name: a.fileName ?? "picture", width: a.width, height: a.height });
-    if (!name.trim()) setName((a.fileName ?? "").replace(/\.[^.]+$/, "").slice(0, 80));
+    if (typeof r === "string") { setErr(r); return; }
+    if (!r) return;
+    if (r.kind !== "picture") { setErr("Add a picture here."); return; }
+    setPic({ uri: r.uri, name: r.name, width: r.width, height: r.height });
+    if (!name.trim()) setName(r.name.replace(/\.[^.]+$/, "").slice(0, 80));
   }
   async function submit() {
     if (!pic || busy) return;
