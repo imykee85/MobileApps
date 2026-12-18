@@ -113,7 +113,7 @@ export default function Tools() {
               <View key={b.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, paddingHorizontal: 14, borderWidth: 1, borderColor: t.line, borderRadius: 16, backgroundColor: t.card }}>
                 <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: t.active, alignItems: "center", justifyContent: "center" }}>{b.kind === "browser" ? <LayoutGrid size={18} color={t.fg} /> : <Wrench size={18} color={t.fg} />}</View>
                 <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={{ color: t.fg, fontSize: 17, fontWeight: "500" }}>{b.name}</Text><Text numberOfLines={1} style={{ color: t.muted, fontSize: 14 }}>{b.description}</Text></View>
-                <Pressable onPress={() => start(`Open my tool "${b.name}" (id: ${b.id}).`)} style={{ paddingVertical: 9, paddingHorizontal: 20, borderRadius: 999, backgroundColor: t.accent }}><Text style={{ color: t.onAccent, fontSize: 15, fontWeight: "500" }}>Open</Text></Pressable>
+                <Pressable onPress={() => router.push(`/tool/${b.id}` as never)} style={{ paddingVertical: 9, paddingHorizontal: 20, borderRadius: 999, backgroundColor: t.accent }}><Text style={{ color: t.onAccent, fontSize: 15, fontWeight: "500" }}>Open</Text></Pressable>
               </View>
             ))}
           </View>
