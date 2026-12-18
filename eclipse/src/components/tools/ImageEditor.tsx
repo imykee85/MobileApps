@@ -232,7 +232,7 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
       <ScaleView>
         <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.55)" }} onPress={onClose} />
         <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "94%", backgroundColor: t.card, borderTopLeftRadius: 22, borderTopRightRadius: 22 }}>
-          <ScrollView keyboardShouldPersistTaps="handled" scrollEnabled={!selecting && !(mode === "edit" && tab === "visual")} contentContainerStyle={{ padding: 16, paddingBottom: 30, gap: 10 }} showsVerticalScrollIndicator={false}>
+          <ScrollView keyboardShouldPersistTaps="handled" scrollEnabled={!selecting && !(mode === "edit" && tab === "visual")} contentContainerStyle={{ padding: 16, paddingBottom: 12, gap: 10 }} style={{ flexShrink: 1, flexGrow: 0 }} showsVerticalScrollIndicator={false}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
               {cur.imageUrl ? <Image source={{ uri: cur.imageUrl }} style={{ width: 48, height: 48, borderRadius: 10 }} contentFit="cover" /> : null}
               <View style={{ flex: 1 }}>
@@ -374,17 +374,20 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
                 ))}
                 <Text style={{ color: t.muted, fontSize: 13 }}>{pins.length ? `${pins.length} ${pins.length === 1 ? "point" : "points"}. Tap the picture to add another.` : "Add annotations by tapping on the image"}</Text>
               </View>
-            ) : (
+            ) : null}
+          </ScrollView>
+          <View style={{ padding: 12, paddingBottom: 24, gap: 8, borderTopWidth: 1, borderTopColor: t.line }}>
+            {mode === "edit" && tab === "visual" ? <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>{sendButton}</View> : null}
+            {!(mode === "edit" && tab === "visual") ? (
               <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, borderWidth: 1, borderColor: t.line2, borderRadius: 22, backgroundColor: t.box, padding: 8 }}>
                 <TextInput value={text} onChangeText={setText} multiline placeholder={placeholder} placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, lineHeight: 22, maxHeight: 120, paddingHorizontal: 6, paddingVertical: 4 }} />
                 {sendButton}
               </View>
-            )}
+            ) : null}
             {issue && !error ? <Text style={{ color: t.muted, fontSize: 13 }}>{issue}</Text> : null}
             {models.length && !model ? <ErrText>{mode === "retouch" ? `${RETOUCH_NAME} needs a model that takes a selection, and none is connected yet.` : `${EDIT_NAME} needs a model that edits pictures, and none is connected yet.`}</ErrText> : null}
-            {mode === "edit" && tab === "visual" ? <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>{sendButton}</View> : null}
             {total != null ? <Text style={{ color: t.muted, fontSize: 13, alignSelf: "flex-end" }}>{freeLeft >= qty ? "Free" : `${creditsText(total)} credits`}</Text> : null}
-          </ScrollView>
+          </View>
         </View>
       </ScaleView>
       <ModelPicker open={modelSheet} onClose={() => setModelSheet(false)} models={pool} value={modelId === "auto" ? null : modelId} tier={useTier} onPick={(m) => setModelId(m?.id ?? "auto")} />
