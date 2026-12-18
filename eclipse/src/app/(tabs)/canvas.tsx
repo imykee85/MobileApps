@@ -88,10 +88,14 @@ export default function CanvasLibrary() {
   if (openId) return <CanvasEditor id={String(openId)} onBack={() => router.replace("/canvas")} />;
   return (
     <Page title="Canvas">
-      <Text style={{ color: t.muted, fontSize: 17, lineHeight: 24, marginTop: -4 }}>{current ? <>Everything you built in <Text style={{ color: t.fg, fontWeight: "700" }}>{current.name}</Text>. Open one to carry on exactly where you left off.</> : "Open one to carry on exactly where you left off."}</Text>
-      <Pressable onPress={startNew} disabled={busy === "new" || !projectId} style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 44 / SCALE, paddingVertical: 12, borderRadius: 999, backgroundColor: t.accent, opacity: busy === "new" ? 0.7 : 1 }}>
-        {busy === "new" ? <ActivityIndicator color={t.onAccent} /> : <Plus size={16} color={t.onAccent} />}<Text style={{ color: t.onAccent, fontSize: 17, fontWeight: "600" }}>New canvas</Text>
-      </Pressable>
+      <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={{ color: t.muted, fontSize: 15, lineHeight: 22, marginTop: -4 }}>{current ? <>Everything you built in <Text style={{ color: t.fg, fontWeight: "700" }}>{current.name}</Text>. Open one to carry on exactly where you left off.</> : "Open one to carry on exactly where you left off."}</Text>
+        </View>
+          <Pressable onPress={startNew} disabled={busy === "new" || !projectId} style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 44 / SCALE, paddingVertical: 12, paddingHorizontal: 18, borderRadius: 999, backgroundColor: t.accent, opacity: busy === "new" ? 0.7 : 1 }}>
+          {busy === "new" ? <ActivityIndicator color={t.onAccent} /> : <Plus size={16} color={t.onAccent} />}<Text style={{ color: t.onAccent, fontSize: 15, fontWeight: "500" }}>New canvas</Text>
+        </Pressable>
+      </View>
       <View style={{ flexDirection: "row", gap: 6 }}>{tabBtn("canvases", "Canvases")}{tabBtn("bin", `Recently deleted${binCount > 0 ? ` (${binCount})` : ""}`)}</View>
       {error ? <Text style={{ color: t.danger, fontSize: 15 }}>{error}</Text> : null}
       {items === null ? <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><ActivityIndicator size="small" color={t.muted} /><Text style={{ color: t.muted, fontSize: 15 }}>Loading your canvases…</Text></View>
@@ -100,8 +104,8 @@ export default function CanvasLibrary() {
             : (
               <View style={{ alignItems: "center", gap: 10, paddingVertical: 48, paddingHorizontal: 20, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, borderRadius: 18 }}>
                 <Workflow size={30} strokeWidth={1.4} color={t.muted} />
-                <Text style={{ color: t.fg, fontSize: 17, fontWeight: "700" }}>No canvases yet</Text>
-                <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21, textAlign: "center", maxWidth: 460 }}>A canvas is a board of nodes: prompts, characters, products and styles wired into image generators. Start one and it is saved here for good.</Text>
+                <Text style={{ color: t.fg, fontSize: 17, fontWeight: "600" }}>No canvases yet</Text>
+                <Text style={{ color: t.muted, fontSize: 15, lineHeight: 22, textAlign: "center", maxWidth: 460 }}>A canvas is a board of nodes: prompts, characters, products and styles wired into image generators. Start one and it is saved here for good.</Text>
                 <Pressable accessibilityLabel="New canvas" onPress={startNew} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Plus size={22} color={t.onAccent} /></Pressable>
               </View>
             )
@@ -116,7 +120,7 @@ export default function CanvasLibrary() {
                   {renaming?.id === m.id ? (
                     <TextInput autoFocus value={renaming.name} maxLength={60} onChangeText={(v) => setRenaming({ id: m.id, name: v })} onBlur={() => { const r = renaming; setRenaming(null); if (r && r.name.trim() && r.name.trim() !== m.name) void run(m.id, () => patch(m.id, { action: "rename", name: r.name.trim() })); }} onSubmitEditing={() => { const r = renaming; setRenaming(null); if (r && r.name.trim() && r.name.trim() !== m.name) void run(m.id, () => patch(m.id, { action: "rename", name: r.name.trim() })); }} style={{ color: t.fg, fontSize: 17, fontWeight: "600", padding: 0 }} />
                   ) : <Text numberOfLines={1} style={{ color: t.fg, fontSize: 17, fontWeight: "600" }}>{m.name}</Text>}
-                  <Text style={{ color: t.muted, fontSize: 13 }}>{m.nodeCount} {m.nodeCount === 1 ? "node" : "nodes"} · {tab === "bin" && m.deletedAt ? `deleted ${ago(m.deletedAt)}` : `edited ${ago(m.updatedAt)}`}</Text>
+                  <Text style={{ color: t.muted, fontSize: 12 }}>{m.nodeCount} {m.nodeCount === 1 ? "node" : "nodes"} · {tab === "bin" && m.deletedAt ? `deleted ${ago(m.deletedAt)}` : `edited ${ago(m.updatedAt)}`}</Text>
                 </View>
                 {tab === "bin" ? (
                   <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 4, paddingBottom: 4 }}>
