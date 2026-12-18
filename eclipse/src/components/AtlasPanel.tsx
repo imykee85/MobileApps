@@ -228,6 +228,11 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
   const [viewing, setViewing] = useState<Attach | null>(null);
   const [viewingItem, setViewingItem] = useState<Viewed | null>(null);
+  // A document opens in full: text in full, PDFs in the phone's PDF view. A sent document keeps its text only (PDFs are not kept once sent).
+  function openDoc(d: { name: string; text?: string; pdf?: string }) {
+    if (d.pdf) { setViewingItem({ kind: "pdf", uri: `data:application/pdf;base64,${d.pdf}`, name: d.name }); return; }
+    setViewingItem({ kind: "text", uri: "", name: d.name, text: d.text ?? "This document was attached by name only. Its text was not kept." });
+  }
   // Opens a picture or video added in the chat at full size: pictures from their own address, videos through the signed-in file route.
   async function openAttach(a: Attach) {
     setViewing(a);
@@ -332,7 +337,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
                     {messages.map((m: Msg, at) => (
                       <View key={m.id} style={m.role === "user" ? { alignSelf: "flex-end", maxWidth: "92%", gap: 6, backgroundColor: t.bubble, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 9 } : { gap: 8, maxWidth: "92%", paddingHorizontal: 12, paddingVertical: 9 }}>
                         {m.attach && m.attach.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, justifyContent: m.role === "user" ? "flex-end" : "flex-start" }}>{m.attach.map((a) => thumb(a, 96))}</View> : null}
-                        {m.docs && m.docs.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, justifyContent: m.role === "user" ? "flex-end" : "flex-start" }}>{m.docs.map((d, i) => <Text key={i} style={{ color: t.muted, fontSize: 13, borderWidth: 1, borderColor: t.line2, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3 }}>{d.name}</Text>)}</View> : null}
+                        {m.docs && m.docs.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, justifyContent: m.role === "user" ? "flex-end" : "flex-start" }}>{m.docs.map((d, i) => <Pressable key={i} accessibilityLabel={`Open ${d.name}`} onPress={() => openDoc(d)}><Text style={{ color: t.muted, fontSize: 13, borderWidth: 1, borderColor: t.line2, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3 }}>{d.name}</Text></Pressable>)}</View> : null}
                         {editing?.id === m.id ? (
                           <View style={{ gap: 8 }}>
                             <TextInput value={editing.text} onChangeText={(v) => setEditing({ id: m.id, text: v })} multiline autoFocus style={{ color: t.fg, fontSize: 16, backgroundColor: t.input, borderWidth: 1, borderColor: t.line2, borderRadius: 14, padding: 10, minHeight: 60 }} />
@@ -393,7 +398,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
               {atts.length || docs.length || uploading || attErr ? (
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, paddingHorizontal: 16, paddingBottom: 6, alignItems: "center" }}>
                   {atts.map((a) => <View key={a.id}>{thumb(a, 44)}<Pressable accessibilityLabel={`Remove ${a.name}`} onPress={() => setAtts((l) => l.filter((x) => x.id !== a.id))} style={{ position: "absolute", top: -4, right: -4, width: 18, height: 18, borderRadius: 9, backgroundColor: t.card, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><X size={11} color={t.fg} /></Pressable></View>)}
-                  {docs.map((d, i) => <View key={`${d.name}-${i}`} style={{ flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderColor: t.line2, borderRadius: 14, paddingHorizontal: 10, height: 28 }}><Text style={{ color: t.fg, fontSize: 13 }} numberOfLines={1}>{d.name}</Text><Pressable onPress={() => setDocs((l) => l.filter((_, j) => j !== i))}><X size={12} color={t.muted} /></Pressable></View>)}
+                  {docs.map((d, i) => <View key={`${d.name}-${i}`} style={{ flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderColor: t.line2, borderRadius: 14, paddingHorizontal: 10, height: 28 }}><Pressable accessibilityLabel={`Open ${d.name}`} onPress={() => openDoc(d)}><Text style={{ color: t.fg, fontSize: 13 }} numberOfLines={1}>{d.name}</Text></Pressable><Pressable onPress={() => setDocs((l) => l.filter((_, j) => j !== i))}><X size={12} color={t.muted} /></Pressable></View>)}
                   {uploading ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><ActivityIndicator size="small" color={t.muted} />{upPct != null && upPct < 1 ? <Text style={{ color: t.muted, fontSize: 13 }}>Uploading… {Math.round(upPct * 100)}%</Text> : null}</View> : null}
                   {attErr ? <Text style={{ color: t.danger, fontSize: 13 }}>{attErr}</Text> : null}
                 </View>

@@ -1,3 +1,4 @@
+import { AttachmentViewer, type Viewed } from "@/components/AttachmentViewer";
 import { Image } from "expo-image";
 import * as Clipboard from "expo-clipboard";
 import * as Speech from "expo-speech";
@@ -109,13 +110,21 @@ function SendCard({ id }: { id: string }) {
 function AttTiles({ items }: { items: Att[] }) {
   const t = useTheme();
   const headers = useAuthHeaders();
+  const [viewing, setViewing] = useState<Viewed | null>(null);
+  // Tapping a picture or video in the transcript opens it at full size.
+  const open = (a: Att) => {
+    const kind = a.type === "video" ? "video" : "picture";
+    const path = `${API_URL}/api/${a.type === "render" || a.type === "video" ? "generations" : "uploads"}/${a.id}/file`;
+    setViewing({ kind, uri: path, headers: headers ?? undefined, name: a.label });
+  };
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, justifyContent: "flex-end" }}>
       {items.map((a, i) => a.type === "video"
-        ? <View key={`${a.id}-${i}`} style={{ width: 64, height: 64, borderRadius: 10, backgroundColor: t.input, alignItems: "center", justifyContent: "center", padding: 4 }}><Film size={20} color={t.fg} /><Text numberOfLines={1} style={{ color: t.fg, fontSize: 11, marginTop: 2 }}>{a.label}</Text></View>
-        : <View key={`${a.id}-${i}`} style={{ width: 64, height: 64, borderRadius: 10, overflow: "hidden", backgroundColor: t.input }} accessibilityLabel={a.label}>
+        ? <Pressable key={`${a.id}-${i}`} accessibilityLabel={`Open ${a.label}`} onPress={() => open(a)} style={{ width: 64, height: 64, borderRadius: 10, backgroundColor: t.input, alignItems: "center", justifyContent: "center", padding: 4 }}><Film size={20} color={t.fg} /><Text numberOfLines={1} style={{ color: t.fg, fontSize: 11 }}>{a.label}</Text></Pressable>
+        : <Pressable key={`${a.id}-${i}`} accessibilityLabel={`Open ${a.label}`} onPress={() => open(a)} style={{ width: 64, height: 64, borderRadius: 10, overflow: "hidden", backgroundColor: t.input }}>
           {headers ? <Image source={{ uri: `${API_URL}/api/${a.type === "render" ? "generations" : "uploads"}/${a.id}/thumb`, headers }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : null}
-        </View>)}
+        </Pressable>)}
+      <AttachmentViewer item={viewing} onClose={() => setViewing(null)} />
     </View>
   );
 }

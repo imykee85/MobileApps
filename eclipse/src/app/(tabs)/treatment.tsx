@@ -25,7 +25,7 @@ import { useDraftText } from "@/lib/draft";
 import { useTheme } from "@/theme";
 
 type Mode = "brief" | "concept" | "guide";
-type Msg = { id: number; role: "user" | "assistant"; text: string; full?: string; error?: boolean };
+type Msg = { id: number; role: "user" | "assistant"; text: string; full?: string; error?: boolean; docs?: { name: string; text?: string }[] };
 type Pic = { type: "upload" | "render"; id: string; role: string; label: string; url?: string };
 
 // The wording is the web's TreatmentView.
@@ -55,6 +55,10 @@ export default function TreatmentScreen() {
   const [files, setFiles] = useState<{ name: string; text?: string; pdf?: string }[]>([]);
   const [pics, setPics] = useState<Pic[]>([]);
   const [viewing, setViewing] = useState<Viewed | null>(null);
+  function openDoc(d: { name: string; text?: string; pdf?: string }) {
+    if (d.pdf) { setViewing({ kind: "pdf", uri: `data:application/pdf;base64,${d.pdf}`, name: d.name }); return; }
+    setViewing({ kind: "text", uri: "", name: d.name, text: d.text ?? "This document was attached by name only. Its text was not kept." });
+  }
   // A picture added to the chat opens at full size; pictures from Assets come through the signed-in file route.
   async function openPic(p: Pic) { const src = await api.authSource(`/api/${p.type === "upload" ? "uploads" : "generations"}/${p.id}/file`); setViewing({ kind: "picture", uri: src.uri, headers: src.headers as Record<string, string>, name: p.label }); }
   const [pickRole, setPickRole] = useState<string | null>(null); // Character, Product, Location or Style: opens the website's picker for that role
@@ -87,12 +91,12 @@ export default function TreatmentScreen() {
 
   async function send(override?: string) {
     const typed = (override ?? text).trim();
-    const docText = files.filter((f) => f.text).map((f) => `--- ${f.name} ---\n${f.text}`).join("\n\n");
+    const docText = files.filter((f) => f.text).map((f) => `--- ${f.name} ---\n${f.text?.slice(0, 8000)}`).join("\n\n");
     const pdfs = files.filter((f) => f.pdf).map((f) => ({ name: f.name, pdf: f.pdf! }));
     const full = [typed, docText].filter(Boolean).join("\n\n");
     if (busy || (!full && !pdfs.length && !pics.length && !links.length)) return;
     const attached = [...files.map((f) => f.name), ...pics.map((p) => `${p.role}: ${p.label}`), ...links];
-    const mine: Msg = { id: seq++, role: "user", text: (typed || `(${attached.join(", ")})`) + (typed && attached.length ? `\n(attached: ${attached.join(", ")})` : ""), full: full || typed };
+    const mine: Msg = { id: seq++, role: "user", text: (typed || `(${attached.join(", ")})`) + (typed && attached.length ? `\n(attached: ${attached.join(", ")})` : ""), full: full || typed, docs: files.map((f) => ({ name: f.name, text: f.text })) };
     const history = [...msgs, mine];
     const sentPics = pics, sentLinks = links;
     setMsgs(history); setText(""); setFiles([]); setPics([]); setLinks([]); setLinkOpen(false); setBusy(true); setError("");
@@ -111,7 +115,7 @@ export default function TreatmentScreen() {
     for (const a of r.assets) {
       try {
         if (/\.pdf$/i.test(a.name)) { if ((a.size ?? 0) > 3 * 1048576) { setError(`${a.name} is larger than 3 MB.`); continue; } next.push({ name: a.name, pdf: new FsFile(a.uri).base64Sync() }); }
-        else if (/\.(txt|md|csv|json)$/i.test(a.name)) next.push({ name: a.name, text: new FsFile(a.uri).textSync().slice(0, 8000) });
+        else if (/\.(txt|md|csv|json)$/i.test(a.name)) next.push({ name: a.name, text: new FsFile(a.uri).textSync().slice(0, 60000) });
         else setError(`Could not read ${a.name}. Text and PDF files can be read here.`);
       } catch { setError(`Could not read ${a.name}.`); }
     }
@@ -160,7 +164,12 @@ export default function TreatmentScreen() {
               </View>
             ))}
             {links.map((l, i) => <Pressable key={l} onPress={() => setLinks(links.filter((_, j) => j !== i))} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input, maxWidth: 220 }}><Link2 size={13} color={t.muted} /><Text numberOfLines={1} style={{ color: t.fg2, fontSize: 13, flexShrink: 1 }}>{l.replace(/^https?:\/\//, "")}</Text><X size={13} color={t.muted} /></Pressable>)}
-            {files.map((f, i) => <Pressable key={f.name + i} onPress={() => setFiles(files.filter((_, j) => j !== i))} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input, maxWidth: 220 }}><FileText size={13} color={t.muted} /><Text numberOfLines={1} style={{ color: t.fg2, fontSize: 13, flexShrink: 1 }}>{f.name}</Text><X size={13} color={t.muted} /></Pressable>)}
+            {files.map((f, i) => (
+              <View key={f.name + i} style={{ flexDirection: "row", alignItems: "center", height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input, maxWidth: 220 }}>
+                <Pressable accessibilityLabel={`Open ${f.name}`} onPress={() => openDoc(f)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingLeft: 10, paddingRight: 4, flexShrink: 1 }}><FileText size={13} color={t.muted} /><Text numberOfLines={1} style={{ color: t.fg2, fontSize: 13, flexShrink: 1 }}>{f.name}</Text></Pressable>
+                <Pressable accessibilityLabel={`Remove ${f.name}`} onPress={() => setFiles(files.filter((_, j) => j !== i))} hitSlop={6} style={{ paddingHorizontal: 8, height: 30, justifyContent: "center" }}><X size={13} color={t.muted} /></Pressable>
+              </View>
+            ))}
           </View>
           {linkOpen ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, borderWidth: 1, borderColor: t.line2, borderRadius: 18, backgroundColor: t.input }}>
@@ -199,7 +208,7 @@ export default function TreatmentScreen() {
           {active.media ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 }}>{MEDIA.map((x) => { const I = x.icon; return <Pressable key={x.label} onPress={() => setPickRole(x.label)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 14, borderWidth: 1, borderColor: t.line2, borderRadius: 999, backgroundColor: t.input }}><I size={14} color={t.fg2} /><Text style={{ color: t.fg2, fontSize: 13, fontWeight: "500" }}>{x.label}</Text></Pressable>; })}</View> : null}
         </Ai>
         {msgs.map((m) => m.role === "user" ? (
-          <View key={m.id} style={{ alignSelf: "flex-end", maxWidth: "86%", marginTop: 18, backgroundColor: t.card, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 16 }}><Text style={{ color: t.fg, fontSize: 15, lineHeight: 22 }} selectable>{m.text}</Text></View>
+          <View key={m.id} style={{ alignSelf: "flex-end", maxWidth: "86%", marginTop: 18, backgroundColor: t.card, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 16 }}><Text style={{ color: t.fg, fontSize: 15, lineHeight: 22 }} selectable>{m.text}</Text>{m.docs?.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 }}>{m.docs.map((d, k) => <Pressable key={d.name + k} accessibilityLabel={`Open ${d.name}`} onPress={() => openDoc(d)} style={{ height: 30, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: t.line2, justifyContent: "center" }}><Text style={{ color: t.fg2, fontSize: 13 }} numberOfLines={1}>{d.name}</Text></Pressable>)}</View> : null}</View>
         ) : (
           <Ai key={m.id} t={t}><Text style={{ color: m.error ? t.danger : t.fg, fontSize: 15, lineHeight: 22 }} selectable>{m.text}</Text></Ai>
         ))}
@@ -226,6 +235,7 @@ export default function TreatmentScreen() {
         <Row label="Start a new treatment" onPress={() => { newPlan(); setMore(false); }} left={<Trash2 size={18} color={t.fg} />} />
       </Sheet>
       <AtlasPanel open={atlasOpen} onClose={() => setAtlasOpen(false)} />
+    <AttachmentViewer item={viewing} onClose={() => setViewing(null)} />
     <AttachmentViewer item={viewing} onClose={() => setViewing(null)} />
     </Page>
   );

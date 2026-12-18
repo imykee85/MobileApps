@@ -155,7 +155,12 @@ export default function Core() {
                 <Pressable accessibilityLabel={`Remove ${clip.name}`} onPress={() => setClip(null)} hitSlop={6} style={{ paddingHorizontal: 10, minHeight: 36, justifyContent: "center" }}><X size={12} color={t.muted} /></Pressable>
               </View>
             ) : null}
-            {docs.map((d, k) => <Pressable key={`${d.name}-${k}`} accessibilityLabel={`Remove ${d.name}`} onPress={() => setDocs((l) => l.filter((_, n) => n !== k))} style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}><Text style={{ color: t.fg, fontSize: 14 }} numberOfLines={1}>{d.name}</Text><X size={12} color={t.muted} /></Pressable>)}
+            {docs.map((d, k) => (
+              <View key={`${d.name}-${k}`} style={{ flexDirection: "row", alignItems: "center", minHeight: 36, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
+                <Pressable accessibilityLabel={`Open ${d.name}`} onPress={() => setViewing({ kind: "text", uri: "", name: d.name, text: d.text })} style={{ flexDirection: "row", alignItems: "center", minHeight: 36, paddingLeft: 12, paddingRight: 4, maxWidth: 240 }}><Text style={{ color: t.fg, fontSize: 14 }} numberOfLines={1}>{d.name}</Text></Pressable>
+                <Pressable accessibilityLabel={`Remove ${d.name}`} onPress={() => setDocs((l) => l.filter((_, n) => n !== k))} hitSlop={6} style={{ paddingHorizontal: 10, minHeight: 36, justifyContent: "center" }}><X size={12} color={t.muted} /></Pressable>
+              </View>
+            ))}
           </View>
         ) : null}
       </>}

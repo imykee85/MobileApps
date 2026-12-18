@@ -18,5 +18,6 @@ Each item was done in the iOS app first. Check it on the website and do the same
 | 12 | Picture uploads go straight to storage (no form upload) | Website upload path | Not visible to users; check the website still uploads |
 | 13 | Floating Atlas: tap opens the panel, no spin | Floating Atlas spins on tap | Remove the spin on tap if the owner agrees |
 | 14 | Atlas header icons are larger | Smaller icons | Match the larger icons if the owner agrees |
+| 15 | Documents (PDF, Word, text) open in full when tapped; pictures, videos, sounds and documents in sent chat messages open full size | Website shows names only | Make attachments in chat messages open full size (documents too) |
 
 Owner decisions still needed are marked "Decide".

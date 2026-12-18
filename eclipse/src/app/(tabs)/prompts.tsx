@@ -29,7 +29,7 @@ const ENGINES: Engine[] = [
   { id: "kling", name: "Kling", forModel: "video", blurb: "One production-ready Kling 4 video prompt: ultra-realistic UGC, with or without a start frame." },
   { id: "seedance", name: "Seedance", forModel: "video", blurb: "Seedance 2.5 storyboard director: intake, storyboards, character sheets, then the Seedance prompts, step by step with your approval." },
 ];
-type Msg = { id: string; role: "user" | "assistant"; text: string; pics?: { type: "upload" | "render"; id: string; label: string }[]; error?: boolean };
+type Msg = { id: string; role: "user" | "assistant"; text: string; pics?: { type: "upload" | "render"; id: string; label: string }[]; docs?: { name: string; text?: string }[]; error?: boolean };
 type Past = { id: string; at: number; title: string; messages: Msg[] };
 const uid = () => Math.random().toString(36).slice(2, 10);
 const MAX_PICS = 50; // the web's limit (MAX_ATTACH)
@@ -70,6 +70,14 @@ export default function Prompts() {
   const [docs, setDocs] = useState<{ name: string; text?: string; pdf?: string }[]>([]);
   const [clip, setClip] = useState<{ id: string; label: string } | null>(null);
   const [viewing, setViewing] = useState<Viewed | null>(null);
+  function openDoc(d: { name: string; text?: string; pdf?: string }) {
+    if (d.pdf) { setViewing({ kind: "pdf", uri: `data:application/pdf;base64,${d.pdf}`, name: d.name }); return; }
+    setViewing({ kind: "text", uri: "", name: d.name, text: d.text ?? "" });
+  }
+  async function openSentPic(p: { type: "upload" | "render"; id: string; label: string }) {
+    const src = await api.authSource(`/api/${p.type === "upload" ? "uploads" : "generations"}/${p.id}/file`);
+    setViewing({ kind: "picture", uri: src.uri, headers: src.headers as Record<string, string>, name: p.label });
+  }
   async function openClip() { if (!clip) return; const s = await api.authSource(`/api/generations/${clip.id}/file`); setViewing({ kind: "video", uri: s.uri, headers: s.headers as Record<string, string>, name: clip.label }); }
   const [clipBusy, setClipBusy] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -105,8 +113,8 @@ export default function Prompts() {
     const v = text.trim();
     if (!v || busy) return;
     setNote("");
-    const docText = docs.filter((d) => d.text).map((d) => `\n\n--- ${d.name} ---\n${d.text}`).join("");
-    const sent: Msg = { id: uid(), role: "user", text: v + docText, pics: pics.map((p) => ({ type: p.type, id: p.id, label: p.label })) };
+    const docText = docs.filter((d) => d.text).map((d) => `\n\n--- ${d.name} ---\n${d.text?.slice(0, 8000)}`).join("");
+    const sent: Msg = { id: uid(), role: "user", text: v + docText, pics: pics.map((p) => ({ type: p.type, id: p.id, label: p.label })), docs: docs.map((d) => ({ name: d.name, text: d.text })) };
     const pdfs = docs.filter((d) => d.pdf).map((d) => ({ name: d.name, pdf: d.pdf }));
     const sentClip = clip;
     setText(""); setPics([]); setDocs([]); setClip(null);
@@ -120,7 +128,7 @@ export default function Prompts() {
     for (const a of r.assets) {
       try {
         if (/\.pdf$/i.test(a.name)) { if ((a.size ?? 0) > 3 * 1048576) { setNote(`${a.name} is larger than 3 MB.`); continue; } next.push({ name: a.name, pdf: new FsFile(a.uri).base64Sync() }); }
-        else if (/\.(txt|md|csv|json)$/i.test(a.name)) next.push({ name: a.name, text: new FsFile(a.uri).textSync().slice(0, 8000) });
+        else if (/\.(txt|md|csv|json)$/i.test(a.name)) next.push({ name: a.name, text: new FsFile(a.uri).textSync().slice(0, 60000) });
         else if (kindOf(a.name, a.mimeType ?? "") === "video") {
           if (!(await askRights())) return;
           setClipBusy(true);
@@ -173,7 +181,7 @@ export default function Prompts() {
                 <Pressable accessibilityLabel="Remove the video" onPress={() => setClip(null)} hitSlop={6} style={{ paddingHorizontal: 8, height: 30, justifyContent: "center" }}><X size={13} color={t.muted} /></Pressable>
               </View>
             ) : null}
-            {docs.map((d, i) => <Pressable key={d.name + i} onPress={() => setDocs(docs.filter((_, j) => j !== i))} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input }}><Text style={{ color: t.fg2, fontSize: 13 }} numberOfLines={1}>{d.name}</Text><X size={13} color={t.muted} /></Pressable>)}
+            {docs.map((d, i) => <View key={d.name + i} style={{ flexDirection: "row", alignItems: "center", height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input }}><Pressable accessibilityLabel={`Open ${d.name}`} onPress={() => openDoc(d)} style={{ flexDirection: "row", alignItems: "center", height: 30, paddingLeft: 10, paddingRight: 4, maxWidth: 240 }}><Text style={{ color: t.fg2, fontSize: 13 }} numberOfLines={1}>{d.name}</Text></Pressable><Pressable accessibilityLabel={`Remove ${d.name}`} onPress={() => setDocs(docs.filter((_, j) => j !== i))} hitSlop={6} style={{ paddingHorizontal: 8, height: 30, justifyContent: "center" }}><X size={13} color={t.muted} /></Pressable></View>)}
           </View>
         ) : null}
         tools={<>
@@ -225,7 +233,8 @@ export default function Prompts() {
                 </View>
               ) : (
                 <View style={{ maxWidth: "88%", backgroundColor: t.card, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 16, gap: 8 }}>
-                  {m.pics?.length ? <View style={{ flexDirection: "row", gap: 6 }}>{m.pics.map((p, i) => <Image key={p.id + i} source={{ uri: `${API_URL}/api/${p.type === "upload" ? "uploads" : "generations"}/${p.id}/thumb` }} style={{ width: 52, height: 52, borderRadius: 10 }} />)}</View> : null}
+                  {m.pics?.length ? <View style={{ flexDirection: "row", gap: 6 }}>{m.pics.map((p, i) => <Pressable key={p.id + i} accessibilityLabel={`Open ${p.label}`} onPress={() => void openSentPic(p)}><Image source={{ uri: `${API_URL}/api/${p.type === "upload" ? "uploads" : "generations"}/${p.id}/thumb` }} style={{ width: 52, height: 52, borderRadius: 10 }} /></Pressable>)}</View> : null}
+                  {m.docs?.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{m.docs.map((d, i) => <Pressable key={d.name + i} accessibilityLabel={`Open ${d.name}`} onPress={() => setViewing({ kind: "text", uri: "", name: d.name, text: d.text ?? "This document was attached by name only. Its text was not kept." })} style={{ height: 30, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: t.line2, justifyContent: "center" }}><Text style={{ color: t.fg2, fontSize: 13 }} numberOfLines={1}>{d.name}</Text></Pressable>)}</View> : null}
                   <Text style={{ color: t.fg, fontSize: 15, lineHeight: 22 }} selectable>{m.text}</Text>
                 </View>
               )
