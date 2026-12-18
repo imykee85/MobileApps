@@ -2,6 +2,7 @@ import { sidePad } from "@/lib/scale";
 // The top bar, side menu and avatar menu every screen shares, laid out like the web app's phone shell.
 import { useAuth, useUser } from "@clerk/expo";
 import { useRouter, usePathname, type Href } from "expo-router";
+import CoinIcon from "@/components/CoinIcon";
 import { Bell, ChevronLeft, CircleDollarSign, FolderOpen, Images, GraduationCap, Layers, LayoutDashboard, Library, LogOut, Menu, Moon, Mic, Image as ImageIcon, Clapperboard, Box, Workflow, Lightbulb, MessageSquare, Network, Settings, Sun, Users, Wrench, X, Award, Briefcase, Brain, Puzzle, Plug, Film } from "lucide-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ScrollTickCtx } from "@/lib/viewport";
@@ -76,7 +77,7 @@ export function Header({ title, back, account }: { title: string; back?: boolean
         )}
         {account ? <View style={{ flex: 1 }} /> : <Text style={[s.title, { color: t.fg }]} numberOfLines={1}>{title}</Text>}
         <Pressable onPress={() => go({ pathname: "/settings", params: { tab: "billing" } })} style={[s.pill, { borderColor: t.line2 }]}>
-          <View style={{ width: 17, height: 17, borderRadius: 9, borderWidth: 1.6, borderColor: t.fg, alignItems: "center", justifyContent: "center" }}><View style={{ width: 8, height: 8, borderRadius: 4, borderWidth: 1.6, borderColor: t.fg }} /></View>
+          <CoinIcon size={17} color={t.fg} />
           <Text style={{ color: t.fg, fontSize: 15, fontWeight: "600" }}>{c ? shortNumber(credits(c.balance)) : "..."}</Text>
         </Pressable>
         {!home && manual ? <IconButton label="Help" onPress={() => go({ pathname: "/manual", params: { id: manual } })}><Text style={{ color: t.fg, fontSize: 17, fontWeight: "600" }}>?</Text></IconButton> : null}

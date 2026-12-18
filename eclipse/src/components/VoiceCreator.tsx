@@ -1,6 +1,7 @@
+import CoinIcon from "@/components/CoinIcon";
 import { pickDeviceDocs } from "@/lib/device-pick";
 import { useAudioPlayer } from "expo-audio";
-import { Check, ChevronDown, Coins, Pause, Play, Plus, X } from "lucide-react-native";
+import { Check, ChevronDown, Pause, Play, Plus, X } from "lucide-react-native";
 import { MenuPick } from "@/components/MenuPick";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
@@ -140,7 +141,7 @@ export function VoiceCreator({ open, onClose, models, provider, cloneCost, desig
       {error || notReady ? <Text style={{ color: t.danger, fontSize: 14 }}>{error || notReady}</Text> : null}
       <Pressable disabled={busy} onPress={() => void (mode === "clone" ? createClone() : makeDesign())} style={{ height: 46, borderRadius: 23, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8 }}>
         {busy ? <ActivityIndicator color={t.onAccent} /> : <Text style={{ color: t.onAccent, fontSize: 16, fontWeight: "600" }}>{mode === "clone" ? "Create voice" : previews ? "Design again" : "Design voice"}</Text>}
-        {!busy && cost != null ? <View style={{ flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 8, height: 22, borderRadius: 11, backgroundColor: "rgba(0,0,0,0.28)" }}><Coins size={11} color={t.onAccent} /><Text style={{ color: t.onAccent, fontSize: 12, fontWeight: "600" }}>{Math.round(cost) / 10}</Text></View> : null}
+        {!busy && cost != null ? <View style={{ flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 8, height: 22, borderRadius: 11, backgroundColor: "rgba(0,0,0,0.28)" }}><CoinIcon size={11} color={t.onAccent} /><Text style={{ color: t.onAccent, fontSize: 12, fontWeight: "600" }}>{Math.round(cost) / 10}</Text></View> : null}
       </Pressable>
     </Sheet>
   );

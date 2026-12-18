@@ -1,4 +1,5 @@
-import { ArrowUp, Check, ChevronDown, Coins, X } from "lucide-react-native";
+import CoinIcon from "@/components/CoinIcon";
+import { ArrowUp, Check, ChevronDown, X } from "lucide-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, Animated, Modal, PanResponder, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
@@ -126,7 +127,7 @@ export function GenBtn({ label = "Generate", busyLabel = "Generating", price, fr
         <>
           <Text style={{ color: t.onAccent, fontSize: 16, fontWeight: "500" }}>{label}</Text>
           {free ? <Text style={{ color: t.onAccent, fontSize: 15 }}>Free</Text>
-            : price != null ? <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><Coins size={14} color={t.onAccent} /><Text style={{ color: t.onAccent, fontSize: 15 }}>{creditsText(price)}</Text></View>
+            : price != null ? <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><CoinIcon size={14} color={t.onAccent} /><Text style={{ color: t.onAccent, fontSize: 15 }}>{creditsText(price)}</Text></View>
             : <ArrowUp size={16} color={t.onAccent} />}
         </>
       )}

@@ -1,5 +1,6 @@
+import CoinIcon from "@/components/CoinIcon";
 import { Text, TextInput } from "@/components/AppText";
-import { Check, ChevronDown, Coins, Search, Shuffle } from "lucide-react-native";
+import { Check, ChevronDown, Search, Shuffle } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Sheet } from "@/components/kit";
@@ -60,7 +61,7 @@ export function ModelPicker({ open, onClose, models, value, tier, onPick }: { op
       {on ? <Check size={16} color={t.fg} /> : null}
     </Pressable>
   );
-  const priceTag = (m: ImageModel) => { const p = price(m, tier); return p != null ? <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><Coins size={13} color={t.muted} /><Text style={{ color: t.muted, fontSize: 14 }}>{creditsText(p)}</Text></View> : null; };
+  const priceTag = (m: ImageModel) => { const p = price(m, tier); return p != null ? <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><CoinIcon size={13} color={t.muted} /><Text style={{ color: t.muted, fontSize: 14 }}>{creditsText(p)}</Text></View> : null; };
   const modelRow = (m: ImageModel, icon?: string) => row(m.id, icon ?? GROUPS.find((g) => g.match?.(m.id))?.name ?? m.label, m.label, m.blurb, value === m.id, () => { onPick(m); onClose(); }, priceTag(m));
   const soonRow = (m: { label: string; isNew?: boolean }) => row(m.label, tile(m.label), m.label, undefined, false, undefined, <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>{m.isNew ? <Text style={{ color: t.accent, fontSize: 12, fontWeight: "600" }}>New</Text> : null}{soon}</View>);
   const autoRow = () => row("auto", "Auto", "Auto", "Eclipse picks the best fitting model for each image.", value === null, () => { onPick(null); onClose(); });
