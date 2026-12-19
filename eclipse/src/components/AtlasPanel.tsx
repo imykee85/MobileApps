@@ -1,4 +1,5 @@
 import { PlusMenu } from "@/components/PlusMenu";
+import { AttachTile } from "@/components/AttachTile";
 import { reportTouch } from "@/lib/atlas/look";
 import * as Clipboard from "expo-clipboard";
 import * as Linking from "expo-linking";
@@ -323,10 +324,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
                     <Text style={{ color: t.muted, fontSize: 12, marginRight: 2 }}>Using</Text>
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, alignItems: "center" }} style={{ flex: 1 }}>
                       {refs.map((r, i) => (
-                        <View key={r.id + i}>
-                          <View style={{ width: 44, height: 44, borderRadius: 10, overflow: "hidden", borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>{r.url ? <Image source={{ uri: r.url }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : null}</View>
-                          <View style={{ position: "absolute", left: 3, top: 3, minWidth: 16, height: 16, borderRadius: 7, backgroundColor: "rgba(0,0,0,0.66)", alignItems: "center", justifyContent: "center", paddingHorizontal: 5 }}><Text style={{ color: "#fff", fontSize: 10 }}>{i + 1}</Text></View>
-                        </View>
+                        <View key={r.id + i} style={{ width: 80, height: 80, borderRadius: 14, overflow: "hidden", borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>{r.url ? <Image source={{ uri: r.url }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : null}</View>
                       ))}
                     </ScrollView>
                     {/* The add box always shows, beside the pictures, as on the website (outside the scroll so it never collapses). */}
@@ -402,7 +400,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
 
               {atts.length || docs.length || uploading || attErr ? (
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, paddingHorizontal: 16, paddingBottom: 6, alignItems: "center" }}>
-                  {atts.map((a) => <View key={a.id}>{thumb(a, 44)}<Pressable accessibilityLabel={`Remove ${a.name}`} onPress={() => setAtts((l) => l.filter((x) => x.id !== a.id))} style={{ position: "absolute", top: -4, right: -4, width: 18, height: 18, borderRadius: 9, backgroundColor: t.card, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><X size={11} color={t.fg} /></Pressable></View>)}
+                  {atts.map((a) => <View key={a.id} style={{ width: 80, height: 80 }}><View style={{ width: 80, height: 80, borderRadius: 14, overflow: "hidden", borderWidth: 1, borderColor: t.line2 }}>{thumb(a, 80)}</View><Pressable accessibilityLabel={`Remove ${a.name}`} onPress={() => setAtts((l) => l.filter((x) => x.id !== a.id))} style={{ position: "absolute", top: -4, right: -4, width: 18, height: 18, borderRadius: 9, backgroundColor: t.card, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><X size={11} color={t.fg} /></Pressable></View>)}
                   {docs.map((d, i) => <View key={`${d.name}-${i}`} style={{ flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderColor: t.line2, borderRadius: 14, paddingHorizontal: 10, height: 28 }}><Pressable accessibilityLabel={`Open ${d.name}`} onPress={() => openDoc(d)}><Text style={{ color: t.fg, fontSize: 13 }} numberOfLines={1}>{d.name}</Text></Pressable><Pressable onPress={() => setDocs((l) => l.filter((_, j) => j !== i))}><X size={12} color={t.muted} /></Pressable></View>)}
                   {uploading ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><ActivityIndicator size="small" color={t.muted} />{upPct != null && upPct < 1 ? <Text style={{ color: t.muted, fontSize: 13 }}>Uploading… {Math.round(upPct * 100)}%</Text> : null}</View> : null}
                   {attErr ? <Text style={{ color: t.danger, fontSize: 13 }}>{attErr}</Text> : null}

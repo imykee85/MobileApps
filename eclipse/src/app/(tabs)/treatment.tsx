@@ -12,6 +12,7 @@ import { ActivityIndicator, Pressable, ScrollView, Share, View } from "react-nat
 import { Text, TextInput } from "@/components/AppText";
 import { AtlasPanel } from "@/components/AtlasPanel";
 import { PromptDock, AtlasPair, RoundBtn } from "@/components/PromptDock";
+import { AttachTile } from "@/components/AttachTile";
 import { Page } from "@/components/Shell";
 import { Sheet, Row } from "@/components/kit";
 import { VideoRefsSheet } from "@/components/VideoRefsSheet";
@@ -162,15 +163,14 @@ export default function TreatmentScreen() {
   const footer = (
     <PromptDock plane
       text={text} onText={setText} placeholder={mode === "brief" ? "Paste your brief or attach a file..." : "Type your answer..."} onSend={() => send()} busy={busy} error={error}
-      above={(files.length || pics.length || links.length || linkOpen) ? (
+      inside={pics.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        {pics.map((p, i) => (
+          <AttachTile key={p.id} uri={p.url ?? undefined} label={p.label} headers={authHeaders} onOpen={() => void openPic(p)} onRemove={() => setPics(pics.filter((_, j) => j !== i))} />
+        ))}
+      </View> : null}
+      above={(files.length || links.length || linkOpen) ? (
         <View style={{ gap: 8 }}>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-            {pics.map((p, i) => (
-              <View key={p.id} style={{ flexDirection: "row", alignItems: "center", height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input }}>
-                <Pressable accessibilityLabel={`Open ${p.label}`} onPress={() => void openPic(p)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingLeft: 10, paddingRight: 4 }}><Text style={{ color: t.fg2, fontSize: 13 }}>{p.role}</Text></Pressable>
-                <Pressable accessibilityLabel={`Remove ${p.label}`} onPress={() => setPics(pics.filter((_, j) => j !== i))} hitSlop={6} style={{ paddingHorizontal: 8, height: 30, justifyContent: "center" }}><X size={13} color={t.muted} /></Pressable>
-              </View>
-            ))}
             {links.map((l, i) => <Pressable key={l} onPress={() => setLinks(links.filter((_, j) => j !== i))} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input, maxWidth: 220 }}><Link2 size={13} color={t.muted} /><Text numberOfLines={1} style={{ color: t.fg2, fontSize: 13, flexShrink: 1 }}>{l.replace(/^https?:\/\//, "")}</Text><X size={13} color={t.muted} /></Pressable>)}
             {files.map((f, i) => (
               <View key={f.name + i} style={{ flexDirection: "row", alignItems: "center", height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input, maxWidth: 220 }}>

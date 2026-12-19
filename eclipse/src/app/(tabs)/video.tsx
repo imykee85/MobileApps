@@ -1,4 +1,5 @@
 import { useDraftList, useDraftOne, useDraftText } from "@/lib/draft";
+import { AttachTile } from "@/components/AttachTile";
 import { useFreshKeptLinks } from "@/lib/pick-refresh";
 import { AgentBall } from "@/components/NavIcons";
 import { useFloatingAtlas } from "@/lib/atlas/float";
@@ -385,11 +386,7 @@ export default function VideoStudio() {
             {[...(start ? [{ k: "start", tag: mc ? "Picture" : "Start", url: start.url, rm: () => setStart(null), open: () => setViewing({ kind: "picture", uri: start.url, name: "Start frame" }) }] : []), ...(end ? [{ k: "end", tag: "End", url: end.url, rm: () => setEnd(null), open: () => setViewing({ kind: "picture", uri: end.url, name: "End frame" }) }] : []),
               ...refs.map((r, n) => ({ k: `r${r.id}`, tag: String(n + 1), url: r.url, rm: () => setRefs((l) => l.filter((x) => x.id !== r.id)), open: () => setViewing({ kind: "picture", uri: r.url, name: `Picture ${n + 1}` }) })),
               ...vrefs.map((v, n) => ({ k: `v${v.id}`, tag: mc ? "Motion" : `V${n + 1}`, url: v.url, rm: () => setVrefs((l) => l.filter((x) => x.id !== v.id)), open: () => void openClip(v.id, v.label) }))].map((a) => (
-              <View key={a.k} style={{ width: 54 }}>
-                <Pressable accessibilityLabel={`Open ${a.tag}`} onPress={a.open} style={{ width: 54, height: 54 }}><Tile size={54} uri={a.url || null} /></Pressable>
-                <View style={{ position: "absolute", left: 3, bottom: 3, paddingHorizontal: 5, height: 16, borderRadius: 8, backgroundColor: "rgba(0,0,0,0.65)", justifyContent: "center" }}><Text style={{ color: "#fff", fontSize: 10, fontWeight: "700" }}>{a.tag}</Text></View>
-                <Pressable onPress={a.rm} style={{ position: "absolute", top: -4, right: -4, backgroundColor: t.card, borderRadius: 10, borderWidth: 1, borderColor: t.line2, padding: 3 }}><X size={10} color={t.fg} /></Pressable>
-              </View>
+              <AttachTile key={a.k} label={a.tag} uri={a.url || null} onOpen={a.open} onRemove={a.rm} />
             ))}
             {arefs.map((a, n) => (
               <Pressable key={a.id} accessibilityLabel={`Open sound ${a.label}`} onPress={() => void openSound(a.id, a.label)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignSelf: "center" }}>

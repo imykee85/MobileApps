@@ -10,6 +10,7 @@ import { ActivityIndicator, Image, Pressable, ScrollView, View } from "react-nat
 import { Text, TextInput } from "@/components/AppText";
 import { ImageStudioIcon } from "@/components/NavIcons";
 import { PromptDock, RoundBtn } from "@/components/PromptDock";
+import { AttachTile } from "@/components/AttachTile";
 import { AttachmentViewer, type Viewed } from "@/components/AttachmentViewer";
 import { Page } from "@/components/Shell";
 import { VideoRefsSheet, type PicPick } from "@/components/VideoRefsSheet";
@@ -168,16 +169,10 @@ export default function Prompts() {
   return (
     <Page title="Prompts" scroll={false} pad={false} footer={
       <PromptDock text={text} onText={setText} placeholder={engine.forModel === "video" ? "Describe the video you want..." : "Describe the image you want..."} onSend={send} busy={busy} error={note}
-        above={(pics.length || docs.length || clip) ? (
+        inside={(pics.length || docs.length || clip) ? (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            {pics.map((p, i) => (
-              <View key={p.id} style={{ width: 52, height: 52 }}>
-                <Pressable accessibilityLabel={`Open ${p.label}`} onPress={() => setViewing({ kind: "picture", uri: p.url, name: p.label })} style={{ width: 52, height: 52 }}>
-                  <Image source={{ uri: p.url }} style={{ width: 52, height: 52, borderRadius: 999 }} />
-                  <View style={{ position: "absolute", left: 3, top: 3, width: 18, height: 18, borderRadius: 9, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.onAccent, fontSize: 11, fontWeight: "700" }}>{i + 1}</Text></View>
-                </Pressable>
-                <Pressable accessibilityLabel={`Remove ${p.label}`} onPress={() => setPics(pics.filter((x) => x.id !== p.id))} hitSlop={6} style={{ position: "absolute", right: -4, top: -4, width: 20, height: 20, borderRadius: 10, backgroundColor: t.card, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><X size={12} color={t.fg} /></Pressable>
-              </View>
+            {pics.map((p) => (
+              <AttachTile key={p.id} uri={p.url} label={p.label} onOpen={() => setViewing({ kind: "picture", uri: p.url, name: p.label })} onRemove={() => setPics(pics.filter((x) => x.id !== p.id))} />
             ))}
             {clip ? (
               <View style={{ flexDirection: "row", alignItems: "center", height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input }}>

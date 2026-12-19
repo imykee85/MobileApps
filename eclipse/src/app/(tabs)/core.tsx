@@ -9,6 +9,7 @@ import { AtlasPanel } from "@/components/AtlasPanel";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ChatView } from "@/components/ChatView";
 import { AtlasPair, PromptDock, RoundBtn } from "@/components/PromptDock";
+import { AttachTile } from "@/components/AttachTile";
 import { Page } from "@/components/Shell";
 import { AttachmentViewer, type Viewed } from "@/components/AttachmentViewer";
 import { VideoRefsSheet, type PicPick } from "@/components/VideoRefsSheet";
@@ -145,11 +146,10 @@ export default function Core() {
             <Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>Connectors</Text>
           </Pressable>
         </ScrollView>
+      </>}
+      inside={<>
         {pics.length ? <View style={{ flexDirection: "row", gap: 8 }}>{pics.map((p) => (
-          <View key={p.id} style={{ width: 52, height: 52 }}>
-            <Pressable accessibilityLabel={`Open ${p.label}`} onPress={() => setViewing({ kind: "picture", uri: p.url, name: p.label })} style={{ width: 52, height: 52, borderRadius: 10, backgroundColor: t.card, overflow: "hidden" }}><View style={{ flex: 1, backgroundColor: t.input }} />{p.url ? <PicImg uri={p.url} /> : null}</Pressable>
-            <Pressable accessibilityLabel={`Remove ${p.label}`} onPress={() => setPics(pics.filter((x) => x.id !== p.id))} hitSlop={6} style={{ position: "absolute", right: -4, top: -4, width: 20, height: 20, borderRadius: 10, backgroundColor: t.card, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><X size={12} color={t.fg} /></Pressable>
-          </View>
+          <AttachTile key={p.id} uri={p.url} label={p.label} onOpen={() => setViewing({ kind: "picture", uri: p.url, name: p.label })} onRemove={() => setPics(pics.filter((x) => x.id !== p.id))} />
         ))}</View> : null}
         {docs.length || clip || uploading ? (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>

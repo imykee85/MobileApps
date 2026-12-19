@@ -1,4 +1,5 @@
 import { AgentBall } from "@/components/NavIcons";
+import { AttachTile } from "@/components/AttachTile";
 import { useFloatingAtlas } from "@/lib/atlas/float";
 import { pickFromSource, type Source } from "@/lib/device-pick";
 import { PlusMenu } from "@/components/PlusMenu";
@@ -403,9 +404,7 @@ export default function ImageStudio() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {refs.map((r, i) => (
               <View key={r.id}>
-                <Pressable accessibilityLabel={`Open picture ${i + 1}`} onPress={() => setViewing({ kind: "picture", uri: r.imageUrl, name: `Picture ${i + 1}` })}><Tile size={44} uri={r.imageUrl} /></Pressable>
-                <View style={{ position: "absolute", left: 3, bottom: 3, minWidth: 14, height: 14, borderRadius: 7, backgroundColor: "rgba(0,0,0,.65)", alignItems: "center", justifyContent: "center", paddingHorizontal: 3 }}><Text style={{ color: "#fff", fontSize: 11, fontWeight: "600" }}>{i + 1}</Text></View>
-                <Pressable onPress={() => setRefs((x) => x.filter((y) => y.id !== r.id))} style={{ position: "absolute", top: -4, right: -4, backgroundColor: t.card, borderRadius: 10, borderWidth: 1, borderColor: t.line2, padding: 2 }}><X size={10} color={t.fg} /></Pressable>
+                <AttachTile label={`picture ${i + 1}`} uri={r.imageUrl} onOpen={() => setViewing({ kind: "picture", uri: r.imageUrl, name: `Picture ${i + 1}` })} onRemove={() => setRefs((x) => x.filter((y) => y.id !== r.id))} />
                 {refs.length > 1 ? (
                   <View style={{ flexDirection: "row", justifyContent: "center", gap: 6, marginTop: 4 }}>
                     <Pressable disabled={i === 0} onPress={() => setRefs((l) => { const n = [...l]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; return n; })} style={{ opacity: i === 0 ? 0.3 : 1 }}><ChevronLeft size={14} color={t.fg} /></Pressable>
