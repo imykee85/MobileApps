@@ -12,3 +12,8 @@
 - WHERE THE TOKEN IS: the owner already pasted the Expo token in this session's chat. Read it from the session transcript (`/root/.claude/projects/*/<session id>.jsonl`, a user message that mentions "expo" and "token", a 40-character string) into a shell variable and pass it as `EXPO_TOKEN`; check it with `npx eas-cli whoami` (shows jazzydrille). Never print or save it. When the owner says "you have the token", that is the authorisation to read it. Build 39 was started this way on 2026-12-15.
 
 - Voice keys (2026-12-19): the ElevenLabs key is server-side only; it was replaced in Vercel. Nothing in the app changes.
+
+## Build 43 (2026-12-19) and session notes
+- Build 43 started 2026-12-19 13:35 UTC from branch `claude/new-session-1h84ct`, EAS build `34ee6310-259b-40fc-a52f-ab2763bf189e`, submitted to TestFlight. Commit for the build: the head of the branch at that time (d590c32 canvas text, 7307ca0 canvas wrapping), with the stage touch change 6241028 and the picture fix 5d35400 before it. The build bumped `app.json` buildNumber from 42 to 43 on the machine that ran it: that edit is local and must NOT be committed.
+- Build 42 was made from commit ab46b7e (iOS minimum version 18.0), the commit before aad8b72. Build numbers in `app.json` are local edits; commit only the real files.
+- The Expo token is read from the session transcript when a build is started; never print or save it.
