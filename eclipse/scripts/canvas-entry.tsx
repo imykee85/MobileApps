@@ -68,13 +68,6 @@ function enlarge(root: ParentNode) {
   }
   for (const [el, fs] of todo) { el.dataset.ap = "1"; el.style.setProperty("font-size", `${Math.max(15, Math.round(fs * 1.3 * 10) / 10)}px`, "important"); }
 }
-let queued = false;
-const pending = new Set<Node>();
-new MutationObserver((ms) => {
-  for (const m of ms) m.addedNodes.forEach((n) => { if (n.nodeType === 1) pending.add(n); });
-  if (queued || !pending.size) return;
-  queued = true;
-  requestAnimationFrame(() => { queued = false; const list = Array.from(pending); pending.clear(); list.forEach((n) => enlarge(n as Element)); });
-}).observe(document.documentElement, { childList: true, subtree: true });
+// Text sizes are the website's own (no scaling here): the earlier x1.3 enlargement made the cards and settings overflow.
 
 createRoot(document.getElementById("root")!).render(<Editor />);
