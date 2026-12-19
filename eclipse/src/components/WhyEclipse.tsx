@@ -48,6 +48,12 @@ function Film({ onClose }: { onClose: () => void }) {
   );
 }
 
+// Called when the app launches: the film and its poster are downloaded and kept on the phone, so the pop-up opens without waiting.
+export function warmWhyEclipse() {
+  void fetchFilm();
+  void Image.prefetch(FILM_POSTER).catch(() => {});
+}
+
 export function WhyEclipse() {
   const [open, setOpen] = useState(false);
   return (

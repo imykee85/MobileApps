@@ -4,10 +4,11 @@ import { tokenCache } from "@clerk/expo/token-cache";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from "@expo-google-fonts/inter";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { AlertHost } from "@/components/AppAlert";
 import { ResumeRoute } from "@/components/ResumeRoute";
+import { warmWhyEclipse } from "@/components/WhyEclipse";
 import { RightsGateHost } from "@/components/RightsGate";
 import { Text, TextInput } from "@/components/AppText";
 import { Body, Screen, Title } from "@/components/ui";
@@ -48,6 +49,7 @@ export default function RootLayout() {
   const [fontsReady] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
   // A missing key shows a plain message instead of crashing the app on launch.
   if (!CLERK_KEY) return <Screen><Title>Setup needed</Title><Body muted>Set EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY in eclipse/.env (see .env.example), then restart.</Body></Screen>;
+  useEffect(() => { warmWhyEclipse(); }, []);
   if (!fontsReady) return <View style={{ flex: 1, backgroundColor: "#000" }} />;
   return (
     <ThemeProvider>
