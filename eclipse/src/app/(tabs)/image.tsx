@@ -275,7 +275,9 @@ export default function ImageStudio() {
   });
   // The "+" beside the prompt box: the iPhone menu (Photo Library, Take Photo or Video, Choose Files); the picture is uploaded to Assets and joins the prompt box as an ingredient, like the website.
   const sendPicture = useSendPicture();
+  const [plusBusy, setPlusBusy] = useState(false);
   async function addFromDevicePlus(src: Source) {
+    setPlusBusy(true);
     try {
       const r = await pickFromSource(src);
       if (!r) return;
@@ -283,7 +285,7 @@ export default function ImageStudio() {
       const u = await sendPicture(r.uri, r.name.replace(/\.[^.]+$/, "").slice(0, 80), "asset", current?.id ?? null, r.width, r.height);
       setRefs((x) => [...x, { id: u.id, imageUrl: u.imageUrl, name: u.name }].slice(0, Math.max(1, model?.maxReferences ?? 8)));
       loadUploads();
-    } catch (e) { setToolNote(errText(e)); }
+    } catch (e) { setToolNote(errText(e)); } finally { setPlusBusy(false); }
   }
   // The web's "Upload a new picture" opens the Add dialog (Character / Product / Scene, Name, Upload). The sheet closes first; the new picture joins the prompt box when it is added.
   function addFromPhone() { setSheet(""); setAddingPic(true); }
@@ -415,7 +417,7 @@ export default function ImageStudio() {
           </ScrollView>
         ) : null}
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, marginBottom: 5 }}>
-          <PlusMenu onSelect={(src) => void addFromDevicePlus(src)}><View accessibilityLabel="Add a picture" style={{ width: 30, height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", marginTop: 2 }}><Plus size={16} color={t.fg} /></View></PlusMenu>
+          <PlusMenu onSelect={(src) => void addFromDevicePlus(src)}><View accessibilityLabel="Add a picture" style={{ width: 30, height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", marginTop: 2 }}>{plusBusy ? <ActivityIndicator size="small" color={t.fg} /> : <Plus size={16} color={t.fg} />}</View></PlusMenu>
           <TextInput value={prompt} onChangeText={setPrompt} multiline placeholder="Describe the shot you imagine..." placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, lineHeight: 24, minHeight: 48, paddingTop: 4 }} />
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>

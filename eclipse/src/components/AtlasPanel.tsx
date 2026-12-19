@@ -330,7 +330,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
                       ))}
                     </ScrollView>
                     {/* The add box always shows, beside the pictures, as on the website (outside the scroll so it never collapses). */}
-                    <PlusMenu onSelect={(src) => void addAny(src)} disabled={busy || !room}><View accessibilityLabel="Add a picture" style={{ width: 44, height: 44, flexShrink: 0, borderRadius: 10, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center", opacity: busy || !room ? 0.4 : 1 }}><Plus size={16} color={t.muted} /></View></PlusMenu>
+                    <PlusMenu onSelect={(src) => void addAny(src)} disabled={busy || !room}><View accessibilityLabel="Add a picture" style={{ width: 44, height: 44, flexShrink: 0, borderRadius: 10, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center", opacity: busy || !room ? 0.4 : 1 }}>{uploading ? <ActivityIndicator size="small" color={t.muted} /> : <Plus size={16} color={t.muted} />}</View></PlusMenu>
                   </View>
                   <ScrollView ref={list} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 14, paddingVertical: 10, gap: 8 }} keyboardShouldPersistTaps="handled" onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}>
                     {messages.length === 0 ? <Text style={{ color: t.muted, fontSize: 15 }}>Say hello, or tell me what you want to make.</Text> : null}
@@ -415,7 +415,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
               ) : null}
               <View style={{ padding: 12, paddingBottom: kb > 0 ? 12 : 24, borderTopWidth: 1, borderTopColor: t.line }}>
                 <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 22, backgroundColor: t.box, padding: 8, flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
-                  <PlusMenu onSelect={(src) => void addAny(src)} disabled={busy || !room}><View accessibilityLabel="Add a file" style={{ width: 32, height: 32, borderRadius: 999, alignItems: "center", justifyContent: "center", opacity: busy ? 0.5 : 1 }}><Plus size={17} color={t.muted} /></View></PlusMenu>
+                  <PlusMenu onSelect={(src) => void addAny(src)} disabled={busy || !room}><View accessibilityLabel="Add a file" style={{ width: 32, height: 32, borderRadius: 999, alignItems: "center", justifyContent: "center", opacity: busy ? 0.5 : 1 }}>{uploading ? <ActivityIndicator size="small" color={t.muted} /> : <Plus size={17} color={t.muted} />}</View></PlusMenu>
                   <TextInput value={text} onChangeText={setText} multiline numberOfLines={1} placeholder="Message Atlas…" placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, lineHeight: 22, maxHeight: 100, minHeight: 32, paddingTop: 5, paddingBottom: 5, textAlignVertical: "center" }} />
                   {busy
                     ? <Pressable accessibilityLabel="Stop" onPress={() => atlas.stop()} style={{ width: 32, height: 32, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Square size={13} color={t.onAccent} /></Pressable>

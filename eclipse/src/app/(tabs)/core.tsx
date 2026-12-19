@@ -3,7 +3,7 @@ import { useFreshKeptLinks } from "@/lib/pick-refresh";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Brain, Check, ChevronDown, Clock, Gauge, Layers, Mic, Plug, Plus, Puzzle, SquarePen, Trash2, Wrench, X } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { Image, Pressable, ScrollView, View } from "react-native";
+import { Image, Pressable, ScrollView, View, ActivityIndicator } from "react-native";
 import { Text } from "@/components/AppText";
 import { AtlasPanel } from "@/components/AtlasPanel";
 import { BrandLogo } from "@/components/BrandLogo";
@@ -170,7 +170,7 @@ export default function Core() {
         ) : null}
       </>}
       tools={<>
-        <RoundBtn label="Add a file" onMenu={(src) => void addAny(src)}><Plus size={18} color={t.fg} /></RoundBtn>
+        <RoundBtn label="Add a file" onMenu={(src) => void addAny(src)}>{uploading ? <ActivityIndicator size="small" color={t.fg} /> : <Plus size={18} color={t.fg} />}</RoundBtn>
         <RoundBtn label={mic.listening ? "Stop voice input" : "Voice input"} onPress={() => mic.toggle()} on={mic.listening}><Mic size={16} color={t.fg} /></RoundBtn>
         <RoundBtn label={`Ingredients${pics.length ? ` (${pics.length})` : ""}`} onPress={() => setPicking(true)} on={pics.length > 0}><Layers size={17} color={t.fg} /></RoundBtn>
         <Pressable onPress={() => setSheet("model")} style={[chip, { backgroundColor: t.input }]}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{model.name}</Text><ChevronDown size={14} color={t.muted} /></Pressable>

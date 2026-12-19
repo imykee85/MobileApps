@@ -114,10 +114,11 @@ export default function TreatmentScreen() {
       setMsgs((l) => [...l, { id: seq++, role: "assistant", text: String(r.text ?? "") }]);
     } catch (e) { setMsgs((l) => [...l, { id: seq++, role: "assistant", text: errText(e), error: true }]); } finally { setBusy(false); }
   }
+  const [plusBusy, setPlusBusy] = useState(false);
   async function attach(src: Source) {
-    setError("");
+    setError(""); setPlusBusy(true);
     const r = await pickDocsFromSource(src, { type: "*/*", copyToCacheDirectory: true, multiple: true }).catch(() => null);
-    if (!r || r.canceled) return;
+    if (!r || r.canceled) { setPlusBusy(false); return; }
     const next = [...files];
     for (const a of r.assets) {
       try {
@@ -126,7 +127,7 @@ export default function TreatmentScreen() {
         else setError(`Could not read ${a.name}. Text and PDF files can be read here.`);
       } catch { setError(`Could not read ${a.name}.`); }
     }
-    setFiles(next.slice(0, 6));
+    setFiles(next.slice(0, 6)); setPlusBusy(false);
   }
   async function addPicture(role: string) {
     setError("");
@@ -188,7 +189,7 @@ export default function TreatmentScreen() {
         </View>
       ) : null}
       tools={<>
-        <RoundBtn label="Attach a file" onMenu={(src) => void attach(src)}><Plus size={18} color={t.fg} /></RoundBtn>
+        <RoundBtn label="Attach a file" onMenu={(src) => void attach(src)}>{plusBusy ? <ActivityIndicator size="small" color={t.fg} /> : <Plus size={18} color={t.fg} />}</RoundBtn>
         <RoundBtn label="Add a link" onPress={() => setLinkOpen((v) => !v)} on={linkOpen}><Link2 size={16} color={t.fg} /></RoundBtn>
         <RoundBtn label={mic.listening ? "Stop voice input" : "Voice input"} onPress={() => mic.toggle()} on={mic.listening}><Mic size={16} color={t.fg} /></RoundBtn>
         <AtlasPair on={agentOn} onChip={() => { setAgentOn(true); setAtlasOpen(true); }} onSwitch={() => { const on = !agentOn; setAgentOn(on); if (on) setAtlasOpen(true); }} />

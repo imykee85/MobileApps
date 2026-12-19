@@ -58,7 +58,9 @@ export default function VideoStudio() {
   const router = useRouter();
   const pick = usePickPictureFrom();
   // The "+" beside the prompt box: the iPhone menu, then the picture joins the box the same way the Ingredients sheet adds one (a reference, or the start frame when the model has no references).
+  const [plusBusy, setPlusBusy] = useState(false);
   async function addFromDevicePlus(src: Source) {
+    setPlusBusy(true);
     try {
       const u = await pick(src, current?.id ?? null);
       if (!u) return;
@@ -67,7 +69,7 @@ export default function VideoStudio() {
       if (caps.refMax > 0 && !start) { setRefs((l) => [...l, item].slice(0, Math.max(caps.refMax, 1))); return; }
       if (m.startFrame) { setStart(item); return; }
       setRefs((l) => [...l, item].slice(0, Math.max(caps.refMax, 1)));
-    } catch (e) { setError(errText(e)); }
+    } catch (e) { setError(errText(e)); } finally { setPlusBusy(false); }
   }
   const { current } = useSession();
   const { items, reload } = useRenders({ projectId: current?.id, kind: "video", limit: 20, enabled: !!current });
@@ -435,7 +437,7 @@ export default function VideoStudio() {
           </View>
         ) : null}
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, marginBottom: 5 }}>
-          <PlusMenu onSelect={(src) => void addFromDevicePlus(src)}><View accessibilityLabel="Add a picture" style={{ width: 30, height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", marginTop: 2 }}><Plus size={16} color={t.fg} /></View></PlusMenu>
+          <PlusMenu onSelect={(src) => void addFromDevicePlus(src)}><View accessibilityLabel="Add a picture" style={{ width: 30, height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", marginTop: 2 }}>{plusBusy ? <ActivityIndicator size="small" color={t.fg} /> : <Plus size={16} color={t.fg} />}</View></PlusMenu>
           <TextInput value={prompt} onChangeText={setPrompt} multiline placeholder="Describe the clip you imagine..." placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, lineHeight: 24, minHeight: 48, paddingTop: 4 }} />
         </View>
         {!mc ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
