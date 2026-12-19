@@ -2,6 +2,7 @@ import { Play } from "lucide-react-native";
 import { CloseButton } from "@/components/CloseButton";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useEffect, useState } from "react";
+import { Image } from "expo-image";
 import { File as FsFile, Paths } from "expo-file-system";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 import { Text } from "@/components/AppText";
@@ -14,6 +15,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 const u = (n: number) => Math.round(n * SCALE * 10) / 10; // sizes drawn on the website's 760-unit layout, shown at their real size
 
 const FILM_URL = `${API_URL}/landing/why-eclipse.mp4`;
+const FILM_POSTER = `${API_URL}/landing/why-eclipse-poster.jpg`;
 // The film is downloaded as soon as the welcome screen opens, so tapping the button plays it at once.
 const film = new FsFile(Paths.cache, "why-eclipse.mp4");
 let filmReady: Promise<string | null> | null = null;
@@ -36,7 +38,7 @@ function Film({ onClose }: { onClose: () => void }) {
         <ScrollView scrollEventThrottle={50} onScroll={(e) => setSy(e.nativeEvent.contentOffset.y)} onLayout={(e) => setVh(e.nativeEvent.layout.height)} showsVerticalScrollIndicator={false} contentContainerStyle={{ backgroundColor: "#f0ede8" }}>
           {/* the screen starts with the One canvas section: the film sits inside it, above its heading, on the section's own background */}
           <View style={{ height: insets.top + 32 }} />
-          <HomePage scrollY={sy - (insets.top + 32)} viewH={vh} film={<VideoView player={player} style={{ width: "100%", height: "100%" }} contentFit="cover" nativeControls />} />
+          <HomePage scrollY={sy - (insets.top + 32)} viewH={vh} film={<View style={{ flex: 1 }}><Image source={{ uri: FILM_POSTER }} style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }} contentFit="cover" /><VideoView player={player} style={{ width: "100%", height: "100%" }} contentFit="cover" nativeControls /></View>} />
           {/* two empty lines under the last section so its text does not run into the edge of the phone */}
           <View style={{ height: 64 }} />
         </ScrollView>
@@ -48,11 +50,8 @@ function Film({ onClose }: { onClose: () => void }) {
 
 export function WhyEclipse() {
   const [open, setOpen] = useState(false);
-  useEffect(() => { fetchFilm(); }, []);
   return (
     <>
-      {/* the homepage is loaded in the background (out of sight) so its pictures are ready when the pop-up opens */}
-      <View pointerEvents="none" style={{ position: "absolute", width: 1, height: 1, opacity: 0, overflow: "hidden" }}><HomePage /></View>
       <Pressable onPress={() => setOpen(true)} style={{ flexDirection: "row", alignItems: "center", gap: u(10), height: u(64), paddingHorizontal: u(30), borderRadius: u(32), borderWidth: 1, borderColor: "rgba(255,255,255,0.4)", backgroundColor: "rgba(0,0,0,0.25)" }}>
         <Play size={u(18)} color="#fff" fill="#fff" strokeWidth={0} />
         <Text style={{ color: "#fff", fontSize: u(23), fontFamily: "Inter_500Medium" }}>Why Eclipse?</Text>
