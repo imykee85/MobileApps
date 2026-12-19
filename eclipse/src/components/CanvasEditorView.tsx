@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentType, Ref } from "react";
 import { ActivityIndicator, Modal, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { CANVAS_CSS, CANVAS_JS } from "@/generated/canvas-page";
 import { AtlasPanel } from "@/components/AtlasPanel";
@@ -20,6 +21,7 @@ export function CanvasEditorView({ projectId, canvasId, onClose }: { projectId: 
   const web = useRef<WebView>(null);
   const [token, setToken] = useState<string | null>(null);
   const [atlasOpen, setAtlasOpen] = useState(false);
+  const insets = useSafeAreaInsets();
   const [full, setFull] = useState(false); // the editor's full-screen mode covers the whole phone, as on the web
   const ctx = useRef<WebCtx>({ prompt: "", settings: [], screen: [] });
   const opts = useRef<string[]>([]);
@@ -66,6 +68,7 @@ export function CanvasEditorView({ projectId, canvasId, onClose }: { projectId: 
     </View>
   );
   // Full screen opens the editor in a full-screen layer over the app's header and tab bar. The editor restarts there (its work is saved as you go).
-  if (full) return <Modal visible presentationStyle="fullScreen" animationType="fade" supportedOrientations={["portrait"]} onRequestClose={() => { setFull(false); run('document.querySelector(".cv-wrap.is-full .cv-fit")?.click();true;'); }}>{view}</Modal>;
+  // The editor's own top bar sits below the phone's status bar and home indicator (the full-screen layer starts at the very top of the phone).
+  if (full) return <Modal visible presentationStyle="fullScreen" animationType="fade" supportedOrientations={["portrait"]} onRequestClose={() => { setFull(false); run('document.querySelector(".cv-wrap.is-full .cv-fit")?.click();true;'); }}><View style={{ flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom, backgroundColor: t.bg }}>{view}</View></Modal>;
   return view;
 }
