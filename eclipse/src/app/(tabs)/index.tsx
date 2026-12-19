@@ -188,8 +188,8 @@ export default function Dashboard() {
         </View>
         <Pressable onPress={() => setLarge((x) => !x)} style={{ width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}>{large ? <LayoutGrid size={19} color={t.fg} /> : <Rows3 size={19} color={t.fg} />}</Pressable>
         <View style={{ flex: 1 }} />
-        <Pressable onPress={() => setNaming(true)} style={{ height: 46, borderRadius: 999, backgroundColor: dark ? "#ffffff" : t.accent, paddingHorizontal: 22, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}>
-          <Plus size={16} color={dark ? "#000" : t.onAccent} /><Text style={{ color: dark ? "#000" : t.onAccent, fontWeight: "500", fontSize: 15 }}>New Project</Text>
+        <Pressable onPress={() => setNaming(true)} style={{ height: 46, borderRadius: 999, backgroundColor: t.accent, paddingHorizontal: 22, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}>
+          <Plus size={16} color={t.onAccent} /><Text style={{ color: t.onAccent, fontWeight: "500", fontSize: 15 }}>New Project</Text>
         </Pressable>
       </View>
 
