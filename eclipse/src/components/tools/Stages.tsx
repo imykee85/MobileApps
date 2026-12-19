@@ -4,7 +4,7 @@ import { View } from "react-native";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { Text } from "@/components/AppText";
 import { STAGE_JS } from "@/generated/stage-page";
-import { File as FsFile, Paths } from "expo-file-system";
+import { Directory, File as FsFile, Paths } from "expo-file-system";
 import { API_URL } from "@/lib/config";
 import { useTheme } from "@/theme";
 
@@ -33,11 +33,8 @@ export function Stage<T extends { rotate: number }>({ uri, items, sel, kind, onS
     setPic(null);
     (async () => {
       try {
-        const res = await fetch(uri);
-        if (!res.ok) throw new Error(`picture ${res.status}`);
-        const file = new FsFile(Paths.cache, `stage-${Date.now()}.jpg`);
-        file.write(new Uint8Array(await res.arrayBuffer()));
-        if (!off) setPic(`data:image/jpeg;base64,${file.base64Sync()}`);
+        const f = await FsFile.downloadFileAsync(uri, new Directory(Paths.cache));
+        if (!off) setPic(`data:image/jpeg;base64,${f.base64Sync()}`);
       } catch {
         if (!off) setFailed(true);
       }
