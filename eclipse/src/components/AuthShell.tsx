@@ -35,7 +35,7 @@ export function AuthShell({ title, subtitle, children, back, photo }: { title: s
       </>) : null}
 
       <View style={{ position: "absolute", top: insets.top + 10, left: 18, right: 18, flexDirection: "row", justifyContent: "space-between", zIndex: 5 }}>
-        {back ? <Pressable hitSlop={12} onPress={() => (router.canGoBack() ? router.back() : router.replace("/welcome"))} style={{ padding: 6 }}><ChevronLeft size={26} color={t.fg} /></Pressable> : <View />}
+        {back ? <Pressable hitSlop={12} onPress={() => (router.canGoBack() ? router.back() : router.replace("/welcome"))} style={{ padding: 6 }}><ChevronLeft size={26} color={photo ? "#ffffff" : t.fg} /></Pressable> : <View />}
         <Pressable onPress={() => setPref(t.mode === "dark" ? "light" : "dark")} style={{ width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center", backgroundColor: page }}>
           {t.mode === "dark" ? <Moon size={18} color={t.fg} /> : <Sun size={18} color={t.fg} />}
         </Pressable>

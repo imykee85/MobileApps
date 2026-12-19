@@ -1,5 +1,6 @@
 import { CloseButton } from "@/components/CloseButton";
-import { pickDeviceDocs } from "@/lib/device-pick";
+import { pickDeviceDocs, pickDocsFromSource, type Source } from "@/lib/device-pick";
+import { PlusMenu } from "@/components/PlusMenu";
 import { AgentBall } from "@/components/NavIcons";
 import { useFloatingAtlas } from "@/lib/atlas/float";
 import { ArrowRight, Camera, Check, Download, Loader2, Pencil, Rotate3d, Search, Trash2, X, Box, Clapperboard, ChevronDown, FolderOpen, Layers, Mic, MonitorPlay, Music, Palette, Plus, SlidersHorizontal, LayoutTemplate, Workflow } from "lucide-react-native";
@@ -79,9 +80,9 @@ export default function DesignStudio() {
   const [upBusy, setUpBusy] = useState(0);
   const [upProg, setUpProg] = useState<number | null>(null);
   // "+" adds a file from the device (any picture, video or sound) to Assets, and a picture also becomes the next ingredient, like the web.
-  async function fromDevice() {
+  async function fromDevice(src?: Source) {
     if (!(await askRights())) return;
-    const r = await pickDeviceDocs({ type: "*/*", copyToCacheDirectory: true, multiple: false }).catch(() => null);
+    const r = await (src ? pickDocsFromSource(src, { type: "*/*", copyToCacheDirectory: true, multiple: false }) : pickDeviceDocs({ type: "*/*", copyToCacheDirectory: true, multiple: false })).catch(() => null);
     const a = r && !r.canceled ? r.assets?.[0] : null;
     if (!a) return;
     const kind = kindOf(a.name, a.mimeType ?? "");
@@ -305,7 +306,7 @@ export default function DesignStudio() {
           </ScrollView>
         ) : null}
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, marginBottom: 5 }}>
-          <Pressable accessibilityLabel="Add from your device" disabled={upBusy > 0} onPress={() => void fromDevice()} style={{ width: 30, height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", marginTop: 2 }}>{upBusy > 0 ? (upProg != null && upProg < 1 ? <Text style={{ color: t.fg, fontSize: 11, fontWeight: "600" }}>{Math.round(upProg * 100)}</Text> : <ActivityIndicator size="small" color={t.fg} />) : <Plus size={16} color={t.fg} />}</Pressable>
+          <PlusMenu onSelect={(src) => void fromDevice(src)} disabled={upBusy > 0}><View accessibilityLabel="Add from your device" style={{ width: 30, height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", marginTop: 2 }}>{upBusy > 0 ? (upProg != null && upProg < 1 ? <Text style={{ color: t.fg, fontSize: 11, fontWeight: "600" }}>{Math.round(upProg * 100)}</Text> : <ActivityIndicator size="small" color={t.fg} />) : <Plus size={16} color={t.fg} />}</View></PlusMenu>
           <TextInput value={prompt} onChangeText={setPrompt} multiline placeholder={tab === "3d" ? "Describe the model you imagine, or add a picture..." : "A 10-second logo reveal for a coffee brand, warm tones, steam rising..."} placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, lineHeight: 24, minHeight: tab === "3d" ? 48 : 72, paddingTop: 4 }} />
         </View>
         {tab === "3d" && mode === "text" && model?.id === "tripo_3d" ? <TextInput value={avoid} onChangeText={setAvoid} placeholder="Leave out: blurry, flat, extra parts" placeholderTextColor={t.placeholder} style={{ color: t.fg, fontSize: 16, paddingVertical: 4 }} /> : null}

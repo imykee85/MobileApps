@@ -1,4 +1,4 @@
-import { pickDeviceDocs } from "@/lib/device-pick";
+import { pickDocsFromSource, type Source } from "@/lib/device-pick";
 import { useFreshKeptLinks } from "@/lib/pick-refresh";
 import { AttachmentViewer, type Viewed } from "@/components/AttachmentViewer";
 import { useFloatingAtlas } from "@/lib/atlas/float";
@@ -15,7 +15,9 @@ import { PromptDock, AtlasPair, RoundBtn } from "@/components/PromptDock";
 import { Page } from "@/components/Shell";
 import { Sheet, Row } from "@/components/kit";
 import { VideoRefsSheet } from "@/components/VideoRefsSheet";
-import { errText, useApi } from "@/lib/api";
+import { errText, useApi, useAuthHeaders } from "@/lib/api";
+import { API_URL } from "@/lib/config";
+import { Image } from "expo-image";
 import { useAtlasHost } from "@/lib/atlas/store";
 import { usePickPicture } from "@/lib/pick-upload";
 import { useDictation } from "@/lib/use-dictation";
@@ -26,7 +28,7 @@ import { useDraftList, useDraftText } from "@/lib/draft";
 import { useTheme } from "@/theme";
 
 type Mode = "brief" | "concept" | "guide";
-type Msg = { id: number; role: "user" | "assistant"; text: string; full?: string; error?: boolean; docs?: { name: string; text?: string }[] };
+type Msg = { id: number; role: "user" | "assistant"; text: string; full?: string; error?: boolean; docs?: { name: string; text?: string }[]; pics?: { type: "upload" | "render"; id: string; label: string; url?: string }[] };
 type Pic = { type: "upload" | "render"; id: string; role: string; label: string; url?: string };
 
 // The wording is the web's TreatmentView.
@@ -43,6 +45,7 @@ const hasPlan = (p: Treatment) => !!(p.title || p.logline || p.structure.length)
 export default function TreatmentScreen() {
   const t = useTheme();
   const api = useApi();
+  const authHeaders = useAuthHeaders();
   const router = useRouter();
   const pick = usePickPicture();
   const { current } = useSession();
@@ -100,7 +103,7 @@ export default function TreatmentScreen() {
     const full = [typed, docText].filter(Boolean).join("\n\n");
     if (busy || (!full && !pdfs.length && !pics.length && !links.length)) return;
     const attached = [...files.map((f) => f.name), ...pics.map((p) => `${p.role}: ${p.label}`), ...links];
-    const mine: Msg = { id: seq++, role: "user", text: (typed || `(${attached.join(", ")})`) + (typed && attached.length ? `\n(attached: ${attached.join(", ")})` : ""), full: full || typed, docs: files.map((f) => ({ name: f.name, text: f.text })) };
+    const mine: Msg = { id: seq++, role: "user", text: (typed || `(${attached.join(", ")})`) + (typed && attached.length ? `\n(attached: ${attached.join(", ")})` : ""), full: full || typed, docs: files.map((f) => ({ name: f.name, text: f.text })), pics: pics.map((p) => ({ type: p.type, id: p.id, label: p.label, url: p.url })) };
     const history = [...msgs, mine];
     const sentPics = pics, sentLinks = links;
     setMsgs(history); setText(""); setFiles([]); setPics([]); setLinks([]); setLinkOpen(false); setBusy(true); setError("");
@@ -111,9 +114,9 @@ export default function TreatmentScreen() {
       setMsgs((l) => [...l, { id: seq++, role: "assistant", text: String(r.text ?? "") }]);
     } catch (e) { setMsgs((l) => [...l, { id: seq++, role: "assistant", text: errText(e), error: true }]); } finally { setBusy(false); }
   }
-  async function attach() {
+  async function attach(src: Source) {
     setError("");
-    const r = await pickDeviceDocs({ type: "*/*", copyToCacheDirectory: true, multiple: true }).catch(() => null);
+    const r = await pickDocsFromSource(src, { type: "*/*", copyToCacheDirectory: true, multiple: true }).catch(() => null);
     if (!r || r.canceled) return;
     const next = [...files];
     for (const a of r.assets) {
@@ -185,7 +188,7 @@ export default function TreatmentScreen() {
         </View>
       ) : null}
       tools={<>
-        <RoundBtn label="Attach a file" onPress={attach}><Plus size={18} color={t.fg} /></RoundBtn>
+        <RoundBtn label="Attach a file" onMenu={(src) => void attach(src)}><Plus size={18} color={t.fg} /></RoundBtn>
         <RoundBtn label="Add a link" onPress={() => setLinkOpen((v) => !v)} on={linkOpen}><Link2 size={16} color={t.fg} /></RoundBtn>
         <RoundBtn label={mic.listening ? "Stop voice input" : "Voice input"} onPress={() => mic.toggle()} on={mic.listening}><Mic size={16} color={t.fg} /></RoundBtn>
         <AtlasPair on={agentOn} onChip={() => { setAgentOn(true); setAtlasOpen(true); }} onSwitch={() => { const on = !agentOn; setAgentOn(on); if (on) setAtlasOpen(true); }} />
@@ -208,13 +211,13 @@ export default function TreatmentScreen() {
           ); })}
         </View>
         <Text style={{ color: t.muted, fontSize: 13, marginTop: 12, marginHorizontal: 4 }}>{active.start}</Text>
-        <Ai t={t}><Text style={{ color: t.fg, fontSize: 15, lineHeight: 22 }}>{active.greeting}</Text>
+        <Ai t={t}><Text style={{ color: t.fg, fontSize: 17, lineHeight: 24 }}>{active.greeting}</Text>
           {active.media ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 }}>{MEDIA.map((x) => { const I = x.icon; return <Pressable key={x.label} onPress={() => setPickRole(x.label)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 14, borderWidth: 1, borderColor: t.line2, borderRadius: 999, backgroundColor: t.input }}><I size={14} color={t.fg2} /><Text style={{ color: t.fg2, fontSize: 13, fontWeight: "500" }}>{x.label}</Text></Pressable>; })}</View> : null}
         </Ai>
         {msgs.map((m) => m.role === "user" ? (
-          <View key={m.id} style={{ alignSelf: "flex-end", maxWidth: "86%", marginTop: 18, backgroundColor: t.card, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 16 }}><Text style={{ color: t.fg, fontSize: 15, lineHeight: 22 }} selectable>{m.text}</Text>{m.docs?.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 }}>{m.docs.map((d, k) => <Pressable key={d.name + k} accessibilityLabel={`Open ${d.name}`} onPress={() => openDoc(d)} style={{ height: 30, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: t.line2, justifyContent: "center" }}><Text style={{ color: t.fg2, fontSize: 13 }} numberOfLines={1}>{d.name}</Text></Pressable>)}</View> : null}</View>
+          <View key={m.id} style={{ alignSelf: "flex-end", maxWidth: "86%", marginTop: 18, backgroundColor: t.card, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 16 }}><Text style={{ color: t.fg, fontSize: 17, lineHeight: 24 }} selectable>{m.text}</Text>{m.pics?.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 }}>{m.pics.map((p, k) => <Pressable key={p.id + k} accessibilityLabel={`Open ${p.label}`} onPress={() => void openPic({ ...p, role: "" })}><Image source={{ uri: p.url ?? `${API_URL}/api/${p.type === "upload" ? "uploads" : "generations"}/${p.id}/thumb`, headers: authHeaders }} style={{ width: 52, height: 52, borderRadius: 10 }} /></Pressable>)}</View> : null}{m.docs?.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 }}>{m.docs.map((d, k) => <Pressable key={d.name + k} accessibilityLabel={`Open ${d.name}`} onPress={() => openDoc(d)} style={{ height: 30, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: t.line2, justifyContent: "center" }}><Text style={{ color: t.fg2, fontSize: 13 }} numberOfLines={1}>{d.name}</Text></Pressable>)}</View> : null}</View>
         ) : (
-          <Ai key={m.id} t={t}><Text style={{ color: m.error ? t.danger : t.fg, fontSize: 15, lineHeight: 22 }} selectable>{m.text}</Text></Ai>
+          <Ai key={m.id} t={t}><Text style={{ color: m.error ? t.danger : t.fg, fontSize: 17, lineHeight: 24 }} selectable>{m.text}</Text></Ai>
         ))}
         {busy ? <Ai t={t}><View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><ActivityIndicator size="small" color={t.muted} /><Text style={{ color: t.muted, fontSize: 15 }}>Thinking…</Text></View></Ai> : null}
         {hasPlan(plan) ? (

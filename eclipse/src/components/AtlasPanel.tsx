@@ -1,7 +1,8 @@
+import { PlusMenu } from "@/components/PlusMenu";
 import { reportTouch } from "@/lib/atlas/look";
 import * as Clipboard from "expo-clipboard";
 import * as Linking from "expo-linking";
-import { ArrowUp, Copy, History, Maximize2, Minimize2, Pencil, Plus, RotateCcw, Square, SquarePen, Trash2, X } from "lucide-react-native";
+import { ArrowUp, Copy, History, Maximize2, Minimize2, Pencil, Play, Plus, RotateCcw, Square, SquarePen, Trash2, X } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Dimensions, Modal, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
@@ -10,12 +11,13 @@ import { AtlasBot } from "@/components/AtlasBot";
 import { ScaleView, useKeyboard } from "@/components/ScaleView";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SCALE } from "@/lib/scale";
-import { errText, useApi } from "@/lib/api";
+import { errText, useApi, useAuthHeaders } from "@/lib/api";
 import { API_URL } from "@/lib/config";
 import { matchCommands } from "@/lib/atlas/commands";
 import { diffWords, thinkingLines, type Proposal } from "@/lib/atlas/proposal";
 import { atlas, canUseFrame, useAtlas, type Attach, type AttachedDoc, type HostPicture, type Msg } from "@/lib/atlas/store";
 import { attachFromDevice } from "@/lib/atlas/attach";
+import type { Source } from "@/lib/device-pick";
 import type { PlanState } from "@/lib/atlas/plan";
 import type { MissionSpec, MissionView } from "@/lib/atlas/mission-spec";
 import { creditsText } from "@/lib/image-start";
@@ -248,7 +250,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
 
   useEffect(() => {
     if (!open) return;
-    const read = () => { const p = host?.context().pictures ?? []; setRefs((cur) => (JSON.stringify(cur) === JSON.stringify(p) ? cur : p.slice(0, MAX_ATTACH))); };
+    const read = () => { const p = host ? (host.pictures ? host.pictures() : host.context().pictures ?? []) : []; setRefs((cur) => (JSON.stringify(cur) === JSON.stringify(p) ? cur : p.slice(0, MAX_ATTACH))); };
     read();
     const id = setInterval(read, 800);
     return () => clearInterval(id);
@@ -256,11 +258,11 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
   useEffect(() => { if (!open) { setBig(false); setShowPast(false); } }, [open]);
 
   const room = atts.length + docs.length < MAX_ATTACH;
-  async function addAny() {
+  async function addAny(src?: Source) {
     if (busy || !room) return;
     setAddMenu(false); setAttErr(""); setUploading(true); setUpPct(null);
     try {
-      const r = await attachFromDevice(api, current?.id ?? null, setUpPct);
+      const r = await attachFromDevice(api, current?.id ?? null, setUpPct, src);
       if (r?.att) setAtts((x) => [...x, r.att!].slice(-MAX_ATTACH));
       else if (r?.doc) setDocs((d) => [...d, r.doc!].slice(-MAX_ATTACH));
       else if (r?.error) setAttErr(r.error);
@@ -278,7 +280,9 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
   const winH = Dimensions.get("window").height / SCALE;
   const height = kb > 0 ? Math.max(260, winH - kb - topInset - 6) : big ? winH * 0.92 : winH * 0.64;
   const act = (id: string, icon: React.ReactNode, fn: () => void) => <Pressable key={id} accessibilityLabel={id} onPress={fn} hitSlop={6}>{icon}</Pressable>;
-  const thumb = (a: Attach, size = 44) => <Pressable key={a.id} onPress={() => void openAttach(a)}>{a.url ? <Image source={{ uri: a.url }} style={{ width: size, height: size, borderRadius: 8 }} contentFit="cover" /> : <View style={{ width: size, height: size, borderRadius: 8, backgroundColor: t.line }} />}</Pressable>;
+  // Pictures and videos in the chat: a picture shows its thumbnail (with sign-in); a video shows a play tile. Tapping opens it full size.
+  const attachHeaders = useAuthHeaders();
+  const thumb = (a: Attach, size = 44) => <Pressable key={a.id} onPress={() => void openAttach(a)}>{a.kind === "video" ? <View style={{ width: size, height: size, borderRadius: 8, backgroundColor: t.input, alignItems: "center", justifyContent: "center" }}><Play size={Math.round(size / 3)} color={t.fg} /></View> : <Image source={{ uri: `${API_URL}/api/uploads/${a.id}/thumb`, headers: attachHeaders }} style={{ width: size, height: size, borderRadius: 8 }} contentFit="cover" />}</Pressable>;
 
   return (
     <>
@@ -317,15 +321,16 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
                 <>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, marginTop: 12, marginBottom: 2 }}>
                     <Text style={{ color: t.muted, fontSize: 12, marginRight: 2 }}>Using</Text>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, alignItems: "center" }} style={{ flexGrow: 0, flex: 1 }}>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, alignItems: "center" }} style={{ flex: 1 }}>
                       {refs.map((r, i) => (
                         <View key={r.id + i}>
                           <View style={{ width: 44, height: 44, borderRadius: 10, overflow: "hidden", borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>{r.url ? <Image source={{ uri: r.url }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : null}</View>
                           <View style={{ position: "absolute", left: 3, top: 3, minWidth: 16, height: 16, borderRadius: 7, backgroundColor: "rgba(0,0,0,0.66)", alignItems: "center", justifyContent: "center", paddingHorizontal: 5 }}><Text style={{ color: "#fff", fontSize: 10 }}>{i + 1}</Text></View>
                         </View>
                       ))}
-                      <Pressable accessibilityLabel="Add a picture" disabled={busy || !room} onPress={() => void addAny()} style={{ width: 44, height: 44, borderRadius: 10, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center", opacity: busy || !room ? 0.4 : 1 }}><Plus size={16} color={t.muted} /></Pressable>
                     </ScrollView>
+                    {/* The add box always shows, beside the pictures, as on the website (outside the scroll so it never collapses). */}
+                    <PlusMenu onSelect={(src) => void addAny(src)} disabled={busy || !room}><View accessibilityLabel="Add a picture" style={{ width: 44, height: 44, flexShrink: 0, borderRadius: 10, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center", opacity: busy || !room ? 0.4 : 1 }}><Plus size={16} color={t.muted} /></View></PlusMenu>
                   </View>
                   <ScrollView ref={list} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 14, paddingVertical: 10, gap: 8 }} keyboardShouldPersistTaps="handled" onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}>
                     {messages.length === 0 ? <Text style={{ color: t.muted, fontSize: 15 }}>Say hello, or tell me what you want to make.</Text> : null}
@@ -410,7 +415,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
               ) : null}
               <View style={{ padding: 12, paddingBottom: kb > 0 ? 12 : 24, borderTopWidth: 1, borderTopColor: t.line }}>
                 <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 22, backgroundColor: t.box, padding: 8, flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
-                  <Pressable accessibilityLabel="Add a file" disabled={busy || !room} onPress={() => void addAny()} style={{ width: 32, height: 32, borderRadius: 999, alignItems: "center", justifyContent: "center", opacity: busy ? 0.5 : 1 }}><Plus size={17} color={t.muted} /></Pressable>
+                  <PlusMenu onSelect={(src) => void addAny(src)} disabled={busy || !room}><View accessibilityLabel="Add a file" style={{ width: 32, height: 32, borderRadius: 999, alignItems: "center", justifyContent: "center", opacity: busy ? 0.5 : 1 }}><Plus size={17} color={t.muted} /></View></PlusMenu>
                   <TextInput value={text} onChangeText={setText} multiline numberOfLines={1} placeholder="Message Atlas…" placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, lineHeight: 22, maxHeight: 100, minHeight: 32, paddingTop: 5, paddingBottom: 5, textAlignVertical: "center" }} />
                   {busy
                     ? <Pressable accessibilityLabel="Stop" onPress={() => atlas.stop()} style={{ width: 32, height: 32, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Square size={13} color={t.onAccent} /></Pressable>

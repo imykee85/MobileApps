@@ -7,11 +7,15 @@ import { Text, TextInput } from "@/components/AppText";
 import { Row, Sheet } from "@/components/kit";
 import { useApi } from "@/lib/api";
 import { getAgentChoice, setAgentChoice } from "@/lib/atlas/store";
+import type { Source } from "@/lib/device-pick";
+import { PlusMenu } from "@/components/PlusMenu";
 import { useTheme } from "@/theme";
 
 /** A round 40 px button inside a prompt box (the web's plus, link, microphone and ingredients buttons). */
-export function RoundBtn({ label, onPress, children, on }: { label: string; onPress?: () => void; children: ReactNode; on?: boolean }) {
+// onMenu: the "+" style button, which opens the chip-style pop-up (Photo Library, Take Photo or Video, Choose Files) and answers with the chosen source.
+export function RoundBtn({ label, onPress, children, on, onMenu }: { label: string; onPress?: () => void; children: ReactNode; on?: boolean; onMenu?: (src: Source) => void }) {
   const t = useTheme();
+  if (onMenu) return <PlusMenu onSelect={onMenu}><View accessibilityLabel={label} style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: on ? t.accent : t.line2, alignItems: "center", justifyContent: "center" }}>{children}</View></PlusMenu>;
   return <Pressable accessibilityLabel={label} onPress={onPress} style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: on ? t.accent : t.line2, alignItems: "center", justifyContent: "center" }}>{children}</Pressable>;
 }
 

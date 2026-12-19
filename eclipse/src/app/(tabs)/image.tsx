@@ -1,5 +1,8 @@
 import { AgentBall } from "@/components/NavIcons";
 import { useFloatingAtlas } from "@/lib/atlas/float";
+import { pickFromSource, type Source } from "@/lib/device-pick";
+import { PlusMenu } from "@/components/PlusMenu";
+import { useSendPicture } from "@/lib/pick-upload";
 import * as SecureStore from "expo-secure-store";
 import * as Linking from "expo-linking";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -233,6 +236,11 @@ export default function ImageStudio() {
         ...(toolPic ? [{ type: "render" as const, id: toolPic.id, role: "shown in the preview", url: toolPic.imageUrl ?? undefined }] : []),
       ],
     }),
+    // The "Using" row: every picture in the prompt box, then the picture shown in the preview (chosen from the history row or the newest finished one), as on the website.
+    pictures: () => [
+      ...refs.map((r, i) => ({ type: "upload" as const, id: r.id, role: `ingredient ${i + 1}`, url: r.imageUrl })),
+      ...(toolPic ? [{ type: "render" as const, id: toolPic.id, role: "shown in the preview", url: toolPic.imageUrl ?? undefined }] : []),
+    ],
     setPrompt,
     generate: async (o) => { if (o.prompt) setPrompt(o.prompt); await new Promise((r) => setTimeout(r, 200)); genRef.current(); return ""; },
     runTool: runImageTool,
@@ -265,6 +273,18 @@ export default function ImageStudio() {
       apply: atlasApply,
     },
   });
+  // The "+" beside the prompt box: the iPhone menu (Photo Library, Take Photo or Video, Choose Files); the picture is uploaded to Assets and joins the prompt box as an ingredient, like the website.
+  const sendPicture = useSendPicture();
+  async function addFromDevicePlus(src: Source) {
+    try {
+      const r = await pickFromSource(src);
+      if (!r) return;
+      if (r.kind !== "picture") { setToolNote("Add a picture here."); return; }
+      const u = await sendPicture(r.uri, r.name.replace(/\.[^.]+$/, "").slice(0, 80), "asset", current?.id ?? null, r.width, r.height);
+      setRefs((x) => [...x, { id: u.id, imageUrl: u.imageUrl, name: u.name }].slice(0, Math.max(1, model?.maxReferences ?? 8)));
+      loadUploads();
+    } catch (e) { setToolNote(errText(e)); }
+  }
   // The web's "Upload a new picture" opens the Add dialog (Character / Product / Scene, Name, Upload). The sheet closes first; the new picture joins the prompt box when it is added.
   function addFromPhone() { setSheet(""); setAddingPic(true); }
   function pictureAdded(u: { id: string; name: string; imageUrl: string } | null) {
@@ -395,7 +415,7 @@ export default function ImageStudio() {
           </ScrollView>
         ) : null}
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, marginBottom: 5 }}>
-          <Pressable onPress={() => { loadUploads(); setSheet("refs"); }} style={{ width: 30, height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", marginTop: 2 }}><Plus size={16} color={t.fg} /></Pressable>
+          <PlusMenu onSelect={(src) => void addFromDevicePlus(src)}><View accessibilityLabel="Add a picture" style={{ width: 30, height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", marginTop: 2 }}><Plus size={16} color={t.fg} /></View></PlusMenu>
           <TextInput value={prompt} onChangeText={setPrompt} multiline placeholder="Describe the shot you imagine..." placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, lineHeight: 24, minHeight: 48, paddingTop: 4 }} />
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>

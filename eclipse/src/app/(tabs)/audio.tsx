@@ -24,6 +24,8 @@ import { errText, useApi } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import type { AudioItem } from "@/lib/types";
 import { useTheme } from "@/theme";
+import { PlusMenu } from "@/components/PlusMenu";
+import type { Source } from "@/lib/device-pick";
 
 // Audio Studio, copied from the web page at its phone layout: an orb on a ring, the voice strip, takes, then the mode switch and the console.
 type Model = { id: string; label: string; providerLabel: string; kind: string; maxChars: number; ready: boolean; supports: { speed?: boolean; emotionTags?: boolean }; tags?: string[]; options?: { diarize?: boolean; maxInputBytes?: number; maxVariants?: number; negativePrompt?: boolean; durationRequired?: boolean; formats?: string[]; loop?: boolean; instrumental?: boolean; minSeconds?: number; maxSeconds?: number }; drama?: { wordTags: string[]; multiSpeaker: boolean; maxSpeakers: number } | null } & CreatorModel;
@@ -130,9 +132,9 @@ export default function AudioStudio() {
   const TYPES: Record<string, string> = { mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4", aac: "audio/aac", ogg: "audio/ogg", opus: "audio/opus", flac: "audio/flac", webm: "audio/webm", mp4: "video/mp4", mov: "video/quicktime" };
   const typeOf = (f: { name: string; type: string }) => (f.type && f.type !== "application/octet-stream" ? f.type.split(";")[0].toLowerCase() : TYPES[f.name.split(".").pop()?.toLowerCase() ?? ""] ?? "");
   const sizeOf = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1000))} KB`);
-  async function pickRecording() {
+  async function pickRecording(src?: Source) {
     setError("");
-    const r = await pickDeviceDocs({ type: ["audio/*", "video/*"], copyToCacheDirectory: true });
+    const r = await pickDeviceDocs({ type: ["audio/*", "video/*"], copyToCacheDirectory: true }, src);
     if (r.canceled || !r.assets[0]) return;
     const a = r.assets[0];
     const f = { uri: a.uri, name: a.name, size: a.size ?? 0, type: a.mimeType ?? "" };
@@ -282,7 +284,7 @@ export default function AudioStudio() {
         <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.box, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10, gap: 10 }}>
           {mode === "transcribe" ? (
             <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
-              <Pressable onPress={pickRecording} disabled={recording || busy} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8, height: 46, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2 }}><Plus size={14} color={t.fg} /><Text numberOfLines={1} style={{ color: t.fg, fontSize: 15, flexShrink: 1 }}>{file ? (file.size ? `${file.name} · ${sizeOf(file.size)}` : file.name) : "Add a recording"}</Text></Pressable>
+              <PlusMenu onSelect={(src) => void pickRecording(src)}><Pressable disabled={recording || busy} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8, height: 46, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2 }}><Plus size={14} color={t.fg} /><Text numberOfLines={1} style={{ color: t.fg, fontSize: 15, flexShrink: 1 }}>{file ? (file.size ? `${file.name} · ${sizeOf(file.size)}` : file.name) : "Add a recording"}</Text></Pressable></PlusMenu>
               <Pressable onPress={toggleRecord} disabled={busy} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 46, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: recording ? t.accent : t.line2, backgroundColor: recording ? t.active : "transparent" }}>{recording ? <Square size={13} color={t.accent} /> : <Mic size={14} color={t.fg} />}<Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{recording ? "Stop" : "Record"}</Text></Pressable>
             </View>
           ) : (

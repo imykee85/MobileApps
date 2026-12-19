@@ -17,6 +17,8 @@ import { useSession } from "@/lib/session";
 import type { AudioItem, Render } from "@/lib/types";
 import { useTheme } from "@/theme";
 import { askRights } from "@/components/RightsGate";
+import { PlusMenu } from "@/components/PlusMenu";
+import type { Source } from "@/lib/device-pick";
 
 type Up = { id: string; name: string; imageUrl: string; width?: number | null; height?: number | null; sizeBytes?: number | null };
 type Tag = { id: string; name: string; kind: string; targetId: string };
@@ -39,9 +41,9 @@ function UploadDialog({ open, onClose, onDone }: { open: boolean; onClose: () =>
   const [away, setAway] = useState(false);
   const aside = async <T,>(f: () => Promise<T>): Promise<T> => { setAway(true); await new Promise((r) => setTimeout(r, 450)); try { return await f(); } finally { setAway(false); } };
   useEffect(() => { if (open) { setFile(null); setName(""); setErr(""); setBusy(false); } }, [open]);
-  async function choose() {
+  async function choose(src?: Source) {
     setErr("");
-    const r = await aside(() => pickDeviceDocs({ type: ["image/*", "video/*", "audio/*"], copyToCacheDirectory: true }).catch(() => null));
+    const r = await aside(() => pickDeviceDocs({ type: ["image/*", "video/*", "audio/*"], copyToCacheDirectory: true }, src).catch(() => null));
     if (!r || r.canceled || !r.assets[0]) return;
     const a = r.assets[0];
     const k = kindOf(a.name, a.mimeType ?? "");
@@ -64,9 +66,9 @@ function UploadDialog({ open, onClose, onDone }: { open: boolean; onClose: () =>
           <View style={{ gap: 14, padding: 24, borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.bg }}>
             <Pressable accessibilityLabel="Close" onPress={onClose} disabled={busy} hitSlop={8} style={{ position: "absolute", top: 18, right: 18, zIndex: 2, width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" }}><X size={18} color={t.fg} /></Pressable>
             <Text style={{ color: t.fg, fontSize: 22, fontWeight: "700", paddingRight: 36 }}>Upload an asset</Text>
-            <Pressable onPress={choose} disabled={busy} style={{ minHeight: 190, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, borderRadius: 20, backgroundColor: t.card, alignItems: "center", justifyContent: "center", gap: 4, padding: 16 }}>
+            <PlusMenu onSelect={(src) => void choose(src)}><Pressable disabled={busy} style={{ minHeight: 190, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, borderRadius: 20, backgroundColor: t.card, alignItems: "center", justifyContent: "center", gap: 4, padding: 16 }}>
               {file ? <><Music size={30} strokeWidth={1.5} color={t.muted} /><Text style={{ color: t.muted, fontSize: 13, textAlign: "center" }} numberOfLines={2}>{file.name}</Text></> : <><Text style={{ color: t.muted, fontSize: 15 }}>Choose a file</Text><Text style={{ color: t.muted2, fontSize: 13, textAlign: "center" }}>Pictures (PNG, JPEG, WebP), videos (MP4, MOV, WebM) or sounds (MP3, WAV, M4A, OGG).</Text></>}
-            </Pressable>
+            </Pressable></PlusMenu>
             <View style={{ gap: 6 }}>
               <Text style={{ color: t.muted, fontSize: 14 }}>Name</Text>
               <TextInput value={name} onChangeText={setName} maxLength={80} placeholder="e.g. Front view" placeholderTextColor={t.placeholder} style={{ height: 46, paddingHorizontal: 16, borderWidth: 1, borderColor: t.line2, borderRadius: 14, backgroundColor: t.input, color: t.fg, fontSize: 15 }} />

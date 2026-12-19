@@ -10,6 +10,8 @@ import { Sheet } from "@/components/kit";
 import { VoiceOrb } from "@/components/VoiceSheet";
 import { errText, useApi } from "@/lib/api";
 import { useTheme } from "@/theme";
+import { PlusMenu } from "@/components/PlusMenu";
+import type { Source } from "@/lib/device-pick";
 
 // The New voice window, copied from the website (VoiceCreator.tsx): CLONE a voice from a short recording you own, or DESIGN one from a description and keep the preview you like.
 export type CreatorModel = { id: string; label: string; provider: string; providerLabel: string; ready: boolean; canClone: boolean; canDesign: boolean };
@@ -48,9 +50,9 @@ export function VoiceCreator({ open, onClose, models, provider, cloneCost, desig
   const notReady = current && !current.ready ? `${current.label} voices are not available yet.` : "";
 
   function switchMode(m: "clone" | "design") { player.pause(); setPlaying(null); setMode(m); setError(""); setPreviews(null); }
-  async function choose() {
+  async function choose(src?: Source) {
     setError("");
-    const r = await pickDeviceDocs({ type: ["audio/*"], copyToCacheDirectory: true });
+    const r = await pickDeviceDocs({ type: ["audio/*"], copyToCacheDirectory: true }, src);
     if (r.canceled || !r.assets[0]) return;
     const a = r.assets[0];
     if ((a.size ?? 0) > MAX_BYTES) { setFile(null); setError("That recording is too large. Use a clip under 4 MB (about a minute of MP3)."); return; }
@@ -112,9 +114,9 @@ export function VoiceCreator({ open, onClose, models, provider, cloneCost, desig
       {mode === "clone" ? (
         <>
           <Text style={label}>Recording</Text>
-          <Pressable onPress={choose} style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 46, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2 }}>
+          <PlusMenu onSelect={(src) => void choose(src)}><Pressable style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 46, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2 }}>
             <Plus size={16} color={t.fg} /><Text style={{ color: t.fg, fontSize: 15, flex: 1 }} numberOfLines={1}>{file ? `${file.name} · ${sizeOf(file.size)}` : "Choose a recording"}</Text>
-          </Pressable>
+          </Pressable></PlusMenu>
           <Text style={{ color: t.muted, fontSize: 13 }}>One person, clean and clear, 10 to 30 seconds. MP3, WAV or M4A, under 4 MB. The recording is not kept.</Text>
           <Pressable onPress={() => { setConsent((c) => !c); if (error) setError(""); }} style={{ ...field, flexDirection: "row", gap: 10, alignItems: "center" }}>
             <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: consent ? t.accent : t.line2, backgroundColor: consent ? t.accent : "transparent", alignItems: "center", justifyContent: "center", marginTop: 1 }}>{consent ? <Check size={14} color={t.onAccent} /> : null}</View>

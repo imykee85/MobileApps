@@ -19,6 +19,8 @@ export type HostPicture = { type: "upload" | "render"; id: string; role?: string
 export type Host = {
   page: "studio" | "video" | "voice" | "design" | "shotmap" | "treatment" | "prompts" | "core" | "canvas" | "editor";
   context: () => { prompt: string; ratio?: string; qty?: number; model?: string; ingredients?: number; settings?: string[]; message?: string; screen?: string[]; tools?: string[]; pictures?: HostPicture[]; videos?: { id: string; label: string; role: string }[] };
+  // The pictures the "Using" row shows, read on their own so no other part of the context can stop them from showing.
+  pictures?: () => HostPicture[];
   setPrompt: (text: string) => void;
   generate: (o: { prompt?: string; count?: number }) => Promise<string>;
   controls?: { options: () => string[]; apply: (p: ControlPatch) => { set: string[]; refused: string[] } | Promise<{ set: string[]; refused: string[] }> };
@@ -117,7 +119,7 @@ export const getHost = () => host;
 export function useAtlasHost(h: Host | null) {
   const ref = useRef(h);
   ref.current = h;
-  useEffect(() => { if (!h) return; const wrapped: Host = { ...h, context: () => ref.current!.context(), setPrompt: (t) => ref.current!.setPrompt(t), generate: (o) => ref.current!.generate(o), controls: h.controls ? { options: () => ref.current!.controls!.options(), apply: (p) => ref.current!.controls!.apply(p) } : undefined, runTool: h.runTool ? (id, p) => ref.current!.runTool!(id, p) : undefined, dom: h.dom ? () => ref.current!.dom!() : undefined, useFrame: h.useFrame ? (f, as) => ref.current!.useFrame!(f, as) : undefined }; setHost(wrapped); return () => setHost(null); }, [!!h, h?.page]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!h) return; const wrapped: Host = { ...h, context: () => ref.current!.context(), setPrompt: (t) => ref.current!.setPrompt(t), generate: (o) => ref.current!.generate(o), controls: h.controls ? { options: () => ref.current!.controls!.options(), apply: (p) => ref.current!.controls!.apply(p) } : undefined, runTool: h.runTool ? (id, p) => ref.current!.runTool!(id, p) : undefined, dom: h.dom ? () => ref.current!.dom!() : undefined, pictures: h.pictures ? () => ref.current!.pictures!() : undefined, useFrame: h.useFrame ? (f, as) => ref.current!.useFrame!(f, as) : undefined }; setHost(wrapped); return () => setHost(null); }, [!!h, h?.page]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 function showReply(status: number, body: Record<string, unknown>) {

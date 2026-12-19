@@ -1,4 +1,4 @@
-import { pickDeviceDocs } from "@/lib/device-pick";
+import { pickDeviceDocs, pickDocsFromSource, type Source } from "@/lib/device-pick";
 import { kindOf, putWithProgress, uploadAsset, uploadPicture } from "@/lib/asset-upload";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
@@ -55,8 +55,8 @@ async function readDocAsset(a: { uri: string; name: string; mimeType?: string })
 }
 
 /** The one "+" of the chats: the phone's own menu (Photo Library, Take Photo or Video, Choose Files). A picture or video is sent to Assets and attached; any other file is read as a document. */
-export async function attachFromDevice(api: Api, projectId: string | null | undefined, onProgress?: (f: number) => void): Promise<{ att?: Attach; doc?: AttachedDoc; error?: string } | null> {
-  const r = await pickDeviceDocs({ type: "*/*", copyToCacheDirectory: true, multiple: false });
+export async function attachFromDevice(api: Api, projectId: string | null | undefined, onProgress?: (f: number) => void, src?: Source): Promise<{ att?: Attach; doc?: AttachedDoc; error?: string } | null> {
+  const r = src ? await pickDocsFromSource(src, { type: "*/*", copyToCacheDirectory: true, multiple: false }) : await pickDeviceDocs({ type: "*/*", copyToCacheDirectory: true, multiple: false });
   if (r.canceled || !r.assets[0]) return null;
   const a = r.assets[0];
   const kind = kindOf(a.name, a.mimeType ?? "");

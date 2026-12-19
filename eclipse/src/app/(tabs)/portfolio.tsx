@@ -12,6 +12,8 @@ import { errText, useApi } from "@/lib/api";
 import { API_URL } from "@/lib/config";
 import { useSession } from "@/lib/session";
 import { useTheme } from "@/theme";
+import { PlusMenu } from "@/components/PlusMenu";
+import type { Source } from "@/lib/device-pick";
 
 // Ported from the website's PortfolioView (src/components/portfolio). The draft saves to the account as you type (and is kept on this phone); Publish puts it live at /p/<address>.
 const SLOTS = ["Cover", "About", "Contact"] as const;
@@ -95,10 +97,10 @@ export default function Portfolio() {
     setBusy(true); setError(""); setNote("");
     try { await apiRef.current.post("/api/portfolio", { action: "unpublish" }); setPublished(false); setNote("Your page is no longer public."); } catch { setError("Could not take the page down."); } finally { setBusy(false); }
   }
-  async function pick() {
+  async function pick(src?: Source) {
     try {
       // The same iPhone menu as the website's photo upload.
-      const a = await pickFromDevice();
+      const a = await pickFromDevice(src);
       if (!a) return;
       if (a.kind !== "picture") { setError("Add a photo here."); return; }
       const out = await ImageManipulator.manipulateAsync(a.uri, [{ resize: (a.width ?? 0) >= (a.height ?? 0) ? { width: 640 } : { height: 640 } }], { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG, base64: true });
@@ -201,7 +203,7 @@ export default function Portfolio() {
               </Pressable>
             ))}
           </View>
-          <Pressable accessibilityLabel={`Upload a photo for ${slot}`} onPress={pick} style={{ alignSelf: "flex-start", width: 52, height: 48, borderRadius: 14, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Plus size={17} color={t.fg} /></Pressable>
+          <PlusMenu onSelect={(src) => void pick(src)}><Pressable accessibilityLabel={`Upload a photo for ${slot}`} style={{ alignSelf: "flex-start", width: 52, height: 48, borderRadius: 14, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Plus size={17} color={t.fg} /></Pressable></PlusMenu>
         </View>
         {field("E-mail", d.email, "email", "you@studio.com")}
         {field("Phone", d.phone, "phone", "+1 212 555 0150")}

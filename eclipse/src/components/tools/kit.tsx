@@ -1,6 +1,6 @@
 import CoinIcon from "@/components/CoinIcon";
 import { ArrowUp, Check, ChevronDown, X } from "lucide-react-native";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, Animated, Modal, PanResponder, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { Image } from "expo-image";
@@ -11,16 +11,21 @@ import { useTheme } from "@/theme";
 // The pieces every picture-tool panel is built from, copied from the web's .cr-var dialog: a bottom sheet with a head (thumbnail, title, subtitle, close),
 // small capital labels, pill grids, filled slider bars, select chips, a note field and the wide Generate button.
 
+// A picture inside a sheet (the Relight and Change Camera 3D views) asks the sheet to stop scrolling while a finger drags it, so the drag moves the light or camera.
+export const ScrollLock = createContext<(on: boolean) => void>(() => {});
+
 export function ToolSheet({ open, onClose, title, subtitle, thumb, children }: { open: boolean; onClose: () => void; title: string; subtitle?: string; thumb?: string; children: ReactNode }) {
   const t = useTheme();
   const [y] = useState(() => new Animated.Value(40));
+  const [locked, setLocked] = useState(false);
   useEffect(() => { if (open) { y.setValue(40); Animated.timing(y, { toValue: 0, duration: 180, useNativeDriver: true }).start(); } }, [open, y]);
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       <ScaleView>
         <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.55)" }} onPress={onClose} />
         <Animated.View style={{ position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "92%", backgroundColor: t.card, borderTopLeftRadius: 22, borderTopRightRadius: 22, transform: [{ translateY: y }] }}>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 34, gap: 10 }} showsVerticalScrollIndicator={false}>
+          <ScrollLock.Provider value={setLocked}>
+          <ScrollView scrollEnabled={!locked} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 34, gap: 10 }} showsVerticalScrollIndicator={false}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
               {thumb ? <Image source={{ uri: thumb }} style={{ width: 48, height: 48, borderRadius: 10 }} contentFit="cover" /> : null}
               <View style={{ flex: 1 }}>
@@ -31,6 +36,7 @@ export function ToolSheet({ open, onClose, title, subtitle, thumb, children }: {
             </View>
             {children}
           </ScrollView>
+          </ScrollLock.Provider>
         </Animated.View>
       </ScaleView>
     </Modal>

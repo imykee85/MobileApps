@@ -14,6 +14,8 @@ import { Spinner } from "@/components/kit";
 import { CnBtn, CnModal } from "@/components/connect/kit";
 import { errText, useApi } from "@/lib/api";
 import { useTheme } from "@/theme";
+import { PlusMenu } from "@/components/PlusMenu";
+import type { Source } from "@/lib/device-pick";
 
 // Memory, copied from the web (MemoryView.tsx + memory.css): the Core animation (a glowing orb inside two dashed rings that turn opposite ways, the five topics travelling on them
 // as round nodes with their counts), "Your creative memory", the remembered list, the Import dialog and the add bar with a topic.
@@ -72,10 +74,10 @@ export default function Memory() {
   async function remove(id: string) { setItems((l) => l?.filter((i) => i.id !== id) ?? null); await api.del(`/api/memory/${id}`).catch(() => { setMsg("Could not delete that."); load(); }); }
   // The + takes a file: text (.txt, .md, .csv, .json) or Word are read here, a PDF or a picture is read by the assistant (/api/memory/extract), which answers with labelled
   // lines. Each line becomes a memory under the chosen topic, and lines that start with a label such as "Style:" go under that topic.
-  async function uploadFile() {
+  async function uploadFile(src?: Source) {
     if (busy) return;
     setMsg("");
-    const r = await pickDeviceDocs({ type: "*/*", copyToCacheDirectory: true, multiple: false });
+    const r = await pickDeviceDocs({ type: "*/*", copyToCacheDirectory: true, multiple: false }, src);
     if (r.canceled || !r.assets[0]) return;
     const a = r.assets[0];
     const name = a.name;
@@ -121,7 +123,7 @@ export default function Memory() {
       <Pressable accessibilityLabel="Show history" onPress={() => setOpen((o) => !o)} {...swipe.panHandlers} style={{ height: 30, alignItems: "center", justifyContent: "center", opacity: open || !(items && items.length) ? 0 : 1 }}><View style={{ width: 38, height: 5, borderRadius: 3, backgroundColor: t.muted2 }} /></Pressable>
       {msg ? <Text style={{ color: t.danger, fontSize: 14, textAlign: "center" }}>{msg}</Text> : null}
       <View {...swipe.panHandlers} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 8, borderWidth: 1, borderColor: t.line2, borderRadius: 999, backgroundColor: t.box }}>
-        <Pressable accessibilityLabel="Upload a file" onPress={() => void uploadFile()} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.active, alignItems: "center", justifyContent: "center" }}><Plus size={18} color={t.fg} /></Pressable>
+        <PlusMenu onSelect={(src) => void uploadFile(src)}><Pressable accessibilityLabel="Upload a file" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.active, alignItems: "center", justifyContent: "center" }}><Plus size={18} color={t.fg} /></Pressable></PlusMenu>
         <TextInput value={text} onChangeText={setText} placeholder="Add a memory" placeholderTextColor={t.placeholder} maxLength={400} style={{ flex: 1, minWidth: 0, color: t.fg, fontSize: 15 }} onSubmitEditing={() => void add()} returnKeyType="done" />
         <MenuPick options={TOPICS.map((x) => ({ id: x.id, label: x.label }))} value={saveTopic} onChange={(v) => { setSaveTopic(v); setTopic(v); }}>
           <View style={{ height: 36, paddingLeft: 14, paddingRight: 10, borderWidth: 1, borderColor: t.line2, borderRadius: 999, backgroundColor: t.input, flexDirection: "row", alignItems: "center", gap: 6 }}><Text style={{ color: t.fg, fontSize: 13 }}>{TOPICS.find((x) => x.id === saveTopic)?.label}</Text><ChevronsUpDown size={13} color={t.muted} /></View>

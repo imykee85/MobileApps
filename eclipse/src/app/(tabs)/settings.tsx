@@ -23,6 +23,8 @@ import { API_URL } from "@/lib/config";
 import { credits as toCredits } from "@/lib/hooks";
 import { PLAN_NAME, useAccess } from "@/lib/use-access";
 import { useTheme, useThemePref } from "@/theme";
+import { PlusMenu } from "@/components/PlusMenu";
+import type { Source } from "@/lib/device-pick";
 
 const TABS = ["Profile", "Appearance", "Billing", "Team", "API/MCP"] as const;
 type Tab = (typeof TABS)[number];
@@ -87,12 +89,12 @@ function Profile() {
     setBusy(true); setNote(null);
     try { const [first, ...rest] = clean.split(/\s+/); await user.update({ firstName: first, lastName: rest.join(" ") }); setNote({ ok: true, text: "Saved." }); } catch (e) { setNote({ ok: false, text: errText(e) }); } finally { setBusy(false); }
   }
-  async function avatar() {
+  async function avatar(src?: Source) {
     if (!user) return;
     setNote(null);
     try {
       // The same iPhone menu as the website's avatar upload.
-      const a = await pickFromDevice();
+      const a = await pickFromDevice(src);
       if (!a) return;
       if (a.kind !== "picture") { setNote({ ok: false, text: "Add a picture for your avatar." }); return; }
       setBusy(true);
@@ -116,7 +118,7 @@ function Profile() {
             {user?.hasImage && user.imageUrl ? <RNImage source={{ uri: user.imageUrl }} style={{ width: "100%", height: "100%" }} /> : <Text style={{ color: t.fg, fontSize: 28, fontWeight: "500" }}>{initials}</Text>}
           </View>
           <View style={{ gap: 8 }}>
-            <Pressable onPress={avatar} disabled={busy} style={ghost}><Plus size={15} color={t.fg} /><Text style={{ color: t.fg, fontSize: 15, fontWeight: "500" }}>Change avatar</Text></Pressable>
+            <PlusMenu onSelect={(src) => void avatar(src)}><Pressable disabled={busy} style={ghost}><Plus size={15} color={t.fg} /><Text style={{ color: t.fg, fontSize: 15, fontWeight: "500" }}>Change avatar</Text></Pressable></PlusMenu>
             <Text style={{ color: t.muted2, fontSize: 13 }}>PNG, JPEG or WebP · max 15 MB</Text>
           </View>
         </View>

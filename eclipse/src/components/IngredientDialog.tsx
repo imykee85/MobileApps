@@ -11,6 +11,8 @@ import { errText } from "@/lib/api";
 import { useSendPicture, type UploadedPicture } from "@/lib/pick-upload";
 import { useSession } from "@/lib/session";
 import { useTheme } from "@/theme";
+import { PlusMenu } from "@/components/PlusMenu";
+import type { Source } from "@/lib/device-pick";
 
 export type Kind = "character" | "product" | "scene" | "asset";
 const LABEL: Record<Kind, string> = { character: "Character", product: "Product", scene: "Scene", asset: "Asset" };
@@ -32,11 +34,11 @@ export function IngredientDialog({ open, initial, kinds = ["character", "product
   const aside = async <T,>(f: () => Promise<T>): Promise<T> => { setAway(true); await new Promise((r) => setTimeout(r, 450)); try { return await f(); } finally { setAway(false); } };
   useEffect(() => { if (open) { setKind(initial); setPic(null); setName(""); setErr(""); setBusy(false); } }, [open, initial]);
 
-  async function choose() {
+  async function choose(src?: Source) {
     setErr("");
     // The same iPhone menu as every "+" (Photo Library, Take Photo or Video, Choose Files).
     const r = await aside(async () => {
-      try { return await pickFromDevice(); } catch (e) { return errText(e); }
+      try { return await pickFromDevice(src); } catch (e) { return errText(e); }
     });
     if (typeof r === "string") { setErr(r); return; }
     if (!r) return;
@@ -69,14 +71,14 @@ export function IngredientDialog({ open, initial, kinds = ["character", "product
                 </Pressable>
               ))}
             </View> : null}
-            <Pressable onPress={choose} disabled={busy} style={{ height: 200, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, borderRadius: 20, backgroundColor: t.card, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+            <PlusMenu onSelect={(src) => void choose(src)}><Pressable disabled={busy} style={{ height: 200, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, borderRadius: 20, backgroundColor: t.card, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
               {pic ? <Image source={{ uri: pic.uri }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : (
                 <View style={{ alignItems: "center", gap: 6, padding: 16 }}>
                   <Text style={{ color: t.fg, fontSize: 17 }}>Choose a picture</Text>
                   <Text style={{ color: t.muted, fontSize: 13, textAlign: "center" }}>PNG, JPEG or WebP. Large photos are made smaller automatically.</Text>
                 </View>
               )}
-            </Pressable>
+            </Pressable></PlusMenu>
             <View style={{ gap: 6 }}>
               <Text style={{ color: t.muted, fontSize: 15 }}>Name</Text>
               <TextInput value={name} onChangeText={setName} maxLength={80} placeholder={PLACEHOLDER[kind]} placeholderTextColor={t.placeholder} style={{ height: 46, paddingHorizontal: 16, borderWidth: 1, borderColor: t.line2, borderRadius: 14, backgroundColor: t.input, color: t.fg, fontSize: 17 }} />

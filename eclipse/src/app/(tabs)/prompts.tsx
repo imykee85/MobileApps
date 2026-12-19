@@ -1,9 +1,9 @@
-import { pickDeviceDocs } from "@/lib/device-pick";
+import { pickDocsFromSource, type Source } from "@/lib/device-pick";
 import { useFreshKeptLinks } from "@/lib/pick-refresh";
 import * as Clipboard from "expo-clipboard";
 import * as DocumentPicker from "expo-document-picker";
 import { File as FsFile } from "expo-file-system";
-import { Check, Clapperboard, Mic, Clock, Copy, Layers, Pencil, Plus, RotateCcw, SquarePen, Trash2, X } from "lucide-react-native";
+import { Check, Clapperboard, Mic, Clock, Copy, Layers, Pencil, Play, Plus, RotateCcw, SquarePen, Trash2, X } from "lucide-react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, View } from "react-native";
@@ -14,7 +14,7 @@ import { AttachmentViewer, type Viewed } from "@/components/AttachmentViewer";
 import { Page } from "@/components/Shell";
 import { VideoRefsSheet, type PicPick } from "@/components/VideoRefsSheet";
 import { API_URL } from "@/lib/config";
-import { errText, useApi } from "@/lib/api";
+import { errText, useApi, useAuthHeaders } from "@/lib/api";
 import { askRights } from "@/components/RightsGate";
 import { readKey, writeKey } from "@/lib/chat-sync";
 import { kindOf, uploadAsset, uploadPicture } from "@/lib/asset-upload";
@@ -30,7 +30,7 @@ const ENGINES: Engine[] = [
   { id: "kling", name: "Kling", forModel: "video", blurb: "One production-ready Kling 4 video prompt: ultra-realistic UGC, with or without a start frame." },
   { id: "seedance", name: "Seedance", forModel: "video", blurb: "Seedance 2.5 storyboard director: intake, storyboards, character sheets, then the Seedance prompts, step by step with your approval." },
 ];
-type Msg = { id: string; role: "user" | "assistant"; text: string; pics?: { type: "upload" | "render"; id: string; label: string }[]; docs?: { name: string; text?: string }[]; error?: boolean };
+type Msg = { id: string; role: "user" | "assistant"; text: string; pics?: { type: "upload" | "render"; id: string; label: string; url?: string }[]; clip?: { id: string; label: string }; docs?: { name: string; text?: string }[]; error?: boolean };
 type Past = { id: string; at: number; title: string; messages: Msg[] };
 const uid = () => Math.random().toString(36).slice(2, 10);
 const MAX_PICS = 50; // the web's limit (MAX_ATTACH)
@@ -57,6 +57,7 @@ function parts(engine: Engine, text: string): { kind: "prompt" | "text"; text: s
 export default function Prompts() {
   const t = useTheme();
   const api = useApi();
+  const authHeaders = useAuthHeaders();
   const router = useRouter();
   const { current } = useSession();
   const { handoff } = useLocalSearchParams<{ handoff?: string }>();
@@ -76,6 +77,7 @@ export default function Prompts() {
     if (d.pdf) { setViewing({ kind: "pdf", uri: `data:application/pdf;base64,${d.pdf}`, name: d.name }); return; }
     setViewing({ kind: "text", uri: "", name: d.name, text: d.text ?? "" });
   }
+  async function openSentClip(c: { id: string; label: string }) { const s = await api.authSource(`/api/generations/${c.id}/file`); setViewing({ kind: "video", uri: s.uri, headers: s.headers as Record<string, string>, name: c.label }); }
   async function openSentPic(p: { type: "upload" | "render"; id: string; label: string }) {
     const src = await api.authSource(`/api/${p.type === "upload" ? "uploads" : "generations"}/${p.id}/file`);
     setViewing({ kind: "picture", uri: src.uri, headers: src.headers as Record<string, string>, name: p.label });
@@ -116,15 +118,15 @@ export default function Prompts() {
     if (!v || busy) return;
     setNote("");
     const docText = docs.filter((d) => d.text).map((d) => `\n\n--- ${d.name} ---\n${d.text?.slice(0, 8000)}`).join("");
-    const sent: Msg = { id: uid(), role: "user", text: v + docText, pics: pics.map((p) => ({ type: p.type, id: p.id, label: p.label })), docs: docs.map((d) => ({ name: d.name, text: d.text })) };
+    const sent: Msg = { id: uid(), role: "user", text: v + docText, pics: pics.map((p) => ({ type: p.type, id: p.id, label: p.label, url: p.url })), clip: clip ? { id: clip.id, label: clip.label } : undefined, docs: docs.map((d) => ({ name: d.name, text: d.text })) };
     const pdfs = docs.filter((d) => d.pdf).map((d) => ({ name: d.name, pdf: d.pdf }));
     const sentClip = clip;
     setText(""); setPics([]); setDocs([]); setClip(null);
     await ask([...msgs, sent], pdfs, sentClip ? { id: sentClip.id } : undefined);
   }
-  async function addFile() {
+  async function addFile(src: Source) {
     setNote("");
-    const r = await pickDeviceDocs({ type: "*/*", copyToCacheDirectory: true, multiple: true }).catch(() => null);
+    const r = await pickDocsFromSource(src, { type: "*/*", copyToCacheDirectory: true, multiple: true }).catch(() => null);
     if (!r || r.canceled) return;
     const next = [...docs];
     for (const a of r.assets) {
@@ -187,7 +189,7 @@ export default function Prompts() {
           </View>
         ) : null}
         tools={<>
-          <RoundBtn label="Add a file" onPress={addFile}>{clipBusy ? <ActivityIndicator size="small" color={t.fg} /> : <Plus size={18} color={t.fg} />}</RoundBtn>
+          <RoundBtn label="Add a file" onMenu={(src) => void addFile(src)}>{clipBusy ? <ActivityIndicator size="small" color={t.fg} /> : <Plus size={18} color={t.fg} />}</RoundBtn>
           <RoundBtn label={mic.listening ? "Stop voice input" : "Voice input"} onPress={() => mic.toggle()} on={mic.listening}><Mic size={16} color={t.fg} /></RoundBtn>
           <RoundBtn label={`Ingredients${pics.length ? ` (${pics.length})` : ""}`} onPress={() => setPicking(true)} on={pics.length > 0}><Layers size={16} color={t.fg} /></RoundBtn>
         </>}
@@ -235,22 +237,23 @@ export default function Prompts() {
                 </View>
               ) : (
                 <View style={{ maxWidth: "88%", backgroundColor: t.card, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 16, gap: 8 }}>
-                  {m.pics?.length ? <View style={{ flexDirection: "row", gap: 6 }}>{m.pics.map((p, i) => <Pressable key={p.id + i} accessibilityLabel={`Open ${p.label}`} onPress={() => void openSentPic(p)}><Image source={{ uri: `${API_URL}/api/${p.type === "upload" ? "uploads" : "generations"}/${p.id}/thumb` }} style={{ width: 52, height: 52, borderRadius: 10 }} /></Pressable>)}</View> : null}
+                  {m.pics?.length ? <View style={{ flexDirection: "row", gap: 6 }}>{m.pics.map((p, i) => <Pressable key={p.id + i} accessibilityLabel={`Open ${p.label}`} onPress={() => void openSentPic(p)}><Image source={{ uri: p.url ?? `${API_URL}/api/${p.type === "upload" ? "uploads" : "generations"}/${p.id}/thumb`, headers: authHeaders }} style={{ width: 52, height: 52, borderRadius: 10 }} /></Pressable>)}</View> : null}
+                  {m.clip ? <Pressable accessibilityLabel={`Open video ${m.clip.label}`} onPress={() => void openSentClip(m.clip!)} style={{ width: 52, height: 52, borderRadius: 10, backgroundColor: t.input, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Play size={18} color={t.fg} /></Pressable> : null}
                   {m.docs?.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{m.docs.map((d, i) => <Pressable key={d.name + i} accessibilityLabel={`Open ${d.name}`} onPress={() => setViewing({ kind: "text", uri: "", name: d.name, text: d.text ?? "This document was attached by name only. Its text was not kept." })} style={{ height: 30, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: t.line2, justifyContent: "center" }}><Text style={{ color: t.fg2, fontSize: 13 }} numberOfLines={1}>{d.name}</Text></Pressable>)}</View> : null}
-                  <Text style={{ color: t.fg, fontSize: 15, lineHeight: 22 }} selectable>{m.text}</Text>
+                  <Text style={{ color: t.fg, fontSize: 17, lineHeight: 24 }} selectable>{m.text}</Text>
                 </View>
               )
-            ) : m.error ? <Text style={{ color: t.danger, fontSize: 15, lineHeight: 22 }}>{m.text}</Text> : (
+            ) : m.error ? <Text style={{ color: t.danger, fontSize: 17, lineHeight: 24 }}>{m.text}</Text> : (
               <View style={{ alignSelf: "stretch", gap: 10 }}>
                 {parts(engine, m.text).map((part, i) => part.kind === "prompt" ? (
                   <View key={i} style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 16, backgroundColor: t.card, overflow: "hidden" }}>
-                    <Text selectable style={{ color: t.fg, fontSize: 14, lineHeight: 21, padding: 14 }}>{part.text}</Text>
+                    <Text selectable style={{ color: t.fg, fontSize: 17, lineHeight: 24, padding: 14 }}>{part.text}</Text>
                     <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 10, paddingBottom: 10 }}>
                       <Pressable onPress={() => copy(`${m.id}-${i}`, part.text)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: t.line2 }}>{copied === `${m.id}-${i}` ? <Check size={14} color={t.fg} /> : <Copy size={14} color={t.fg} />}<Text style={{ color: t.fg, fontSize: 13, fontWeight: "500" }}>{copied === `${m.id}-${i}` ? "Copied" : "Copy"}</Text></Pressable>
                       <Pressable onPress={() => carry(part.text)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17, borderWidth: 1, borderColor: t.line2 }}>{engine.forModel === "video" ? <Clapperboard size={14} color={t.fg} /> : <ImageStudioIcon size={14} color={t.fg} />}<Text style={{ color: t.fg, fontSize: 13, fontWeight: "500" }}>Use in {engine.forModel === "video" ? "Video Studio" : "Image Studio"}</Text></Pressable>
                     </View>
                   </View>
-                ) : <Text key={i} selectable style={{ color: t.fg, fontSize: 15, lineHeight: 22 }}>{part.text}</Text>)}
+                ) : <Text key={i} selectable style={{ color: t.fg, fontSize: 17, lineHeight: 24 }}>{part.text}</Text>)}
               </View>
             )}
             {!busy && editing?.id !== m.id ? (m.role === "user"

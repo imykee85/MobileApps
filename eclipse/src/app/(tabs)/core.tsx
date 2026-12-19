@@ -22,6 +22,7 @@ import { connectModels, useConnectModel } from "@/lib/connect-models";
 import { Alert } from "@/components/AppAlert";
 import { usePickPicture } from "@/lib/pick-upload";
 import { attachFromDevice } from "@/lib/atlas/attach";
+import type { Source } from "@/lib/device-pick";
 import { useSession } from "@/lib/session";
 import { useDictation } from "@/lib/use-dictation";
 import { useDraftList, useDraftOne, useDraftText } from "@/lib/draft";
@@ -81,10 +82,10 @@ export default function Core() {
       chat.send(m + docText, model.id, im, sentClip, attached, docs.map((d) => d.name));
     }
   };
-  async function addAny() {
+  async function addAny(src?: Source) {
     setNote(""); setUploading(true);
     try {
-      const r = await attachFromDevice(api, current?.id);
+      const r = await attachFromDevice(api, current?.id, undefined, src);
       if (r?.att?.kind === "picture") setPics((l) => [...l, { type: "upload" as const, id: r.att!.id, label: r.att!.name, url: r.att!.url ?? "" }].slice(0, MAX_ATTACH));
       else if (r?.att) setClip({ id: r.att.id, name: r.att.name });
       else if (r?.doc) { if (r.doc.text === undefined) setNote("PDFs are read in Atlas, Prompts and Treatment for now."); else setDocs((d) => [...d, { name: r.doc!.name, text: r.doc!.text as string }].slice(-4)); }
@@ -169,7 +170,7 @@ export default function Core() {
         ) : null}
       </>}
       tools={<>
-        <RoundBtn label="Add a file" onPress={() => void addAny()}><Plus size={18} color={t.fg} /></RoundBtn>
+        <RoundBtn label="Add a file" onMenu={(src) => void addAny(src)}><Plus size={18} color={t.fg} /></RoundBtn>
         <RoundBtn label={mic.listening ? "Stop voice input" : "Voice input"} onPress={() => mic.toggle()} on={mic.listening}><Mic size={16} color={t.fg} /></RoundBtn>
         <RoundBtn label={`Ingredients${pics.length ? ` (${pics.length})` : ""}`} onPress={() => setPicking(true)} on={pics.length > 0}><Layers size={17} color={t.fg} /></RoundBtn>
         <Pressable onPress={() => setSheet("model")} style={[chip, { backgroundColor: t.input }]}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{model.name}</Text><ChevronDown size={14} color={t.muted} /></Pressable>

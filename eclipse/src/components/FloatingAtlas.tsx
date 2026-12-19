@@ -28,13 +28,17 @@ export function FloatingAtlas() {
       if (Math.abs(g.dx) + Math.abs(g.dy) > 6) start.current.moved = true;
       if (start.current.moved) setPos(clamp(start.current.x + g.dx, start.current.y + g.dy));
     },
+    // The icon keeps its touch: a screen underneath cannot take it away, and if the touch is taken anyway a tap still opens the panel.
+    onPanResponderTerminationRequest: () => false,
     onPanResponderRelease: () => { if (!start.current.moved) pressRef.current(); },
+    onPanResponderTerminate: () => { if (!start.current.moved) pressRef.current(); },
   })).current;
   if (!on) return null;
   return (
     <View pointerEvents="box-none" style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, zIndex: 50 }}>
       <View accessibilityRole="button" accessibilityLabel="Open Atlas" {...pan.panHandlers} style={{ position: "absolute", left: pos.x, top: pos.y, width: SIZE, height: SIZE, alignItems: "center", justifyContent: "center" }}>
-        <AtlasBot size={SIZE} spinOnTap={false} />
+        {/* The figure itself takes no touches, so the tap and the drag reach this box (the figure's own press would swallow the tap). */}
+        <View pointerEvents="none"><AtlasBot size={SIZE} spinOnTap={false} /></View>
       </View>
     </View>
   );

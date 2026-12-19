@@ -1,9 +1,10 @@
-import { type ComponentType, type Ref, useEffect, useMemo, useRef, useState } from "react";
+import { type ComponentType, type Ref, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { ScrollLock } from "./kit";
 import { View } from "react-native";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { Text } from "@/components/AppText";
 import { STAGE_JS } from "@/generated/stage-page";
-import { Directory, File as FsFile, Paths } from "expo-file-system";
+import { File as FsFile, Paths } from "expo-file-system";
 import { API_URL } from "@/lib/config";
 import { useTheme } from "@/theme";
 
@@ -16,6 +17,7 @@ export function Stage<T extends { rotate: number }>({ uri, items, sel, kind, onS
   const web = useRef<WebView>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  const lock = useContext(ScrollLock);
   const live = useRef({ onSelect, onMove });
   live.current = { onSelect, onMove };
   const source = useMemo(() => ({
@@ -25,14 +27,20 @@ export function Stage<T extends { rotate: number }>({ uri, items, sel, kind, onS
   }), [t.input]);
   // The 3D scene draws the picture as a texture. The picture is fetched by the app and handed to the scene as a data address: the web view cannot read the storage address (it is on another site and blocks it), which left the grey square.
   const [pic, setPic] = useState<string | null>(null);
+  // Loaded the way the website's scene loads its picture: the bytes of the same picture address, handed to the scene as one data address.
   useEffect(() => {
     let off = false;
     setPic(null);
     (async () => {
       try {
-        const f = await FsFile.downloadFileAsync(uri, new Directory(Paths.cache));
-        if (!off) setPic(`data:image/jpeg;base64,${f.base64Sync()}`);
-      } catch { /* the scene shows its plain background */ }
+        const res = await fetch(uri);
+        if (!res.ok) throw new Error(`picture ${res.status}`);
+        const file = new FsFile(Paths.cache, `stage-${Date.now()}.jpg`);
+        file.write(new Uint8Array(await res.arrayBuffer()));
+        if (!off) setPic(`data:image/jpeg;base64,${file.base64Sync()}`);
+      } catch {
+        if (!off) setFailed(true);
+      }
     })();
     return () => { off = true; };
   }, [uri]);
@@ -48,7 +56,7 @@ export function Stage<T extends { rotate: number }>({ uri, items, sel, kind, onS
     } catch { /* ignore */ }
   }
   return (
-    <View style={{ width: "100%", aspectRatio: 300 / 240, borderRadius: 16, overflow: "hidden", backgroundColor: t.input }}>
+    <View onTouchStart={() => lock(true)} onTouchEnd={() => lock(false)} onTouchCancel={() => lock(false)} style={{ width: "100%", aspectRatio: 300 / 240, borderRadius: 16, overflow: "hidden", backgroundColor: t.input }}>
       {failed
         ? <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 20 }}><Text style={{ color: "#bbb", fontSize: 14, textAlign: "center" }}>The 3D preview isn&apos;t available on this device. Use the controls below.</Text></View>
         : <WV ref={web} source={source} originWhitelist={["*"]} onMessage={onMessage} javaScriptEnabled domStorageEnabled style={{ flex: 1, backgroundColor: "transparent" }} bounces={false} scrollEnabled={false} />}

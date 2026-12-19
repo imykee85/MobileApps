@@ -16,10 +16,12 @@ import { tierResolution } from "@/lib/image-start";
 import { maskPng, rasterize, toBase64, type Pt, type Shape } from "@/lib/tools/edit-mask";
 import { EDIT_NAME, RETOUCH_NAME, problem, promptEdit, retouchEdit, retouchMasked, visualEdit, type EditOp, type Pin } from "@/lib/tools/edit-prompt";
 import { toolModel } from "@/lib/tools/picture-tools";
-import { usePickPicture } from "@/lib/pick-upload";
+import { usePickPictureFrom } from "@/lib/pick-upload";
 import { uploadPicture } from "@/lib/asset-upload";
 import type { ImageModel, Render } from "@/lib/types";
 import { useTheme } from "@/theme";
+import { PlusMenu } from "@/components/PlusMenu";
+import type { Source } from "@/lib/device-pick";
 
 type Mode = "edit" | "retouch";
 type Tool = "brush" | "lasso";
@@ -50,7 +52,7 @@ const MASK_W = 384;
 export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft }: { open: boolean; onClose: () => void; source: Render; projectId?: string; recent: Render[]; freeLeft: number }) {
   const t = useTheme();
   const api = useApi();
-  const pick = usePickPicture();
+  const pick = usePickPictureFrom();
   // The editing session (picture, mode, pins, shapes, history) is kept on the phone and comes back on the same picture.
   const [seed] = useState<Session | null>(() => readSession(source.id));
   const [cur, setCur] = useState<Render>(seed?.cur ?? source);
@@ -222,7 +224,7 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
       switchTo(g);
     } catch (e) { setError(errText(e)); } finally { setKeeping(false); }
   }
-  async function addRef() { try { const u = await pick(projectId); if (u) setUserRefs((l) => [...l, { id: u.id, imageUrl: u.imageUrl }].slice(0, Math.max(1, (model?.maxReferences ?? 2) - need))); } catch (e) { setError(errText(e)); } }
+  async function addRef(src: Source) { try { const u = await pick(src, projectId); if (u) setUserRefs((l) => [...l, { id: u.id, imageUrl: u.imageUrl }].slice(0, Math.max(1, (model?.maxReferences ?? 2) - need))); } catch (e) { setError(errText(e)); } }
   async function share() { try { const r = await api.post<{ url: string }>(`/api/generations/${cur.id}/share`); await Share.share({ message: r.url, url: r.url }); } catch (e) { setError(errText(e)); } }
 
   const total = unit != null ? unit * qty : null;
@@ -351,10 +353,10 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
                 ? seg([{ id: "prompt", label: "Prompt" }, { id: "visual", label: "Visual" }], (id) => tab === id, (id) => setTab(id as "prompt" | "visual"))
                 : seg([{ id: "replace", label: "Replace" }, { id: "erase", label: "Erase" }], (id) => rop === id, (id) => setRop(id as "replace" | "erase"))}
               <View style={{ flex: 1 }} />
-              <Pressable accessibilityLabel="Attach a reference picture" onPress={() => void addRef()} style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}>
+              <PlusMenu onSelect={(src) => void addRef(src)}><Pressable accessibilityLabel="Attach a reference picture" style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}>
                 <Paperclip size={16} color={t.fg} />
                 {userRefs.length ? <View style={{ position: "absolute", top: -3, right: -3, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.onAccent, fontSize: 10 }}>{userRefs.length}</Text></View> : null}
-              </Pressable>
+              </Pressable></PlusMenu>
               <View>
                 <Pressable onPress={() => setChip((v) => !v)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: t.line }}>
                   <Text style={{ color: t.fg, fontSize: 14 }} numberOfLines={1}>{modelId === "auto" ? "Auto" : model?.label ?? "Model"} · {useTier.toUpperCase()}</Text><ChevronDown size={13} color={t.muted} />

@@ -25,13 +25,15 @@ import { Chip, Muted, Row, Sheet, Tile } from "@/components/kit";
 import { ApiError, errText, useApi } from "@/lib/api";
 import { AttachmentViewer, type Viewed } from "@/components/AttachmentViewer";
 import { useRenders } from "@/lib/hooks";
-import { usePickPicture } from "@/lib/pick-upload";
+import { usePickPictureFrom } from "@/lib/pick-upload";
 import { resolveMentions } from "@/lib/mentions";
 import { useSession } from "@/lib/session";
 import type { Render } from "@/lib/types";
 import { DEFAULT_VIDEO_MODEL, PICKER_MODELS as VIDEO_MODELS, capsFor, isLive, routeIdOf, videoModelById, videoPrice, workflowFor } from "@/lib/video-models";
 import { VideoRefsSheet, type ClipPick, type PicPick, type SoundPick } from "@/components/VideoRefsSheet";
 import { AgentMenu } from "@/components/AgentMenu";
+import { PlusMenu } from "@/components/PlusMenu";
+import type { Source } from "@/lib/device-pick";
 import { VideoSettingsSheet } from "@/components/VideoSettingsSheet";
 import { Music, Settings } from "lucide-react-native";
 import { PLAN_NAME, useAccess } from "@/lib/use-access";
@@ -54,7 +56,19 @@ export default function VideoStudio() {
   async function openClip(id: string, label: string) { const src = await api.authSource(`/api/generations/${id}/file`); setViewing({ kind: "video", uri: src.uri, headers: src.headers as Record<string, string>, name: label }); }
   async function openSound(id: string, label: string) { const src = await api.authSource(`/api/audio/${id}/file`); setViewing({ kind: "audio", uri: src.uri, headers: src.headers as Record<string, string>, name: label }); }
   const router = useRouter();
-  const pick = usePickPicture();
+  const pick = usePickPictureFrom();
+  // The "+" beside the prompt box: the iPhone menu, then the picture joins the box the same way the Ingredients sheet adds one (a reference, or the start frame when the model has no references).
+  async function addFromDevicePlus(src: Source) {
+    try {
+      const u = await pick(src, current?.id ?? null);
+      if (!u) return;
+      const item = { type: "upload" as const, id: u.id, label: u.name, url: u.imageUrl };
+      if (mc) { setStart(item); return; }
+      if (caps.refMax > 0 && !start) { setRefs((l) => [...l, item].slice(0, Math.max(caps.refMax, 1))); return; }
+      if (m.startFrame) { setStart(item); return; }
+      setRefs((l) => [...l, item].slice(0, Math.max(caps.refMax, 1)));
+    } catch (e) { setError(errText(e)); }
+  }
   const { current } = useSession();
   const { items, reload } = useRenders({ projectId: current?.id, kind: "video", limit: 20, enabled: !!current });
   const [mid, setMid] = useState(DEFAULT_VIDEO_MODEL);
@@ -421,7 +435,7 @@ export default function VideoStudio() {
           </View>
         ) : null}
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, marginBottom: 5 }}>
-          <Pressable onPress={() => setSheet(mc ? "refs" : (caps.refMax > 0 && !start) ? "refs" : m.startFrame ? "start" : "refs")} style={{ width: 30, height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", marginTop: 2 }}><Plus size={16} color={t.fg} /></Pressable>
+          <PlusMenu onSelect={(src) => void addFromDevicePlus(src)}><View accessibilityLabel="Add a picture" style={{ width: 30, height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", marginTop: 2 }}><Plus size={16} color={t.fg} /></View></PlusMenu>
           <TextInput value={prompt} onChangeText={setPrompt} multiline placeholder="Describe the clip you imagine..." placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, lineHeight: 24, minHeight: 48, paddingTop: 4 }} />
         </View>
         {!mc ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>

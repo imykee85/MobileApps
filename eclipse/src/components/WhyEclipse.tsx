@@ -40,7 +40,7 @@ function Film({ onClose }: { onClose: () => void }) {
           {/* two empty lines under the last section so its text does not run into the edge of the phone */}
           <View style={{ height: 64 }} />
         </ScrollView>
-        <CloseButton onPress={onClose} style={{ position: "absolute", top: insets.top + 8, right: 16, zIndex: 5 }} />
+        <CloseButton onPress={onClose} colors={{ bg: "rgba(17,17,17,0.06)", border: "rgba(17,17,17,0.18)", icon: "#111111" }} style={{ position: "absolute", top: insets.top + 8, right: 16, zIndex: 5 }} />
       </View>
     </ScaleView>
   );
