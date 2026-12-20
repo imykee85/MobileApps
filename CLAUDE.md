@@ -27,7 +27,7 @@ Expo SDK 58 / React Native app for Eclipse (the webapp is `imykee85/CosmosLabs-E
 - App Store screenshots (nine, 1320x2868, en-US, version 1.0): the owner asked for a text-legibility check of the submitted set. The submitted files are in App Store Connect; the local copies are not confirmed as the same.
 - Build 44 waits for "Push build".
 
-## Earlier app history (verified commits; `git log` in this repo is the full record, about 340 commits)
+## Earlier app history (every commit is listed in `HISTORY.md`; the milestones below are checked against it)
 - `4e87ca3` initial commit; `e00392a` Expo SDK 58 app with Clerk sign-in, four tabs and signed calls to the server; `744772f` Expo project link and `eas.json`.
 - `ab46b7e` iOS minimum version 18.0 (build 42 was made from it).
 - `0eadbc1` Why Eclipse film and poster download at launch and stay on the phone; `aad8b72` no homepage preload on the welcome screen.
