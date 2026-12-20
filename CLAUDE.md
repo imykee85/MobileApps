@@ -27,6 +27,14 @@ Expo SDK 58 / React Native app for Eclipse (the webapp is `imykee85/CosmosLabs-E
 - App Store screenshots (nine, 1320x2868, en-US, version 1.0): the owner asked for a text-legibility check of the submitted set. The submitted files are in App Store Connect; the local copies are not confirmed as the same.
 - Build 44 waits for "Push build".
 
+## Earlier app history (verified commits; `git log` in this repo is the full record, about 340 commits)
+- `4e87ca3` initial commit; `e00392a` Expo SDK 58 app with Clerk sign-in, four tabs and signed calls to the server; `744772f` Expo project link and `eas.json`.
+- `ab46b7e` iOS minimum version 18.0 (build 42 was made from it).
+- `0eadbc1` Why Eclipse film and poster download at launch and stay on the phone; `aad8b72` no homepage preload on the welcome screen.
+- `d67d009` upload `+` buttons show a spinner while a file is added, on every screen.
+- `9c5f4e9` one pop-up for every `+`, uploads shown in Core, Atlas, Prompts and Treatment chats, Atlas Using row, resume-screen fix, Relight and Change Camera picture and drag.
+- `9b44148`, `cbd36fa`, `5d35400`, `6241028`, `d590c32`, `7307ca0`: the 2026-12-19 items in the log below.
+
 ## Session log
 - 2026-12-19: upload tiles in prompt boxes (mobile `cbd36fa`), upload order (`9b44148`), stage touch lock (`6241028`), canvas text sizes (`d590c32`, `7307ca0`), notes (`c964d54`, `9f3ce08`).
 - 2026-12-20: upload pop-up matches the webapp (`68b9600`), verify-email background (`02ae709`), top-up section removed from Billing (`1877638`).
