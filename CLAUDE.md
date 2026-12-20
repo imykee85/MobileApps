@@ -1,0 +1,32 @@
+# Eclipse iOS app (mobile) — project notes
+
+Expo SDK 58 / React Native app for Eclipse (the webapp is `imykee85/CosmosLabs-Eclipse-Studio`). App code is in `eclipse/`. Bundle `com.cosmoslabsai.eclipse`, iOS minimum 18.0, App Store app ID 6844403491. Branch: develop only on `claude/new-session-1h84ct`. Owner's phone: iPhone 12 Pro Max, app pages laid out at 570 px.
+
+## Rules
+- NEVER GUESS: read the webapp code (`src/components/...` in the webapp repo) before porting any screen, control or wording. Match it; do not invent.
+- Build ONLY on the owner's words "Push build". Push code first, build separately.
+- Never commit `eclipse/app.json` (it carries a local build-number edit), `.p8`, `.p12`, `.mobileprovision` or `credentials.json`.
+- Never print or save the Expo token. Pass it only as an environment variable for one build, as `BUILD-NOTES.md` describes.
+- Never list undone work of ours in status answers; answer with what is done and what needs the owner.
+- Run before every push: `npx tsc --noEmit -p .` and `npx eslint <changed files>` inside `eclipse/`.
+
+## Structure (key files)
+- `eclipse/src/components/PlusMenu.tsx`: every `+` upload button. A custom card (Photo Library, Take Photo or Video, Choose Files), opened above the button. Matches the webapp screenshot (commit 68b9600). Source type `Source` in `src/lib/device-pick.ts`.
+- `eclipse/src/components/AttachTile.tsx`: 80 px attachment tiles with a corner close button, no number tags. Used in every prompt box.
+- `eclipse/src/components/PromptDock.tsx`: prompt box shell (`inside` tiles, `above` row).
+- `eclipse/src/components/AuthShell.tsx`: sign-in and sign-up card. Pass `photo={PHOTO}` for the background picture (`assets/signin/bg-1.png`); the verify-email step uses it too (commit 02ae709).
+- `eclipse/src/app/(tabs)/settings.tsx` and `src/components/BillingSections.tsx`: Settings and Billing. On iPhone the packs are bought through Apple (`IapTopUp`); the top-up section is removed from Billing (commit 1877638) and the packs live on "View plans". Auto top-up is web-only: Apple does not allow silent charges.
+- `eclipse/src/components/tools/Stages.tsx`: 3D light and camera stage in a WebView. Picture passed as a data address; touch lock on the sheet's scroll (commit 6241028).
+- `eclipse/scripts/canvas-entry.tsx` and `eclipse/src/generated/canvas-page.ts`: canvas bundled from the webapp by `scripts/build-canvas.mjs`. Text uses the webapp's sizes and wraps inside cards (commit 7307ca0). Regenerate the bundle after editing the entry.
+- `eclipse/src/theme.tsx`: colours copied from the webapp's `app-theme.css`. `useTheme()` gives `t.card`, `t.fg`, `t.line`, `t.mode`.
+- `eclipse/BUILD-NOTES.md`: build history and the token rule. `README.md`: session notes.
+
+## Open items (owner decides)
+- Build 43 (`34ee6310-259b-40fc-a52f-ab2763bf189e`): TestFlight result and the canvas and stage on the phone are not confirmed.
+- 3D stage picture on the phone was reported grey; the fix (thumbnail with auth headers) is not implemented and needs the owner's go.
+- App Store screenshots (nine, 1320x2868, en-US, version 1.0): the owner asked for a text-legibility check of the submitted set. The submitted files are in App Store Connect; the local copies are not confirmed as the same.
+- Build 44 waits for "Push build".
+
+## Session log
+- 2026-12-19: upload tiles in prompt boxes (mobile `cbd36fa`), upload order (`9b44148`), stage touch lock (`6241028`), canvas text sizes (`d590c32`, `7307ca0`), notes (`c964d54`, `9f3ce08`).
+- 2026-12-20: upload pop-up matches the webapp (`68b9600`), verify-email background (`02ae709`), top-up section removed from Billing (`1877638`).
