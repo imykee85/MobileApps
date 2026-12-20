@@ -14,7 +14,7 @@ import { ListRow, Row, Sheet } from "@/components/kit";
 import { MenuPick } from "@/components/MenuPick";
 import { LANGS } from "@/lib/languages";
 import { Text, TextInput } from "@/components/AppText";
-import { PaymentMethods, TopUp, UpgradePlans } from "@/components/BillingSections";
+import { PaymentMethods, UpgradePlans } from "@/components/BillingSections";
 import { vw } from "@/lib/scale";
 import { Page } from "@/components/Shell";
 import { errText, useApi } from "@/lib/api";
@@ -277,7 +277,6 @@ function Billing() {
         ))}
         <CancelPlan />
       </View>
-      <TopUp />
       <PaymentMethods />
       <UpgradePlans cardWidth={Math.round((vw() - 36 - 40) * 0.78)} />
       <View style={{ gap: 10 }}>
