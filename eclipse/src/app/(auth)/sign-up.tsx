@@ -46,7 +46,7 @@ export default function SignUp() {
 
   const label = (text: string) => <Text style={{ color: t.fg, fontSize: 15 }}>{text}</Text>;
   if (needCode) return (
-    <AuthShell title="check your inbox" subtitle={`We sent a 6-digit code to ${emailAddress}.`}>
+    <AuthShell title="check your inbox" subtitle={`We sent a 6-digit code to ${emailAddress}.`} photo={PHOTO}>
       <Field value={code} onChangeText={setCode} placeholder="6-digit code" keyboardType="number-pad" />
       <Button label="Verify email" onPress={verify} busy={busy} disabled={code.length < 6} />
       {error ? <Body danger>{error}</Body> : null}
