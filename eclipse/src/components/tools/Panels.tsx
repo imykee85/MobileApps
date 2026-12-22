@@ -43,10 +43,10 @@ export function SkinPanel({ open, uri, tiers, unit, freeLeft, busy, error, onRun
 }
 
 export type RelightRun = { lights: Light[]; note: string; tier: string; count: number };
-type RelightProps = Common & { onRun: (r: RelightRun) => void; subtitle?: string; single?: boolean; manual?: string };
-/** Opened fresh each time, as on the website: one light in front, and the quality the current model offers. */
+type RelightProps = Common & { onRun: (r: RelightRun) => void };
+/** Opened fresh each time, as on the website. */
 export function RelightPanel(p: RelightProps) { return p.open ? <RelightSheet {...p} /> : null; }
-function RelightSheet({ open, uri, sourceId, tiers, unit, freeLeft, busy, error, onRun, onClose, subtitle = "The same picture, lit from somewhere else", single = false, manual = "relight" }: RelightProps) {
+function RelightSheet({ open, uri, sourceId, tiers, unit, freeLeft, busy, error, onRun, onClose }: RelightProps) {
   const t = useTheme();
   const [lights, setLights] = useState<Light[]>([DEFAULT_LIGHT]);
   const [sel, setSel] = useState(0);
@@ -60,29 +60,27 @@ function RelightSheet({ open, uri, sourceId, tiers, unit, freeLeft, busy, error,
   const remove = (i: number) => setLights((l) => { if (l.length < 2) return l; setSel(0); return l.filter((_, k) => k !== i); });
   const isCustom = !COLORS.some((c) => c.hex === light.color);
   return (
-    <ToolSheet open={open} onClose={onClose} tight manual={manual} title={LIGHT_NAME} subtitle={subtitle} thumb={uri}>
+    <ToolSheet open={open} onClose={onClose} title={LIGHT_NAME} subtitle="The same picture, lit from somewhere else" thumb={uri}>
       <Label>Light preview</Label>
       <View>
         <Stage uri={uri} sourceId={sourceId} kind="light" items={lights} sel={sel} onSelect={setSel} onMove={(i, p) => setLights((l) => l.map((x, k) => (k === i ? cleanLight({ ...x, ...p }) : x)))} />
-        {changed ? <Pressable accessibilityLabel="Reset the lights" onPress={() => { setLights([DEFAULT_LIGHT]); setSel(0); }} style={{ position: "absolute", right: 8, bottom: 8, width: 30, height: 30, borderRadius: 9, borderWidth: 1, borderColor: t.line, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}><RotateCcw size={14} color={t.fg} /></Pressable> : null}
+        {changed ? <Pressable accessibilityLabel="Reset the lights" onPress={() => { setLights([DEFAULT_LIGHT]); setSel(0); }} style={{ position: "absolute", right: 8, bottom: 8, width: 30, height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}><RotateCcw size={14} color={t.fg} /></Pressable> : null}
       </View>
       <Label>Quick select</Label>
-      <Pills cols={6} items={QUICK.map((q) => ({ id: q.id, label: q.label }))} isOn={(id) => { const q = QUICK.find((x) => x.id === id)!; const want = q.patch(light); return want.rotate === light.rotate && want.elevation === light.elevation; }} onPick={(id) => change(QUICK.find((x) => x.id === id)!.patch(light))} />
+      <Pills items={QUICK.map((q) => ({ id: q.id, label: q.label }))} isOn={(id) => { const q = QUICK.find((x) => x.id === id)!; const want = q.patch(light); return want.rotate === light.rotate && want.elevation === light.elevation; }} onPick={(id) => change(QUICK.find((x) => x.id === id)!.patch(light))} />
       <Label>Light settings</Label>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
         <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>
           {lights.map((l, i) => (
-            <Pressable key={i} onPress={() => setSel(i)} style={{ minWidth: 28, height: 28, borderRadius: 10, borderWidth: 1, borderColor: i === sel ? t.accent : t.line, backgroundColor: i === sel ? t.input : "transparent", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 8 }}>
-              <Text style={{ color: t.fg, fontSize: 12 }}>{i + 1}</Text><View style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: l.color, borderWidth: 1, borderColor: "rgba(255,255,255,0.5)" }} />
+            <Pressable key={i} onPress={() => setSel(i)} style={{ minWidth: 38, height: 38, borderRadius: 999, borderWidth: 1, borderColor: i === sel ? t.accent : t.line, backgroundColor: i === sel ? t.input : "transparent", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 8 }}>
+              <Text style={{ color: t.fg, fontSize: 15 }}>{i + 1}</Text><View style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: l.color, borderWidth: 1, borderColor: "rgba(255,255,255,0.5)" }} />
             </Pressable>
           ))}
-          {lights.length < MAX_LIGHTS ? <Pressable accessibilityLabel="Add a light" onPress={add} style={{ width: 32, height: 28, borderRadius: 10, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><Plus size={14} color={t.fg} /></Pressable> : null}
-          {lights.length > 1 ? <Pressable accessibilityLabel="Remove this light" onPress={() => remove(sel)} style={{ width: 32, height: 28, borderRadius: 10, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><X size={14} color={t.fg} /></Pressable> : null}
+          {lights.length < MAX_LIGHTS ? <Pressable accessibilityLabel="Add a light" onPress={add} style={{ width: 38, height: 38, borderRadius: 999, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><Plus size={14} color={t.fg} /></Pressable> : null}
+          {lights.length > 1 ? <Pressable accessibilityLabel="Remove this light" onPress={() => remove(sel)} style={{ width: 38, height: 38, borderRadius: 999, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><X size={14} color={t.fg} /></Pressable> : null}
         </View>
         <View style={{ flexDirection: "row", gap: 6 }}>
-          {COLORS.map((c) => { const on = light.color === c.hex; return (
-            <Pressable key={c.id} accessibilityLabel={c.label} hitSlop={4} onPress={() => change({ color: c.hex })} style={{ width: 26, height: 26, borderRadius: 9, borderWidth: 2, borderColor: on ? "#4f6bff" : "transparent", alignItems: "center", justifyContent: "center" }}><View style={{ width: 22, height: 22, borderRadius: 7, backgroundColor: c.hex, borderWidth: on ? 2 : 0, borderColor: "#fff" }} /></Pressable>
-          ); })}
+          {COLORS.map((c) => <Pressable key={c.id} accessibilityLabel={c.label} onPress={() => change({ color: c.hex })} style={{ width: 30, height: 30, borderRadius: 1599, backgroundColor: c.hex, borderWidth: 2, borderColor: light.color === c.hex ? "#fff" : "transparent" }} />)}
           <CustomColor value={light.color} on={isCustom} onChange={(hex) => change({ color: hex })} />
         </View>
       </View>
@@ -91,7 +89,7 @@ function RelightSheet({ open, uri, sourceId, tiers, unit, freeLeft, busy, error,
       <Bar label="Intensity" min={0} max={INTENSITY_MAX} value={light.intensity} onChange={(v) => change({ intensity: v })} />
       <View style={{ flexDirection: "row", gap: 8 }}>
         <SelectChip label="Quality" icon={<Maximize2 size={14} color={t.fg} />} value={tier} options={tierOpts(tiers)} onChange={setTier} />
-        {single ? null : <SelectChip label="Images" flex={false} icon={<Images size={14} color={t.fg} />} value={String(count)} options={[1, 2, 3, 4].map((n) => ({ id: String(n), label: `x${n}` }))} onChange={(v) => setCount(Number(v))} />}
+        <SelectChip label="Images" flex={false} icon={<Images size={14} color={t.fg} />} value={String(count)} options={[1, 2, 3, 4].map((n) => ({ id: String(n), label: `x${n}` }))} onChange={(v) => setCount(Number(v))} />
       </View>
       <NoteField value={note} onChange={setNote} placeholder="Add a note (optional), for example: soft shadows" />
       <ErrText>{error}</ErrText>
@@ -119,15 +117,15 @@ function CameraSheet({ open, uri, sourceId, tiers, unit, freeLeft, busy, error, 
   const zi = Math.max(0, ZOOMS.findIndex((z) => z.id === cam.zoom));
   const rot = cam.rotate > 180 ? cam.rotate - 360 : cam.rotate;
   return (
-    <ToolSheet open={open} onClose={onClose} tight manual="camera" title={CAM_NAME} subtitle="The same picture from a new camera position" thumb={uri}>
+    <ToolSheet open={open} onClose={onClose} title={CAM_NAME} subtitle="The same picture from a new camera position" thumb={uri}>
       <Label>Camera preview</Label>
       <View>
         <Stage uri={uri} sourceId={sourceId} kind="camera" items={cams} sel={sel} onSelect={setSel} onMove={(i, p) => setCams((l) => moveCams(l, i, cleanCam({ ...l[i], ...p }), locked))} />
-        {changed ? <Pressable accessibilityLabel="Reset the cameras" onPress={() => { setCams(startCams(1)); setSel(0); }} style={{ position: "absolute", right: 8, bottom: 8, width: 30, height: 30, borderRadius: 9, borderWidth: 1, borderColor: t.line, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}><RotateCcw size={14} color={t.fg} /></Pressable> : null}
-        {/* The tilted picture sits in a layer of its own: on the iPhone a tilted layer otherwise cuts through the word under it. */}
-        <View pointerEvents="none" style={{ position: "absolute", top: 8, right: 8, width: 64, height: 76, backgroundColor: "#1a1a20", borderRadius: 10, overflow: "hidden", alignItems: "center", justifyContent: "center" }}>
+        {changed ? <Pressable accessibilityLabel="Reset the cameras" onPress={() => { setCams(startCams(1)); setSel(0); }} style={{ position: "absolute", left: 8, bottom: 8, width: 30, height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}><RotateCcw size={14} color={t.fg} /></Pressable> : null}
+        <View style={{ position: "absolute", top: 8, right: 8, width: 64, height: 76, backgroundColor: "#1a1a20", borderRadius: 10, overflow: "hidden", alignItems: "center", justifyContent: "center" }}>
+          {/* a layer of its own: on the iPhone the tilted picture otherwise cuts through the word under it */}
           <View collapsable={false} style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center", overflow: "hidden" }}><Image source={{ uri }} style={{ width: "70%", height: "70%", transform: [{ perspective: 180 }, { rotateY: `${-Math.round(rot)}deg` }, { rotateX: `${Math.round(cam.vertical * 0.5)}deg` }, { scale: ZOOM_SCALE[cam.zoom] }] }} contentFit="contain" /></View>
-          <Text style={{ position: "absolute", bottom: 2, left: 0, right: 0, textAlign: "center", fontFamily: "Inter_400Regular", fontSize: 10, color: "#bbb" }}>Preview</Text>
+          <Text style={{ position: "absolute", bottom: 2, left: 0, right: 0, textAlign: "center", fontSize: 11, color: "#bbb" }}>Preview</Text>
         </View>
       </View>
       <Label>Quick select</Label>
@@ -136,10 +134,10 @@ function CameraSheet({ open, uri, sourceId, tiers, unit, freeLeft, busy, error, 
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
         <View style={{ flexDirection: "row", gap: 6 }}>
           {cams.map((_, i) => (
-            <Pressable key={i} onPress={() => setSel(i)} style={{ minWidth: 28, height: 28, borderRadius: 10, borderWidth: 1, borderColor: i === sel ? t.accent : t.line, backgroundColor: i === sel ? t.input : "transparent", alignItems: "center", justifyContent: "center", paddingHorizontal: 8 }}><Text style={{ color: t.fg, fontSize: 12 }}>{i + 1}</Text></Pressable>
+            <Pressable key={i} onPress={() => setSel(i)} style={{ minWidth: 38, height: 38, borderRadius: 999, borderWidth: 1, borderColor: i === sel ? t.accent : t.line, backgroundColor: i === sel ? t.input : "transparent", alignItems: "center", justifyContent: "center", paddingHorizontal: 8 }}><Text style={{ color: t.fg, fontSize: 15 }}>{i + 1}</Text></Pressable>
           ))}
-          {cams.length < MAX_CAMERAS ? <Pressable accessibilityLabel="Add a camera" onPress={add} style={{ width: 32, height: 28, borderRadius: 10, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><Plus size={14} color={t.fg} /></Pressable> : null}
-          {cams.length > 1 ? <Pressable accessibilityLabel="Remove this camera" onPress={() => remove(sel)} style={{ width: 32, height: 28, borderRadius: 10, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><X size={14} color={t.fg} /></Pressable> : null}
+          {cams.length < MAX_CAMERAS ? <Pressable accessibilityLabel="Add a camera" onPress={add} style={{ width: 38, height: 38, borderRadius: 999, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><Plus size={14} color={t.fg} /></Pressable> : null}
+          {cams.length > 1 ? <Pressable accessibilityLabel="Remove this camera" onPress={() => remove(sel)} style={{ width: 38, height: 38, borderRadius: 999, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><X size={14} color={t.fg} /></Pressable> : null}
         </View>
         {cams.length > 1 ? (
           <Pressable onPress={() => setLocked((v) => !v)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 12, borderRadius: 999, borderWidth: locked ? 2 : 1, borderColor: locked ? t.accent : t.line }}>

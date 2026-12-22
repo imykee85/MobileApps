@@ -470,7 +470,7 @@ export default function VideoStudio() {
   return (
     <Page title="Video Studio" footer={footer}>
       {toolVid ? <>
-        <RelightPanel single manual="relightvideo" subtitle="The same clip, lit from somewhere else" open={panel === "light"} uri={still} tiers={["480p", "720p", "1080p"]} unit={relightUnit} freeLeft={0} busy={toolBusy} error={toolErr} onClose={() => setPanel("")} onRun={(r: RelightRun) => void runRelight(r)} />
+        <RelightPanel open={panel === "light"} uri={still} tiers={["480p", "720p", "1080p"]} unit={relightUnit} freeLeft={0} busy={toolBusy} error={toolErr} onClose={() => setPanel("")} onRun={(r: RelightRun) => void runRelight(r)} />
         <UpscalePanel open={panel === "up"} uri="" source={{ id: toolVid.id, width: toolVid.width, height: toolVid.height, kind: "video" }} onClose={() => setPanel("")} onStarted={(id) => { if (id) setSelected(id); reload(); }} />
         <VideoEditorView open={panel === "edit"} video={{ id: toolVid.id, fileName: toolVid.fileName, durationSec: toolVid.durationSec, aspectRatio: toolVid.aspectRatio }} projectId={current?.id ?? ""} onClose={() => setPanel("")} onSaved={(id) => { setPanel(""); if (id) setSelected(id); reload(); }} />
       </> : null}

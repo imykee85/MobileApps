@@ -15,12 +15,12 @@ import { ScrollLock } from "./kit";
 const WV = WebView as unknown as ComponentType<Record<string, unknown> & { ref?: Ref<WebView> }>;
 const MAX_SIDE = 1280; // plenty for the stage; a 4K original would be a very large message to the web view
 
-/** Runs `use` on a downloaded copy. Every download has its own file name: the phone refuses to download over a file that is already there, and the same picture always comes with the same name. */
-async function withCopy<T>(url: string, headers: Record<string, string> | undefined, use: (file: string) => Promise<T>): Promise<T> {
+/** Runs `read` on a downloaded copy. Every download has its own file name: the phone refuses to download over a file that is already there, and the same picture always comes with the same name. */
+async function withCopy<T>(url: string, headers: Record<string, string> | undefined, read: (file: string) => Promise<T>): Promise<T> {
   const to = new FsFile(new Directory(Paths.cache), `stage-${Date.now()}-${Math.random().toString(36).slice(2)}`);
   try {
     const f = await FsFile.downloadFileAsync(url, to, { idempotent: true, ...(headers ? { headers } : {}) });
-    return await use(f.uri);
+    return await read(f.uri);
   } finally {
     try { if (to.exists) to.delete(); } catch { /* the phone clears the cache itself */ }
   }
@@ -82,7 +82,7 @@ export function Stage<T extends { rotate: number }>({ uri, sourceId, items, sel,
     } catch { /* ignore */ }
   }
   return (
-    <View onStartShouldSetResponderCapture={() => { lock(true); return false; }} onResponderRelease={() => lock(false)} onResponderTerminate={() => lock(false)} onTouchStart={() => lock(true)} onTouchEnd={() => lock(false)} onTouchCancel={() => lock(false)} style={{ width: "100%", aspectRatio: 1, borderRadius: 16, overflow: "hidden", backgroundColor: t.input }}>
+    <View onStartShouldSetResponderCapture={() => { lock(true); return false; }} onResponderRelease={() => lock(false)} onResponderTerminate={() => lock(false)} onTouchStart={() => lock(true)} onTouchEnd={() => lock(false)} onTouchCancel={() => lock(false)} style={{ width: "100%", aspectRatio: 300 / 240, borderRadius: 16, overflow: "hidden", backgroundColor: t.input }}>
       {failed
         ? <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 20 }}><Text style={{ color: "#bbb", fontSize: 14, textAlign: "center" }}>The 3D preview isn&apos;t available on this device. Use the controls below.</Text></View>
         : <WV key={page} ref={web} onContentProcessDidTerminate={() => setPage((n) => n + 1)} source={source} originWhitelist={["*"]} onMessage={onMessage} javaScriptEnabled domStorageEnabled style={{ flex: 1, backgroundColor: "transparent" }} bounces={false} scrollEnabled={false} />}
@@ -90,18 +90,15 @@ export function Stage<T extends { rotate: number }>({ uri, sourceId, items, sel,
   );
 }
 
-/** The rainbow square: the browser's own colour control, the same one the website uses, so a tap opens the phone's colour picker. */
+/** The custom colour circle: the browser's own colour control (the one the website uses) lies invisibly over it, so a tap opens the phone's colour picker. */
 export function CustomColor({ value, on, onChange }: { value: string; on: boolean; onChange: (hex: string) => void }) {
-  const t = useTheme();
   const web = useRef<WebView>(null);
-  const html = useMemo(() => ({ html: `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>html,body{margin:0;height:100%;overflow:hidden;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)}input{position:fixed;inset:0;width:100%;height:100%;opacity:0;margin:0;padding:0;border:0}</style></head><body><input id="c" type="color" aria-label="Custom colour"><script>var c=document.getElementById("c");c.addEventListener("input",function(){window.ReactNativeWebView.postMessage(c.value)})</script></body></html>` }), []);
+  const html = useMemo(() => ({ html: `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}input{position:fixed;inset:0;width:100%;height:100%;opacity:0;margin:0;padding:0;border:0}</style></head><body><input id="c" type="color" aria-label="Custom colour"><script>var c=document.getElementById("c");c.addEventListener("input",function(){window.ReactNativeWebView.postMessage(c.value)})</script></body></html>` }), []);
   const set = `document.getElementById("c").value=${JSON.stringify(value)};true;`;
   useEffect(() => { web.current?.injectJavaScript(set); }, [set]);
   return (
-    <View style={{ width: 26, height: 26, borderRadius: 9, borderWidth: 2, borderColor: on ? "#4f6bff" : "transparent", alignItems: "center", justifyContent: "center" }}>
-      <View style={{ width: 22, height: 22, borderRadius: 7, overflow: "hidden", backgroundColor: t.input }}>
-        <WV ref={web} source={html} originWhitelist={["*"]} onLoadEnd={() => web.current?.injectJavaScript(set)} onMessage={(e: WebViewMessageEvent) => { if (/^#[0-9a-f]{6}$/i.test(e.nativeEvent.data)) onChange(e.nativeEvent.data); }} scrollEnabled={false} bounces={false} style={{ flex: 1 }} />
-      </View>
+    <View style={{ width: 30, height: 30, borderRadius: 15, overflow: "hidden", borderWidth: 2, borderColor: on ? "#fff" : "transparent", backgroundColor: on ? value : "#b15ad8" }}>
+      <WV ref={web} source={html} originWhitelist={["*"]} onLoadEnd={() => web.current?.injectJavaScript(set)} onMessage={(e: WebViewMessageEvent) => { if (/^#[0-9a-f]{6}$/i.test(e.nativeEvent.data)) onChange(e.nativeEvent.data); }} scrollEnabled={false} bounces={false} style={{ flex: 1, backgroundColor: "transparent" }} />
     </View>
   );
 }
