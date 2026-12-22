@@ -472,11 +472,11 @@ export default function ImageStudio() {
       {!current ? <Muted>Create a project on the Dashboard first.</Muted> : preview}
       {toolPic ? <>
         <SkinPanel open={panel === "skin"} uri={toolPic.imageUrl!} tiers={tiersOf(editModel)} unit={unitOf(editModel)} freeLeft={freeLeft} busy={submitting} error={toolErr} onClose={() => setPanel("")} onRun={(r: SkinRun) => void runPanel("skin", editModel, [{ prompt: skinPrompt(r.settings, r.note) }], r.tier, 1)} />
-        <RelightPanel open={panel === "light"} uri={toolPic.imageUrl!} tiers={tiersOf(editModel)} unit={unitOf(editModel)} freeLeft={freeLeft} busy={submitting} error={toolErr} onClose={() => setPanel("")} onRun={(r: RelightRun) => void runPanel("light", editModel, [{ prompt: relightPrompt(r.lights, r.note) }], r.tier, r.count)} />
+        <RelightPanel open={panel === "light"} uri={toolPic.imageUrl!} sourceId={toolPic.id} tiers={tiersOf(editModel)} unit={unitOf(editModel)} freeLeft={freeLeft} busy={submitting} error={toolErr} onClose={() => setPanel("")} onRun={(r: RelightRun) => void runPanel("light", editModel, [{ prompt: relightPrompt(r.lights, r.note) }], r.tier, r.count)} />
         <UpscalePanel open={panel === "up"} uri={toolPic.imageUrl!} source={{ id: toolPic.id, width: toolPic.width, height: toolPic.height }} onClose={() => setPanel("")} onStarted={(id) => { if (id) setSelected(id); reload(); }} />
         <VariationsPanel open={panel === "var"} onClose={() => setPanel("")} source={toolPic} models={models} projectId={current?.id} freeLeft={freeLeft} onUseAsReference={(r) => setRefs([{ id: r.id, imageUrl: r.imageUrl, name: "Variation", type: "render" }])} onUpscale={(id) => { void upscaleId(id); }} />
         <ImageEditor open={panel === "edit"} onClose={() => { setPanel(""); reload(); }} source={toolPic} projectId={current?.id} recent={items} freeLeft={freeLeft} />
-        <CameraPanel open={panel === "cam"} uri={toolPic.imageUrl!} tiers={tiersOf(camModel)} unit={unitOf(camModel)} freeLeft={freeLeft} busy={submitting} error={toolErr} onClose={() => setPanel("")} onRun={(r: CameraRun) => void runPanel("cam", camModel, r.cams.map((c) => ({ prompt: cameraPrompt(c, r.note) })), r.tier, 1)} />
+        <CameraPanel open={panel === "cam"} uri={toolPic.imageUrl!} sourceId={toolPic.id} tiers={tiersOf(camModel)} unit={unitOf(camModel)} freeLeft={freeLeft} busy={submitting} error={toolErr} onClose={() => setPanel("")} onRun={(r: CameraRun) => void runPanel("cam", camModel, r.cams.map((c) => ({ prompt: cameraPrompt(c, r.note) })), r.tier, 1)} />
       </> : null}
       <AtlasPanel open={atlasOpen} onClose={() => setAtlasOpen(false)} />
 

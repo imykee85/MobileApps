@@ -23,7 +23,6 @@ Expo SDK 58 / React Native app for Eclipse (the webapp is `imykee85/CosmosLabs-E
 
 ## Open items (owner decides)
 - Build 43 (`34ee6310-259b-40fc-a52f-ab2763bf189e`): TestFlight result and the canvas and stage on the phone are not confirmed.
-- 3D stage picture on the phone was reported grey; the fix (thumbnail with auth headers) is not implemented and needs the owner's go.
 - App Store screenshots (nine, 1320x2868, en-US, version 1.0): the owner asked for a text-legibility check of the submitted set. The submitted files are in App Store Connect; the local copies are not confirmed as the same.
 - Build 44 waits for "Push build".
 
@@ -38,6 +37,7 @@ Expo SDK 58 / React Native app for Eclipse (the webapp is `imykee85/CosmosLabs-E
 ## Session log
 - 2026-12-19: upload tiles in prompt boxes (mobile `cbd36fa`), upload order (`9b44148`), stage touch lock (`6241028`), canvas text sizes (`d590c32`, `7307ca0`), notes (`c964d54`, `9f3ce08`).
 - 2026-12-20: upload pop-up matches the webapp (`68b9600`), verify-email background (`02ae709`), top-up section removed from Billing (`1877638`).
+- 2026-12-22: Relight and Change Camera "3D preview isn't available" fixed. Cause: `downloadFileAsync` refuses to download over a file that exists, and the same picture always has the same name, so only the first open of a picture worked; a still from a clip (Video Studio) is a local file and could never be downloaded. Each load now has its own temporary file (deleted afterwards), local files are read directly, an expired picture link falls back to `/api/generations/<id>/file` with the sign-in header, the picture is made at most 1280 px and sent to the web view once. The message shows only when the 3D scene itself cannot run. The panels use the website's sizes (`tight` on `ToolSheet`), have the "?" manual button, the native list for Quality and Images, and a working custom colour (`CustomColor`, the browser's own colour control in a small web view). Re-run `scripts/build-stage.mjs` after editing `stage-entry.tsx`.
 
 ## Also true today (2026-12-20)
 - App Store screenshots: the owner asked for a text-legibility check of the nine submitted images (1320x2868). Higgsfield 4K upscales and Nano Banana 3 enhancements were run into the webapp scratchpad `shots/` folder (2 credits each). Those are not the submitted size and have not been checked. The original captures are zipped as `eclipse-store-screenshots-originals.zip` in the scratchpad, matched by name only.

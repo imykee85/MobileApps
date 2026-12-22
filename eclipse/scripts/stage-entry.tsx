@@ -1,5 +1,5 @@
 // The 3D stage of Relight and Change Camera: the website's own three.js scenes (ThreeLight, ThreeCamera) bundled for a web view (see scripts/build-stage.mjs).
-// The app owns the state; it sends it with window.__stage(state) and gets selection and drag changes back as messages.
+// The app owns the state; it sends it with window.__stage(state) (the picture once, then only what changed) and gets selection and drag changes back as messages.
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import ThreeCamera from "@/components/create/ThreeCamera";
@@ -15,8 +15,8 @@ const post = (m: unknown) => (window as unknown as { ReactNativeWebView?: { post
 type State = { kind: "light" | "camera"; thumb: string; items: any[]; sel: number };
 function App() {
   const [s, setS] = useState<State | null>(null);
-  useEffect(() => { (window as any).__stage = (x: State) => setS(x); post({ k: "ready" }); }, []);
-  if (!s) return null;
+  useEffect(() => { (window as any).__stage = (x: Partial<State>) => setS((p) => ({ ...p, ...x }) as State); post({ k: "ready" }); }, []);
+  if (!s || s.thumb === undefined) return null;
   const common = { thumb: s.thumb, sel: s.sel, onSelect: (i: number) => post({ k: "select", i }), onFail: () => post({ k: "fail" }) };
   return s.kind === "light"
     ? <ThreeLight {...common} lights={s.items} onMove={(i, p) => post({ k: "move", i, p })} />
