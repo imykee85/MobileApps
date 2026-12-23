@@ -28,6 +28,21 @@ const xo = XMLHttpRequest.prototype.open, xs = XMLHttpRequest.prototype.send;
 XMLHttpRequest.prototype.open = function (this: XMLHttpRequest & { __u?: string }, m: string, u: string | URL, ...r: unknown[]) { this.__u = String(u); return (xo as (...a: unknown[]) => void).call(this, m, u, ...r); } as typeof xo;
 XMLHttpRequest.prototype.send = function (this: XMLHttpRequest & { __u?: string }, b?: Document | XMLHttpRequestBodyInit | null) { if (this.__u && sameOrigin(this.__u)) this.setRequestHeader("Authorization", `Bearer ${(window as unknown as { __ECL: Ecl }).__ECL.token}`); return xs.call(this, b); };
 
+// A web view cannot download: the browser-style download would open the file in place of the editor. The file goes to the app instead, which offers the share sheet.
+async function save(href: string, name: string) {
+  try {
+    const r = await window.fetch(href);
+    if (!r.ok) throw new Error();
+    const blob = await r.blob();
+    const data = await new Promise<string>((ok, no) => { const f = new FileReader(); f.onload = () => ok(String(f.result).split(",")[1] ?? ""); f.onerror = () => no(f.error); f.readAsDataURL(blob); });
+    post({ k: "save", name: name || `eclipse.${blob.type.split("/")[1] || "bin"}`, data });
+  } catch { post({ k: "saveFailed" }); }
+}
+const isDownload = (a: HTMLAnchorElement) => a.hasAttribute("download") || /[?&]download=1/.test(a.getAttribute("href") ?? "");
+const click = HTMLAnchorElement.prototype.click;
+HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) { if (isDownload(this)) void save(this.href, this.download); else click.call(this); };
+document.addEventListener("click", (e) => { const a = (e.target as HTMLElement).closest?.("a"); if (a && isDownload(a)) { e.preventDefault(); void save(a.href, a.download); } }, true);
+
 async function boot() {
   let addModel: { key: string; name: string } | undefined;
   if (E.modelB64) {

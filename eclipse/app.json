@@ -15,7 +15,8 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSSpeechRecognitionUsageDescription": "Eclipse uses speech recognition to turn what you say into text.",
-        "NSMicrophoneUsageDescription": "Eclipse uses the microphone so you can talk instead of typing."
+        "NSMicrophoneUsageDescription": "Eclipse uses the microphone so you can talk instead of typing.",
+        "NSPhotoLibraryAddUsageDescription": "Eclipse saves the videos and pictures you export to your photo library."
       },
       "buildNumber": "34"
     },
