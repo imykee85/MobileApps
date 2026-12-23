@@ -1,4 +1,5 @@
 // A finished picture or video: the media, then the web's actions (Copy prompt, Download, Share, Stop sharing, Generate in 1080p/4K for a draft, Tools, Certificate, Delete), its facts and the prompt. Used by the studios, Gallery and Library.
+import { save } from "@/lib/save";
 import * as Clipboard from "expo-clipboard";
 import { useEvent } from "expo";
 import { Image } from "expo-image";
@@ -129,7 +130,7 @@ export function RenderDetails({ item, onClose, onChanged, collapsible = false }:
     const add = (key: string, label: string, icon: ReactNode, onPress: () => void, disabled?: boolean) => chips.push(<Chip key={key} label={label} icon={icon} onPress={onPress} disabled={disabled} style={flex} />);
     if (collapsible) add("info", "Details", <Info size={15} color={t.fg} />, () => setInfo((v) => !v));
     add("copy", copied ? "Copied" : "Copy prompt", copied ? <Check size={15} color={t.fg} /> : <Copy size={15} color={t.fg} />, copyPrompt);
-    if (item.imageUrl) add("dl", "Download", <Download size={15} color={t.fg} />, () => Linking.openURL(item.imageUrl!));
+    if (item.imageUrl) add("dl", "Download", <Download size={15} color={t.fg} />, () => void save(api, { url: item.imageUrl!, name: item.fileName || `eclipse-${item.id}.${item.kind === "video" ? "mp4" : "png"}` }));
     add("share", "Share", <Share2 size={15} color={t.fg} />, share);
     if (linked) add("stop", "Stop sharing", <Link2Off size={15} color={t.fg} />, stopSharing);
     if (!collapsible && item.status === "completed") add("tools", "Tools", <Wrench size={15} color={t.fg} />, () => { onClose(); router.push({ pathname: item.kind === "video" ? "/video" : "/image", params: { tool: item.id } }); });

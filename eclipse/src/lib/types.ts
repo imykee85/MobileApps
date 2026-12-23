@@ -11,7 +11,7 @@ export type ImageModel = {
   id: string; label: string; blurb: string; ratios: string[]; resolutions: string[]; verified: boolean; autoPick: boolean; maxReferences: number; requiresReference: boolean;
   prices: Record<string, number> | null; defaultResolution?: string; seed: { supported: boolean };
 };
-export type AudioItem = {
+export type AudioItem = { fileName?: string | null;
   id: string; kind: string; status: "pending" | "completed" | "failed"; error: string | null; text: string; model: string; modelLabel: string; voiceName: string | null;
   createdAt: string; durationMs: number | null; url: string | null; deletedAt?: string | null;
 };

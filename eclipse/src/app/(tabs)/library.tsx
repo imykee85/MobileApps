@@ -1,3 +1,4 @@
+import { save } from "@/lib/save";
 import { useRouter } from "expo-router";
 import { Box, Clapperboard, Download, FolderOpen, Search } from "lucide-react-native";
 import { Image } from "expo-image";
@@ -117,7 +118,7 @@ export default function Library() {
           {audio === null ? <Spinner /> : !audioShown.length ? <Empty title="No audio yet" body="Voices, sound effects and music from Audio Studio appear here." /> : audioShown.map((a) => (
             <View key={a.id} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
               <View style={{ flex: 1 }}><AudioRow item={a} /></View>
-              <Pressable accessibilityLabel="Download" onPress={() => a.url && Linking.openURL(a.url)} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Download size={18} color={t.fg} /></Pressable>
+              <Pressable accessibilityLabel="Download" onPress={() => a.url && void save(api, { url: a.url, name: a.fileName || `eclipse-${a.id}.mp3` })} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Download size={18} color={t.fg} /></Pressable>
             </View>
           ))}
         </View>
@@ -134,7 +135,7 @@ export default function Library() {
                 <Text style={{ color: t.muted, fontSize: 12 }}>{r.kind === "3d" ? `${r.i.modelLabel} · 3D model` : `Motion · ${r.i.aspect} · ${r.i.versions} version${r.i.versions === 1 ? "" : "s"}`}</Text>
               </View>
               <Pressable onPress={() => router.push({ pathname: "/design", params: { tab: r.kind === "3d" ? "3d" : "motion", open: r.i.id } } as never)} hitSlop={6}><Text style={{ color: t.fg, fontSize: 13, fontWeight: "600", textDecorationLine: "underline" }}>Open</Text></Pressable>
-              {r.kind === "3d" && r.i.fileUrl ? <Pressable onPress={() => Linking.openURL(`${r.i.fileUrl}${r.i.fileUrl!.includes("?") ? "&" : "?"}download=1`)} hitSlop={8}><Download size={18} color={t.fg} /></Pressable> : null}
+              {r.kind === "3d" && r.i.fileUrl ? <Pressable onPress={() => void save(api, { url: `${r.i.fileUrl}${r.i.fileUrl!.includes("?") ? "&" : "?"}download=1`, name: `eclipse-${r.i.id}.glb` })} hitSlop={8}><Download size={18} color={t.fg} /></Pressable> : null}
             </View>
           ))}
         </View>

@@ -6,7 +6,7 @@ export function useDraftText(key: string): [string, (v: string | ((c: string) =>
   const [text, setTextState] = useState("");
   const latest = useRef("");
   latest.current = text;
-  const file = useRef(new File(Paths.document, `draft-${key}.txt`));
+  const file = useRef(new File(Paths.document, `.draft-${key}.txt`));
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => { try { if (file.current.exists) { const v = file.current.textSync(); if (v) setTextState((c) => c || v); } } catch { /* nothing saved */ } }, []);
   const setText = useCallback((v: string | ((c: string) => string)) => {
@@ -24,7 +24,7 @@ export function useDraftList<T>(key: string): [T[], (v: T[] | ((c: T[]) => T[]))
   const [items, setItems] = useState<T[]>([]);
   const latest = useRef<T[]>([]);
   latest.current = items;
-  const file = useRef(new File(Paths.document, `draft-${key}.json`));
+  const file = useRef(new File(Paths.document, `.draft-${key}.json`));
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => { try { if (file.current.exists) { const v = JSON.parse(file.current.textSync()) as T[]; if (Array.isArray(v) && v.length) setItems((c) => (c.length ? c : v)); } } catch { /* nothing saved */ } }, []);
   const set = useCallback((v: T[] | ((c: T[]) => T[])) => {

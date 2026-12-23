@@ -1,3 +1,4 @@
+import { save } from "@/lib/save";
 import * as Linking from "expo-linking";
 import { Columns2, Download, Grid3x3, Layers, Maximize2, RectangleHorizontal, Shapes, X, ZoomIn } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -144,7 +145,6 @@ export function VariationsPanel({ open, onClose, source, models, projectId, free
       .catch((e) => setSheet({ busy: false, error: errText(e) }));
   }, [settled, done.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function shareOne(id: string) { try { const r = await api.post<{ url: string }>(`/api/generations/${id}/share`); await Share.share({ message: r.url, url: r.url }); } catch (e) { setNote(errText(e)); } }
   async function toCanvas(ids: string[]) {
     if (!projectId) { setNote("Open a project first."); return; }
     setNote("Making a canvas…");
@@ -210,7 +210,7 @@ export function VariationsPanel({ open, onClose, source, models, projectId, free
           {settled && done.length >= 2 ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
               {act("Open the sheet", sheet.busy ? <ActivityIndicator size="small" color={t.fg} /> : <Layers size={14} color={t.fg} />, () => sheet.id && sheet.url && setView({ id: sheet.id, url: sheet.url, sheet: true }), !sheet.url)}
-              {act("Sheet", <Download size={14} color={t.fg} />, () => sheet.id && void shareOne(sheet.id), !sheet.id)}
+              {act("Sheet", <Download size={14} color={t.fg} />, () => sheet.id && void save(api, { url: `/api/generations/${sheet.id}/file?download=1`, name: `eclipse-sheet-${sheet.id}.png` }), !sheet.id)}
               {act("Send to canvas", <Shapes size={14} color={t.fg} />, () => void toCanvas(done.map((c) => c.id as string)))}
             </View>
           ) : null}
@@ -229,7 +229,7 @@ export function VariationsPanel({ open, onClose, source, models, projectId, free
             ) : null}
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
               {view && !view.sheet ? act("Compare", <Columns2 size={14} color={t.fg} />, () => setCompare((v) => !v)) : null}
-              {view ? act("Share", <Download size={14} color={t.fg} />, () => void shareOne(view.id)) : null}
+              {view ? act("Download", <Download size={14} color={t.fg} />, () => void save(api, { url: `/api/generations/${view.id}/file?download=1`, name: `eclipse-${view.id}.png` })) : null}
               {view && !view.sheet ? act("Use as new reference", <Maximize2 size={14} color={t.fg} />, () => { onUseAsReference({ id: view.id, imageUrl: view.url }); setView(null); onClose(); }) : null}
               {view && !view.sheet ? act("Upscale", <ZoomIn size={14} color={t.fg} />, () => { onUpscale(view.id); setView(null); onClose(); }) : null}
               {view && !view.sheet ? act("Canvas", <Shapes size={14} color={t.fg} />, () => void toCanvas([view.id])) : null}

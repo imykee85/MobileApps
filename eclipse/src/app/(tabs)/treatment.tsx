@@ -1,14 +1,15 @@
+import { save } from "@/lib/save";
 import { pickDocsFromSource, type Source } from "@/lib/device-pick";
 import { useFreshKeptLinks } from "@/lib/pick-refresh";
 import { AttachmentViewer, type Viewed } from "@/components/AttachmentViewer";
 import { useFloatingAtlas } from "@/lib/atlas/float";
 import * as Clipboard from "expo-clipboard";
 import * as DocumentPicker from "expo-document-picker";
-import { File as FsFile } from "expo-file-system";
+import { File as FsFile, Paths } from "expo-file-system";
 import { ArrowRight, Copy, Mic, FileText, Lightbulb, Link2, MapPin, MessagesSquare, MoreHorizontal, Package, Palette, Plus, Trash2, User, X } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Share, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { AtlasPanel } from "@/components/AtlasPanel";
 import { PromptDock, AtlasPair, RoundBtn } from "@/components/PromptDock";
@@ -239,7 +240,7 @@ export default function TreatmentScreen() {
         picMax={Math.max(1, MAX_ATTACH - pics.filter((p) => p.role !== pickRole).length)} clips={[]} onClips={() => {}} clipMax={0} sounds={[]} onSounds={() => {}} soundMax={0} />
       <Sheet open={more} onClose={() => setMore(false)} title="More options">
         <Row label="Copy the treatment" onPress={() => { if (hasPlan(plan)) Clipboard.setStringAsync(treatmentText(plan)); setMore(false); }} left={<Copy size={18} color={t.fg} />} />
-        <Row label="Share as a text file" onPress={() => { if (hasPlan(plan)) Share.share({ message: treatmentText(plan), title: plan.title || "Treatment" }); setMore(false); }} left={<FileText size={18} color={t.fg} />} />
+        <Row label="Download as a text file" onPress={() => { if (hasPlan(plan)) { const f = new FsFile(Paths.cache, "treatment.txt"); f.create({ overwrite: true }); f.write(treatmentText(plan)); void save(api, { uri: f.uri, name: `${(plan.title || "treatment").replace(/[^\w -]+/g, "").trim() || "treatment"}.txt` }); } setMore(false); }} left={<FileText size={18} color={t.fg} />} />
         <Row label="Start a new treatment" onPress={() => { newPlan(); setMore(false); }} left={<Trash2 size={18} color={t.fg} />} />
       </Sheet>
       <AtlasPanel open={atlasOpen} onClose={() => setAtlasOpen(false)} />

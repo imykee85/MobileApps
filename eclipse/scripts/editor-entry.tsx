@@ -1,4 +1,5 @@
 // The phone's video editor: the website's own VideoEditor, bundled for the app's web view (see scripts/build-editor.mjs). Same-origin requests carry the app's sign-in token.
+import "./web-save";
 import { createRoot } from "react-dom/client";
 import VideoEditor from "@/components/generate/VideoEditor";
 import "@/components/app-theme.css";

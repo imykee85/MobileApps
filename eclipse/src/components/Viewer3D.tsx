@@ -1,6 +1,8 @@
+import { save } from "@/lib/save";
+import { useApi } from "@/lib/api";
 import { File as FsFile, Paths } from "expo-file-system";
 import { forwardRef, type ComponentType, type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Share, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { Text } from "@/components/AppText";
 import { API_URL } from "@/lib/config";
@@ -100,6 +102,7 @@ try {
 
 export const Viewer3D = forwardRef<ViewerApi, { path: string; label: string; wire?: boolean; grid?: boolean; bg?: Bg; bright?: boolean; token: string; b64?: string; ext?: string; onInfo?: (i: ModelInfo | null) => void; onNote?: (t: string) => void }>(
   function Viewer3D({ b64, ext = "glb", path, label, wire = false, grid = true, bg = "dark", bright = false, token, onInfo, onNote }, ref) {
+    const api = useApi();
     const t = useTheme();
     const web = useRef<WebView>(null);
     const [state, setState] = useState<"loading" | "ready" | "error">("loading");
@@ -122,7 +125,7 @@ export const Viewer3D = forwardRef<ViewerApi, { path: string; label: string; wir
           const bin = atob(m.b64), bytes = new Uint8Array(bin.length);
           for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
           const f = new FsFile(Paths.cache, m.name); if (f.exists) f.delete(); f.create(); f.write(bytes);
-          await Share.share({ url: f.uri });
+          await save(api, { uri: f.uri, name: m.name });
         } catch { onNote?.("The file could not be saved."); }
       }
     }

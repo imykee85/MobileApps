@@ -1,6 +1,8 @@
+import { save } from "@/lib/save";
+import { useApi } from "@/lib/api";
 import { File as FsFile, Paths } from "expo-file-system";
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { Share, View } from "react-native";
+import { View } from "react-native";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import type { ComponentType, Ref } from "react";
 import { API_URL } from "@/lib/config";
@@ -63,6 +65,7 @@ post({k:"boot"});
 
 export const MotionPlayer = forwardRef<PlayerApi, { spec: PlayerSpec | null; audio?: MotionAudio | null; token: string; onTime?: (t: number) => void; onPlaying?: (p: boolean) => void; onError?: (m: string | null) => void; onProgress?: (p: number) => void; onExportDone?: (msg: string | null, err?: string) => void }>(
   function MotionPlayer({ spec, audio, token, onTime, onPlaying, onError, onProgress, onExportDone }, ref) {
+    const api = useApi();
     const t = useTheme();
     const web = useRef<WebView>(null);
     const [booted, setBooted] = useState(false);
@@ -90,10 +93,10 @@ export const MotionPlayer = forwardRef<PlayerApi, { spec: PlayerSpec | null; aud
           const bin = atob(m.b64), bytes = new Uint8Array(bin.length);
           for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
           const f = new FsFile(Paths.cache, m.name); if (f.exists) f.delete(); f.create(); f.write(bytes);
-          let note = "Downloaded.";
+          let note = "";
           if (keepRef.current) { try { await keepRef.current(f.uri, m.name); note = "Saved to your Library."; } catch (x) { note = `Could not save it to the Library: ${x instanceof Error ? x.message : "try again"}`; } }
-          onExportDone?.(note);
-          await Share.share({ url: f.uri });
+          const ok = await save(api, { uri: f.uri, name: m.name }, true);
+          onExportDone?.(note || (ok ? "Saved to Photos." : "The file could not be saved."));
         } catch { onExportDone?.(null, "The file could not be saved."); }
       }
     }

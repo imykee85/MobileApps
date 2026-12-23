@@ -1,3 +1,4 @@
+import { save } from "@/lib/save";
 import { useDraftText } from "@/lib/draft";
 import { File as KeepFile, Paths } from "expo-file-system";
 import { freshRenderLink } from "@/lib/pick-refresh";
@@ -29,7 +30,7 @@ type Cell = { id: string | null; status: "pending" | "completed" | "failed"; err
 type Step = { id: string; parentId: string | null; op: string; prompt: string; createdAt: string };
 type MaskModel = ImageModel & { maskEdit?: boolean };
 type Session = { sourceId: string; cur: Render; mode: Mode; tab: "prompt" | "visual"; pins: Pin[]; shapes: Shape[]; si: number; steps: Step[] };
-const SESSION_FILE = "draft-editor-session.json";
+const SESSION_FILE = ".draft-editor-session.json";
 function readSession(sourceId: string): Session | null {
   try {
     const f = new KeepFile(Paths.document, SESSION_FILE);
@@ -225,7 +226,6 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
     } catch (e) { setError(errText(e)); } finally { setKeeping(false); }
   }
   async function addRef(src: Source) { try { const u = await pick(src, projectId); if (u) setUserRefs((l) => [...l, { id: u.id, imageUrl: u.imageUrl }].slice(0, Math.max(1, (model?.maxReferences ?? 2) - need))); } catch (e) { setError(errText(e)); } }
-  async function share() { try { const r = await api.post<{ url: string }>(`/api/generations/${cur.id}/share`); await Share.share({ message: r.url, url: r.url }); } catch (e) { setError(errText(e)); } }
 
   const total = unit != null ? unit * qty : null;
   const placeholder = mode === "edit" ? "What do you want to change?" : rop === "replace" ? "Describe what to change in the selection" : "Draw a selection to erase";
@@ -258,7 +258,7 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
               </View>
               <View style={{ flexDirection: "row", gap: 6 }}>
                 {ic("History", <History size={17} color={t.fg} />, () => setShowHistory((v) => !v), { on: showHistory })}
-                {ic("Share", <Download size={17} color={t.fg} />, () => void share())}
+                {ic("Download", <Download size={17} color={t.fg} />, () => void save(api, { url: `/api/generations/${cur.id}/file?download=1`, name: cur.fileName || `eclipse-${cur.id}.png` }))}
                 {ic("Close the editor", <X size={18} color={t.fg} />, onClose)}
               </View>
             </View>

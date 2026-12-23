@@ -1,3 +1,4 @@
+import { webSave } from "@/lib/save";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentType, Ref } from "react";
 import { ActivityIndicator, Modal, View } from "react-native";
@@ -55,6 +56,7 @@ export function CanvasEditorView({ projectId, canvasId, onClose }: { projectId: 
   function onMessage(e: WebViewMessageEvent) {
     try {
       const m = JSON.parse(e.nativeEvent.data) as { k: string; ctx?: typeof ctx.current; options?: string[]; id?: string; r?: { set: string[]; refused: string[] }; on?: boolean };
+      if (webSave(apiRef.current, m as never)) return;
       if (m.k === "close") onClose();
       else if (m.k === "full") setFull(!!m.on);
       else if (onWebMessage(m as never, refs)) { /* context, applied settings and tool answers */ }

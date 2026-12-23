@@ -1,4 +1,5 @@
 // The phone's Canvas editor: the website's own CanvasView, bundled for the app's web view (see scripts/build-canvas.mjs). Same-origin requests carry the app's sign-in token.
+import "./web-save";
 import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
 import CanvasView from "@/components/canvas/CanvasView";

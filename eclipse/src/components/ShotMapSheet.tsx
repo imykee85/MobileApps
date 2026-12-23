@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentType, Ref } from "react";
-import { ActivityIndicator, Alert, Modal, Share, View } from "react-native";
-import { File as FsFile, Paths } from "expo-file-system";
+import { ActivityIndicator, Modal, View } from "react-native";
+import { webSave } from "@/lib/save";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { SHOT_CSS, SHOT_JS } from "@/generated/shot-page";
@@ -16,15 +16,6 @@ import { useAppearance } from "@/lib/appearance";
 
 // ShotMap on the phone: the website's own ShotMap editor (bundled by scripts/build-shot.mjs) runs in a web view. It talks to Eclipse with the app's sign-in token, which is refreshed while it is open.
 export type ShotUse = { guide: { id: string; url: string; seconds: number }; prompt: string; aspect: string; seconds: number; refs: { type: "upload" | "render"; id: string; label?: string; url: string }[] };
-// A file the editor exported (the guide video, a scene, a still): kept in the cache and offered through the share sheet (Save Video, Files, AirDrop).
-async function saveFile(name: string, data: string) {
-  try {
-    const f = new FsFile(Paths.cache, name.replace(/[^\w.-]+/g, "-").slice(-80) || "eclipse-file");
-    f.create({ overwrite: true });
-    f.write(data, { encoding: "base64" });
-    await Share.share({ url: f.uri });
-  } catch { Alert.alert("Could not save the file", "Please try again."); }
-}
 const WV = WebView as unknown as ComponentType<Record<string, unknown> & { ref?: Ref<WebView> }>;
 
 export function ShotMapSheet({ open, onClose, onUse, projectId, model }: { open: boolean; onClose: () => void; onUse: (u: ShotUse) => void; projectId?: string | null; model?: { id: string; name: string } | null }) {
@@ -70,8 +61,7 @@ export function ShotMapSheet({ open, onClose, onUse, projectId, model }: { open:
     try {
       const m = JSON.parse(e.nativeEvent.data) as { k: string; u?: ShotUse; ctx?: typeof ctx.current; options?: string[]; id?: string; r?: { set: string[]; refused: string[] }; on?: boolean; name?: string; data?: string };
       if (m.k === "close") onClose();
-      else if (m.k === "save" && m.name && m.data) void saveFile(m.name, m.data);
-      else if (m.k === "saveFailed") Alert.alert("Could not save the file", "Please try again.");
+      else if (webSave(apiRef.current, m)) { /* saved on the phone */ }
       else if (m.k === "use" && m.u) onUse(m.u);
       else if (onWebMessage(m as never, refs)) { /* context, applied settings and tool answers */ }
       else if (m.k === "atlas") { setAtlasOpen(!!m.on); run(`window.dispatchEvent(new CustomEvent("eclipse-atlas",{detail:${m.on ? "true" : "false"}}))`); }

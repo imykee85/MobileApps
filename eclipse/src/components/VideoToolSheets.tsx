@@ -1,4 +1,5 @@
 // "Edit video" and "Add sound" on a finished video, copied from the web's EditVideoDialog and AddSoundDialog (src/components/generate, src/components/voice).
+import { save } from "@/lib/save";
 import { useAudioPlayer } from "expo-audio";
 import { useEvent } from "expo";
 import { useVideoPlayer, VideoView } from "expo-video";
@@ -116,7 +117,7 @@ function SoundTake({ item, list, pick, setPick }: { item: TakeItem; list: { url:
   useEffect(() => () => { stop.current = true; }, []);
   async function withSound() {
     const variant = pick + 1;
-    if (mux.url && mux.variant === variant) { void Linking.openURL(mux.url); return; }
+    if (mux.url && mux.variant === variant) { void save(api, { url: mux.url, name: "eclipse-video-with-sound.mp4" }); return; }
     stop.current = false;
     setMux({ id: null, busy: true, error: "", url: null, variant });
     try {
@@ -129,7 +130,7 @@ function SoundTake({ item, list, pick, setPick }: { item: TakeItem; list: { url:
           misses = 0;
           if (["succeeded", "failed", "canceled", "expired"].includes(d.job.status)) {
             const url = d.job.status === "succeeded" && typeof d.job.output?.url === "string" ? d.job.output.url : null;
-            if (url) { setMux({ id: null, busy: false, error: "", url, variant }); void Linking.openURL(url); }
+            if (url) { setMux({ id: null, busy: false, error: "", url, variant }); void save(api, { url, name: "eclipse-video-with-sound.mp4" }); }
             else setMux((m) => ({ ...m, id: null, busy: false, error: d.job.error?.message ?? "The video with sound could not be made. Nothing was charged." }));
             return;
           }
@@ -151,7 +152,7 @@ function SoundTake({ item, list, pick, setPick }: { item: TakeItem; list: { url:
       {!hasVideo ? <AudioRow key={`${item.id}-${pick}`} item={{ ...item, url: chosen.url, durationMs: chosen.durationMs }} /> : null}
       {list.length > 1 ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{list.map((_, i) => <Pill key={i} label={`Variant ${i + 1}`} on={i === pick} onPress={() => setPick(i)} />)}</View> : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        <Pressable onPress={() => void Linking.openURL(chosen.url!)} style={{ minHeight: 44, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, borderWidth: 1, borderColor: t.line2 }}><Download size={14} color={t.fg} /><Text style={{ color: t.fg2, fontSize: 15, fontWeight: "500" }}>Download sound</Text></Pressable>
+        <Pressable onPress={() => void save(api, { url: chosen.url!, name: chosen.fileName || `eclipse-sound-${item.id}.mp3` })} style={{ minHeight: 44, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, borderWidth: 1, borderColor: t.line2 }}><Download size={14} color={t.fg} /><Text style={{ color: t.fg2, fontSize: 15, fontWeight: "500" }}>Download sound</Text></Pressable>
         {hasVideo && item.canMux ? (
           <Pressable disabled={mux.busy} onPress={() => void withSound()} style={{ minHeight: 44, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, borderWidth: 1, borderColor: t.line2 }}>
             {mux.busy ? <ActivityIndicator size="small" color={t.fg} /> : <Film size={14} color={t.fg} />}<Text style={{ color: t.fg2, fontSize: 15, fontWeight: "500" }}>{mux.busy ? "Making the video" : "Download video with sound"}</Text>

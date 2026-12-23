@@ -1,3 +1,4 @@
+import { webSave } from "@/lib/save";
 import { useEffect, useMemo, useRef, useState, type ComponentType, type Ref } from "react";
 import { Modal, View } from "react-native";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
@@ -54,6 +55,7 @@ export function VideoEditorView({ open, video, projectId, onClose, onSaved }: { 
       const m = JSON.parse(e.nativeEvent.data) as { k: string; id?: string };
       if (onWebMessage(m as never, refs)) return;
       if (m.k === "atlas") { const on = !!(m as { on?: boolean }).on; setAtlasOpen(on); run(`window.dispatchEvent(new CustomEvent("eclipse-atlas",{detail:${on ? "true" : "false"}}))`); return; }
+      if (webSave(apiRef.current, m as never)) return;
       if (m.k === "close") onClose();
       else if (m.k === "saved") onSaved(m.id);
     } catch { /* ignore */ }
