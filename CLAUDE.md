@@ -47,3 +47,5 @@ Expo SDK 58 / React Native app for Eclipse (the webapp is `imykee85/CosmosLabs-E
 - The upload pop-up order (Photo Library, Take Photo or Video, Choose Files) replaces the earlier Camera, Photo Library, Choose Files order, to match the owner's webapp screenshot.
 - Billing on iPhone: auto top-up does not exist in the app (it is web-only). Earlier I wrongly said it did; check the code before saying a feature exists.
 - Answers about history must come from the saved session transcript, searched first.
+
+- 2026-12-24: Motion plays and saves the sound a motion makes itself (`MotionPlayer.tsx`, asks the site's frame for it); 3D models are viewed and sent to ShotMap through the site's lighter copy (`?view=1`), downloads use the original; Previs videos play with sound. Needs an iOS build ("Push build").

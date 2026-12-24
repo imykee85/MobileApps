@@ -35,7 +35,7 @@ async function boot() {
     // a 3D file opened from the device: the bytes come with the page
     try { const bin = atob(E.modelB64); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); addModel = { key: await putModel(E.modelName ?? "Model", bytes.buffer), name: E.modelName ?? "Model" }; } catch { /* the scene opens without it */ }
   } else if (E.model) {
-    try { const r = await fetch(`/api/design/3d/${E.model}/file`); if (r.ok) addModel = { key: await putModel(E.modelName ?? "Model", await r.arrayBuffer()), name: E.modelName ?? "Model" }; } catch { /* the scene opens without it */ }
+    try { const r = await fetch(`/api/design/3d/${E.model}/file?view=1`); if (r.ok) addModel = { key: await putModel(E.modelName ?? "Model", await r.arrayBuffer()), name: E.modelName ?? "Model" }; } catch { /* the scene opens without it */ }
   }
   createRoot(document.getElementById("root")!).render(<ShotStudio projectId={E.project} addModel={addModel} onUse={(u) => post({ k: "use", u })} onClose={() => post({ k: "close" })} />);
 }

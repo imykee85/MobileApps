@@ -103,7 +103,7 @@ function SceneClip({ film, scene, take, ratio, locked, onSave, onSend }: { film:
   );
 }
 function Player({ uri }: { uri: string }) {
-  const player = useVideoPlayer(uri, (p) => { p.loop = true; p.muted = true; p.play(); });
+  const player = useVideoPlayer(uri, (p) => { p.loop = true; p.play(); });
   return <VideoView player={player} style={{ flex: 1 }} nativeControls contentFit="contain" />;
 }
 

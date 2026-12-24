@@ -27,17 +27,22 @@ addEventListener("message",(e)=>{if(e.source!==frame.contentWindow)return;const 
  if(m.type==="hello"){ready=true;fetch("/motion/Inter.woff2").then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&send({type:"font",bytes:b.slice(0)})).catch(()=>{});q.splice(0).forEach(f=>f());return}
  if(m.type==="frame"){const w=waits.get(m.id);waits.delete(m.id);w&&w(m.bitmap||null);return}
  if(m.type==="error"){post({k:"err",msg:(m.where==="compile"?"The motion did not start":"The motion stopped drawing")+": "+m.message});return}
- if(m.type==="ready"){post({k:"ready"})}});
+ if(m.type==="sound"){const w=waits.get(m.id);waits.delete(m.id);w&&w(m.sound||null);return}
+ if(m.type==="ready"){takeOwn();post({k:"ready"})}});
 const logical=(a)=>{const[w,h]=a.split(":").map(Number),r=w/h;return r>=1?{W:Math.round(1000*r),H:1000}:{W:1000,H:Math.round(1000/r)}};
 const pix=(a,s)=>{const{W,H}=logical(a),ev=(n)=>Math.max(2,Math.round(n/2)*2);return W>=H?{w:ev(s*W/H),h:s}:{w:s,h:ev(s*H/W)}};
 const imgs=new Map();
 const loadImg=(r)=>{const k=r.type+":"+r.id;if(!imgs.has(k))imgs.set(k,fetch(r.type==="upload"?"/api/uploads/"+r.id+"/file":"/api/generations/"+r.id+"/file",auth).then(x=>x.ok?x.blob():null).then(b=>b?createImageBitmap(b):null).catch(()=>null));return imgs.get(k)};
-let spec=null,t=0,playing=false,loop=true,raf=0,sounds=[];
+let spec=null,t=0,playing=false,loop=true,raf=0,sounds=[],own=null,ownA=null;
 const drawAt=(x)=>send({type:"seek",t:x});
 async function load(s){spec=s;const bm=(await Promise.all(s.images.map(loadImg))).filter(Boolean);const{W,H}=logical(s.aspect);
  send({type:"load",code:s.code,W,H,duration:s.duration,fps:30,loop:s.loop,palette:s.palette,images:bm,names:s.images.map(i=>i.label||"picture"),clipNames:[],clipDur:[],t});}
-async function loadSounds(){sounds.forEach(a=>a.pause());sounds=[];for(const s of AUDIO){try{const r=await fetch("/api/audio/"+s.id+"/file",auth);if(!r.ok)continue;const a=new Audio(URL.createObjectURL(await r.blob()));a.volume=s.gain;sounds.push(a)}catch(e){}}}
+async function loadSounds(){sounds.forEach(a=>a.pause());sounds=[];for(const s of AUDIO){try{const r=await fetch("/api/audio/"+s.id+"/file",auth);if(!r.ok)continue;const a=new Audio(URL.createObjectURL(await r.blob()));a.volume=s.gain;sounds.push(a)}catch(e){}}if(ownA&&!sounds.includes(ownA))sounds.push(ownA)}
 loadSounds();
+// The sound the motion makes itself (stereo samples from the frame), played and saved with the files above.
+const ownSound=()=>{const id=nid++;return new Promise((res)=>{waits.set(id,res);send({type:"sound",id});setTimeout(()=>{if(waits.delete(id))res(null)},60000)})};
+const wav=(s)=>{const n=s.l.length,v=new DataView(new ArrayBuffer(44+n*4)),w=(o,x)=>{for(let i=0;i<x.length;i++)v.setUint8(o+i,x.charCodeAt(i))};w(0,"RIFF");v.setUint32(4,36+n*4,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,s.rate,true);v.setUint32(28,s.rate*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*4,true);for(let i=0;i<n;i++){v.setInt16(44+i*4,s.l[i]*32767,true);v.setInt16(46+i*4,s.r[i]*32767,true)}return new Blob([v.buffer],{type:"audio/wav"})};
+async function takeOwn(){const s=await ownSound();if(ownA){ownA.pause();sounds=sounds.filter(a=>a!==ownA);URL.revokeObjectURL(ownA.src);ownA=null}own=s;if(!s)return;ownA=new Audio(URL.createObjectURL(wav(s)));sounds.push(ownA);if(playing){ownA.currentTime=t;ownA.play().catch(()=>{})}}
 const sync=()=>post({k:"time",t});
 function seek(x){t=Math.max(0,Math.min(spec?spec.duration:0,x));drawAt(t);sounds.forEach(a=>{try{a.currentTime=t}catch(e){}});sync()}
 function stopPlay(){playing=false;cancelAnimationFrame(raf);sounds.forEach(a=>a.pause());post({k:"playing",p:false})}
@@ -51,7 +56,8 @@ async function exportMp4(o){abort=false;stopPlay();
   const cv=document.createElement("canvas");cv.width=w;cv.height=h;const g=cv.getContext("2d");const target=new mb.BufferTarget();const out=new mb.Output({format:new mb.Mp4OutputFormat(),target});
   const src=new mb.CanvasSource(cv,{codec,bitrate:mb.QUALITY_HIGH});out.addVideoTrack(src,{frameRate:o.fps});
   let asrc=null,mix=null;
-  if(AUDIO.length){try{const rate=48000,ctx=new OfflineAudioContext(2,Math.max(1,Math.ceil(spec.duration*rate)),rate);let any=false;
+  if(AUDIO.length||own){try{const rate=48000,ctx=new OfflineAudioContext(2,Math.max(1,Math.ceil(spec.duration*rate)),rate);let any=false;
+   if(own){const b=ctx.createBuffer(2,own.l.length,own.rate);b.copyToChannel(own.l,0);b.copyToChannel(own.r,1);const sr=ctx.createBufferSource(),gn=ctx.createGain();gn.gain.value=AUDIO.length?0.7:1;sr.buffer=b;sr.connect(gn).connect(ctx.destination);sr.start(0);any=true}
    for(const s of AUDIO){try{const buf=await ctx.decodeAudioData(await (await fetch("/api/audio/"+s.id+"/file",auth)).arrayBuffer());const sr=ctx.createBufferSource(),gn=ctx.createGain();sr.buffer=buf;gn.gain.value=s.gain;gn.gain.setValueAtTime(s.gain,Math.max(0,spec.duration-0.4));gn.gain.linearRampToValueAtTime(0,spec.duration);sr.connect(gn).connect(ctx.destination);sr.start(0);any=true}catch(e){}}
    if(any){mix=await ctx.startRendering();const ac=await mb.getFirstEncodableAudioCodec(["aac","opus"],{numberOfChannels:2,sampleRate:48000});if(ac){asrc=new mb.AudioBufferSource({codec:ac,bitrate:mb.QUALITY_HIGH});out.addAudioTrack(asrc)}}}catch(e){}}
   await out.start();const total=Math.max(1,Math.round(spec.duration*o.fps));

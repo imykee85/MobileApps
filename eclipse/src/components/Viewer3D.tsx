@@ -46,7 +46,8 @@ const controls = new OrbitControls(camera, renderer.domElement); controls.enable
 controls.addEventListener("start", () => { controls.autoRotate = false; });
 const size = () => { const w = el.clientWidth || 300, h = el.clientHeight || 300; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
 size(); addEventListener("resize", size);
-let obj, grid;
+let obj, grid, known = 0;
+const get = async (q) => { const res = await fetch(${JSON.stringify(path)} + q, { headers: { Authorization: "Bearer " + ${JSON.stringify(token)} } }); if (!res.ok) throw new Error("load"); return res; };
 window.setView = (v) => {
   if (obj) obj.traverse((o) => { if (!o.isMesh) return; (Array.isArray(o.material) ? o.material : [o.material]).forEach((x) => { x.wireframe = !!v.wire; }); });
   if (grid) grid.visible = !!v.grid;
@@ -58,6 +59,9 @@ window.cmd = async (c) => {
   const base = ${JSON.stringify(label.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-") || "model")};
   const b64 = (buf) => { let s = ""; const a = new Uint8Array(buf); for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
   try {
+    const bytes = ${local} ? null : await (await get("")).arrayBuffer();
+    if (bytes && c.f === "glb") { post({ k: "file", name: base + ".glb", b64: b64(bytes) }); return; }
+    const obj = bytes ? (await new GLTFLoader().parseAsync(bytes, "")).scene : window.__obj;
     if (c.f === "obj") post({ k: "file", name: base + ".obj", b64: btoa(unescape(encodeURIComponent(new OBJExporter().parse(obj)))) });
     else if (c.f === "stl") post({ k: "file", name: base + ".stl", b64: b64(new STLExporter().parse(obj, { binary: true }).buffer) });
     else if (c.f === "usdz") post({ k: "file", name: base + ".usdz", b64: b64(await new USDZExporter().parseAsync(obj)) });
@@ -69,7 +73,7 @@ try {
   if (${local}) { // a file on this phone: its bytes arrive in pieces after the page loads (a whole model in the page itself is too large for the web view)
     while (!window.__done) await new Promise((r) => setTimeout(r, 50));
     const bin = atob(window.__parts.join("")); window.__parts = null; const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); blob = new Blob([u8]); }
-  else { const res = await fetch(${JSON.stringify(path)}, { headers: { Authorization: "Bearer " + ${JSON.stringify(token)} } }); if (!res.ok) throw new Error("load"); blob = await res.blob(); }
+  else { const res = await get("?view=1"); known = Number(res.headers.get("X-Model-Faces")) || 0; blob = await res.blob(); } // a lighter copy to look at; downloads are made from the original
   const url = URL.createObjectURL(blob);
   const fail = () => post({ k: "error" });
   const plain = () => new THREE.MeshStandardMaterial({ color: 0xbfbfc4, roughness: 0.6, metalness: 0.05 });
@@ -85,14 +89,14 @@ try {
     throw new Error("unsupported");
   };
   const show = (root) => {
-    obj = root; const box = new THREE.Box3().setFromObject(obj), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+    obj = window.__obj = root; const box = new THREE.Box3().setFromObject(obj), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
     obj.position.sub(c); scene.add(obj);
     const r = Math.max(s.x, s.y, s.z) || 1, d = r * 1.9;
     grid = new THREE.GridHelper(r * 4, 20, 0x5a5a66, 0x33333b); grid.position.y = -s.y / 2; scene.add(grid);
     let faces = 0, parts = 0;
     obj.traverse((o) => { if (o.isMesh) { parts++; const g = o.geometry; faces += Math.round((g.index ? g.index.count : g.attributes.position.count) / 3); } });
     camera.position.set(d * 0.8, d * 0.5, d); camera.near = r / 100; camera.far = r * 100; camera.updateProjectionMatrix(); controls.update();
-    post({ k: "ready", info: { faces, parts, w: s.x, h: s.y, d: s.z } }); if (window.__v) window.setView(window.__v);
+    post({ k: "ready", info: { faces: known || faces, parts, w: s.x, h: s.y, d: s.z } }); if (window.__v) window.setView(window.__v);
   };
   if (EXT === "glb") new GLTFLoader().load(url, (gltf) => show(gltf.scene), undefined, fail);
   else blob.arrayBuffer().then((buf) => parseAny(buf, EXT)).then(show).catch(fail);
