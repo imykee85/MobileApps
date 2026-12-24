@@ -19,7 +19,7 @@ import { useAppearance } from "@/lib/appearance";
 export type ShotUse = { guide: { id: string; url: string; seconds: number }; prompt: string; aspect: string; seconds: number; refs: { type: "upload" | "render"; id: string; label?: string; url: string }[] };
 const WV = WebView as unknown as ComponentType<Record<string, unknown> & { ref?: Ref<WebView> }>;
 
-export function ShotMapSheet({ open, onClose, onUse, projectId, model }: { open: boolean; onClose: () => void; onUse: (u: ShotUse) => void; projectId?: string | null; model?: { id: string; name: string } | null }) {
+export function ShotMapSheet({ open, onClose, onUse, projectId, model, film }: { /** Opens this Previs film (from the bell). */ film?: string | null; open: boolean; onClose: () => void; onUse: (u: ShotUse) => void; projectId?: string | null; model?: { id: string; name: string } | null }) {
   const t = useTheme(); const app = useAppearance();
   const api = useApi(); const apiRef = useRef(api); apiRef.current = api;
   const web = useRef<WebView>(null);
@@ -50,6 +50,7 @@ export function ShotMapSheet({ open, onClose, onUse, projectId, model }: { open:
     const id = setInterval(refresh, 40_000);
     return () => { live = false; clearInterval(id); };
   }, [open]);
+  useEffect(() => { if (open && film) setPrevis(true); }, [open, film]);
   // The page is built once per opening (the token inside it is refreshed by the timer above).
   const source = useMemo(() => {
     if (!open || !token) return null;
@@ -76,7 +77,7 @@ export function ShotMapSheet({ open, onClose, onUse, projectId, model }: { open:
         {source ? <WV ref={web} source={source} originWhitelist={["*"]} onMessage={onMessage} javaScriptEnabled domStorageEnabled allowsInlineMediaPlayback mediaPlaybackRequiresUserAction={false} style={{ flex: 1, backgroundColor: "transparent" }} bounces={false} /> : <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><ActivityIndicator color={t.accent} /></View>}
         {previs ? null : <AtlasPanel open={atlasOpen} onClose={() => { setAtlasOpen(false); run(`window.dispatchEvent(new CustomEvent("eclipse-atlas",{detail:false}))`); }} />}
       </View>
-      {open && previs ? <PrevisScreen projectId={projectId ?? null} onUse={onUse} onBack={() => setPrevis(false)} /> : null}
+      {open && previs ? <PrevisScreen key={film ?? ""} openFilm={film ?? undefined} projectId={projectId ?? null} onUse={onUse} onBack={() => setPrevis(false)} /> : null}
     </Modal>
   );
 }

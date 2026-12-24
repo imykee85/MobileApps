@@ -124,10 +124,12 @@ export default function VideoStudio() {
   useFloatingAtlas(agentOn && !atlasOpen, () => setAtlasOpen(true));
   const [motionMenu, setMotionMenu] = useState(false);
   const [shotOpen, setShotOpen] = useState(false);
-  const { shotmap: shotParam, name: shotName, prompt: carried, tool: toolParam } = useLocalSearchParams<{ shotmap?: string; name?: string; prompt?: string; tool?: string }>();
+  const { shotmap: shotParam, name: shotName, prompt: carried, tool: toolParam, previs: filmParam } = useLocalSearchParams<{ shotmap?: string; name?: string; prompt?: string; tool?: string; previs?: string }>();
   useEffect(() => { if (toolParam) setSelected(toolParam); }, [toolParam]);
   useEffect(() => { if (carried) setPrompt(carried); }, [carried]);
   useEffect(() => { if (shotParam) setShotOpen(true); }, [shotParam]);
+  const [film, setFilm] = useState<string | null>(null); // the bell opens a Previs film
+  useEffect(() => { if (!filmParam) return; setFilm(String(filmParam)); setShotOpen(true); router.setParams({ previs: undefined }); }, [filmParam, router]);
   const { below } = useAccess();
   const qLabel = (q: string) => { const need = videoTierFor(m, q); return below(need) ? `${q} · ${PLAN_NAME[need]}` : q; };
   const [finaling, setFinaling] = useState<string | null>(null);
@@ -499,8 +501,8 @@ export default function VideoStudio() {
         pics={mc ? (start ? [start] : []) : refs} onPics={(l) => (mc ? setStart(l[l.length - 1] ?? null) : setRefs(l))} picMax={mc ? 1 : Math.max(caps.refMax, 0)}
         clips={vrefs} onClips={setVrefs} clipMax={mc ? caps.refVideoMax || 1 : caps.refVideoMax} sounds={arefs} onSounds={setArefs} soundMax={mc ? 0 : caps.refAudioMax} />
       {vrefs[0] ? <EcloneSheet open={sheet === "eclone"} onClose={() => setSheet("")} sourceId={vrefs[0].id} sourceLabel={vrefs[0].label} pictureIds={refs.filter((r) => r.type === "upload").map((r) => r.id)} onStarted={(id) => { setSelected(id); reload(); }} /> : null}
-      <ShotMapSheet open={shotOpen} onClose={() => setShotOpen(false)} projectId={current?.id} model={shotParam ? { id: String(shotParam), name: String(shotName ?? "Model") } : null} onUse={(u: ShotUse) => {
-        setShotOpen(false); setMid("seedance_2_5"); setStart(null); setEnd(null); setMotion(null);
+      <ShotMapSheet open={shotOpen} onClose={() => { setShotOpen(false); setFilm(null); }} film={film} projectId={current?.id} model={shotParam ? { id: String(shotParam), name: String(shotName ?? "Model") } : null} onUse={(u: ShotUse) => {
+        setShotOpen(false); setFilm(null); setMid("seedance_2_5"); setStart(null); setEnd(null); setMotion(null);
         setRefs(u.refs.slice(0, 8).map((r) => ({ type: r.type, id: r.id, label: r.label ?? "Picture", url: r.url.startsWith("/") ? `${API_URL}${r.url}` : r.url })));
         setVrefs([{ type: "render", id: u.guide.id, label: "ShotMap guide", url: "", sec: u.guide.seconds }]);
         if (u.aspect) setRatio(u.aspect);

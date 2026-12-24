@@ -31,7 +31,8 @@ import { getAgentChoice, getHost, ownChatChanged, setHost, type Attach, type Att
 import { API_URL } from "@/lib/config";
 import type { Source } from "@/lib/device-pick";
 import { useDraftText } from "@/lib/draft";
-import { PREVIS_ASPECTS, PREVIS_MODELS, fileName, modelFrom, previsName, sceneFile, sheetPage, type PrevisAspect, type PrevisFilm, type PrevisId, type PrevisRow, type PrevisScene } from "@/lib/previs";
+import { fmtCredits } from "@/lib/credit-units";
+import { GPUS, PREVIS_ASPECTS, PREVIS_MODELS, fileName, gpuName, modelFrom, previsName, readGpu, sceneFile, sheetPage, shown, type GpuId, type PrevisAspect, type PrevisFilm, type PrevisId, type PrevisRow, type PrevisScene } from "@/lib/previs";
 import { save } from "@/lib/save";
 import { vh, vw } from "@/lib/scale";
 import { useDictation } from "@/lib/use-dictation";
@@ -102,19 +103,38 @@ function SceneClip({ film, scene, take, ratio, locked, onSave, onSend }: { film:
     </View>
   );
 }
+/** A Previs 4 scene before it is filmed: its start, middle and end, and the button that films it. */
+function SceneDraft({ film, scene, id, ratio, locked, label, onOpen, onFilm }: { film: string; scene: PrevisScene; id: string; ratio: number; locked: boolean; label: string; onOpen: (uri: string, name: string) => void; onFilm: () => void }) {
+  const t = useTheme();
+  const headers = useAuthHeaders();
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={{ flexDirection: "row", gap: 6 }}>
+        {([0, 1, 2] as const).map((k) => {
+          const uri = `${API_URL}${sceneFile(film, scene.id, id, k)}`, name = `${scene.title}, ${["start", "middle", "end"][k]}`;
+          return <Pressable key={k} accessibilityRole="imagebutton" accessibilityLabel={name} onPress={() => onOpen(uri, name)} style={{ flex: 1, aspectRatio: ratio, borderRadius: 10, overflow: "hidden", backgroundColor: "#0b0b0c" }}>{headers ? <Image source={{ uri, headers }} cachePolicy="disk" contentFit="cover" style={{ width: "100%", height: "100%" }} /> : null}</Pressable>;
+        })}
+      </View>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <Text numberOfLines={1} style={{ flex: 1, color: t.fg, fontSize: 16, fontWeight: "600" }}>{scene.title}</Text>
+        <Pressable accessibilityRole="button" disabled={locked} onPress={onFilm} style={{ height: 38, borderRadius: 19, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, paddingHorizontal: 14, justifyContent: "center", opacity: locked ? 0.4 : 1 }}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{label}</Text></Pressable>
+      </View>
+    </View>
+  );
+}
 function Player({ uri }: { uri: string }) {
   const player = useVideoPlayer(uri, (p) => { p.loop = true; p.play(); });
   return <VideoView player={player} style={{ flex: 1 }} nativeControls contentFit="contain" />;
 }
 
-export function PrevisScreen({ projectId, onUse, onBack }: { projectId: string | null; onUse: (u: ShotUse) => void; onBack: () => void }) {
+export function PrevisScreen({ projectId, openFilm, onUse, onBack }: { /** Opens this film (from the bell). */ openFilm?: string; projectId: string | null; onUse: (u: ShotUse) => void; onBack: () => void }) {
   const t = useTheme();
   const [atlasSaved, setAtlasSaved] = useDraftText("previs-atlas"); // switched on once, he stays on
   const atlasOn = atlasSaved === "1";
   const [atlasOpen, setAtlasOpen] = useState(false);
   return (
     <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: t.bg }}>
-      <ScaleView insets><Chat projectId={projectId} onUse={onUse} onBack={onBack} atlasOn={atlasOn} setAtlas={(on) => { setAtlasSaved(on ? "1" : ""); if (!on) setAtlasOpen(false); }} /></ScaleView>
+      <ScaleView insets><Chat projectId={projectId} openFilm={openFilm} onUse={onUse} onBack={onBack} atlasOn={atlasOn} setAtlas={(on) => { setAtlasSaved(on ? "1" : ""); if (!on) setAtlasOpen(false); }} /></ScaleView>
       <FloatingFigure on={atlasOn && !atlasOpen} press={() => setAtlasOpen(true)} />
       <AtlasPanel open={atlasOpen} onClose={() => setAtlasOpen(false)} />
       <RightsGateHost />
@@ -123,7 +143,7 @@ export function PrevisScreen({ projectId, onUse, onBack }: { projectId: string |
   );
 }
 
-function Chat({ projectId, onUse, onBack, atlasOn, setAtlas }: { projectId: string | null; onUse: (u: ShotUse) => void; onBack: () => void; atlasOn: boolean; setAtlas: (on: boolean) => void }) {
+function Chat({ projectId, openFilm, onUse, onBack, atlasOn, setAtlas }: { openFilm?: string; projectId: string | null; onUse: (u: ShotUse) => void; onBack: () => void; atlasOn: boolean; setAtlas: (on: boolean) => void }) {
   const t = useTheme();
   const api = useApi();
   const headers = useAuthHeaders();
@@ -135,6 +155,9 @@ function Chat({ projectId, onUse, onBack, atlasOn, setAtlas }: { projectId: stri
   const [text, setText] = useDraftText("previs");
   const [aspect, setAspect] = useState<PrevisAspect>("16:9");
   const [model, setModel] = useState<PrevisId>("");
+  const [gpu, setGpu] = useState<GpuId>("l40s"); // Previs 4 only
+  const [four, setFour] = useState(true); // whether Previs 4 can be used here
+  const [plan, setPlan] = useState(""); // the scene whose plan is open on the storyboard
   const [picked, setPicked] = useState<PicPick[]>([]);
   const [clip, setClip] = useState<Clip | null>(null);
   const [docs, setDocs] = useState<Doc[]>([]);
@@ -149,6 +172,7 @@ function Chat({ projectId, onUse, onBack, atlasOn, setAtlas }: { projectId: stri
   const live = useRef(true);
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const stay = useRef(false); // opening a plan makes the page longer: it stays where it is
   const clipAt = useRef<Record<string, number>>({}); // where each scene's newest video sits in the chat
   const mic = useDictation(text, setText, setError);
 
@@ -171,12 +195,15 @@ function Chat({ projectId, onUse, onBack, atlasOn, setAtlas }: { projectId: stri
     return () => clearTimeout(id);
   }, [working, film, show, api]);
 
-  const listFilms = useCallback(() => { api.get<{ films?: PrevisRow[] }>(`/api/previs?project=${encodeURIComponent(projectId ?? "")}`).then((r) => { if (live.current) setFilms(r.films ?? []); }).catch(() => { if (live.current) setFilms((l) => l ?? []); }); }, [api, projectId]);
+  const listFilms = useCallback(() => { api.get<{ films?: PrevisRow[]; four?: boolean }>(`/api/previs?project=${encodeURIComponent(projectId ?? "")}`).then((r) => { if (!live.current) return; setFilms(r.films ?? []); if (typeof r.four === "boolean") setFour(r.four); }).catch(() => { if (live.current) setFilms((l) => l ?? []); }); }, [api, projectId]);
+  useEffect(listFilms, [listFilms]);
   async function open(id: string) {
     setError(""); setPanel(null); if (id === film?.id) return;
     openId.current = id; clipAt.current = {};
     try { show(await api.get<PrevisFilm>(`/api/previs/${id}`)); } catch (e) { openId.current = film?.id ?? null; setError(errText(e)); }
   }
+  const wanted = useRef(openFilm);
+  useEffect(() => { const id = wanted.current; wanted.current = undefined; if (id) void open(id); }); // once, when it opens
   /** Small things that need no answer from Atlas: Stop, the aspect ratio, the model, saving. */
   async function tell(body: Record<string, unknown>) { if (!film) return; setError(""); try { show(await api.post<PrevisFilm>(`/api/previs/${film.id}`, body)); } catch (e) { setError(errText(e)); } }
   /** A new chat: what was made stays in History, and work under way there carries on. */
@@ -206,9 +233,9 @@ function Chat({ projectId, onUse, onBack, atlasOn, setAtlas }: { projectId: stri
     try {
       const stills = video ? await stillsOf(api, video.id).catch(() => []) : [];
       if (video && !stills.length) throw new Error("That video could not be read.");
-      const f = film ?? (await api.post<PrevisFilm>("/api/previs", { project: projectId, name: words.slice(0, 40), aspect, model: next }));
+      const f = film ?? (await api.post<PrevisFilm>("/api/previs", { project: projectId, name: words.slice(0, 40), aspect, model: next, gpu }));
       if (!film) { openId.current = f.id; if (live.current) setFilm(f); }
-      show(await api.post<PrevisFilm>(`/api/previs/${f.id}`, { text: words, model: next, effort: getAgentChoice().effort, stills, clip: video?.name, docs: papers, refs: pics.map((p) => ({ type: p.type, id: p.id, label: p.label })), open: f.chat.findLast((l) => l.scene)?.scene }));
+      show(await api.post<PrevisFilm>(`/api/previs/${f.id}`, { text: words, model: next, gpu: f.gpu ?? gpu, effort: getAgentChoice().effort, stills, clip: video?.name, docs: papers, refs: pics.map((p) => ({ type: p.type, id: p.id, label: p.label })), open: f.chat.findLast((l) => l.scene)?.scene }));
     } catch (e) {
       if (!live.current) return;
       if (was) openId.current = was;
@@ -216,6 +243,12 @@ function Chat({ projectId, onUse, onBack, atlasOn, setAtlas }: { projectId: stri
     } finally { if (live.current) setSending(null); }
   }
 
+  const cards = !!PREVIS_MODELS.find((m) => m.id === (film?.model ?? model))?.cards, chosenGpu = readGpu(film?.gpu ?? gpu);
+  const waiting = film?.scenes.filter((s) => s.draft) ?? [];
+  const priceOf = (l: PrevisScene[]) => l.reduce((n, s) => n + (s.draft?.credits ?? 0), 0);
+  /** The person's yes: films these scenes for the price on the button. */
+  const shoot = (l: PrevisScene[]) => void tell({ action: "film", scenes: l.map((s) => s.id), credits: priceOf(l) });
+  const priced = (label: string, l: PrevisScene[]) => (priceOf(l) ? `${label} · ${fmtCredits(priceOf(l))} credits` : label);
   const chat = [...(film?.chat ?? []), ...(sending ? [{ role: "me" as const, text: sending.text, pics: sending.pics.length ? sending.pics : undefined, clip: sending.clip, docs: sending.docs, scene: undefined, take: undefined, shots: undefined }] : [])];
 
   // Atlas runs this chat and his panel as one: what is said in either is the same conversation. ShotMap's own Atlas comes back when this screen closes.
@@ -237,7 +270,7 @@ function Chat({ projectId, onUse, onBack, atlasOn, setAtlas }: { projectId: stri
       stop: () => void tell({ action: "stop" }),
       fresh,
     }),
-    context: () => ({ prompt: text, message: error || undefined, pictures: picked.map((p) => ({ type: p.type, id: p.id, role: "reference", url: p.url })), settings: [`Tab: ShotMap, Previs (a conversation that plans and builds a film scene by scene). Model: ${previsName(film?.model ?? model)}. Aspect ratio ${film?.aspect ?? aspect}`, ...(film?.scenes.map((s, i) => `Scene ${i + 1}: ${s.title}, ${s.seconds} s, ${s.take ? "built" : "not built"}`) ?? [])] }),
+    context: () => ({ prompt: text, message: error || undefined, pictures: picked.map((p) => ({ type: p.type, id: p.id, role: "reference", url: p.url })), settings: [`Tab: ShotMap, Previs (a conversation that plans and builds a film scene by scene). Model: ${previsName(film?.model ?? model)}${cards ? `, drawn on the ${gpuName(chosenGpu)}` : ""}. Aspect ratio ${film?.aspect ?? aspect}`, ...(film?.scenes.map((s, i) => `Scene ${i + 1}: ${s.title}, ${s.seconds} s, ${s.draft ? "pictures ready, waiting for Film it" : s.take ? "built" : "not built"}`) ?? [])] }),
     setPrompt: setText,
     generate: async (o) => { const w = (o.prompt ?? text).trim(); if (!w) return "Write a message first."; if (locked) return "Previs is still working on the last message."; void talk(w); return ""; },
   };
@@ -277,23 +310,29 @@ function Chat({ projectId, onUse, onBack, atlasOn, setAtlas }: { projectId: stri
       </View>
 
       <View style={{ flex: 1, paddingBottom: kb }}>
-        <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ padding: SIDE, paddingBottom: 30, gap: 16, flexGrow: 1 }} onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ padding: SIDE, paddingBottom: 30, gap: 16, flexGrow: 1 }} onContentSizeChange={() => { if (stay.current) { stay.current = false; return; } scroll.current?.scrollToEnd({ animated: true }); }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           {chat.map((l, i) => {
             const s = l.scene ? film?.scenes.find((x) => x.id === l.scene) : undefined;
             if (l.shots) return i === lastShots && film ? (
               <View key={i} style={{ gap: 12, alignItems: "flex-start" }}>
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-                  {film.scenes.map((x, n) => (
-                    <Pressable key={x.id} disabled={!x.take} accessibilityLabel={`Scene ${n + 1}: ${x.title}`} onPress={() => { const y = clipAt.current[x.id]; if (y !== undefined) scroll.current?.scrollTo({ y: Math.max(0, y - 12), animated: true }); }} style={{ width: card, gap: 5, padding: 8, borderRadius: 14, borderWidth: 1, borderColor: t.line, backgroundColor: t.card }}>
+                  {film.scenes.map((x, n) => {
+                    const pic = shown(x), isOpen = !pic && plan === x.id, mine = pic ? undefined : film.refs[Math.min(n, film.refs.length - 1)]; // one that is not built opens its plan
+                    return (
+                    <Pressable key={x.id} accessibilityLabel={`Scene ${n + 1}: ${x.title}`} accessibilityState={pic ? undefined : { expanded: isOpen }} onPress={() => { if (!pic) { stay.current = true; setPlan(isOpen ? "" : x.id); return; } const y = clipAt.current[x.id]; if (y !== undefined) scroll.current?.scrollTo({ y: Math.max(0, y - 12), animated: true }); }} style={{ width: isOpen ? "100%" : card, gap: 5, padding: 8, borderRadius: 14, borderWidth: 1, borderColor: t.line, backgroundColor: t.card }}>
                       <View style={{ width: "100%", aspectRatio: ratio, borderRadius: 8, overflow: "hidden", backgroundColor: t.input, alignItems: "center", justifyContent: "center" }}>
-                        {x.take && headers ? <Image source={{ uri: `${API_URL}${sceneFile(film.id, x.id, x.take, 1)}`, headers }} cachePolicy="disk" contentFit="cover" style={{ width: "100%", height: "100%" }} /> : x.take ? null : <Text style={{ color: t.muted2, fontSize: 14 }}>Not built</Text>}
+                        {pic && headers ? <Image source={{ uri: `${API_URL}${sceneFile(film.id, x.id, pic, 1)}`, headers }} cachePolicy="disk" contentFit="cover" style={{ width: "100%", height: "100%" }} />
+                          : mine && headers ? <><Image source={picSource(mine)} cachePolicy="disk" contentFit="cover" style={{ width: "100%", height: "100%" }} /><View style={{ position: "absolute", left: 6, bottom: 6, paddingVertical: 2, paddingHorizontal: 7, borderRadius: 6, backgroundColor: "rgba(0,0,0,0.65)" }}><Text style={{ color: "#fff", fontSize: 13 }}>Your picture</Text></View></>
+                          : pic || mine ? null : <Text style={{ color: t.muted, fontSize: 14, textAlign: "center", padding: 8 }}>The picture comes when it is built</Text>}
                       </View>
                       <Text numberOfLines={2} style={{ color: t.fg, fontSize: 16, fontWeight: "600" }}>{`${n + 1}. ${x.title}`}</Text>
-                      <Text numberOfLines={2} style={{ color: t.muted, fontSize: 14 }}>{`${x.seconds} s · ${x.camera}`}</Text>
+                      <Text numberOfLines={isOpen ? undefined : 2} style={{ color: t.muted, fontSize: 14, lineHeight: 20 }}>{`${x.seconds} s · ${x.camera}`}</Text>
+                      {isOpen && x.action ? <Text style={{ color: t.fg, fontSize: 16, lineHeight: 23 }}>{x.action}</Text> : null}
                     </Pressable>
-                  ))}
+                    );
+                  })}
                 </View>
-                {film.scenes.some((x) => x.take) ? pill("Save storyboard", () => void saveSheet(), sheet ? <ActivityIndicator size="small" color={t.fg} /> : <Download size={15} color={t.fg} />) : null}
+                {film.scenes.some((x) => shown(x)) ? pill("Save storyboard", () => void saveSheet(), sheet ? <ActivityIndicator size="small" color={t.fg} /> : <Download size={15} color={t.fg} />) : null}
               </View>
             ) : null;
             const body = (
@@ -312,7 +351,8 @@ function Chat({ projectId, onUse, onBack, atlasOn, setAtlas }: { projectId: stri
             return (
               <View key={i} style={{ gap: 10 }} onLayout={s && l.take ? (e) => { clipAt.current[s.id] = e.nativeEvent.layout.y; } : undefined}>
                 {body}
-                {s && l.take && film ? <SceneClip key={l.take} film={film.id} scene={s} take={l.take} ratio={ratio} locked={locked} onSave={() => void tell({ action: "save", scene: s.id, take: l.take })} onSend={() => void tell({ action: "send", scene: s.id, take: l.take })} /> : null}
+                {s && l.take && film && s.draft?.id === l.take ? <SceneDraft film={film.id} scene={s} id={l.take} ratio={ratio} locked={locked} label={priced("Film it", [s])} onOpen={(uri, name) => setViewing({ kind: "picture", uri, headers, name })} onFilm={() => shoot([s])} />
+                  : s && l.take && film ? <SceneClip key={l.take} film={film.id} scene={s} take={l.take} ratio={ratio} locked={locked} onSave={() => void tell({ action: "save", scene: s.id, take: l.take })} onSend={() => void tell({ action: "send", scene: s.id, take: l.take })} /> : null}
               </View>
             );
           })}
@@ -323,7 +363,7 @@ function Chat({ projectId, onUse, onBack, atlasOn, setAtlas }: { projectId: stri
           <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: -28, height: 28 }}><Svg width="100%" height="28"><Defs><LinearGradient id="previs-fade" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={t.bg} stopOpacity="0" /><Stop offset="1" stopColor={t.bg} stopOpacity="1" /></LinearGradient></Defs><Rect width="100%" height="28" fill="url(#previs-fade)" /></Svg></View>
           {error ? <Text accessibilityRole="alert" style={{ color: t.danger, fontSize: 14 }}>{error}</Text> : null}
           {film?.working && !sending ? <View style={{ flexDirection: "row" }}>{pill("Stop", () => void tell({ action: "stop" }))}</View>
-            : !busy && film?.replies.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 10 }}>{film.replies.map((r) => pill(r, () => void talk(r)))}</ScrollView> : null}
+            : !busy && (film?.paused || waiting.length > 1 || film?.replies.length) ? <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 10 }}>{film?.paused ? pill("Carry on", () => void tell({ action: "resume" })) : null}{waiting.length > 1 ? pill(priced(`Film all ${waiting.length} scenes`, waiting), () => shoot(waiting)) : null}{film?.replies.map((r) => pill(r, () => void talk(r)))}</ScrollView> : null}
           <View style={{ gap: 8, paddingTop: 14, paddingRight: 14, paddingBottom: 12, paddingLeft: 18, borderWidth: 1, borderColor: t.line2, borderRadius: 26, backgroundColor: t.box }}>
             {picked.length || clip || docs.length || uploading ? (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, alignItems: "center" }}>
@@ -342,9 +382,14 @@ function Chat({ projectId, onUse, onBack, atlasOn, setAtlas }: { projectId: stri
                 <MenuPick disabled={locked} options={PREVIS_ASPECTS.map((x) => ({ id: x, label: x }))} value={film?.aspect ?? aspect} onChange={(v) => { if (locked) return; if (film) void tell({ action: "set", aspect: v }); else setAspect(v as PrevisAspect); }}>
                   <View accessibilityLabel="Aspect ratio" style={chip}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{film?.aspect ?? aspect}</Text><ChevronDown size={13} color={t.muted} /></View>
                 </MenuPick>
-                <MenuPick disabled={locked} options={PREVIS_MODELS.map((m) => ({ id: m.id || "none", label: m.name }))} value={(film?.model ?? model) || "none"} onChange={(v) => { if (locked) return; const id = (v === "none" ? "" : v) as PrevisId; setModel(id); if (film) void tell({ action: "set", model: id }); }}>
+                <MenuPick disabled={locked} options={PREVIS_MODELS.filter((m) => !m.cards || four || m.id === (film?.model ?? model)).map((m) => ({ id: m.id || "none", label: m.name }))} value={(film?.model ?? model) || "none"} onChange={(v) => { if (locked) return; const id = (v === "none" ? "" : v) as PrevisId; setModel(id); if (film) void tell({ action: "set", model: id }); }}>
                   <View accessibilityLabel="Model" style={chip}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{previsName(film?.model ?? model)}</Text><ChevronDown size={13} color={t.muted} /></View>
                 </MenuPick>
+                {cards ? (
+                  <MenuPick disabled={locked} options={GPUS.map((g) => ({ id: g.id, label: g.name }))} value={chosenGpu} onChange={(v) => { if (locked) return; const g = readGpu(v); setGpu(g); if (film) void tell({ action: "set", gpu: g }); }}>
+                    <View accessibilityLabel="Graphics card" style={chip}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{gpuName(chosenGpu)}</Text><ChevronDown size={13} color={t.muted} /></View>
+                  </MenuPick>
+                ) : null}
                 <AtlasPair on={atlasOn} onSwitch={() => setAtlas(!atlasOn)} />
               </ScrollView>
             </View>

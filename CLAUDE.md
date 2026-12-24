@@ -49,3 +49,5 @@ Expo SDK 58 / React Native app for Eclipse (the webapp is `imykee85/CosmosLabs-E
 - Answers about history must come from the saved session transcript, searched first.
 
 - 2026-12-24: Motion plays and saves the sound a motion makes itself (`MotionPlayer.tsx`, asks the site's frame for it); 3D models are viewed and sent to ShotMap through the site's lighter copy (`?view=1`), downloads use the original; Previs videos play with sound. Needs an iOS build ("Push build").
+
+- 2026-12-24: Previs 4 in the app, the same as the webapp: the model and its graphics card chip (L40S, RTX PRO 6000), three pictures with "Film it" and its price, "Film all", "Carry on" when a film stopped half-way, the storyboard's plan opens on tap and shows the person's own picture until a scene is built. The bell and phone alerts open the film (`/generate?previs=<id>` becomes `/video?previs=<id>` in `appPath`; `ShotMapSheet` takes `film`). SECRET as before; only the two card names may be shown. Not seen on a phone. Needs an iOS build ("Push build").

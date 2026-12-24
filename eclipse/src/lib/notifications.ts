@@ -16,7 +16,8 @@ export const unreadCount = (items: NotifItem[], invites: Invite[], seen: number)
 
 // The web paths in the list, as the screens they are in the app.
 export function appPath(href: string): string {
-  const p = href.split("?")[0];
+  const p = href.split("?")[0], film = /[?&]previs=([\w-]+)/.exec(href)?.[1];
+  if (film) return `/video?previs=${film}`; // the bell opens the film itself
   const map: Record<string, string> = { "/dashboard": "/", "/create": "/image", "/generate": "/video", "/voice": "/audio", "/connect": "/core", "/project": "/create" };
   return map[p] ?? p;
 }
