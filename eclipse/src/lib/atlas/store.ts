@@ -16,7 +16,10 @@ export type Msg = { id: string; role: "user" | "agent"; text: string; actions?: 
 export type Past = { id: string; at: number; title: string; messages: Msg[] };
 export type ControlPatch = { model?: string; ratio?: string; count?: number; quality?: string; duration?: number; sound?: boolean; fixed_seed?: boolean; prompt?: string } & Record<string, unknown>;
 export type HostPicture = { type: "upload" | "render"; id: string; role?: string; url?: string };
+/** A screen whose own conversation IS the Atlas chat (Previs): his panel shows it and what is typed in either goes to the screen. */
+export type OwnChat = { messages: Msg[]; busy: boolean; send: (text: string, atts: Attach[], docs: AttachedDoc[]) => void; stop: () => void; fresh: () => void };
 export type Host = {
+  own?: () => OwnChat;
   page: "studio" | "video" | "voice" | "design" | "shotmap" | "treatment" | "prompts" | "core" | "canvas" | "editor";
   context: () => { prompt: string; ratio?: string; qty?: number; model?: string; ingredients?: number; settings?: string[]; message?: string; screen?: string[]; tools?: string[]; pictures?: HostPicture[]; videos?: { id: string; label: string; role: string }[] };
   // The pictures the "Using" row shows, read on their own so no other part of the context can stop them from showing.
@@ -116,6 +119,9 @@ async function load() {
 
 export function setHost(h: Host | null) { host = h; emit(); }
 export const getHost = () => host;
+const ownChat = (): OwnChat | undefined => (choice.agent === "Atlas" ? host?.own?.() : undefined);
+/** The screen's own conversation changed: an open panel shows it. */
+export const ownChatChanged = () => emit();
 export function useAtlasHost(h: Host | null) {
   const ref = useRef(h);
   ref.current = h;
@@ -219,11 +225,13 @@ export const atlas: Record<string, any> & { send: (raw: string, atts?: Attach[],
   send(raw: string, atts: Attach[] = [], docs: AttachedDoc[] = []) {
     const text = raw.trim();
     if (!text) return;
+    const own = ownChat();
+    if (own) { own.send(text, atts, docs); return; }
     if (busy) { add({ role: "agent", text: "Still answering your last message. Press Stop to cancel it, or wait a moment.", note: true, error: true }); return; }
     add({ role: "user", text, ...(atts.length ? { attach: atts } : {}), ...(docs.length ? { docs: docs.map((d) => ({ name: d.name, text: d.text })) } : {}) });
     void ask(atts, docs);
   },
-  stop() { stopFlag = true; busy = false; SecureStore.deleteItemAsync(RUN_KEY).catch(() => {}); if (runId && api) void api.post(`/api/agent/runs/${runId}`, { action: "stop" }).catch(() => {}); add({ role: "agent", text: "Stopped.", note: true }); },
+  stop() { const own = ownChat(); if (own) { own.stop(); return; } stopFlag = true; busy = false; SecureStore.deleteItemAsync(RUN_KEY).catch(() => {}); if (runId && api) void api.post(`/api/agent/runs/${runId}`, { action: "stop" }).catch(() => {}); add({ role: "agent", text: "Stopped.", note: true }); },
   retry(msgId: string) {
     if (busy) return;
     const at = messages.findIndex((m) => m.id === msgId);
@@ -243,7 +251,7 @@ export const atlas: Record<string, any> & { send: (raw: string, atts?: Attach[],
     setMsgs([...messages.slice(0, at), { ...keep, text }]);
     void ask(attsOf(keep));
   },
-  newChat() { if (busy) return; archive(); setMsgs([]); },
+  newChat() { const own = ownChat(); if (own) { own.fresh(); return; } if (busy) return; archive(); setMsgs([]); },
   openPast(id: string) { if (busy) return; const hit = past.find((c) => c.id === id); if (!hit) return; const rest = past.filter((c) => c.id !== id); past = rest; archive(); setMsgs(hit.messages); setPast(past.filter((c) => c.id !== id)); },
   deletePast(id: string) { setPast(past.filter((c) => c.id !== id)); },
   async applyProposal(msgId: string, andGenerate: boolean) {
@@ -321,5 +329,6 @@ export function useAtlas(a: Api) {
   api = a;
   const [, tick] = useState(0);
   useEffect(() => { const f = () => tick((n) => n + 1); subs.add(f); void load(); return () => { subs.delete(f); }; }, []);
-  return { messages, past, busy, host };
+  const own = ownChat();
+  return { messages: own?.messages ?? messages, past, busy: own?.busy ?? busy, host, own: !!own };
 }

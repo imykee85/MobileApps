@@ -28,6 +28,11 @@ const plug = { name: "stubs", setup(b) {
     (window as any).__aRun = async (id: string, tool: string, params: any) => { let why = "That tool isn't on this screen."; try { if (host && host.runTool) why = await host.runTool(tool, params || {}); } catch { why = "That did not work."; } post({ k: "tres", id, why: why || "" }); };
     export const useAgentHost = (h: any) => { host = h; if (!timer) { timer = setInterval(send, 900); send(); } };
     export default {};`));
+  // Previs is the app's own screen (src/components/PrevisScreen.tsx): its card on ShotMap's start page opens that.
+  b.onResolve({ filter: /code\/CodeStudio$/ }, () => ({ path: "previs", namespace: "stub4" }));
+  b.onLoad({ filter: /.*/, namespace: "stub4" }, () => stub(`
+    import { useEffect } from "react";
+    export default function Previs({ onBack }: any) { useEffect(() => { (window as any).ReactNativeWebView?.postMessage(JSON.stringify({ k: "previs" })); onBack(); }, []); return null; }`));
   b.onResolve({ filter: /design\/AtlasChip$/ }, () => ({ path: "atlaschip", namespace: "stub3" }));
   b.onLoad({ filter: /.*/, namespace: "stub3" }, () => stub(`
     import { useEffect, useState } from "react";

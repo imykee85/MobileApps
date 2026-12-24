@@ -28,8 +28,10 @@ export function RightsGateHost() {
   const t = useTheme();
   const [pending, setPending] = useState<Ask | null>(null);
   useEffect(() => {
+    // A screen shown in its own window (Previs) carries a second host, because the phone cannot open this one behind that window. The newest one answers; the earlier one comes back after it.
+    const before = open;
     open = (resolve) => setPending(() => resolve);
-    return () => { open = null; };
+    return () => { open = before; };
   }, []);
   function answer(agreed: boolean) {
     const r = pending;

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { SHOT_CSS, SHOT_JS } from "@/generated/shot-page";
 import { AtlasPanel } from "@/components/AtlasPanel";
+import { PrevisScreen } from "@/components/PrevisScreen";
 import { useApi } from "@/lib/api";
 import { getHost, setHost, type ControlPatch, type Host } from "@/lib/atlas/store";
 import { getLocalModel } from "@/lib/local-model";
@@ -25,6 +26,7 @@ export function ShotMapSheet({ open, onClose, onUse, projectId, model }: { open:
   const insets = useSafeAreaInsets();
   const [token, setToken] = useState<string | null>(null);
   const [atlasOpen, setAtlasOpen] = useState(false);
+  const [previs, setPrevis] = useState(false); // the Previs card on the start page opens the app's own Previs screen over this one
   const ctx = useRef<WebCtx>({ prompt: "", settings: [], screen: [] });
   const opts = useRef<string[]>([]);
   const waits = useRef(new Map<string, (r: { set: string[]; refused: string[] }) => void>());
@@ -33,7 +35,7 @@ export function ShotMapSheet({ open, onClose, onUse, projectId, model }: { open:
   const run = (js: string) => web.current?.injectJavaScript(`${js};true;`);
   // While ShotMap is open, Atlas works on ShotMap: what the editor reports is his context, and what he proposes is applied inside the editor. The screen's own host comes back on close.
   useEffect(() => {
-    if (!open) { setAtlasOpen(false); return; }
+    if (!open) { setAtlasOpen(false); setPrevis(false); return; }
     const prev = getHost();
     const h: Host = webHost("shotmap", run, refs, "ShotMap", "ShotMap makes the guide video when you press Use video.");
     setHost(h);
@@ -61,6 +63,7 @@ export function ShotMapSheet({ open, onClose, onUse, projectId, model }: { open:
     try {
       const m = JSON.parse(e.nativeEvent.data) as { k: string; u?: ShotUse; ctx?: typeof ctx.current; options?: string[]; id?: string; r?: { set: string[]; refused: string[] }; on?: boolean; name?: string; data?: string };
       if (m.k === "close") onClose();
+      else if (m.k === "previs") { setAtlasOpen(false); setPrevis(true); }
       else if (webSave(apiRef.current, m)) { /* saved on the phone */ }
       else if (m.k === "use" && m.u) onUse(m.u);
       else if (onWebMessage(m as never, refs)) { /* context, applied settings and tool answers */ }
@@ -71,8 +74,9 @@ export function ShotMapSheet({ open, onClose, onUse, projectId, model }: { open:
     <Modal visible={open} animationType="slide" onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top, paddingBottom: insets.bottom }}>
         {source ? <WV ref={web} source={source} originWhitelist={["*"]} onMessage={onMessage} javaScriptEnabled domStorageEnabled allowsInlineMediaPlayback mediaPlaybackRequiresUserAction={false} style={{ flex: 1, backgroundColor: "transparent" }} bounces={false} /> : <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><ActivityIndicator color={t.accent} /></View>}
-        <AtlasPanel open={atlasOpen} onClose={() => { setAtlasOpen(false); run(`window.dispatchEvent(new CustomEvent("eclipse-atlas",{detail:false}))`); }} />
+        {previs ? null : <AtlasPanel open={atlasOpen} onClose={() => { setAtlasOpen(false); run(`window.dispatchEvent(new CustomEvent("eclipse-atlas",{detail:false}))`); }} />}
       </View>
+      {open && previs ? <PrevisScreen projectId={projectId ?? null} onUse={onUse} onBack={() => setPrevis(false)} /> : null}
     </Modal>
   );
 }

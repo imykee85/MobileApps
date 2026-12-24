@@ -16,7 +16,7 @@ export const Alert = {
 export function AlertHost() {
   const t = useTheme();
   const [req, setReq] = useState<Req | null>(null);
-  useEffect(() => { show = setReq; return () => { show = null; }; }, []);
+  useEffect(() => { const before = show; show = setReq; return () => { show = before; }; }, []); // the newest host answers, like RightsGate
   const close = (b?: Button) => { setReq(null); b?.onPress?.(); };
   const cancel = req?.buttons.find((b) => b.style === "cancel");
   return (

@@ -9,6 +9,10 @@ const SIZE = 64;
 // (it stays where you leave it for this visit), tap it to open the Atlas panel.
 export function FloatingAtlas() {
   const { on, press } = useFloatState();
+  return <FloatingFigure on={on} press={press} />;
+}
+/** The figure itself, for a screen that is shown in its own window (Previs), where the one above the tabs cannot reach. */
+export function FloatingFigure({ on, press }: { on: boolean; press: () => void }) {
   const insets = useSafeAreaInsets();
   const pressRef = useRef(press);
   pressRef.current = press;

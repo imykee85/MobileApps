@@ -1,4 +1,5 @@
 import { PlusMenu } from "@/components/PlusMenu";
+import { RightsGateHost } from "@/components/RightsGate";
 import { AttachTile } from "@/components/AttachTile";
 import { reportTouch } from "@/lib/atlas/look";
 import * as Clipboard from "expo-clipboard";
@@ -217,7 +218,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
   const t = useTheme();
   const api = useApi();
   const pick = usePickPicture();
-  const { messages, past, busy, host } = useAtlas(api);
+  const { messages, past, busy, host, own } = useAtlas(api);
   const [big, setBig] = useState(false);
   const [showPast, setShowPast] = useState(false);
   const [text, setText] = useState("");
@@ -298,13 +299,13 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
                 <AtlasBot size={30} thinking={busy} nod={nod} />
                 <Text style={{ color: t.fg, fontSize: 17, fontWeight: "700", flex: 1 }}>Atlas</Text>
                 <Round label="Open the Atlas manual" onPress={() => Linking.openURL(`${API_URL}/manual/atlas`)}><Text style={{ color: t.muted, fontSize: 19, fontWeight: "700" }}>?</Text></Round>
-                <Round label="Chat history" on={showPast} onPress={() => setShowPast((v) => !v)}><History size={21} color={t.muted} /></Round>
+                {own ? null : <Round label="Chat history" on={showPast} onPress={() => setShowPast((v) => !v)}><History size={21} color={t.muted} /></Round>}
                 <Round label="New chat" off={busy} onPress={() => { atlas.newChat(); setShowPast(false); }}><SquarePen size={20} color={t.muted} /></Round>
                 <Round label={big ? "Make smaller" : "Expand"} onPress={() => setBig((b) => !b)}>{big ? <Minimize2 size={21} color={t.muted} /> : <Maximize2 size={21} color={t.muted} />}</Round>
                 <Round label="Close" onPress={onClose}><X size={22} color={t.muted} /></Round>
               </View>
 
-              {showPast ? (
+              {showPast && !own ? (
                 <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 8 }}>
                   {past.length === 0 ? <Text style={{ color: t.muted, fontSize: 15 }}>No earlier chats yet. Press New chat to keep this one and start another.</Text> : null}
                   {past.map((c) => (
@@ -332,7 +333,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
                   </View>
                   <ScrollView ref={list} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 14, paddingVertical: 10, gap: 8 }} keyboardShouldPersistTaps="handled" onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}>
                     {messages.length === 0 ? <Text style={{ color: t.muted, fontSize: 15 }}>Say hello, or tell me what you want to make.</Text> : null}
-                    {messages.length === 0 ? (
+                    {messages.length === 0 && !own ? (
                       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                         {chips.map((c) => (<Pressable key={c.label} disabled={busy} onPress={() => atlas.send(c.text)} style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 999, paddingHorizontal: 12, height: 34, justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 15 }}>{c.label}</Text></Pressable>))}
                       </View>
@@ -385,7 +386,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
                           </View>
                         ) : null}
                         {m.follow && !busy ? <Pressable onPress={() => atlas.send(m.follow!.text)} style={{ alignSelf: "flex-start", paddingHorizontal: 12, height: 32, justifyContent: "center", borderRadius: 999, borderWidth: 1, borderColor: t.line2 }}><Text style={{ color: t.fg, fontSize: 14 }}>{m.follow.label}</Text></Pressable> : null}
-                        {!busy && !editing && !m.note ? (
+                        {!own && !busy && !editing && !m.note ? (
                           <View style={{ flexDirection: "row", gap: 14, justifyContent: m.role === "user" ? "flex-end" : "flex-start" }}>
                             {act("Copy", <Copy size={14} color={t.muted} />, () => void Clipboard.setStringAsync(m.text))}
                             {m.role === "user" ? act("Edit and resend", <Pencil size={14} color={t.muted} />, () => setEditing({ id: m.id, text: m.text })) : (m.error || at === lastAgent) ? act("Try again", <RotateCcw size={14} color={t.muted} />, () => atlas.retry(m.id)) : null}
@@ -424,6 +425,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
           </View>
         </ScaleView>
         </View>
+        {open ? <RightsGateHost /> : null}{/* inside this window, so the agreement can show over the panel */}
       </Modal>
       <AttachmentViewer item={viewingItem} onClose={() => { setViewing(null); setViewingItem(null); }} />
     </>
