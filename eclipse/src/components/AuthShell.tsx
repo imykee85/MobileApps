@@ -46,7 +46,8 @@ export function AuthShell({ title, subtitle, children, back, photo }: { title: s
           <View style={{ backgroundColor: card, borderRadius: 28, padding: 22, gap: 14, borderWidth: 1, borderColor: t.line, shadowColor: "#000", shadowOpacity: t.mode === "dark" ? 0 : 0.08, shadowRadius: 24, shadowOffset: { width: 0, height: 10 } }}>
             <View style={{ alignItems: "center", gap: 8 }}>
               <Image source={{ uri: `${API_URL}/icon.svg` }} style={{ width: 56, height: 56, borderRadius: 14 }} contentFit="contain" />
-              <Text style={{ color: t.fg, fontSize: pt(34), fontWeight: "700", letterSpacing: -0.6, textTransform: "lowercase" }}>{title}</Text>
+              {/* the same size as the web app's login heading (.auth-card h1); naming the font keeps AppText from snapping it */}
+              <Text style={{ color: t.fg, fontFamily: "Inter_700Bold", fontSize: 32, lineHeight: 39, letterSpacing: -0.64, textAlign: "center", textTransform: "lowercase" }}>{title}</Text>
               <Text style={{ color: t.muted, fontSize: pt(13), textAlign: "center", lineHeight: pt(18) }}>{subtitle}</Text>
             </View>
             {children}
