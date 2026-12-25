@@ -2,6 +2,7 @@ import { Image } from "expo-image";
 import { Clock, RotateCcw, Trash2, X } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
 import { Modal, Pressable, View } from "react-native";
+import { GlassTabs } from "@/components/GlassTabs";
 import { Text } from "@/components/AppText";
 import { AudioRow } from "@/components/AudioRow";
 import { LoopClip } from "@/components/LoopClip";
@@ -102,11 +103,7 @@ export function BinView({ query, projects, onChanged, initialSection, projectFil
   return (
     <View style={{ gap: 14 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        {(["projects", "media"] as const).map((k) => (
-          <Pressable key={k} onPress={() => setSection(k)} style={{ height: 34, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: section === k ? t.accent : t.line2, backgroundColor: section === k ? t.active : "transparent", alignItems: "center", justifyContent: "center" }}>
-            <Text style={{ color: section === k ? t.fg : t.muted, fontSize: 14, fontWeight: "500" }}>{k === "projects" ? "Projects" : "Media"}</Text>
-          </Pressable>
-        ))}
+        <GlassTabs value={section} onChange={setSection} height={32} items={[{ id: "projects", label: "Projects" }, { id: "media", label: "Media" }]} />
         <View style={{ flex: 1 }} />
         <Pressable onPress={() => setEmptying(true)} style={{ height: 34, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: "rgba(255,107,107,0.4)", flexDirection: "row", alignItems: "center", gap: 6 }}>
           <Trash2 size={14} color={t.danger} /><Text style={{ color: t.danger, fontSize: 14, fontWeight: "500" }}>Empty bin</Text>

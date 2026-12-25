@@ -1,4 +1,5 @@
 import Svg, { Polygon } from "react-native-svg";
+import { GlassTabs } from "@/components/GlassTabs";
 import { iap } from "@/lib/purchases";
 import { useOrganization, useOrganizationList, useUser } from "@clerk/expo";
 import * as Clipboard from "expo-clipboard";
@@ -7,7 +8,7 @@ import { pickFromDevice } from "@/lib/device-pick";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Check, ChevronDown, Copy, CreditCard, Inbox, KeyRound, Lock, Plus, Trash2, TriangleAlert, Users, Zap } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
-import { Image as RNImage, Pressable, ScrollView, Switch, View } from "react-native";
+import { Image as RNImage, Pressable, Switch, View } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { ListRow, Sheet } from "@/components/kit";
 import { MenuPick } from "@/components/MenuPick";
@@ -39,13 +40,7 @@ export default function Settings() {
   return (
     <Page title="Settings" account>
       <Text style={{ color: t.muted, fontSize: 16, lineHeight: 24, marginTop: 0 }}>Manage your profile, billing and team.</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginTop: 11 }} contentContainerStyle={{ gap: 2, padding: 4, borderWidth: 1, borderColor: t.line2, borderRadius: 999, backgroundColor: t.input, flexGrow: 1, justifyContent: "center" }}>
-        {TABS.map((x) => (
-          <Pressable key={x} onPress={() => setTab(x)} style={{ paddingVertical: 10, paddingHorizontal: 16, borderRadius: 999, backgroundColor: tab === x ? t.active : "transparent" }}>
-            <Text style={{ color: tab === x ? t.fg : t.muted, fontSize: 15, fontWeight: "500" }}>{x}</Text>
-          </Pressable>
-        ))}
-      </ScrollView>
+      <GlassTabs grow padX={12} height={40} size={15} value={tab} onChange={setTab} items={TABS.map((x) => ({ id: x, label: x }))} style={{ marginTop: 11 }} />
       <View style={{ gap: 44, marginTop: 12, paddingVertical: 24, paddingHorizontal: 20, borderWidth: 1, borderColor: t.line, borderRadius: 24, backgroundColor: t.card }}>
         {tab === "Profile" ? <Profile /> : tab === "Appearance" ? <Appearance /> : tab === "Billing" ? <Billing /> : tab === "Team" ? <Team /> : <ApiKeys />}
       </View>
@@ -173,11 +168,7 @@ function Appearance() {
       <View style={{ gap: 12 }}>
         <Text style={h2}>Mode</Text>
         <Text style={sub}>System follows your device.</Text>
-        <View style={{ flexDirection: "row", gap: 4, padding: 4, borderWidth: 1, borderColor: t.line2, borderRadius: 999 }}>
-          {([["dark", "Dark"], ["light", "Light"], ["system", "System"]] as const).map(([p, label]) => (
-            <Pressable key={p} onPress={() => setPref(p)} style={{ flex: 1, alignItems: "center", paddingVertical: 11, borderRadius: 999, backgroundColor: pref === p ? t.fg : "transparent" }}><Text style={{ color: pref === p ? t.bg : t.muted, fontSize: 15, fontWeight: "500" }}>{label}</Text></Pressable>
-          ))}
-        </View>
+        <GlassTabs equal height={40} size={15} value={pref} onChange={setPref} items={[{ id: "dark", label: "Dark" }, { id: "light", label: "Light" }, { id: "system", label: "System" }]} />
       </View>
       <View style={{ gap: 12 }}>
         <Text style={h2}>Project folders</Text>

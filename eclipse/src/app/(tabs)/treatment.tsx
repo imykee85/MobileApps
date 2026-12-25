@@ -1,3 +1,4 @@
+import { GlassTabs } from "@/components/GlassTabs";
 import { save } from "@/lib/save";
 import { pickDocsFromSource, type Source } from "@/lib/device-pick";
 import { useFreshKeptLinks } from "@/lib/pick-refresh";
@@ -202,13 +203,7 @@ export default function TreatmentScreen() {
           <Pressable onPress={toPrompts} style={[pill, { paddingHorizontal: 18, backgroundColor: t.accent }]}><Text style={{ color: t.onAccent, fontSize: 14, fontWeight: "500" }}>Prompts</Text><ArrowRight size={15} color={t.onAccent} /></Pressable>
           <Pressable accessibilityLabel="More options" onPress={() => setMore(true)} style={[pill, { width: 40, borderWidth: 1, borderColor: t.line2 }]}><MoreHorizontal size={17} color={t.fg} /></Pressable>
         </View>
-        <View style={{ flexDirection: "row", gap: 4, marginTop: 16, padding: 4, borderWidth: 1, borderColor: t.line2, borderRadius: 18, backgroundColor: t.card }}>
-          {MODES.map((m) => { const I = m.icon; const on = m.id === mode; return (
-            <Pressable key={m.id} onPress={() => setMode(m.id)} style={{ flex: 1, height: 42, borderRadius: 999, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: on ? t.active : "transparent" }}>
-              <I size={17} color={on ? t.fg : t.muted} /><Text style={{ color: on ? t.fg : t.muted, fontSize: 15, fontWeight: "500" }}>{m.label}</Text>
-            </Pressable>
-          ); })}
-        </View>
+        <GlassTabs equal height={42} size={15} value={mode} onChange={setMode} items={MODES.map((m) => { const I = m.icon; return { id: m.id, label: m.label, icon: (c: string) => <I size={17} color={c} /> }; })} style={{ marginTop: 16 }} />
         <Text style={{ color: t.muted, fontSize: 13, marginTop: 12, marginHorizontal: 4 }}>{active.start}</Text>
         <Ai t={t}><Text style={{ color: t.fg, fontSize: 17, lineHeight: 24 }}>{active.greeting}</Text>
           {active.media ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 }}>{MEDIA.map((x) => { const I = x.icon; return <Pressable key={x.label} onPress={() => setPickRole(x.label)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 14, borderWidth: 1, borderColor: t.line2, borderRadius: 999, backgroundColor: t.input }}><I size={14} color={t.fg2} /><Text style={{ color: t.fg2, fontSize: 13, fontWeight: "500" }}>{x.label}</Text></Pressable>; })}</View> : null}

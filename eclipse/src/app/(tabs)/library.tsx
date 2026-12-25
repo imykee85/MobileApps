@@ -1,9 +1,10 @@
+import { GlassTabs } from "@/components/GlassTabs";
 import { save } from "@/lib/save";
 import { useRouter } from "expo-router";
 import { Box, Clapperboard, Download, FolderOpen, Search } from "lucide-react-native";
 import { Image } from "expo-image";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { AudioRow } from "@/components/AudioRow";
 import { LoopClip } from "@/components/LoopClip";
@@ -37,15 +38,8 @@ type Design3D = { id: string; name: string; modelLabel: string; status: string; 
 type MotionRow = { id: string; title: string; aspect: string; versions: number; updatedAt: string; prompt?: string };
 
 function Pills({ items, value, onChange }: { items: readonly (readonly [string, string])[]; value: string; onChange: (v: string) => void }) {
-  const t = useTheme();
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-      {items.map(([id, label]) => (
-        <Pressable key={id} onPress={() => onChange(id)} style={{ paddingVertical: 9, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: value === id ? t.accent : t.line2, backgroundColor: value === id ? `${t.accent}1f` : "transparent" }}>
-          <Text style={{ color: value === id ? t.fg : t.muted, fontSize: 14, fontWeight: "500" }}>{label}</Text>
-        </Pressable>
-      ))}
-    </ScrollView>
+    <GlassTabs value={value} onChange={onChange} padX={14} items={items.map(([id, label]) => ({ id, label }))} />
   );
 }
 
@@ -100,13 +94,7 @@ export default function Library() {
     <Page title="Library" pad={false} onScrollWindow={onWindow}>
       <View style={{ paddingHorizontal: sidePad(), gap: 14 }}>
         <Text style={{ color: t.muted, fontSize: 16, lineHeight: 24 }}>Everything you save from your projects lives here, ready to reuse in the next one.</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, gap: 4, padding: 4, borderWidth: 1, borderColor: t.line2, borderRadius: 999, backgroundColor: t.input }}>
-          {TABS.map((x) => (
-            <Pressable key={x} onPress={() => setTab(x)} style={{ flexGrow: 1, alignItems: "center", paddingVertical: 10, paddingHorizontal: 8, borderRadius: 999, backgroundColor: tab === x ? t.active : "transparent" }}>
-              <Text style={{ color: tab === x ? t.fg : t.muted, fontSize: 14, fontWeight: "500" }}>{x}</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
+        <GlassTabs grow padX={8} height={40} value={tab} onChange={setTab} items={TABS.map((x) => ({ id: x, label: x }))} />
         {tab === "Ingredients" ? <Pills items={ROLES} value={role} onChange={setRole} /> : null}
         {tab === "Design" ? <Pills items={DESIGN} value={design} onChange={setDesign} /> : null}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10, height: 48, paddingHorizontal: 18, borderWidth: 1, borderColor: t.line2, borderRadius: 999, backgroundColor: t.input }}>

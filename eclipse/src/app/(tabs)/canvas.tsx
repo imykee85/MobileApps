@@ -1,3 +1,4 @@
+import { GlassTabs } from "@/components/GlassTabs";
 import { Alert } from "@/components/AppAlert";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Copy, ImageIcon, MoreHorizontal, Pencil, Plus, RotateCcw, Trash2, Workflow } from "lucide-react-native";
@@ -74,11 +75,6 @@ export default function CanvasLibrary() {
   }
   const confirmForever = (m: Meta) => Alert.alert("Delete canvas for good?", `"${m.name}" will be removed and cannot be restored.`, [{ text: "Cancel", style: "cancel" }, { text: "Delete forever", style: "destructive", onPress: () => run(m.id, () => api.del(`/api/canvases/${m.id}`)) }]);
   const patch = (id: string, body: object) => api.patch(`/api/canvases/${id}`, body);
-  const tabBtn = (id: "canvases" | "bin", label: string) => (
-    <Pressable key={id} onPress={() => setTab(id)} style={{ minHeight: 44 / SCALE, justifyContent: "center", paddingHorizontal: 16, borderWidth: 1, borderColor: t.line2, borderRadius: 999, backgroundColor: tab === id ? t.active : "transparent" }}>
-      <Text style={{ color: tab === id ? t.fg : t.muted, fontSize: 15 }}>{label}</Text>
-    </Pressable>
-  );
   if (openId) return <CanvasEditor id={String(openId)} onBack={() => router.replace("/canvas")} />;
   return (
     <Page title="Canvas">
@@ -90,7 +86,7 @@ export default function CanvasLibrary() {
           {busy === "new" ? <ActivityIndicator color={t.onAccent} /> : <Plus size={16} color={t.onAccent} />}<Text style={{ color: t.onAccent, fontSize: 15, fontWeight: "500" }}>New canvas</Text>
         </Pressable>
       </View>
-      <View style={{ flexDirection: "row", gap: 6 }}>{tabBtn("canvases", "Canvases")}{tabBtn("bin", `Recently deleted${binCount > 0 ? ` (${binCount})` : ""}`)}</View>
+      <GlassTabs value={tab} onChange={setTab} height={40} size={15} items={[{ id: "canvases", label: "Canvases" }, { id: "bin", label: `Recently deleted${binCount > 0 ? ` (${binCount})` : ""}` }]} />
       {error ? <Text style={{ color: t.danger, fontSize: 15 }}>{error}</Text> : null}
       {items === null ? <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><ActivityIndicator size="small" color={t.muted} /><Text style={{ color: t.muted, fontSize: 15 }}>Loading your canvases…</Text></View>
         : items.length === 0 ? (

@@ -1,3 +1,4 @@
+import { GlassTabs } from "@/components/GlassTabs";
 import { pt, sidePad, vw , SCALE } from "@/lib/scale";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ChevronLeft, ChevronRight, Clock, Crown, FolderOpen, Info, LayoutGrid, Pencil, Rows3, MoreHorizontal, MoreVertical, Plus, Search, Trash2 , ArrowRight } from "lucide-react-native";
@@ -171,14 +172,7 @@ export default function Dashboard() {
     <Page title="Dashboard">
       <FirstRun onStart={() => router.push("/image")} />
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <View style={{ flexDirection: "row", borderWidth: 1, borderColor: t.line2, borderRadius: 24, padding: 4, height: 48, alignItems: "center" }}>
-          {(["projects", "bin"] as const).map((k) => (
-            <Pressable key={k} onPress={() => setTab(k)} style={{ flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 16, paddingVertical: 9, borderRadius: 999, backgroundColor: tab === k ? t.active : "transparent" }}>
-              {k === "projects" ? <FolderOpen size={15} color={t.fg} /> : <Trash2 size={15} color={t.fg} />}
-              <Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{k === "projects" ? "Projects" : "Bin"}</Text>
-            </Pressable>
-          ))}
-        </View>
+        <GlassTabs value={tab} onChange={setTab} items={[{ id: "projects", label: "Projects", icon: (c) => <FolderOpen size={15} color={c} /> }, { id: "bin", label: "Bin", icon: (c) => <Trash2 size={15} color={c} /> }]} />
         <Pressable onPress={() => setLarge((x) => !x)} style={{ width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}>{large ? <LayoutGrid size={19} color={t.fg} /> : <Rows3 size={19} color={t.fg} />}</Pressable>
         <View style={{ flex: 1 }} />
         <Pressable onPress={() => setNaming(true)} style={{ height: 46, borderRadius: 999, backgroundColor: t.accent, paddingHorizontal: 22, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}>

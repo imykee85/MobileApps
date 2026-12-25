@@ -1,3 +1,4 @@
+import { GlassTabs } from "@/components/GlassTabs";
 import { pickDeviceDocs } from "@/lib/device-pick";
 import { Alert } from "@/components/AppAlert";
 import { AtSign, Music, Play, Plus, Trash2, X } from "lucide-react-native";
@@ -8,7 +9,7 @@ import { AudioRow } from "@/components/AudioRow";
 import { RenderDetails } from "@/components/RenderDetails";
 import { ScaleView } from "@/components/ScaleView";
 import { Page } from "@/components/Shell";
-import { Chip, Sheet, Spinner, Tile } from "@/components/kit";
+import { Sheet, Spinner, Tile } from "@/components/kit";
 import { errText, useApi } from "@/lib/api";
 import { kindOf, uploadAsset, type Picked } from "@/lib/asset-upload";
 import { useRenders } from "@/lib/hooks";
@@ -153,7 +154,7 @@ export default function Assets() {
         </Pressable>
         <TextInput value={find} onChangeText={setFind} placeholder="Find by name or @name" placeholderTextColor={t.placeholder} style={{ flex: 1, height: 46, paddingVertical: 0, paddingHorizontal: 18, borderRadius: 23, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input, color: t.fg, fontSize: 16 }} />
       </View>
-      <View style={{ flexDirection: "row", gap: 8 }}>{TABS.map((x) => <Chip key={x} label={x} active={tab === x} onPress={() => setTab(x)} style={{ flex: 1, minHeight: 44, justifyContent: "center" }} />)}</View>
+      <GlassTabs equal padX={6} height={40} size={15} value={tab} onChange={setTab} items={TABS.map((x) => ({ id: x, label: x }))} />
       {pics === null ? <Spinner /> : empty ? (
         <View style={{ alignItems: "center", gap: 10, marginTop: 24 }}>
           <Text style={{ color: t.fg, fontSize: 22, fontWeight: "700", textAlign: "center" }}>No assets yet</Text>

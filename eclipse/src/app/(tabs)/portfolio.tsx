@@ -5,6 +5,7 @@ import { useVideoPlayer, VideoView } from "expo-video";
 import { Check, Copy, ExternalLink, Link2, Monitor, Moon, Plus, Radio, Smartphone, Sun } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Image, Pressable, View, type ViewStyle } from "react-native";
+import { GlassTabs } from "@/components/GlassTabs";
 import { Text, TextInput } from "@/components/AppText";
 import { Page } from "@/components/Shell";
 import { pickFromDevice } from "@/lib/device-pick";
@@ -161,14 +162,7 @@ export default function Portfolio() {
         {field("ONE LINE ABOUT YOU", d.tagline, "tagline", "Product visuals and short ads for modern brands")}
         <View style={{ gap: 10 }}>
           <Text style={label}>PAGE THEME</Text>
-          <View style={{ flexDirection: "row", alignSelf: "flex-start", gap: 2, padding: 4, borderWidth: 1, borderColor: t.line2, borderRadius: 999, backgroundColor: t.input }} accessibilityRole="radiogroup">
-            {(["dark", "light"] as const).map((m) => (
-              <Pressable key={m} onPress={() => set("theme", m)} accessibilityRole="radio" accessibilityState={{ selected: d.theme === m }} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, backgroundColor: d.theme === m ? t.active : "transparent" }}>
-                {m === "dark" ? <Moon size={14} color={d.theme === m ? t.fg : t.muted} /> : <Sun size={14} color={d.theme === m ? t.fg : t.muted} />}
-                <Text style={{ color: d.theme === m ? t.fg : t.muted, fontSize: 14, fontWeight: "500" }}>{m === "dark" ? "Dark" : "Light"}</Text>
-              </Pressable>
-            ))}
-          </View>
+          <GlassTabs value={d.theme} onChange={(m) => set("theme", m)} height={36} padX={14} items={[{ id: "dark", label: "Dark", icon: (c) => <Moon size={14} color={c} /> }, { id: "light", label: "Light", icon: (c) => <Sun size={14} color={c} /> }]} />
         </View>
       </View>
 
@@ -216,13 +210,7 @@ export default function Portfolio() {
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 14, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: t.line }}>
           {["#ef7b72", "#f0c24b", "#5bc65f"].map((c) => <View key={c} style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: c }} />)}
           <Text numberOfLines={1} style={{ flex: 1, marginHorizontal: 6, paddingVertical: 8, paddingHorizontal: 14, borderWidth: 1, borderColor: t.line2, borderRadius: 999, backgroundColor: t.input, color: t.muted, fontSize: 13, textAlign: "center", overflow: "hidden" }}>{host}/p/{slug}</Text>
-          <View style={{ flexDirection: "row", gap: 2, padding: 4, borderWidth: 1, borderColor: t.line2, borderRadius: 999, backgroundColor: t.input }}>
-            {(["desktop", "phone"] as const).map((k) => (
-              <Pressable key={k} onPress={() => setDevice(k)} accessibilityLabel={k === "desktop" ? "Desktop preview" : "Phone preview"} accessibilityState={{ selected: device === k }} style={{ width: 34, height: 30, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: device === k ? t.active : "transparent" }}>
-                {k === "desktop" ? <Monitor size={15} color={device === k ? t.fg : t.muted} /> : <Smartphone size={15} color={device === k ? t.fg : t.muted} />}
-              </Pressable>
-            ))}
-          </View>
+          <GlassTabs value={device} onChange={setDevice} height={30} padX={10} items={[{ id: "desktop", name: "Desktop preview", icon: (c) => <Monitor size={15} color={c} /> }, { id: "phone", name: "Phone preview", icon: (c) => <Smartphone size={15} color={c} /> }]} />
         </View>
         <View style={{ minHeight: 360, padding: 18, backgroundColor: t.input, borderWidth: t.edge, borderColor: t.line, justifyContent: "center" }}>
           {chosen.length === 0 && !d.headline ? (

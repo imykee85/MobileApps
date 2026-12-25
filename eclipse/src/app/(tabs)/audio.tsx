@@ -1,3 +1,4 @@
+import { GlassTabs } from "@/components/GlassTabs";
 import { useDraftText } from "@/lib/draft";
 import { pickDeviceDocs } from "@/lib/device-pick";
 import { AgentBall } from "@/components/NavIcons";
@@ -249,13 +250,7 @@ export default function AudioStudio() {
   const footer = (
     <View style={{ backgroundColor: t.bg, paddingBottom: 21 }}>
       <View style={{ alignItems: "center", paddingBottom: 8 }}>
-        <View style={{ flexDirection: "row", padding: 3, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
-          {MODES.map((m) => (
-            <Pressable key={m.id} onPress={() => { setMode(m.id); setError(""); }} style={{ paddingVertical: 8, paddingHorizontal: 18, borderRadius: 999, backgroundColor: mode === m.id ? t.fg : "transparent" }}>
-              <Text style={{ color: mode === m.id ? t.bg : t.muted, fontSize: 14, fontWeight: "600" }}>{m.label}</Text>
-            </Pressable>
-          ))}
-        </View>
+        <GlassTabs value={mode} onChange={(m) => { setMode(m); setError(""); }} height={36} padX={18} items={MODES.map((m) => ({ id: m.id, label: m.label }))} style={{ alignSelf: "center" }} />
       </View>
       <View style={{ marginHorizontal: 9 }}>
         {error ? <Text style={{ color: t.danger, fontSize: 14, marginBottom: 6 }}>{error}</Text> : null}

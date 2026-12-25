@@ -3,6 +3,7 @@
 import { Check, Music, Play, X, Upload } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
+import { GlassTabs } from "@/components/GlassTabs";
 import { Text } from "@/components/AppText";
 import { Tile } from "@/components/kit";
 import { ScaleView } from "@/components/ScaleView";
@@ -99,13 +100,7 @@ export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, 
       </Text> : null}
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingBottom: 4 }}>
       {tabs.length > 1 ? (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8 }}>
-          {tabs.map((k) => (
-            <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} onPress={() => setTab(k)} style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: tab === k ? t.accent : t.line2, backgroundColor: tab === k ? t.active : "transparent", alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ color: t.fg, fontSize: 15, fontWeight: "500" }}>{LABEL[k]}</Text>
-            </Pressable>
-          ))}
-        </View>
+        <GlassTabs grow padX={12} height={40} size={15} value={tab} onChange={setTab} items={tabs.map((k) => ({ id: k, label: LABEL[k] }))} />
       ) : null}
       {err ? <Text style={{ color: t.danger, fontSize: 15 }}>{err}</Text> : null}
       {tab === "vids" ? (

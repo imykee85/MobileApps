@@ -1,3 +1,4 @@
+import { GlassTabs } from "@/components/GlassTabs";
 import CoinIcon from "@/components/CoinIcon";
 import { pickDeviceDocs } from "@/lib/device-pick";
 import { useAudioPlayer } from "expo-audio";
@@ -98,13 +99,7 @@ export function VoiceCreator({ open, onClose, models, provider, cloneCost, desig
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <Text style={{ color: t.fg, fontSize: 18, fontWeight: "700" }}>New voice</Text>
       </View>
-      <View style={{ flexDirection: "row", padding: 3, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
-        {(["clone", "design"] as const).map((m) => (
-          <Pressable key={m} onPress={() => switchMode(m)} style={{ flex: 1, paddingVertical: 9, borderRadius: 999, alignItems: "center", backgroundColor: mode === m ? t.fg : "transparent" }}>
-            <Text style={{ color: mode === m ? t.bg : t.muted, fontSize: 14, fontWeight: "600" }}>{m === "clone" ? "Clone a voice" : "Design a voice"}</Text>
-          </Pressable>
-        ))}
-      </View>
+      <GlassTabs equal value={mode} onChange={switchMode} items={[{ id: "clone", label: "Clone a voice" }, { id: "design", label: "Design a voice" }]} />
       <Text style={label}>Provider</Text>
       <MenuPick options={options.map((o) => ({ id: o.id, label: o.label }))} value={prov} onChange={(v) => { setProv(v); setPreviews(null); setError(""); }}>
         <View style={{ ...field, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}><Text style={{ color: t.fg, fontSize: 16 }}>{current?.label ?? ""}</Text><ChevronDown size={14} color={t.fg} /></View>

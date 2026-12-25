@@ -1,3 +1,4 @@
+import { GlassTabs } from "@/components/GlassTabs";
 import { CloseButton } from "@/components/CloseButton";
 import { pickDeviceDocs, pickDocsFromSource, type Source } from "@/lib/device-pick";
 import { PlusMenu } from "@/components/PlusMenu";
@@ -349,14 +350,7 @@ export default function DesignStudio() {
       <AtlasPanel open={atlasOpen} onClose={() => setAtlasOpen(false)} />
       {tab === "motion" && openMotion ? <MotionEditor atlas={<>{atlas("motion")}</>} register={(h) => { editHost.current = h; }} id={openMotion} kits={kits} projectId={current?.id} uploadVideoFile={uploadVideoFile} onBack={() => setOpenMotion(null)} onRecreate={(r) => { setPrompt(r.prompt); setMs(cleanSettings(r.settings)); setMpics((r.settings.refs ?? []).map((x) => ({ type: x.type, id: x.id, label: x.label ?? "Picture", url: `${API_URL}/api/${x.type === "upload" ? "uploads" : "generations"}/${x.id}/thumb` }))); setOpenMotion(null); }} /> : <View style={{ alignItems: "center", gap: 16, marginTop: -4 }}>
         <Text style={{ color: t.muted, fontSize: 15 }}>3D models and motion graphics</Text>
-        <View style={{ flexDirection: "row", padding: 3, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input }}>
-          {([["3d", "3D", Box], ["motion", "Motion", Clapperboard]] as const).map(([k, label, Icon]) => (
-            <Pressable key={k} onPress={() => setTab(k)} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 9, paddingHorizontal: 26, borderRadius: 999, backgroundColor: tab === k ? t.accent : "transparent" }}>
-              <Icon size={16} color={tab === k ? t.onAccent : t.fg} />
-              <Text style={{ color: tab === k ? t.onAccent : t.fg, fontSize: 14, fontWeight: "500" }}>{label}</Text>
-            </Pressable>
-          ))}
-        </View>
+        <GlassTabs value={tab} onChange={setTab} padX={26} items={[{ id: "3d", label: "3D", icon: (c) => <Box size={16} color={c} /> }, { id: "motion", label: "Motion", icon: (c) => <Clapperboard size={16} color={c} /> }]} style={{ alignSelf: "center" }} />
         <View style={{ width: "100%", aspectRatio: 16 / 9, borderRadius: 20, borderWidth: 1, borderStyle: tab === "3d" && !making && !shown?.fileUrl ? "dashed" : "solid", borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", gap: 10, marginTop: 18, overflow: "hidden", shadowColor: "#000", shadowOpacity: t.mode === "dark" ? 0.5 : 0.12, shadowRadius: 30, shadowOffset: { width: 0, height: 18 } }}>
           {tab === "3d" && local && !making ? <Viewer3D ref={viewer} path="" b64={local.b64} ext={local.ext} label={local.name} wire={wire} grid={grid} bg={bg} bright={bright} onInfo={setInfo} onNote={setNote} />
             : tab === "3d" && making ? <><ActivityIndicator color={t.accent} /><Text style={{ color: t.muted, fontSize: 13 }}>Making your model…</Text></>
