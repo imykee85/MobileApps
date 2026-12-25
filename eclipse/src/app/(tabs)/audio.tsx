@@ -127,6 +127,7 @@ export default function AudioStudio() {
     try {
       if (recording) {
         await recorder.stop(); setRecording(false);
+        await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {}); // left in recording mode, the phone mutes haptics and plays sound through the earpiece
         if (recorder.uri) setFile({ uri: recorder.uri, name: "recording.m4a", size: 0, type: "audio/mp4" });
         return;
       }
