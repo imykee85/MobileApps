@@ -26,7 +26,7 @@ export function SkinPanel({ open, uri, tiers, unit, freeLeft, busy, error, onRun
   return (
     <ToolSheet open={open} onClose={onClose} title={SKIN_NAME} subtitle="Natural, realistic skin on the same portrait" thumb={uri}>
       <Label>Preview</Label>
-      <View style={{ width: "100%", aspectRatio: 300 / 240, borderRadius: 16, overflow: "hidden", backgroundColor: t.input, borderWidth: t.edge, borderColor: t.line }}><Image source={{ uri }} style={{ width: "100%", height: "100%" }} contentFit="contain" /></View>
+      <View style={{ width: "100%", aspectRatio: 300 / 240, borderRadius: 16, overflow: "hidden", backgroundColor: t.stage }}><Image source={{ uri }} style={{ width: "100%", height: "100%" }} contentFit="contain" /></View>
       <Label>Version</Label>
       <Pills items={VERSIONS.map((v) => ({ id: v.id, label: v.label }))} isOn={(id) => s.version === id} onPick={(id) => set({ version: id as SkinSettings["version"] })} />
       {s.version === "flexible" ? (<><Label>Optimized for</Label><Pills items={SKIN_PRESETS.map((p) => ({ id: p.id, label: p.label }))} isOn={(id) => s.preset === id} onPick={(id) => set({ preset: id as SkinSettings["preset"] })} /></>) : null}

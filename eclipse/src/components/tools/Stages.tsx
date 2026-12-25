@@ -45,7 +45,7 @@ export function Stage<T extends { rotate: number }>({ uri, sourceId, items, sel,
   const lock = useContext(ScrollLock);
   const live = useRef({ onSelect, onMove });
   live.current = { onSelect, onMove };
-  const source = useMemo(() => bundledPage({ js: STAGE_JS, css: `html{-webkit-text-size-adjust:100%;text-size-adjust:100%}*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:${t.input};--a-input:${t.input}}#root{position:fixed;inset:0}.cr-cam-3d{position:relative;width:100%;height:100%}` }), [t.input]);
+  const source = useMemo(() => bundledPage({ js: STAGE_JS, css: `html{-webkit-text-size-adjust:100%;text-size-adjust:100%}*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:${t.stage};--a-input:${t.stage}}#root{position:fixed;inset:0}.cr-cam-3d{position:relative;width:100%;height:100%}` }), [t.stage]);
   // The web view cannot read the storage address itself (another site), so the app hands it the picture as a data address. The picture's own link lasts ten minutes, so an
   // old one falls back to the signed-in address; a still taken from a clip is already a file on the phone. Without any picture the scene still runs, as it does on the website.
   const [pic, setPic] = useState<string | null>(null);
@@ -80,7 +80,7 @@ export function Stage<T extends { rotate: number }>({ uri, sourceId, items, sel,
     } catch { /* ignore */ }
   }
   return (
-    <View onStartShouldSetResponderCapture={() => { lock(true); return false; }} onResponderRelease={() => lock(false)} onResponderTerminate={() => lock(false)} onTouchStart={() => lock(true)} onTouchEnd={() => lock(false)} onTouchCancel={() => lock(false)} style={{ width: "100%", aspectRatio: 300 / 240, borderRadius: 16, overflow: "hidden", backgroundColor: t.input, borderWidth: t.edge, borderColor: t.line }}>
+    <View onStartShouldSetResponderCapture={() => { lock(true); return false; }} onResponderRelease={() => lock(false)} onResponderTerminate={() => lock(false)} onTouchStart={() => lock(true)} onTouchEnd={() => lock(false)} onTouchCancel={() => lock(false)} style={{ width: "100%", aspectRatio: 300 / 240, borderRadius: 16, overflow: "hidden", backgroundColor: t.stage }}>
       {failed
         ? <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 20 }}><Text style={{ color: "#bbb", fontSize: 14, textAlign: "center" }}>The 3D preview isn&apos;t available on this device. Use the controls below.</Text></View>
         : <WebPage key={page} ref={web} onContentProcessDidTerminate={() => setPage((n) => n + 1)} source={source} onMessage={onMessage} domStorageEnabled style={{ flex: 1, backgroundColor: "transparent" }} bounces={false} scrollEnabled={false} />}

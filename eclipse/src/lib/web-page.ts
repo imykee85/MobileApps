@@ -6,7 +6,7 @@ import { API_URL, isServerUrl } from "@/lib/config";
 export const scriptJson = (value: unknown): string => JSON.stringify(value ?? null).replace(/[<>&\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
 
 // The app's light fills are white, not the website's beige.
-const LIGHT_FILLS = `html[data-app-theme="light"],html[data-app-theme="light"] .a-theme{--a-input:#fff!important;--a-hover:#fff!important;--a-active:#ebebeb!important}`;
+const LIGHT_FILLS = `html[data-app-theme="light"],html[data-app-theme="light"] .a-theme{--a-input:#fff!important;--a-hover:#fff!important;--a-active:#ebebeb!important}html[data-app-theme="light"] .ss-view{background:#f1ede7}`; // behind the 3D view stays as it was
 
 /** The source of a page made from a bundled script (src/generated). `data` is what the script reads as its own settings (scripts/web-boot.ts). */
 export function bundledPage(o: { js: string; css?: string; data?: { theme?: string; accent?: string } & Record<string, unknown>; /** the page's layout width; the phone's own when left out */ width?: number }) {
