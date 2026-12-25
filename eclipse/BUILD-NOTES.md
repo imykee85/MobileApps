@@ -18,4 +18,4 @@
 
 ## Build 44 (2026-12-25)
 - Started 2026-12-25 05:58 UTC from commit 2ccc629, EAS build `d434de9a-6c43-4a83-b143-7835219f0dee`, set to go to TestFlight by itself (submission `e76dfb84-4bd9-4029-a2b2-24856c9353df`).
-- Build 44 must NOT be submitted: push registration looped without end (asking for the Expo token fires the push-token listener, which asked again), tripping the server firewall (429 everywhere). Fixed after 44 in `src/lib/push.ts`: the listener hands its device token on and ignores repeats. Build 43 does not have the bug.
+- Build 44 must NOT be submitted: push registration looped without end (asking for the Expo token fires the push-token listener, which asked again), tripping the server firewall (429 everywhere). Fixed after 44 in `src/lib/push.ts`: the listener hands its device token on and ignores repeats. Build 43 does not have the bug. `src/lib/call-guard.ts` now holds back any request repeated more than 60 times a minute; `tests/requests.test.ts` checks both. Run `npm test` before every build.

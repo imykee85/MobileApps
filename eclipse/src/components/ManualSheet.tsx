@@ -1,5 +1,6 @@
+import { SwipeArea, SwipeRoot, SwipeScroll, useSwipeDown } from "@/components/SwipeDown";
 import { X } from "lucide-react-native";
-import { Modal, Pressable, ScrollView, View } from "react-native";
+import { Animated, Modal, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/AppText";
 import { ScaleView } from "@/components/ScaleView";
@@ -30,14 +31,15 @@ export function ManualBody({ id }: { id: string }) {
 export function ManualSheet({ id, onClose }: { id: string | null; onClose: () => void }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  const swipe = useSwipeDown({ open: !!id, onClose });
   return (
-    <Modal visible={!!id} animationType="slide" onRequestClose={onClose}>
-      <ScaleView>
-        <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>
-          <Pressable accessibilityLabel="Close" hitSlop={10} onPress={onClose} style={{ alignSelf: "flex-start", width: 48, height: 48, alignItems: "center", justifyContent: "center", marginLeft: 8 }}><X size={24} color={t.fg} /></Pressable>
-          <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 30, paddingTop: 10 }}>{id ? <ManualBody id={id} /> : null}</ScrollView>
-        </View>
-      </ScaleView>
+    <Modal visible={!!id} animationType="slide" transparent onRequestClose={onClose}>
+      <SwipeRoot><ScaleView>
+        <Animated.View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top, transform: [{ translateY: swipe.y }] }}>
+          <SwipeArea swipe={swipe}><Pressable accessibilityLabel="Close" hitSlop={10} onPress={onClose} style={{ alignSelf: "flex-start", width: 48, height: 48, alignItems: "center", justifyContent: "center", marginLeft: 8 }}><X size={24} color={t.fg} /></Pressable></SwipeArea>
+          <SwipeScroll swipe={swipe} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 30, paddingTop: 10 }}>{id ? <ManualBody id={id} /> : null}</SwipeScroll>
+        </Animated.View>
+      </ScaleView></SwipeRoot>
     </Modal>
   );
 }

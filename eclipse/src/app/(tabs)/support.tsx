@@ -4,6 +4,7 @@ import { useRouter, type Href } from "expo-router";
 import { Pressable, View } from "react-native";
 import { Text } from "@/components/AppText";
 import { Page } from "@/components/Shell";
+import { leftPanel } from "@/lib/panel-return";
 import { useTheme } from "@/theme";
 
 // Support, copied from the web's SupportView. The address is the website's contact email (a Config value there); it is read from the site.
@@ -38,7 +39,7 @@ export default function Support() {
       {TOPICS.map((x) => (
         <View key={x.title} style={card}>
           <View><Text style={{ color: t.fg, fontSize: 16, fontWeight: "600" }}>{x.title}</Text><Text style={{ color: t.muted, fontSize: 14, lineHeight: 21, marginTop: 4 }}>{x.text}</Text></View>
-          <Pressable onPress={() => (typeof x.href === "string" && x.href.startsWith("http") ? Linking.openURL(x.href) : router.push(x.href as Href))} style={btn}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{x.cta}</Text></Pressable>
+          <Pressable onPress={() => (typeof x.href === "string" && x.href.startsWith("http") ? Linking.openURL(x.href) : (leftPanel("/support", "/settings", false), router.push(x.href as Href)))} style={btn}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{x.cta}</Text></Pressable>
         </View>
       ))}
     </Page>

@@ -1,10 +1,10 @@
-import { Grab, useSwipeDown } from "@/components/SwipeDown";
+import { Grab, SwipeArea, SwipeRoot, SwipeScroll, useSwipeDown } from "@/components/SwipeDown";
 import { useOrganization, useOrganizationList, useUser } from "@clerk/expo";
 import { Image } from "expo-image";
 import { Award, ChevronDown, ArrowUpRight, ChevronRight, FileText, GraduationCap, Headset, LayoutGrid, Lock, Mail, Package, Settings, SlidersHorizontal, User as UserIcon, X } from "lucide-react-native";
 import { type Href } from "expo-router";
 import { useEffect, useState } from "react";
-import { Animated, Linking, Modal, Pressable, ScrollView, View } from "react-native";
+import { Animated, Linking, Modal, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { Text } from "@/components/AppText";
@@ -16,6 +16,7 @@ import { Alert } from "@/components/AppAlert";
 import * as WebBrowser from "expo-web-browser";
 import { credits as toCredits } from "@/lib/hooks";
 import { pt, SCALE } from "@/lib/scale";
+import CoinIcon from "@/components/CoinIcon";
 import { LogoMark } from "@/components/LogoMark";
 import Constants from "expo-constants";
 import { PLAN_NAME, useAccess } from "@/lib/use-access";
@@ -37,7 +38,7 @@ function Group({ title, children }: { title?: string; children: React.ReactNode[
   );
 }
 
-export function AvatarMenu({ open, onClose, go, onSignOut }: { open: boolean; onClose: () => void; go: (h: Href) => void; onSignOut: () => void }) {
+export function AvatarMenu({ open, onClose, onReopen, go, onSignOut }: { open: boolean; onClose: () => void; /** Shows the panel again after a page that opened over it. */ onReopen: () => void; go: (h: Href) => void; onSignOut: () => void }) {
   const t = useTheme();
   const api = useApi();
   const { user } = useUser();
@@ -73,7 +74,7 @@ export function AvatarMenu({ open, onClose, go, onSignOut }: { open: boolean; on
     if (paid.startsWith("revenuecat")) { void Linking.openURL("https://apps.apple.com/account/subscriptions"); return; }
     const host = API_URL.replace(/^https?:\/\//, "");
     Alert.alert("Manage subscription", `You subscribed on ${host}. Change or cancel your plan there.`, [
-      { text: `Manage on ${host}`, onPress: () => void WebBrowser.openBrowserAsync(`${API_URL}/settings?tab=billing`) },
+      { text: `Manage on ${host}`, onPress: () => void WebBrowser.openBrowserAsync(`${API_URL}/settings?tab=billing`).then(onReopen, onReopen) },
       { text: "OK", style: "cancel" },
     ]);
   }
@@ -90,12 +91,12 @@ export function AvatarMenu({ open, onClose, go, onSignOut }: { open: boolean; on
   const ic = (C: typeof Mail) => <C size={22} color={t.muted} />;
   return (
     <Modal visible={shown} transparent animationType="none" onRequestClose={onClose}>
-      <ScaleView insets>
+      <SwipeRoot><ScaleView insets>
         <Animated.View style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: "rgba(0,0,0,0.5)", opacity: fade }}><Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Close" /></Animated.View>
         <Animated.View style={{ position: "absolute", top, bottom: 0, left: 0, right: 0, backgroundColor: t.bg, borderTopLeftRadius: 36, borderTopRightRadius: 36, borderWidth: 1, borderBottomWidth: 0, borderColor: t.line2, overflow: "hidden", transform: [{ translateY: y }] }}>
-          <View {...swipe.handlers} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 40, zIndex: 2 }}><Grab /></View>
+          <SwipeArea swipe={swipe} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 40, zIndex: 2 }}><Grab /></SwipeArea>
           <Pressable accessibilityLabel="Close" onPress={onClose} style={{ position: "absolute", top: 18, right: 18, zIndex: 3, width: 48, height: 48, borderRadius: 24, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}><X size={22} color={t.fg} /></Pressable>
-          <ScrollView contentContainerStyle={{ paddingTop: 40, paddingHorizontal: 22, paddingBottom: 30 + bottom }} showsVerticalScrollIndicator={false}>
+          <SwipeScroll swipe={swipe} contentContainerStyle={{ paddingTop: 40, paddingHorizontal: 22, paddingBottom: 30 + bottom }} showsVerticalScrollIndicator={false}>
             <View style={{ alignItems: "center" }}>
               <View style={{ width: 106, height: 106, borderRadius: 53, backgroundColor: t.input, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
                 {user?.hasImage && user.imageUrl ? <Image source={{ uri: user.imageUrl }} style={{ width: 106, height: 106 }} contentFit="cover" /> : <Text style={{ color: t.fg, fontSize: 40, fontWeight: "600" }}>{initials}</Text>}
@@ -107,7 +108,7 @@ export function AvatarMenu({ open, onClose, go, onSignOut }: { open: boolean; on
               <Text numberOfLines={1} style={{ color: t.fg, fontSize: 28, fontWeight: "700", marginTop: 24, letterSpacing: -0.5 }}>{name}</Text>
               <Text numberOfLines={1} style={{ color: t.muted, fontSize: 17, marginTop: 4 }}>{email}</Text>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 20 }}>
-                <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: t.muted, alignItems: "center", justifyContent: "center" }}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: t.muted }} /></View>
+                <CoinIcon size={20} color={t.muted} />
                 <Text style={{ color: t.muted, fontSize: 18 }}>{bal == null ? "..." : `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(toCredits(bal))} credits`}</Text>
               </View>
             </View>
@@ -158,10 +159,10 @@ export function AvatarMenu({ open, onClose, go, onSignOut }: { open: boolean; on
               <Text style={{ color: t.muted, fontSize: pt(13) }}>Copyright © 2026 Cosmos Labs AI</Text>
               <Text style={{ color: t.muted, fontSize: pt(13) }}>Version {Constants.expoConfig?.version ?? ""}</Text>
             </View>
-          </ScrollView>
+          </SwipeScroll>
         </Animated.View>
-      </ScaleView>
-      <Sheet open={ws} onClose={() => setWs(false)} title="Workspace" lift={60}>
+      </ScaleView></SwipeRoot>
+      <Sheet open={ws} onClose={() => setWs(false)} title="Workspace" lift={60} min="48%">
         <View>
           <ListRow label={`${first}'s Workspace`} sub="Personal" selected={!organization} last={!(userMemberships?.data ?? []).length} onPress={() => { setActive?.({ organization: null }); setWs(false); }} />
           {(userMemberships?.data ?? []).map((m, i, all) => <ListRow key={m.id} label={m.organization.name} sub="Team" selected={organization?.id === m.organization.id} last={i === all.length - 1} onPress={() => { setActive?.({ organization: m.organization.id }); setWs(false); }} />)}

@@ -1,6 +1,7 @@
 // Previs on the phone: the website's Previs chat (src/components/shot/code/CodeStudio.tsx) as the app's own screen. A conversation with Atlas about a film: he plans the storyboard,
 // each scene arrives as a video in the message it belongs to, and saying what to change brings a new version. All the work happens on the server; the phone only ever gets words, pictures and videos.
 // It is drawn over ShotMap, inside ShotMap's window, so it brings its own hosts for the pop-ups the app normally shows from the root.
+import { CreditPill } from "@/components/CreditPill";
 import { Directory, File as FsFile, Paths } from "expo-file-system";
 import { Image } from "expo-image";
 import * as ImageManipulator from "expo-image-manipulator";
@@ -127,14 +128,14 @@ function Player({ uri }: { uri: string }) {
   return <VideoView player={player} style={{ flex: 1 }} nativeControls contentFit="contain" />;
 }
 
-export function PrevisScreen({ projectId, openFilm, onUse, onBack }: { /** Opens this film (from the bell). */ openFilm?: string; projectId: string | null; onUse: (u: ShotUse) => void; onBack: () => void }) {
+export function PrevisScreen({ projectId, openFilm, onUse, onBack, onBilling }: { onBilling: () => void; /** Opens this film (from the bell). */ openFilm?: string; projectId: string | null; onUse: (u: ShotUse) => void; onBack: () => void }) {
   const t = useTheme();
   const [atlasSaved, setAtlasSaved] = useDraftText("previs-atlas"); // switched on once, he stays on
   const atlasOn = atlasSaved === "1";
   const [atlasOpen, setAtlasOpen] = useState(false);
   return (
     <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: t.bg }}>
-      <ScaleView insets><Chat projectId={projectId} openFilm={openFilm} onUse={onUse} onBack={onBack} atlasOn={atlasOn} setAtlas={(on) => { setAtlasSaved(on ? "1" : ""); if (!on) setAtlasOpen(false); }} /></ScaleView>
+      <ScaleView insets><Chat projectId={projectId} openFilm={openFilm} onUse={onUse} onBack={onBack} onBilling={onBilling} atlasOn={atlasOn} setAtlas={(on) => { setAtlasSaved(on ? "1" : ""); if (!on) setAtlasOpen(false); }} /></ScaleView>
       <FloatingFigure on={atlasOn && !atlasOpen} press={() => setAtlasOpen(true)} />
       <AtlasPanel open={atlasOpen} onClose={() => setAtlasOpen(false)} />
       <RightsGateHost />
@@ -143,7 +144,7 @@ export function PrevisScreen({ projectId, openFilm, onUse, onBack }: { /** Opens
   );
 }
 
-function Chat({ projectId, openFilm, onUse, onBack, atlasOn, setAtlas }: { openFilm?: string; projectId: string | null; onUse: (u: ShotUse) => void; onBack: () => void; atlasOn: boolean; setAtlas: (on: boolean) => void }) {
+function Chat({ projectId, openFilm, onUse, onBack, onBilling, atlasOn, setAtlas }: { onBilling: () => void; openFilm?: string; projectId: string | null; onUse: (u: ShotUse) => void; onBack: () => void; atlasOn: boolean; setAtlas: (on: boolean) => void }) {
   const t = useTheme();
   const api = useApi();
   const headers = useAuthHeaders();
@@ -302,6 +303,7 @@ function Chat({ projectId, openFilm, onUse, onBack, atlasOn, setAtlas }: { openF
           <Pressable accessibilityLabel="Back" onPress={() => { if (mic.listening) mic.stop(); onBack(); }} hitSlop={4} style={{ width: 44, height: 44, marginRight: -2, alignItems: "center", justifyContent: "center" }}><ChevronLeft size={22} color={t.fg} /></Pressable>
           <Text numberOfLines={1} style={{ flex: 1, color: t.fg, fontSize: 17, fontWeight: "600" }}>{film ? film.name : "Previs"}</Text>
           {film?.scenes.length ? <Text style={{ color: t.muted2, fontSize: 14 }}>{`${film.scenes.length} scene${film.scenes.length === 1 ? "" : "s"} · ${film.scenes.reduce((n, s) => n + s.seconds, 0)} s`}</Text> : null}
+          <CreditPill onPress={() => { if (mic.listening) mic.stop(); onBilling(); }} />
           <IconButton label="Help" onPress={() => setPanel((v) => (v === "help" ? null : "help"))}><Text style={{ color: t.fg, fontSize: 17, fontWeight: "600" }}>?</Text></IconButton>
           <IconButton label="New chat" onPress={fresh}><SquarePen size={17} color={t.fg} /></IconButton>
           <IconButton label="History" onPress={() => { listFilms(); setPanel((v) => (v === "history" ? null : "history")); }}><Clock size={17} color={t.fg} /></IconButton>

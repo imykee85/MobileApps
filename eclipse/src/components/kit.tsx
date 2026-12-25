@@ -1,7 +1,7 @@
-import { Grab, useSwipeDown } from "@/components/SwipeDown";
+import { Grab, SwipeArea, SwipeRoot, SwipeScroll, useSwipeDown } from "@/components/SwipeDown";
 // Small shared pieces the screens are built from, in the web app's look (outlined pills, cards, bottom sheets).
 import { useEffect, useState, type ReactNode } from "react";
-import { ActivityIndicator, Animated, Modal, Pressable, ScrollView, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { ActivityIndicator, Animated, Modal, Pressable, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { Check, X } from "lucide-react-native";
 import { Text } from "@/components/AppText";
 import { Image } from "expo-image";
@@ -50,7 +50,7 @@ export function Empty({ title, body, icon }: { title: string; body?: string; ico
 export function Spinner({ pad = 24 }: { pad?: number }) { const t = useTheme(); return <View style={{ padding: pad, alignItems: "center" }}><ActivityIndicator color={t.accent} /></View>; }
 
 // A bottom sheet over the page (full width, only the top corners round), the same as the phone pop-ups on the web.
-function SheetBody({ onClose, title, children, tall, open, lift }: { onClose: () => void; title?: string; children: ReactNode; tall?: boolean; open: boolean; lift?: number }) {
+function SheetBody({ onClose, title, children, tall, open, lift, min }: { min?: `${number}%`; onClose: () => void; title?: string; children: ReactNode; tall?: boolean; open: boolean; lift?: number }) {
   const t = useTheme();
   const kb = useKeyboard(); // a sheet with a text box rises above the keyboard instead of hiding behind it
   const [y] = useState(() => new Animated.Value(40));
@@ -59,22 +59,22 @@ function SheetBody({ onClose, title, children, tall, open, lift }: { onClose: ()
   return (
     <>
       <Pressable style={s.scrim} onPress={onClose} />
-      <Animated.View style={[s.sheet, { backgroundColor: t.card, borderColor: t.line, bottom: kb, transform: [{ translateY: y }], maxHeight: tall ? "92%" : "75%" }]}>
-        <View {...swipe.handlers} style={title ? undefined : { height: 44 }}>
+      <Animated.View style={[s.sheet, { backgroundColor: t.card, borderColor: t.line, bottom: kb, transform: [{ translateY: y }], maxHeight: tall ? "92%" : "75%", minHeight: min }]}>
+        <SwipeArea swipe={swipe} style={title ? undefined : { height: 44 }}>
           <Grab />
           {title ? <Text style={{ color: t.fg, fontSize: 18, fontWeight: "700", paddingLeft: 18, paddingRight: 64, paddingBottom: 8 }}>{title}</Text> : null}
-        </View>
+        </SwipeArea>
         <Pressable accessibilityLabel="Close" onPress={onClose} hitSlop={10} style={{ position: "absolute", top: 12, right: 14, zIndex: 5, width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: t.hover, borderWidth: 1, borderColor: t.line2 }}><X size={17} color={t.fg} /></Pressable>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 18, paddingTop: title ? 6 : 0, gap: 10, paddingBottom: 18 + (lift ?? 0) }}>{children}</ScrollView>
+        <SwipeScroll swipe={swipe} keyboardShouldPersistTaps="handled" style={min ? { flexGrow: 1 } : undefined} contentContainerStyle={{ padding: 18, paddingTop: title ? 6 : 0, gap: 10, paddingBottom: 18 + (lift ?? 0) }}>{children}</SwipeScroll>
       </Animated.View>
     </>
   );
 }
 
-export function Sheet({ open, onClose, title, children, tall, lift }: { open: boolean; onClose: () => void; title?: string; children: ReactNode; tall?: boolean; lift?: number }) {
+export function Sheet({ open, onClose, title, children, tall, lift, min }: { /** The least height, for a short list that should sit within reach. */ min?: `${number}%`; open: boolean; onClose: () => void; title?: string; children: ReactNode; tall?: boolean; lift?: number }) {
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-      <ScaleView><SheetBody open={open} onClose={onClose} title={title} tall={tall} lift={lift}>{children}</SheetBody></ScaleView>
+      <SwipeRoot><ScaleView><SheetBody open={open} onClose={onClose} title={title} tall={tall} lift={lift} min={min}>{children}</SheetBody></ScaleView></SwipeRoot>
     </Modal>
   );
 }

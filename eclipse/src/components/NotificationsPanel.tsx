@@ -1,7 +1,7 @@
-import { Grab, useSwipeDown } from "@/components/SwipeDown";
+import { Grab, SwipeArea, SwipeRoot, SwipeScroll, useSwipeDown } from "@/components/SwipeDown";
 import { X } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { Animated, Modal, Pressable, ScrollView, View } from "react-native";
+import { Animated, Modal, Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/AppText";
 import { NotificationsList } from "@/components/NotificationsList";
@@ -25,17 +25,17 @@ export function NotificationsPanel({ open, onClose, go, data }: { open: boolean;
   const top = insets.top / SCALE + 8, bottom = insets.bottom / SCALE;
   return (
     <Modal visible={shown} transparent animationType="none" onRequestClose={onClose}>
-      <ScaleView insets>
+      <SwipeRoot><ScaleView insets>
         <Animated.View style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: "rgba(0,0,0,0.5)", opacity: fade }}><Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Close" /></Animated.View>
         <Animated.View style={{ position: "absolute", top, bottom: 0, left: 0, right: 0, backgroundColor: t.bg, borderTopLeftRadius: 36, borderTopRightRadius: 36, borderWidth: 1, borderBottomWidth: 0, borderColor: t.line2, overflow: "hidden", transform: [{ translateY: y }] }}>
-          <View {...swipe.handlers} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 40, zIndex: 2 }}><Grab /></View>
+          <SwipeArea swipe={swipe} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 40, zIndex: 2 }}><Grab /></SwipeArea>
           <Pressable accessibilityLabel="Close" onPress={onClose} style={{ position: "absolute", top: 18, right: 18, zIndex: 3, width: 48, height: 48, borderRadius: 24, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}><X size={22} color={t.fg} /></Pressable>
-          <ScrollView contentContainerStyle={{ paddingTop: 40, paddingHorizontal: 22, paddingBottom: 30 + bottom }} showsVerticalScrollIndicator={false}>
+          <SwipeScroll swipe={swipe} contentContainerStyle={{ paddingTop: 40, paddingHorizontal: 22, paddingBottom: 30 + bottom }} showsVerticalScrollIndicator={false}>
             <Text style={{ color: t.fg, fontSize: 22, fontWeight: "600", letterSpacing: -0.3, textAlign: "center", marginBottom: 22 }}>Notifications</Text>
             <NotificationsList items={data.items} invites={data.invites} seen={data.seen} onJoin={async (i) => { await i.join(); onClose(); }} onOpen={(p) => { onClose(); go(p); }} />
-          </ScrollView>
+          </SwipeScroll>
         </Animated.View>
-      </ScaleView>
+      </ScaleView></SwipeRoot>
     </Modal>
   );
 }

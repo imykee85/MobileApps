@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { Platform } from "react-native";
 import { useApi } from "@/lib/api";
 import { appPath } from "@/lib/notifications";
+import { pushRegistrar } from "@/lib/push-register";
 
 // Push notifications: ask once, register this phone's token with the server, show alerts while the app is open, and open the right screen when one is tapped.
 Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldPlaySound: false, shouldSetBadge: false, shouldShowBanner: true, shouldShowList: true }) });
@@ -34,27 +35,18 @@ export function usePush() {
   const api = useApi();
   const router = useRouter();
   useEffect(() => {
-    let live = true;
     // The server sends through Expo, so it is always given the Expo token, also when Apple changes the phone's own one.
-    const register = async (device?: Notifications.DevicePushToken) => {
-      const token = await expoToken(device).catch(() => null);
-      if (!live || !token || token === current) return; // already on the server: nothing to send
-      current = token;
-      await api.post("/api/push/register", { token, platform: Platform.OS }).catch(() => { current = null; });
-    };
+    const reg = pushRegistrar<Notifications.DevicePushToken>(expoToken, (token) => { current = token; return api.post("/api/push/register", { token, platform: Platform.OS }); });
     const open = (r: Notifications.NotificationResponse | null) => {
       const href = (r?.notification.request.content.data as { href?: unknown } | undefined)?.href;
       if (typeof href !== "string") return;
       Notifications.clearLastNotificationResponse(); // opened once: the app does not go there again the next time it starts
       router.push(appPath(href) as Href);
     };
-    void register();
-    // Asking for a token makes the phone announce it to this listener again, so the announced token is handed on (never asked for afresh) and a repeat is ignored.
-    // Without both, registering and announcing call each other without end.
-    let announced = "";
-    const changed = Notifications.addPushTokenListener((d) => { const key = JSON.stringify(d.data); if (key === announced) return; announced = key; void register(d); });
+    const changed = Notifications.addPushTokenListener((d) => void reg.announce(d));
+    void reg.start();
     const tapped = Notifications.addNotificationResponseReceivedListener(open);
     open(Notifications.getLastNotificationResponse());
-    return () => { live = false; changed.remove(); tapped.remove(); };
+    return () => { reg.stop(); changed.remove(); tapped.remove(); };
   }, [api, router]);
 }

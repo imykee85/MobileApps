@@ -74,7 +74,7 @@ export function ShotMapSheet({ open, onClose, onUse, projectId, model, film }: {
         {previs ? null : <AtlasPanel open={atlasOpen} onClose={() => { setAtlasOpen(false); run(`window.dispatchEvent(new CustomEvent("eclipse-atlas",{detail:false}))`); }} />}
       </View>
       <ManualSheet id={help ? "shotmap" : null} onClose={() => setHelp(false)} />
-      {open && previs ? <PrevisScreen key={film ?? ""} openFilm={film ?? undefined} projectId={projectId ?? null} onUse={onUse} onBack={() => setPrevis(false)} /> : null}
+      {open && previs ? <PrevisScreen key={film ?? ""} openFilm={film ?? undefined} projectId={projectId ?? null} onUse={onUse} onBack={() => setPrevis(false)} onBilling={() => { onClose(); router.navigate({ pathname: "/settings", params: { tab: "billing" } }); }} /> : null}
     </Modal>
   );
 }

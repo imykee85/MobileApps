@@ -2,6 +2,7 @@
 // The server's routes are unchanged. A native request carries no browser Origin, so the cross-site write wall (src/lib/cross-site.ts on the web side) lets it through.
 import { useAuth } from "@clerk/expo";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { callGuard } from "@/lib/call-guard";
 import { isServerUrl, serverUrl } from "@/lib/config";
 
 export class ApiError extends Error {
@@ -10,6 +11,8 @@ export class ApiError extends Error {
   data?: Record<string, unknown>;
   constructor(message: string, status: number, code?: string, data?: Record<string, unknown>) { super(message); this.status = status; this.code = code; this.data = data; }
 }
+
+const mayCall = callGuard();
 
 export function useApi() {
   const { getToken: gt } = useAuth();
@@ -23,6 +26,7 @@ export function useApi() {
   }, [getToken]);
   const call = useCallback(async <T,>(path: string, init: { method: string; headers: Record<string, string>; body?: string | FormData }, failed: string): Promise<T> => {
     const url = serverUrl(path);
+    if (!mayCall(init.method, path)) throw new ApiError("Eclipse is busy. Please try again in a minute.", 0);
     const res = await fetch(url, init).catch(() => { throw new ApiError("Eclipse could not be reached. Check your connection and try again.", 0); });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new ApiError(typeof data?.error === "string" ? data.error : `${failed} (${res.status})`, res.status, typeof data?.code === "string" ? data.code : undefined, data);

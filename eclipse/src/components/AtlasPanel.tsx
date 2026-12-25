@@ -1,4 +1,4 @@
-import { Grab, useSwipeDown } from "@/components/SwipeDown";
+import { Grab, SwipeArea, SwipeRoot, SwipeScroll, useSwipeDown } from "@/components/SwipeDown";
 import { PlusMenu } from "@/components/PlusMenu";
 import { RightsGateHost } from "@/components/RightsGate";
 import { reportTouch } from "@/lib/atlas/look";
@@ -283,11 +283,11 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
     <>
       <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
         <View style={{ flex: 1 }} onTouchStartCapture={(e) => reportTouch(e.nativeEvent.pageX, e.nativeEvent.pageY)} onTouchMoveCapture={(e) => reportTouch(e.nativeEvent.pageX, e.nativeEvent.pageY)}>
-        <ScaleView>
+        <SwipeRoot><ScaleView>
           <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.5)" }} onPress={onClose} />
           <View style={{ position: "absolute", left: 0, right: 0, bottom: kb }}>
             <Animated.View style={{ transform: [{ translateY: swipe.y }], height, backgroundColor: t.card, borderTopLeftRadius: 26, borderTopRightRadius: 26, borderWidth: 1, borderColor: t.line }}>
-              <View {...swipe.handlers}>
+              <SwipeArea swipe={swipe}>
                 <Grab />
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 2 }}>
                   <AtlasBot size={30} thinking={busy} nod={nod} />
@@ -298,10 +298,10 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
                   <Round label={big ? "Make smaller" : "Expand"} onPress={() => setBig((b) => !b)}>{big ? <Minimize2 size={21} color={t.muted} /> : <Maximize2 size={21} color={t.muted} />}</Round>
                   <Round label="Close" onPress={onClose}><X size={22} color={t.muted} /></Round>
                 </View>
-              </View>
+              </SwipeArea>
 
               {showPast && !own ? (
-                <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 8 }}>
+                <SwipeScroll swipe={swipe} style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 8 }}>
                   {past.length === 0 ? <Text style={{ color: t.muted, fontSize: 15 }}>No earlier chats yet. Press New chat to keep this one and start another.</Text> : null}
                   {past.map((c) => (
                     <View key={c.id} style={{ flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: t.line, borderRadius: 12 }}>
@@ -313,10 +313,10 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
                     </View>
                   ))}
                   <Histories />
-                </ScrollView>
+                </SwipeScroll>
               ) : (
                 <>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, marginTop: 12, marginBottom: 2 }}>
+                  <SwipeArea swipe={swipe} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, marginTop: 12, marginBottom: 2 }}>
                     <Text style={{ color: t.muted, fontSize: 12, marginRight: 2 }}>Using</Text>
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, alignItems: "center" }} style={{ flex: 1 }}>
                       {refs.map((r, i) => (
@@ -325,8 +325,8 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
                     </ScrollView>
                     {/* The add box always shows, beside the pictures, as on the website (outside the scroll so it never collapses). */}
                     <PlusMenu onSelect={(src) => void addAny(src)} disabled={busy || !room}><View accessibilityLabel="Add a picture" style={{ width: 44, height: 44, flexShrink: 0, borderRadius: 10, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center", opacity: busy || !room ? 0.4 : 1 }}>{uploading ? <ActivityIndicator size="small" color={t.muted} /> : <Plus size={16} color={t.muted} />}</View></PlusMenu>
-                  </View>
-                  <ScrollView ref={list} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 14, paddingVertical: 10, gap: 8 }} keyboardShouldPersistTaps="handled" onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}>
+                  </SwipeArea>
+                  <SwipeScroll swipe={swipe} ref={list} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 14, paddingVertical: 10, gap: 8 }} keyboardShouldPersistTaps="handled" onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}>
                     {messages.length === 0 ? <Text style={{ color: t.muted, fontSize: 15 }}>Say hello, or tell me what you want to make.</Text> : null}
                     {messages.length === 0 && !own ? (
                       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
@@ -390,7 +390,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
                       </View>
                     ))}
                     {busy ? <Thinking page={host?.page} /> : null}
-                  </ScrollView>
+                  </SwipeScroll>
                 </>
               )}
 
@@ -407,7 +407,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
                   {cmds.map((c) => <Pressable key={c.id} onPress={() => setText(`/${c.id} `)} style={{ paddingHorizontal: 12, paddingVertical: 9, flexDirection: "row", gap: 8 }}><Text style={{ color: t.fg, fontSize: 15, fontWeight: "600" }}>/{c.id}</Text><Text style={{ color: t.muted, fontSize: 14, flex: 1 }} numberOfLines={1}>{c.hint}</Text></Pressable>)}
                 </ScrollView>
               ) : null}
-              <View style={{ padding: 12, paddingBottom: kb > 0 ? 12 : 24, borderTopWidth: 1, borderTopColor: t.line }}>
+              <SwipeArea swipe={swipe} style={{ padding: 12, paddingBottom: kb > 0 ? 12 : 24, borderTopWidth: 1, borderTopColor: t.line }}>
                 <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 22, backgroundColor: t.box, padding: 8, flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
                   <PlusMenu onSelect={(src) => void addAny(src)} disabled={busy || !room}><View accessibilityLabel="Add a file" style={{ width: 32, height: 32, borderRadius: 999, alignItems: "center", justifyContent: "center", opacity: busy ? 0.5 : 1 }}>{uploading ? <ActivityIndicator size="small" color={t.muted} /> : <Plus size={17} color={t.muted} />}</View></PlusMenu>
                   <TextInput value={text} onChangeText={setText} multiline numberOfLines={1} placeholder="Message Atlas…" placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, lineHeight: 22, maxHeight: 100, minHeight: 32, paddingTop: 5, paddingBottom: 5, textAlignVertical: "center" }} />
@@ -415,10 +415,10 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
                     ? <Pressable accessibilityLabel="Stop" onPress={() => atlas.stop()} style={{ width: 32, height: 32, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Square size={13} color={t.onAccent} /></Pressable>
                     : <Pressable accessibilityLabel="Send" onPress={submit} disabled={!text.trim() || uploading} style={{ width: 32, height: 32, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: !text.trim() || uploading ? 0.5 : 1 }}><ArrowUp size={18} color={t.onAccent} /></Pressable>}
                 </View>
-              </View>
+              </SwipeArea>
             </Animated.View>
           </View>
-        </ScaleView>
+        </ScaleView></SwipeRoot>
         </View>
         <ManualSheet id={help ? "atlas" : null} onClose={() => setHelp(false)} />
         {open ? <RightsGateHost /> : null}{/* inside this window, so the agreement can show over the panel */}

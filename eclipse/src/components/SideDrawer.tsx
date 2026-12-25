@@ -1,3 +1,5 @@
+import { forgetPanel } from "@/lib/panel-return";
+import CoinIcon from "@/components/CoinIcon";
 import { CloseButton } from "@/components/CloseButton";
 import { useRouter, usePathname, type Href } from "expo-router";
 import { useUser } from "@clerk/expo";
@@ -83,7 +85,7 @@ export function SideDrawer({ open, onClose }: { open: boolean; onClose: () => vo
     if (open) { setShown(true); Animated.parallel([Animated.timing(x, { toValue: 0, duration: 260, useNativeDriver: true }), Animated.timing(fade, { toValue: 1, duration: 220, useNativeDriver: true })]).start(); }
     else Animated.parallel([Animated.timing(x, { toValue: -WIDTH - 8, duration: 200, useNativeDriver: true }), Animated.timing(fade, { toValue: 0, duration: 200, useNativeDriver: true })]).start(() => setShown(false));
   }, [open, x, fade]);
-  const go = (h: Href) => { onClose(); router.push(h); };
+  const go = (h: Href) => { onClose(); forgetPanel(); router.push(h); };
   const name = user?.fullName || user?.firstName || user?.primaryEmailAddress?.emailAddress?.split("@")[0] || "Eclipse";
   const initials = name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   const top = insets.top / SCALE;
@@ -115,7 +117,7 @@ export function SideDrawer({ open, onClose }: { open: boolean; onClose: () => vo
             {foot("Notifications", <Bell size={19} color={t.fg2} />, "/notifications")}
             {foot("Settings", <Settings size={19} color={t.fg2} />, "/settings")}
             <Pressable onPress={() => go("/settings")} style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", height: 36, borderRadius: 18, borderWidth: 1, borderColor: t.line2, paddingHorizontal: 12, marginLeft: 10, marginTop: 10 }}>
-              <View style={{ width: 15, height: 15, borderRadius: 8, borderWidth: 1.5, borderColor: t.fg, alignItems: "center", justifyContent: "center" }}><View style={{ width: 7, height: 7, borderRadius: 4, borderWidth: 1.5, borderColor: t.fg }} /></View>
+              <CoinIcon size={17} color={t.fg} />
               <Text style={{ color: t.fg, fontSize: 15, fontWeight: "500" }}>{c ? `${new Intl.NumberFormat("en-US").format(Math.round(credits(c.balance)))} credits` : "..."}</Text>
             </Pressable>
           </View>
