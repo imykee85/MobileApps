@@ -69,7 +69,7 @@ export function SocialButtons({ welcome }: { welcome?: boolean } = {}) {
             {busy === "apple" ? <ActivityIndicator color={t.onAccent} /> : <><Text style={{ color: t.onAccent, fontSize: u(23), fontFamily: "Inter_600SemiBold" }}>Continue with Apple</Text><Image source={{ uri: APPLE(t.onAccent) }} style={{ width: u(28), height: u(28) }} contentFit="contain" /></>}
           </Pressable>
         ) : null}
-        <Pressable onPress={google} disabled={!!busy} style={[big, { height: u(85) }, t.mode === "dark" ? { backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.22)" } : { backgroundColor: "#f1ede7", borderWidth: 1, borderColor: "rgba(0,0,0,0.1)" }]}>
+        <Pressable onPress={google} disabled={!!busy} style={[big, { height: u(85) }, t.mode === "dark" ? { backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.22)" } : { backgroundColor: "#ffffff", borderWidth: 1, borderColor: "rgba(0,0,0,0.1)" }]}>
           {busy === "google" ? <ActivityIndicator color={t.fg} /> : <><Image source={{ uri: GOOGLE_G }} style={{ width: u(34), height: u(34) }} contentFit="contain" /><Text style={{ color: t.fg, fontSize: u(23), fontFamily: "Inter_600SemiBold" }}>Continue with Google</Text></>}
         </Pressable>
         {error ? <Body danger>{error}</Body> : null}

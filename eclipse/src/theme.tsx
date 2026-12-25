@@ -14,9 +14,9 @@ export const dark = {
   danger: "#ff6b6b", edge: 0, accent: ACCENT, onAccent: "#ffffff", mode: "dark" as "dark" | "light",
 };
 export const light: typeof dark = {
-  bg: "#faf8f5", card: "#ffffff", input: "#ffffff", box: "rgba(255,255,255,0.88)", hover: "#ffffff", active: "#ece7e0", bubble: "#dedcda",
+  bg: "#faf8f5", card: "#ffffff", input: "#ffffff", box: "rgba(255,255,255,0.88)", hover: "#ffffff", active: "#ebebeb", bubble: "#dedcda",
   fg: "#141414", fg2: "#3b3833", muted: "#6b665f", muted2: "#7a756e", placeholder: "#9a958d",
-  line: "rgba(0,0,0,0.1)", line2: "rgba(0,0,0,0.14)", disabled: "#dcd7cf",
+  line: "rgba(0,0,0,0.1)", line2: "rgba(0,0,0,0.14)", disabled: "#dddddd",
   danger: "#c62828", edge: 1, accent: ACCENT, onAccent: "#ffffff", mode: "light",
 };
 export type Theme = typeof dark;
