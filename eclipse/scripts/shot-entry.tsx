@@ -16,6 +16,9 @@ document.documentElement.dataset.appTheme = E.theme === "light" ? "light" : "dar
 const signedFetch = window.fetch;
 window.fetch = (input: RequestInfo | URL, init?: RequestInit) => (String(input instanceof Request ? input.url : input).includes("/shot-models/camera.glb") ? signedFetch(CAMERA_GLB as string) : signedFetch(input, init));
 
+// "Image to 3D" is a link to the website's Design Studio; on the phone it opens the app's own.
+document.addEventListener("click", (e) => { if ((e.target as Element | null)?.closest?.('a[href="/design"]')) { e.preventDefault(); e.stopPropagation(); post({ k: "design3d" }); } }, true);
+
 async function boot() {
   let addModel: { key: string; name: string } | undefined;
   if (E.modelB64) {

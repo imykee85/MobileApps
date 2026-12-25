@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Modal, View } from "react-native";
 import { webSave } from "@/lib/save";
+import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { WebView, WebViewMessageEvent } from "react-native-webview";
 import { SHOT_CSS, SHOT_JS } from "@/generated/shot-page";
@@ -21,6 +22,7 @@ export type ShotUse = { guide: { id: string; url: string; seconds: number }; pro
 export function ShotMapSheet({ open, onClose, onUse, projectId, model, film }: { /** Opens this Previs film (from the bell). */ film?: string | null; open: boolean; onClose: () => void; onUse: (u: ShotUse) => void; projectId?: string | null; model?: { id: string; name: string } | null }) {
   const t = useTheme(); const app = useAppearance();
   const api = useApi();
+  const router = useRouter();
   const web = useRef<WebView>(null);
   const insets = useSafeAreaInsets();
   const signIn = usePageSignIn(web, open);
@@ -54,6 +56,7 @@ export function ShotMapSheet({ open, onClose, onUse, projectId, model, film }: {
     try {
       const m = JSON.parse(e.nativeEvent.data) as { k: string; u?: ShotUse; ctx?: typeof ctx.current; options?: string[]; id?: string; r?: { set: string[]; refused: string[] }; on?: boolean; name?: string; data?: string };
       if (m.k === "close") onClose();
+      else if (m.k === "design3d") { onClose(); router.navigate({ pathname: "/design", params: { tab: "3d" } }); }
       else if (m.k === "previs") { setAtlasOpen(false); setPrevis(true); }
       else if (webSave(api, m)) { /* saved on the phone */ }
       else if (m.k === "use" && m.u) onUse(m.u);
