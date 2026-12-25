@@ -291,7 +291,7 @@ function Chat({ projectId, openFilm, onUse, onBack, onBilling, atlasOn, setAtlas
   // a page that never answers is given up, so the button works again
   useEffect(() => { if (!sheet) return; const id = setTimeout(() => { setSheet(null); setError("The storyboard could not be saved. Please try again."); }, 45_000); return () => clearTimeout(id); }, [sheet]);
 
-  const chip = { height: 38, borderRadius: 19, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input, paddingHorizontal: 12, flexDirection: "row" as const, alignItems: "center" as const, gap: 5 };
+  const chip = { height: 38, borderRadius: 19, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, paddingHorizontal: 12, flexDirection: "row" as const, alignItems: "center" as const, gap: 5 };
   const pill = (label: string, onPress: () => void, icon?: ReactNode) => <Pressable key={label} onPress={onPress} style={{ height: 38, borderRadius: 19, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 7 }}>{icon}<Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{label}</Text></Pressable>;
   const docTile = (n: string, key: string) => <View key={key} accessible accessibilityLabel={n} style={{ width: 64, height: 64, borderRadius: 12, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input, alignItems: "center", justifyContent: "center" }}><FileText size={24} color={t.muted} /></View>;
   const can = !locked && !uploading && !!text.trim();
