@@ -7,8 +7,9 @@ import { useCallback, useEffect, useState } from "react";
 import { useApi } from "@/lib/api";
 import { forgetAtlas } from "@/lib/atlas/store";
 import { forgetChats } from "@/lib/chat-sync";
-import { takeForCore } from "@/lib/handoff";
+import { forgetHandoffs } from "@/lib/handoff";
 import { setLocalModel } from "@/lib/local-model";
+import { forgetPanel } from "@/lib/panel-return";
 import { forgetPurchaser } from "@/lib/purchases";
 import { unregisterPush } from "@/lib/push";
 import { forgetAccess } from "@/lib/use-access";
@@ -21,7 +22,7 @@ const ONCE = ["eclipse-rights-agreed", "eclipse-onboarding-done", "eclipse-welco
 const drop = (keys: string[]) => Promise.all(keys.map((k) => SecureStore.deleteItemAsync(k).catch(() => {})));
 
 async function clearPrivate(): Promise<void> {
-  forgetAtlas(); forgetChats(); forgetAccess(); takeForCore(); setLocalModel(null);
+  forgetAtlas(); forgetChats(); forgetAccess(); forgetHandoffs(); forgetPanel(); setLocalModel(null);
   await drop(PRIVATE);
   try { for (const f of new Directory(Paths.document).list()) if (f instanceof File && f.name.startsWith(".draft-")) f.delete(); } catch { /* no drafts */ }
   await Promise.all([Image.clearMemoryCache(), Image.clearDiskCache()]).catch(() => {}); // pictures from the account

@@ -10,6 +10,8 @@ export const takeForCore = (): CoreMessage | null => { const m = waiting; waitin
 export type Carried = { type: "upload" | "render"; id: string; label: string; url?: string };
 export type Handoff = { prompt?: string; /** the picture a video opens on */ start?: Carried; pictures?: Carried[]; clip?: { id: string; label: string } };
 type Screen = "image" | "video" | "prompts";
-const held: Partial<Record<Screen, Handoff>> = {};
+let held: Partial<Record<Screen, Handoff>> = {};
 export const handOver = (to: Screen, what: Handoff) => { held[to] = what; };
 export const takeHandoff = (to: Screen): Handoff | null => { const h = held[to] ?? null; delete held[to]; return h; };
+/** Somebody else is using the phone now: nothing of the last person is carried on. */
+export function forgetHandoffs(): void { waiting = null; held = {}; }

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { opened } from "react-native";
 import { readKey, writeKey, forgetChats } from "@/lib/chat-sync";
 import { API_URL, isServerUrl, serverUrl } from "@/lib/config";
-import { handToCore, takeForCore } from "@/lib/handoff";
+import { forgetHandoffs, handOver, handToCore, takeForCore, takeHandoff } from "@/lib/handoff";
 import { routeOf, resumable } from "@/lib/resume";
 import { bundledPage, scriptJson, staysHere } from "@/lib/web-page";
 
@@ -58,4 +58,9 @@ test("a saved chat that could not be read is never written over", async (t) => {
   assert.deepEqual(puts, ['["old","new"]']);
   writeKey(api, "k", ["last person"]); forgetChats(); t.mock.timers.tick(2000);
   assert.equal(puts.length, 1, "nothing of the last person is saved after they left");
+});
+test("nothing carried between screens is left for the next person", () => {
+  handToCore({ text: "hi", attach: [] }); handOver("video", { prompt: "mine" });
+  forgetHandoffs();
+  assert.equal(takeForCore(), null); assert.equal(takeHandoff("video"), null);
 });
