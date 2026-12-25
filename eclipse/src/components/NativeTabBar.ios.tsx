@@ -46,7 +46,7 @@ export function NativeTabBar() {
     return () => clearTimeout(id);
   }, [tapped]);
 
-  const hold = useRef<{ timer: ReturnType<typeof setTimeout> | null; x: number; fired: boolean }>({ timer: null, x: 0, fired: false });
+  const hold = useRef<{ timer: ReturnType<typeof setTimeout> | null; x: number; from: number; fired: boolean }>({ timer: null, x: 0, from: 0, fired: false });
   const letGo = () => { if (hold.current.timer) clearTimeout(hold.current.timer); hold.current.timer = null; };
   useEffect(() => letGo, []);
 
@@ -70,11 +70,11 @@ export function NativeTabBar() {
         onLayout={(e) => { hold.current.x = e.nativeEvent.layout.width; }}
         onTouchStart={(e) => {
           const at = e.nativeEvent.pageX / (hold.current.x || 1);
-          letGo(); hold.current.fired = false;
+          letGo(); hold.current.fired = false; hold.current.from = e.nativeEvent.pageX;
           if (at < 0.25 || at >= 0.5) return;
           hold.current.timer = setTimeout(() => { hold.current.fired = true; void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); setMenu(true); }, 450);
         }}
-        onTouchMove={(e) => { const at = e.nativeEvent.pageX / (hold.current.x || 1); if (at < 0.25 || at >= 0.5) letGo(); }}
+        onTouchMove={(e) => { if (Math.abs(e.nativeEvent.pageX - hold.current.from) > 8) letGo(); }} // dragging the glass along the bar is not a hold
         onTouchEnd={letGo}
         onTouchCancel={letGo}
       >
