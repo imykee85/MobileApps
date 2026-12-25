@@ -15,3 +15,6 @@
 - Build 43 started 2026-12-19 13:35 UTC from branch `claude/new-session-1h84ct`, EAS build `34ee6310-259b-40fc-a52f-ab2763bf189e`, submitted to TestFlight. Commit for the build: the head of the branch at that time (d590c32 canvas text, 7307ca0 canvas wrapping), with the stage touch change 6241028 and the picture fix 5d35400 before it. The build bumped `app.json` buildNumber from 42 to 43 on the machine that ran it: that edit is local and must NOT be committed.
 - Build 42 was made from commit ab46b7e (iOS minimum version 18.0), the commit before aad8b72. Build numbers in `app.json` are local edits; commit only the real files.
 - The Expo token is read from the session transcript when a build is started; never print or save it.
+
+## Build 44 (2026-12-25)
+- Started 2026-12-25 05:58 UTC from commit 2ccc629, EAS build `d434de9a-6c43-4a83-b143-7835219f0dee`, set to go to TestFlight by itself (submission `e76dfb84-4bd9-4029-a2b2-24856c9353df`).
