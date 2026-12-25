@@ -20,7 +20,7 @@ import { useTheme } from "@/theme";
 function Pill({ label, on, onPress, select }: { label: string; on?: boolean; onPress?: () => void; select?: boolean }) {
   const t = useTheme();
   return (
-    <Pressable onPress={onPress} style={{ minHeight: 44, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, borderWidth: 1, borderColor: on ? t.accent : t.line2, backgroundColor: on ? `${t.accent}1f` : "transparent" }}>
+    <Pressable onPress={onPress} style={{ minHeight: 44, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, borderWidth: 1, borderColor: on ? t.accent : t.line2, backgroundColor: on ? `${t.accent}1f` : t.chip }}>
       <Text style={{ color: on ? t.fg : t.fg2, fontSize: 15, fontWeight: "500" }}>{label}</Text>{select ? <ChevronDown size={14} color={t.muted} /> : null}
     </Pressable>
   );
@@ -68,7 +68,7 @@ export function EditVideoSheet({ video, onClose, onStarted }: { video: Render | 
     } finally { setBusy(false); }
   }
   return (
-    <Sheet open={!!video} onClose={onClose} title="Edit video" tall>
+    <Sheet tool open={!!video} onClose={onClose} title="Edit video" tall>
       {started ? <Text style={{ color: t.fg2, fontSize: 17, lineHeight: 24 }}>Started. The new clip appears in your Gallery and Library when it is ready.</Text> : (
         <View style={{ gap: 14 }}>
           <View style={{ flexDirection: "row", gap: 8 }}><Pill label="Edit" on={mode === "edit"} onPress={() => setMode("edit")} /><Pill label="Extend" on={mode === "extend"} onPress={() => setMode("extend")} /></View>
@@ -202,7 +202,7 @@ export function AddSoundSheet({ video, onClose }: { video: Render | null; onClos
   const max = model?.options.maxVariants ?? 4;
   const list = item?.variants?.length ? item.variants : item?.url ? [{ url: item.url, durationMs: item.durationMs, fileName: "" }] : [];
   return (
-    <Sheet open={!!video} onClose={onClose} title="Add sound" tall>
+    <Sheet tool open={!!video} onClose={onClose} title="Add sound" tall>
       {!item ? (
         <View style={{ gap: 14 }}>
           <Field label="Describe the sound (optional)">

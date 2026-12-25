@@ -50,7 +50,7 @@ export function Empty({ title, body, icon }: { title: string; body?: string; ico
 export function Spinner({ pad = 24 }: { pad?: number }) { const t = useTheme(); return <View style={{ padding: pad, alignItems: "center" }}><ActivityIndicator color={t.accent} /></View>; }
 
 // A bottom sheet over the page (full width, only the top corners round), the same as the phone pop-ups on the web.
-function SheetBody({ onClose, title, children, tall, open, lift, min }: { min?: `${number}%`; onClose: () => void; title?: string; children: ReactNode; tall?: boolean; open: boolean; lift?: number }) {
+function SheetBody({ onClose, title, children, tall, open, lift, min, tool }: { tool?: boolean; min?: `${number}%`; onClose: () => void; title?: string; children: ReactNode; tall?: boolean; open: boolean; lift?: number }) {
   const t = useTheme();
   const kb = useKeyboard(); // a sheet with a text box rises above the keyboard instead of hiding behind it
   const [y] = useState(() => new Animated.Value(40));
@@ -59,7 +59,7 @@ function SheetBody({ onClose, title, children, tall, open, lift, min }: { min?: 
   return (
     <>
       <Pressable style={s.scrim} onPress={onClose} />
-      <Animated.View style={[s.sheet, { backgroundColor: t.card, borderColor: t.line, bottom: kb, transform: [{ translateY: y }], maxHeight: tall ? "92%" : "75%", minHeight: min }]}>
+      <Animated.View style={[s.sheet, { backgroundColor: tool ? t.panel : t.card, borderColor: t.line, bottom: kb, transform: [{ translateY: y }], maxHeight: tall ? "92%" : "75%", minHeight: min }]}>
         <SwipeArea swipe={swipe} style={title ? undefined : { height: 44 }}>
           <Grab />
           {title ? <Text style={{ color: t.fg, fontSize: 18, fontWeight: "700", paddingLeft: 18, paddingRight: 64, paddingBottom: 8 }}>{title}</Text> : null}
@@ -71,10 +71,10 @@ function SheetBody({ onClose, title, children, tall, open, lift, min }: { min?: 
   );
 }
 
-export function Sheet({ open, onClose, title, children, tall, lift, min }: { /** The least height, for a short list that should sit within reach. */ min?: `${number}%`; open: boolean; onClose: () => void; title?: string; children: ReactNode; tall?: boolean; lift?: number }) {
+export function Sheet({ open, onClose, title, children, tall, lift, min, tool }: { /** A tool panel: the app's cream behind white options. */ tool?: boolean; /** The least height, for a short list that should sit within reach. */ min?: `${number}%`; open: boolean; onClose: () => void; title?: string; children: ReactNode; tall?: boolean; lift?: number }) {
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-      <SwipeRoot><ScaleView><SheetBody open={open} onClose={onClose} title={title} tall={tall} lift={lift} min={min}>{children}</SheetBody></ScaleView></SwipeRoot>
+      <SwipeRoot><ScaleView><SheetBody open={open} onClose={onClose} title={title} tall={tall} lift={lift} min={min} tool={tool}>{children}</SheetBody></ScaleView></SwipeRoot>
     </Modal>
   );
 }

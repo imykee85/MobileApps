@@ -25,7 +25,7 @@ export function ToolSheet({ open, onClose, title, subtitle, thumb, children }: {
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       <SwipeRoot><ScaleView>
         <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.55)" }} onPress={onClose} />
-        <Animated.View style={{ position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "92%", backgroundColor: t.card, borderTopLeftRadius: 22, borderTopRightRadius: 22, transform: [{ translateY: y }] }}>
+        <Animated.View style={{ position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "92%", backgroundColor: t.panel, borderTopLeftRadius: 22, borderTopRightRadius: 22, transform: [{ translateY: y }] }}>
           <SwipeArea swipe={swipe} style={{ paddingHorizontal: 16, paddingBottom: 10 }}>
             <Grab />
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>

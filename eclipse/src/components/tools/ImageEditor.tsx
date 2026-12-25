@@ -251,7 +251,7 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       <SwipeRoot><ScaleView>
         <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.55)" }} onPress={onClose} />
-        <Animated.View style={{ transform: [{ translateY: swipe.y }], position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "94%", backgroundColor: t.card, borderTopLeftRadius: 22, borderTopRightRadius: 22 }}>
+        <Animated.View style={{ transform: [{ translateY: swipe.y }], position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "94%", backgroundColor: t.panel, borderTopLeftRadius: 22, borderTopRightRadius: 22 }}>
           <SwipeArea swipe={swipe} style={{ paddingHorizontal: 16, paddingBottom: 10 }}>
             <Grab />
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>

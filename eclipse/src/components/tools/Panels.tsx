@@ -72,7 +72,7 @@ function RelightSheet({ open, uri, sourceId, tiers, unit, freeLeft, busy, error,
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
         <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>
           {lights.map((l, i) => (
-            <Pressable key={i} onPress={() => setSel(i)} style={{ minWidth: 38, height: 38, borderRadius: 999, borderWidth: 1, borderColor: i === sel ? t.accent : t.line, backgroundColor: i === sel ? t.input : "transparent", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 8 }}>
+            <Pressable key={i} onPress={() => setSel(i)} style={{ minWidth: 38, height: 38, borderRadius: 999, borderWidth: 1, borderColor: i === sel ? t.accent : t.line, backgroundColor: i === sel ? t.input : t.chip, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 8 }}>
               <Text style={{ color: t.fg, fontSize: 15 }}>{i + 1}</Text><View style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: l.color, borderWidth: 1, borderColor: "rgba(255,255,255,0.5)" }} />
             </Pressable>
           ))}
@@ -134,7 +134,7 @@ function CameraSheet({ open, uri, sourceId, tiers, unit, freeLeft, busy, error, 
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
         <View style={{ flexDirection: "row", gap: 6 }}>
           {cams.map((_, i) => (
-            <Pressable key={i} onPress={() => setSel(i)} style={{ minWidth: 38, height: 38, borderRadius: 999, borderWidth: 1, borderColor: i === sel ? t.accent : t.line, backgroundColor: i === sel ? t.input : "transparent", alignItems: "center", justifyContent: "center", paddingHorizontal: 8 }}><Text style={{ color: t.fg, fontSize: 15 }}>{i + 1}</Text></Pressable>
+            <Pressable key={i} onPress={() => setSel(i)} style={{ minWidth: 38, height: 38, borderRadius: 999, borderWidth: 1, borderColor: i === sel ? t.accent : t.line, backgroundColor: i === sel ? t.input : t.chip, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 }}><Text style={{ color: t.fg, fontSize: 15 }}>{i + 1}</Text></Pressable>
           ))}
           {cams.length < MAX_CAMERAS ? <Pressable accessibilityLabel="Add a camera" onPress={add} style={{ width: 38, height: 38, borderRadius: 999, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><Plus size={14} color={t.fg} /></Pressable> : null}
           {cams.length > 1 ? <Pressable accessibilityLabel="Remove this camera" onPress={() => remove(sel)} style={{ width: 38, height: 38, borderRadius: 999, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><X size={14} color={t.fg} /></Pressable> : null}

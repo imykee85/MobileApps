@@ -65,7 +65,7 @@ export function EcloneSheet({ open, onClose, sourceId, sourceLabel, pictureIds, 
   if (run) {
     const working = WORKING.includes(run.step);
     return (
-      <Sheet open={open} onClose={onClose} tall>
+      <Sheet tool open={open} onClose={onClose} tall>
         {head(run.label)}
         {working ? <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><ActivityIndicator color={t.accent} /><Text style={{ color: t.muted, fontSize: 15 }}>{run.label}…</Text></View> : null}
         {run.step === "review" ? (
@@ -85,7 +85,7 @@ export function EcloneSheet({ open, onClose, sourceId, sourceLabel, pictureIds, 
     );
   }
   return (
-    <Sheet open={open} onClose={onClose} tall>
+    <Sheet tool open={open} onClose={onClose} tall>
       {head(sourceLabel)}
       {lab("Edit")}
       <MenuPick options={groups.flatMap(([g, list]) => list.map((p) => ({ id: p.name, label: `${g}: ${p.name}` })))} value={preset} onChange={(v) => { setPreset(v); setValues({}); }}>
