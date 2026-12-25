@@ -361,7 +361,7 @@ export default function VideoStudio() {
       {items.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
           {items.slice(0, 5).map((r) => <Tile key={r.id} size={32} onPress={() => setSelected(r.id === selected ? null : r.id)}>{r.status === "pending" ? <ActivityIndicator color={t.accent} /> : r.imageUrl ? <LoopClip src={r.imageUrl} style={{ width: 32, height: 32 }} /> : <Clapperboard size={14} color={t.muted} />}</Tile>)}
-          <Pressable onPress={() => router.navigate("/gallery")} style={{ width: 32, height: 32, borderRadius: 999, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><ArrowRight size={16} color={t.fg} /></Pressable>
+          <Pressable onPress={() => router.navigate("/library")} style={{ width: 32, height: 32, borderRadius: 999, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><ArrowRight size={16} color={t.fg} /></Pressable>
         </ScrollView>
       ) : null}
     </View>
