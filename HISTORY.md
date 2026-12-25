@@ -1,0 +1,346 @@
+# Eclipse iOS app: full commit history
+
+Generated from `git log` on 2026-12-20. Newest first. Each line is the commit date, short hash and subject. Build numbers are in `eclipse/BUILD-NOTES.md`.
+
+- 2026-12-20 `ffdbed6` Notes: keep only iOS items in the app notes; add the verified earlier history
+- 2026-12-20 `d5b4c82` Notes: CLAUDE.md for the iOS app (rules, key files, open items, session log)
+- 2026-12-20 `68b9600` Upload + pop-up matches the webapp: Photo Library, Take Photo or Video, Choose Files in a rounded card with icons
+- 2026-12-20 `560ba9c` Notes: add the screenshot checks, popup order and the auto top-up correction
+- 2026-12-20 `1877638` Billing: remove the top-up section (the packs are on View plans)
+- 2026-12-20 `02ae709` Verify email step uses the same background picture as the create account screen
+- 2026-12-19 `d67d009` Upload plus buttons show a spinner while the file is being added, on every screen
+- 2026-12-19 `d590c32` Canvas on the phone: text uses the website's own sizes again (the x1.3 enlargement made the blank card and settings overflow)
+- 2026-12-19 `cbd36fa` Uploads sit inside the prompt box as 80 pt tiles with a corner close button, like Claude; no number tags
+- 2026-12-19 `c964d54` Notes: session summary 2026-12-19 for the app
+- 2026-12-19 `bf81c01` Canvas: empty-state card fits the phone; full-screen editor sits below the status bar and home indicator
+- 2026-12-19 `ab46b7e` iOS minimum version 18.0 (expo-build-properties)
+- 2026-12-19 `aad8b72` Why Eclipse: no homepage preload on the welcome screen, homepage videos load only when shown, film poster shows at once
+- 2026-12-19 `9f3ce08` Notes: build 43 and how the Expo token is handled
+- 2026-12-19 `9c5f4e9` Uploads: one chip-style pop-up for every upload plus; uploads show in Core, Atlas, Prompts and Treatment chats; Treatment and Prompts chat text size; Atlas Using row and its add box; resume screen fix; Relight and Change Camera picture and drag; floating Atlas tap; Why Eclipse close button; sign-in back arrow
+- 2026-12-19 `9b44148` Upload pop-up order: Camera, Photo Library, Choose Files
+- 2026-12-19 `7307ca0` Canvas on the phone: dashboard text sizes, text wraps inside cards and dialogs, only buttons and chips stay on one line
+- 2026-12-19 `6241028` Relight and Change Camera: a touch on the stage locks the sheet's scrolling, so a drag moves the lamp or camera like the webapp
+- 2026-12-19 `5d35400` Relight and Change Camera: picture downloaded the earlier way again (downloadFileAsync), so the real picture shows instead of black
+- 2026-12-19 `32b8b30` Notes: ElevenLabs key replaced on the server (2026-12-19)
+- 2026-12-19 `323af6e` Dashboard: New Project button follows the chosen accent colour in dark mode too
+- 2026-12-19 `0eadbc1` Why Eclipse: the film and its poster download at app launch and stay on the phone
+- 2026-12-18 `fbcce0c` Round close buttons on every panel
+- 2026-12-18 `f503ddf` Edit image: prompt box with the arrow button is docked at the bottom like the Atlas input
+- 2026-12-18 `f2330d1` Connectors match the website: Soon tag on the heading, card sizes, green connected mark
+- 2026-12-18 `ef51d31` Prompts +: pictures attach to the prompt like the website (up to 50), not refused
+- 2026-12-18 `e08feaa` Typed text is kept for Image, Video and Audio Studio and the image editor
+- 2026-12-18 `d80fce9` Prompt boxes: pictures, videos and sounds open full size when tapped (Atlas, Core, Treatment, Image, Video)
+- 2026-12-18 `d7229fd` Pictures chosen for Image Studio and Prompts are kept when the app is closed
+- 2026-12-18 `d61ab3a` Floating Atlas: no spin on tap; tap opens the Atlas panel
+- 2026-12-18 `d3d9aad` Accent colour picker matches the website; app accents follow the chosen colour
+- 2026-12-18 `c932f2d` Agents: deleting an agent matches the web (chosen agent kept, failures shown)
+- 2026-12-18 `c0ba223` Top up matches the website: wording, local price tag under Buy credits, option sizes
+- 2026-12-18 `bf0b5a7` History lists match the website: Prompts message count and delete label; Core history shows date and time
+- 2026-12-18 `ada5433` Every + uses the iPhone menu: Photo Library, Take Photo or Video, Choose Files
+- 2026-12-18 `ab6a32d` Import memory: Gemini, Perplexity and Meta AI icons; source rows have no beige background
+- 2026-12-18 `a8c8eda` Revert Edit image screen to the previous version (before the layout changes)
+- 2026-12-18 `a082c38` Ingredients pop-up: tiles respond to taps; Assets upload adds an asset like the website; upload disabled when full
+- 2026-12-18 `9a8d3d3` Resume the last screen after the app is closed and reopened instead of the dashboard
+- 2026-12-18 `961b7d7` Memory: topic picker lists topics in the website's order
+- 2026-12-18 `9490060` Why Eclipse: remove the line above the footer (the footer's top border), and the 3 pt trim that did not remove it
+- 2026-12-18 `9245a77` Keep the open sheet, tool panel and edit session when the app closes
+- 2026-12-18 `7ce1ebd` Portfolio ported from the website: preview device toggle, work grid with fresh links, website layout and sizes
+- 2026-12-18 `7bf230c` Edit image: picture box uses the picture's real proportions, so it is not skewed
+- 2026-12-18 `77293a8` Why Eclipse: trim the bottom 2 pt of the homepage section so the line under Skills and Intelligence is cut off
+- 2026-12-18 `73c463a` Prompts box: pictures, videos and sounds open full size when tapped; web app to-do note
+- 2026-12-18 `6a7e647` API/MCP: the Claude connector address sits alone on its own line
+- 2026-12-18 `66fc87c` Canvas list: New canvas beside the intro like the website; text sizes match the dashboard
+- 2026-12-18 `5a97aa3` Canvas panels wrap instead of running off the card; keep pictures, clips and open sheets
+- 2026-12-18 `575acbf` Canvas empty card: text wraps inside the card like the website
+- 2026-12-18 `4c80069` Treatment chips open the website's picture picker: same title, note and three tabs
+- 2026-12-18 `4aa1cea` Import memory: round close and back buttons match the website
+- 2026-12-18 `4963be0` Avatar and portfolio photo use the iPhone menu like the website
+- 2026-12-18 `47bc808` Credit icon matches the website's coin
+- 2026-12-18 `475bb79` Documents open in full; pictures, videos, sounds and documents in sent chat messages open full size
+- 2026-12-18 `45afe1d` Edit image: Generate is the round arrow inside the prompt box; count, quality and model chips like Image Studio
+- 2026-12-18 `413f6f8` Import memory: text sizes match the website
+- 2026-12-18 `321dbca` Canvas expand covers the whole phone like the web
+- 2026-12-18 `30a4822` Ingredients pop-up: Ingredients, Assets, Gallery and Library tabs, centred; web to-do row 17
+- 2026-12-18 `2f1f085` Relight and Change camera: the picture is passed to the 3D scene by the app, so it shows instead of a grey square
+- 2026-12-18 `2909224` Picture uploads go straight to storage (fixes Unsupported FormDataPart); Atlas header icons at normal size
+- 2026-12-18 `27fa3d1` Built with Core: Open shows the browser tool, as on the website
+- 2026-12-18 `1d2b7a9` Web app to-do: row 16 for attachment gaps in sent messages
+- 2026-12-18 `19e1d50` Web app to-do: correct item 2
+- 2026-12-18 `17e5d70` Create tab hold: own press-and-hold timer (opens the menu and buzzes after about half a second)
+- 2026-12-18 `15235d5` Edit image: picture area height fits the screen so the prompt box and its arrow sit above the bottom
+- 2026-12-18 `0f2ba7d` Why Eclipse: cover the thin line under the last section with the screen's beige
+- 2026-12-18 `0ab7498` Edit image: fixed-height picture area that ends above the buttons; picture fitted at its own proportions (no skew)
+- 2026-12-18 `06337f3` Skills and Tools match the website: wording, type icons, headlines, kind sort, native option menus
+- 2026-12-18 `05f2241` Dashboard: Agentic Assistance opens Agents; folder 'Last edited' one size larger
+- 2026-12-17 `fd7fbae` Dashboard: the top-left logo no longer opens the side menu
+- 2026-12-17 `f03c260` Manage subscription opens the web app billing page
+- 2026-12-17 `e949896` Atlas: input row back to the app's own style (divider, 32 px buttons, text centred)
+- 2026-12-17 `e4c402a` Atlas: chat history uses the website's keys, panel fills to the keyboard, site spacing and input row
+- 2026-12-17 `cbb67a2` Atlas: input is one line tall until you type more
+- 2026-12-17 `a2a6dc7` Language and Workspace sheets as plain lists; Workspace raised
+- 2026-12-17 `88db9ef` Language sheet: two-column tiles with native and English names
+- 2026-12-17 `83ca59e` Academy marked Soon and not openable; notification text sizes match the dashboard
+- 2026-12-17 `665c37d` Support: richer topics, Rate Eclipse (App Store review), email button always shown; Terms card removed
+- 2026-12-17 `5f828c3` Support: Rate Eclipse first in the list
+- 2026-12-17 `59c6631` Sign in: back arrow to the welcome screen, like the website
+- 2026-12-17 `39ec35c` Settings: Security moved into Profile, above Delete account
+- 2026-12-17 `1cd60e1` Support: default contact address
+- 2026-12-16 `e04c76c` Video editor opens as a sheet over the Video Studio screen (transparent modal)
+- 2026-12-16 `6237175` Bottom tab bar sits 12 pt lower
+- 2026-12-16 `3da94a8` Snap odd font half-sizes and card radii to the shared scale
+- 2026-12-15 `ff534b9` iPhone plans and packs show the same credits as the website
+- 2026-12-15 `f5859af` Video Studio tool row centred
+- 2026-12-15 `f44ccae` Avatar menu: social links
+- 2026-12-15 `f3881d9` Motion editor: Details panel (prompt, settings, plan, comments) and the Atlas tab tool
+- 2026-12-15 `f2eac50` Library and Gallery: read further back than the newest 100 (older pages by 'before')
+- 2026-12-15 `ee04045` Video Studio tool tray: Relight and Upscale for the finished clip (native panels), Atlas tools for both; upscale panel handles video
+- 2026-12-15 `ea39725` Memory: no chips on the phone
+- 2026-12-15 `e76612f` Motion editor: Compare versions (two versions side by side, synced to the same moment) and the Atlas tool
+- 2026-12-15 `df4077f` Why Eclipse: the bar chart fills from the bottom up; two empty lines under the Core section
+- 2026-12-15 `dea8913` Assets toolbar: search fills the row at the Upload button's height, four equal filter chips
+- 2026-12-15 `dd46420` Atlas tools for Motion: composer (options, templates, brand kit, approval, clear attachments) and editor (play, seek, comment, versions, star, rename, remix, download, retry, stop, sound approval)
+- 2026-12-15 `dcc3a50` Memory: orbit at the web's size
+- 2026-12-15 `da4048b` Avatar menu: Academy first in Your work and opens the Academy screen
+- 2026-12-15 `d9c8789` Core matches web: attached pictures in the thread, edit message, read aloud, model blurbs, history delete, chat/start/attach links, Tools Look + attach, Memory file upload and full Import dialog
+- 2026-12-15 `d67a64d` Library, Prompts, Treatment, Ingredients follow the web: Library ingredients tab is the full ingredients panel, audio list like the web, Design Open goes to the item, 50-picture limits, web link checks and placeholder
+- 2026-12-15 `d52bb29` Upload progress: percent on Upload button with bar, Design +, Atlas chip
+- 2026-12-15 `d3b3481` Video Studio: Editor in the tool tray (the website's timeline editor in a web view), Atlas tool for it
+- 2026-12-15 `d2ffe0e` Round every remaining button, selector and slider on the studio tool panels
+- 2026-12-15 `d23f3ab` Notes: how to ship an iOS build
+- 2026-12-15 `d12296a` Canvas library text follows Apple sizes (17 body, 15 secondary, 13 caption, 44 tap targets)
+- 2026-12-15 `d05eba8` 3D viewer fills its card (it had no width inside the centred card, so the model never showed)
+- 2026-12-15 `cf59136` Accent colour reaches the Canvas, ShotMap and video editor pages; mono on-accent as web
+- 2026-12-15 `cb7119f` Notes: where the Expo token comes from
+- 2026-12-15 `bfd9527` Add sound plays the video with the new sound and can make a video with sound; details toggle in the studios
+- 2026-12-15 `b7d8c0b` Gallery and Assets load pictures as you scroll (24 at a time): opening with a hundred thumbnails at once tripped the server's request limit (429)
+- 2026-12-15 `b015bf6` Details sheet: Add sound, Edit video, Edit image, Variations, seed copy and re-run buttons like the web; Library audio download
+- 2026-12-15 `a584b5a` Atlas makes pictures and clips for a Motion (composer and editor)
+- 2026-12-15 `a0134ee` Create hold menu: lighter blur
+- 2026-12-15 `9f9c22c` Settings Team: change member roles, remove members, revoke invitations, leave or delete a team, Create a team opens the plans like the web
+- 2026-12-15 `9f4833a` Canvas: bundle rebuilt from the current website, deleted-canvas restore screen like the web, library thumbnails signed in
+- 2026-12-15 `9a08809` Memory: web layout, history card pulled up from the grab line, native topic menu, back arrow
+- 2026-12-15 `94d13db` Atlas inside the video editor, Canvas and ShotMap: their tools are forwarded and run in the page
+- 2026-12-15 `93908e9` Atlas tools: Video Studio (ShotMap, use clip as reference, multi-shot, leave out, clear all attachments) and Design Studio 3D (all options, show model, add to ShotMap)
+- 2026-12-15 `9074658` Why Eclipse: remove the hairline under the last section
+- 2026-12-15 `8b672b7` Floating Atlas shows only on the screen whose Atlas switch is on (hidden when you leave it)
+- 2026-12-15 `8510f15` Atlas chips show the bot icon everywhere
+- 2026-12-15 `7935f65` Ingredients: Continue to Create at the top right beside Add ingredient; Gallery laid out like Assets (find box, filters, tiles with delete, facts and @names)
+- 2026-12-15 `7674c0c` Revert: iPhone credits stay rounded, owner accepts the small loss
+- 2026-12-15 `7155315` Create hold menu: same dimmed background as the rename panel
+- 2026-12-15 `6d0b23a` Canvas card menu is the dashboard-style popup under the three dots
+- 2026-12-15 `6a238be` Credit packs use the new product ids (50, 200, 600, 900)
+- 2026-12-15 `68be9fb` Avatar menu grouped in rounded cards; terms, privacy and social rows
+- 2026-12-15 `685e30d` Every button is a full pill (round ends), not just rounded corners
+- 2026-12-15 `5e2d5ed` Atlas figure: sphere shading and highlight, eyes that curve round the ball, soft ground shadow
+- 2026-12-15 `5ad68d3` Canvas uses Inter like the rest of the app; nested text no longer scaled twice
+- 2026-12-15 `4f9bc70` Why Eclipse: page laid out at 856 without zoom (line 01 to 05, exact end at Core, 56 px nodes), studio bars play on scroll
+- 2026-12-15 `4f6b7ea` Design: device 3D to ShotMap, 3D tools sheet, animated templates, device + upload; freeze fix; keep session across app switches; canvas text sizes
+- 2026-12-15 `4c6b059` Avatar menu: Settings under Manage subscription
+- 2026-12-15 `4ba3484` Canvas: no text wraps
+- 2026-12-15 `4a82a5b` Atlas tool wording identical to web
+- 2026-12-15 `4914bf3` Atlas eyes follow the finger like the web's follow the pointer
+- 2026-12-15 `3877115` Atlas tools behave like web: ShotMap plan gate, show_clip, voice match, speed clamp
+- 2026-12-15 `35f4d86` Atlas: Core model control, generic controls on Core and Treatment, clips in Video Studio context
+- 2026-12-15 `2c74646` Treatment Atlas context like web
+- 2026-12-15 `2aaaab2` Why Eclipse: idea prompt box tall enough for both placeholder lines
+- 2026-12-15 `2398fe7` Assets: four-column grid like the web, name and details under each tile, delete button, @names
+- 2026-12-15 `2195993` Ingredients picker is the web's dialog in every prompt box (Image Studio now uses it too), Apple text sizes
+- 2026-12-15 `1fab091` Memory: orb gradient and ring sizes as the web
+- 2026-12-15 `1f04ca8` Folder subtext one step bigger, bin folders normal size, Create: press-and-hold with haptic and blurred background, double tap removed
+- 2026-12-15 `1b5ad09` Atlas store matches web: remembers pictures per message, resumes a reply after restart, busy note, picture-ready report, credits refresh
+- 2026-12-15 `1811054` Video cards back to rounded corners; folder subtext one step up; notifications on Apple sizes; Ingredients buttons swapped; Gallery laid out like Assets
+- 2026-12-15 `1289bf4` Why Eclipse: show the Generate button in the idea box like the web
+- 2026-12-15 `0f665c9` Agents: knowledge and skills when creating an agent, and the same limits, labels and file reading as the web
+- 2026-12-15 `0d6a676` Canvas text sized to Apple's guidelines (nothing under 11 pt, body near 17 pt), chip rows wrap
+- 2026-12-15 `0d0a5eb` Audio Studio: all of Atlas's web tools (switch mode, voice search, new voice, delivery tag, play a take)
+- 2026-12-15 `0528916` Every + upload opens the phone's own menu: Photo Library, Take Photo or Video, Choose Files
+- 2026-12-14 `fc67b0b` Dashboard folder: Last edited line at the web's compact size (11)
+- 2026-12-14 `ed70cfb` Create account screen uses the same background photo as sign in
+- 2026-12-14 `e7c6dd6` Audio Studio Effects and Music: model lengths, Leave out, Variants, File format, and send Loop and Instrumental with the request, like the web
+- 2026-12-14 `e759f75` Avatar menu and notifications: close button on the right
+- 2026-12-14 `ca7c629` Dashboard folders: one swipeable row with round arrows, like the web's project rail
+- 2026-12-14 `c582ddd` Motion templates: Background loop preview uses the web's gradients
+- 2026-12-14 `bb416f3` Why Eclipse: video cards sized like the web app (1.64 : 1)
+- 2026-12-14 `b8feeba` Prompt-box upload opens the same Add ingredient dialog as the Ingredients page
+- 2026-12-14 `b7cf37d` Treatment: Character, Product, Location and Style open the website's picture picker for that role (several pictures, tabs)
+- 2026-12-14 `b414c12` Why Eclipse: scroll stops at the bottom of the Core section
+- 2026-12-14 `a8e783d` Atlas: send the agent name the server knows ('Atlas'), so chats stop answering 'Choose an agent first.'
+- 2026-12-14 `a2cde23` Motion templates: show the same preview art as the web Templates list
+- 2026-12-14 `9eaf534` Create hold menu: narrower, anchored to the right like the reference
+- 2026-12-14 `9b89596` Why Eclipse: film and heading back at exactly their earlier positions
+- 2026-12-14 `9611314` Media upload agreement before every phone upload
+- 2026-12-14 `8b52118` Core: Add a file takes pictures, videos and documents like the web, with removable chips; a video goes with the message
+- 2026-12-14 `8b3f544` Dashboard folder text at the web's sizes (name 13 pt, date 10.5 pt)
+- 2026-12-14 `81e56a5` Video Studio: the agent chip shows the chosen agent and opens the agent menu (Atlas, your agents, Create your own agent)
+- 2026-12-14 `6dc27e3` Video Studio and shared picker: the website's tabs (Ingredients, Assets, My images, My videos, My audio), upload from there
+- 2026-12-14 `6d74e9d` Why Eclipse: the film is part of the One canvas section
+- 2026-12-14 `6d68840` Floating Atlas: the 3D figure shows on every studio screen while the Atlas switch is on, draggable, and opens the panel on tap
+- 2026-12-14 `6d11599` Why Eclipse: hide the home page web view until it has its height and has painted
+- 2026-12-14 `6c2f483` Design Studio 3D: Ingredients opens the website's picker (Ingredients, Assets, My images tabs, several pictures)
+- 2026-12-14 `6ba319b` Media upload agreement: remember acceptance on this phone
+- 2026-12-14 `571652f` Folder menu: keep labels left-aligned
+- 2026-12-14 `5411c9c` Audio Studio: Fish Drama 3 controls (Direction, Word tag, Speakers) and the extra speakers' voices sent with the take
+- 2026-12-14 `4d160cb` Dashboard folder: three-dot menu as a popup (Rename, Project details, Move to bin)
+- 2026-12-14 `3de5258` Create tab: press and hold opens the list of studios above the bar
+- 2026-12-14 `3014476` Image Studio Ingredients: the website's tabs (Ingredients, Assets, My images), several picks up to the model limit, Upload a new picture
+- 2026-12-14 `2206dee` Dashboard folder: 'Last edited' line at the web's size (plain text, not rounded up to 11 pt)
+- 2026-12-14 `2042146` Design Studio: the canvas chip reads Canvas
+- 2026-12-14 `1f0b805` Image Studio: Soul ID chip on Soul models, the website's Soul ID sheet (pick or None, strength, train from 5 to 30 pictures, remove); sent with the render
+- 2026-12-14 `146752c` 3D tab: open every format the web opens (.glb, .gltf, .obj, .stl, .fbx, .ply, .dae, .3mf) and show it in the viewer
+- 2026-12-14 `101e1a6` Create hold menu: centred above the Create tab
+- 2026-12-14 `0b30c3d` Why Eclipse: Atlas line runs through all five steps; Studio bars and numbers animate
+- 2026-12-14 `0957862` Folder menu: wider so no label wraps
+- 2026-12-14 `080ef03` Ingredients: match the web's add dialog, picture names, details and delete; Apple text sizes
+- 2026-12-14 `020089e` Folder menu: 17 pt text and 44 pt rows
+- 2026-12-11 `f12cc43` Why Eclipse: One canvas heading and paragraph forced to the section sizes in the web view; sign-in form text on the welcome login sizes
+- 2026-12-11 `ecb03a0` Tab bar: glass pill stretches while it moves, Reduce Motion jumps, tab accessibility
+- 2026-12-11 `d5f03a5` Why Eclipse: film and homepage load as the welcome screen opens; homepage height comes from its content
+- 2026-12-11 `bfad6c0` Email sign-in: keep only the carnation field background
+- 2026-12-11 `7b0b510` Avatar panel: Eclipse logo, name, copyright and version at the bottom
+- 2026-12-11 `7a6c32c` Why Eclipse homepage in the app: no Creators Club newsletter pop-up
+- 2026-12-11 `6e55099` Email sign-in screen: random full-quality photo background from five pictures
+- 2026-12-11 `5e36b4d` Homepage slides: One canvas heading and paragraph match the What would you like to make heading and sub text
+- 2026-12-11 `30f7944` Sign-in screens: text on Apple's standard sizes (Large Title 34, Body 17, Subhead 15, Footnote 13)
+- 2026-12-11 `2a2a2ab` Create double-tap studio list, single close on sheets, 3D upload sent in pieces, tint extended
+- 2026-12-11 `20e8e50` Sign-in form: all texts on the welcome screen sizes (buttons and links 13 pt, small text 11 pt)
+- 2026-12-11 `14bccbb` Sign-in input text on the form size (13 pt)
+- 2026-12-11 `0aea3d3` Why Eclipse: the web view takes the One canvas paper colour while it loads, so no line shows under the film
+- 2026-12-10 `fed2c05` Sign-in screen: more space under the Terms line
+- 2026-12-10 `f6044e2` Media panel: the seed buttons sit with the other actions
+- 2026-12-10 `ede8d4e` Slides: every text on Apple's standard sizes, carousel overlay text left as on the website, layout fits the panel
+- 2026-12-10 `e7a4dc9` Confirmation pop-ups are the app's own, so their text never follows the phone's text size
+- 2026-12-10 `e3ce880` Sign-in buttons resized to the new reference
+- 2026-12-10 `e2e6bbc` Sign-in labels and icons sized to the reference
+- 2026-12-10 `daf7c74` Why Eclipse page: only the card grid keeps the website's sizes; the rest of the section back on Apple sizes
+- 2026-12-10 `d7e4c1f` Preview history shows the five latest, like the web
+- 2026-12-10 `d674584` Sign-in screen drawn once at real size (sharp), always dark with the red Apple button, email link same size as the buttons; Why Eclipse page: videos stay inline and cannot expand, close button below the status bar
+- 2026-12-10 `d3d8c78` Move EAS project to the jazzydrille account
+- 2026-12-10 `d300370` Media panel: two rows of actions
+- 2026-12-10 `cf70d06` Why Eclipse page: glowing Core orb at the website's size; Turn a thought into a starting point section added
+- 2026-12-10 `cdab67d` Slide 2 text on Apple's standard sizes
+- 2026-12-10 `c9905ca` Sign-in buttons sized to the reference: wider margins, taller buttons, larger labels
+- 2026-12-10 `c90ff43` Lint: skip website build entries
+- 2026-12-10 `c645f1d` Sign-in screen: taller panel
+- 2026-12-10 `c06acd3` Atlas ball matches the web 3D figure
+- 2026-12-10 `bf51e66` Skills page copied from web
+- 2026-12-10 `b6aeb79` Why Eclipse? screen: the film on top and the homepage sections below, scrollable, with an X; the panel keeps only the astronaut
+- 2026-12-10 `b02864b` Continue with email at 17 pt like the buttons
+- 2026-12-10 `a5fff9b` Sign-in panel: swipeable slides for the homepage sections (empty for now) with dots
+- 2026-12-10 `a3c2fc1` iOS build number 30 (App Store is at 23)
+- 2026-12-10 `a1f5633` Why Eclipse screen: the film sits flat above One canvas, no curve between
+- 2026-12-10 `a0c590d` Sign-in screen: larger Terms and Privacy line
+- 2026-12-10 `98aac83` Rebuild ShotMap page with light-mode scene
+- 2026-12-10 `9724b53` Memory orb is the web's glowing orb
+- 2026-12-10 `96b5dd7` Tab bar follows the app theme; Library like the web (four per line, thumbnails, paging, working videos, real Ingredients and Design tabs); media panel with close button and all controls; sheets rise above the keyboard; notifications as a panel; light prompt boxes like the web; clips only play near the screen and panels load on first open
+- 2026-12-10 `95f3ec5` Sign-in panel: remove the black band
+- 2026-12-10 `9526631` Sign-in screen: keep the original large buttons; Google button follows light and dark
+- 2026-12-10 `90dacce` Text never follows the phone's text size: last raw Text and TextInput use the app wrappers; web views pin text size
+- 2026-12-10 `8ddd5f0` Why Eclipse page: closing line under the Atlas steps removed
+- 2026-12-10 `87cecea` Connectors page copied from web
+- 2026-12-10 `839a0d5` Sign-in screen: astronaut clip in the panel
+- 2026-12-10 `8271294` Sign-in screen: hero text centred in the panel
+- 2026-12-10 `823f244` Why Eclipse? text at 17 pt like the buttons
+- 2026-12-10 `8052649` Sign-in screen: hero title, subheading, paragraph and Why Eclipse? button over the clip
+- 2026-12-10 `7f31fcc` Why Eclipse page: What would you like to make section keeps the website's own text sizes
+- 2026-12-10 `63856a6` Sign-in panel reaches past the top edge so no light sliver shows at the corners
+- 2026-12-10 `6352e4c` Tools page copied from web
+- 2026-12-10 `61cdc44` Memory page copied from web
+- 2026-12-10 `5c2087d` Restore the red Apple button; only text sizes changed
+- 2026-12-10 `5adde53` Sign-in screen: Apple-style Sign in with Apple button; text on Apple's standard sizes
+- 2026-12-10 `544e0ec` Avatar fills circle, workspace chip below it
+- 2026-12-10 `50d3eab` Video history: read the full page so clips show, clips play in the tiles
+- 2026-12-10 `403e935` Pin react-native-purchases 11.1.1 (12.x needs a pod that is not published yet); local signing for production
+- 2026-12-10 `3f2cb92` Paywall: top-up packs
+- 2026-12-10 `3e5be60` Sign-in panel: solid black band across the top
+- 2026-12-10 `3df0313` Eclipse iOS app: sign-in screen with astronaut panel and Why Eclipse page, native Image Studio tools, Apple text rules, splash (#8)
+- 2026-12-10 `3b31bd3` Sign-in panel slide 2: One canvas section from the website, no buttons
+- 2026-12-10 `3584a46` Section subtexts at 15 pt
+- 2026-12-10 `345af10` Sign-in screen: plain panel with curved bottom and the sign-in buttons below, no media
+- 2026-12-10 `33cd7d8` Merge remote-tracking branch 'origin/main' into claude/new-session-1h84ct
+- 2026-12-10 `2d3afe6` Dashboard Bin like the web: Projects and Media sections, Restore and two-step Delete forever, Empty bin with progress; steadier API helper (no reload loops); home feed only on the Projects tab
+- 2026-12-10 `1ba009e` Why Eclipse screen: starts with the One canvas section, the film inside it above the heading
+- 2026-12-10 `1b561b3` Refresh lock file so a clean install works
+- 2026-12-10 `184cf54` Splash logo smaller (80 pt)
+- 2026-12-10 `1802576` ShotMap: carry the DSLR camera model inside the page
+- 2026-12-10 `15d22d7` Change Camera: carry the DSLR model inside the 3D page
+- 2026-12-10 `0e010ed` Sign-in screen: draw at the layout it was designed on so sizes match the reference on a real phone
+- 2026-12-10 `0a4fe20` Merge main into the branch
+- 2026-12-10 `09ce662` Relight and Change Camera: run the website's own 3D scenes in a web view
+- 2026-12-10 `04815d4` Paywall screen: plans with App Store prices, Restore purchases, subscription terms and Terms/Privacy links; Settings opens it from one button
+- 2026-12-10 `041f0e6` Production build uses the cloud's stored signing
+- 2026-12-10 `0110e20` Media panel: equal rows of chips at the top; light-mode logo C white; Audio Studio orb animation like the web; Core chips centred; every sheet has a close button; Collections, Academy and Motion graphics built in the app; Open canvas opens the in-app canvas
+- 2026-12-09 `fca77be` Design card cube: three crossing planes with rounded corners and glow like the web
+- 2026-12-09 `f0c900d` Welcome pop-up with confetti and first-run tour for new accounts
+- 2026-12-09 `ebfd6a4` Side menu: slide-in panel laid out like the web phone menu
+- 2026-12-09 `ebcb621` Video Studio: the website's full video model list and pricing code, per-model settings, price on Generate, Motion menu (matched side by side)
+- 2026-12-09 `eb82c34` Motion editor: the edit box is docked at the bottom like the other studios
+- 2026-12-09 `eab3606` Motion editor: remove the suggestion chips
+- 2026-12-09 `e078f84` Missing pieces: chats saved to the account, drafts, video clips in Prompts, @names in Assets and prompt boxes, agent knowledge and skills, agent menu
+- 2026-12-09 `d7abd5b` Motion editor: Atlas chip and switch in the top row, after Comment
+- 2026-12-09 `d043b80` Settings profile spacing
+- 2026-12-09 `c9defa6` Header logo without background, smaller splash logo, round bell dot
+- 2026-12-09 `c077cf3` Motion editor: placeholder level with send icon
+- 2026-12-09 `b78d4d1` Atlas in both Motion tabs: ShotMap (bridge from the bundled editor to the app's Atlas panel) and the Design Studio motion editor
+- 2026-12-09 `b77707d` Settings: Top up, Payment methods, Upgrade plan cards, Language (laid out as on the web); push notification setup (app side)
+- 2026-12-09 `a4d7b55` ShotMap: lay the page out at the web phone width (570)
+- 2026-12-09 `9a7b0ae` Video card: place the clip with explicit size and offset instead of contentPosition
+- 2026-12-09 `854b4ea` Onboarding questions and welcome video after sign-up
+- 2026-12-09 `71e6117` Avatar menu as a right-side panel
+- 2026-12-09 `65efa90` Side menu pages copied from the web: Core, Agents, Canvas (library and editor), Treatment, Prompts, Gallery, Assets, Ingredients; side menu, header and tab bar
+- 2026-12-09 `5a253d8` Account sheet, floating glass tab bar, Settings matched to web layout
+- 2026-12-09 `4ec3156` In-app purchases through RevenueCat (iPhone): plans and credit packs
+- 2026-12-09 `4262c8a` Bell opens the notifications panel (tabs, unread dot, expand to full page) like the web
+- 2026-12-09 `344b7fa` Review prep: restore purchases, Apple subscription terms, login terms line, login clip in full quality
+- 2026-12-09 `2d2849c` Video Studio: end frame, Ingredients (pictures, clips, sounds), settings, multi-shot, Motion + subject, Eclone, cancel, draft finals, plan locks, model logos; Design Studio: Motion composer, editor and player, brand kits, Open canvas; Audio: animated stage and voice sheet header
+- 2026-12-09 `25ecfdd` Motion editor: placeholder centred with send icon
+- 2026-12-09 `16a69a4` Avatar popup and the screens it opens: Support, Certificates, Portfolio, Settings (Profile, Appearance, Billing, Team, Security, API/MCP); accent colour and folder styles
+- 2026-12-09 `0e54842` ShotMap on the phone: the website's own ShotMap editor bundled into a web view; Video Studio Motion > ShotMap and the 3D tab's ShotMap chip open it
+- 2026-12-09 `0b0f9ee` Create cards: face framing, animated orb/waveform/cube, clips resume when paused
+- 2026-12-09 `09193db` Credits pill opens Billing, ? opens in-app manual
+- 2026-12-08 `fd81081` Design Studio: colour popover, model list with search and tint, price badge, Motion Generate disabled until a prompt (matched side by side)
+- 2026-12-08 `f837d5b` Audio Studio: Atlas on the same row on the Effects tab
+- 2026-12-08 `f4c3b89` Image Studio: bottom chips same height as the top row, equal gaps like the web
+- 2026-12-08 `e9c1d22` Image Studio: Atlas panel (bottom sheet chat, proposal card, Apply / Apply and generate)
+- 2026-12-08 `e63d21d` Design Studio: folder button opens own .glb, model chip alignment; Create tab shows the studio's icon and name like the website
+- 2026-12-08 `e00392a` Eclipse mobile app: Expo SDK 58 setup with Clerk sign-in, four tabs and signed calls to the Eclipse server (#1)
+- 2026-12-08 `dd2c75c` Port the Eclipse screens to the app: shell, Dashboard, Create, Image, Video and Audio Studio, Gallery, Library, Assets, Ingredients, Core, Skills, Tools, Memory, Connectors, Agents, Prompts, Treatment, Settings, Notifications (#5)
+- 2026-12-08 `dade8e4` Scale 0.8, all screens normal routes, hide tab bar on dashboard
+- 2026-12-08 `d89461a` Text uses Apple's standard text styles (snapped sizes, scaled to the web phone layout)
+- 2026-12-08 `cafd322` New voice sheet: close X, provider dropdown, uppercase labels, consent box, coin badge; voice strip spacing (matched side by side with the website)
+- 2026-12-08 `c9af46a` Image Studio: bottom chips stretched with the same gap as the top row
+- 2026-12-08 `c3faef6` Splash screen: Eclipse logo on black
+- 2026-12-08 `c343047` Image Studio: equal space above and below the second chip row
+- 2026-12-08 `b9a7d38` Whole app at the web phone scale; Dashboard as a copy of the web home feed; pill buttons and logos on login
+- 2026-12-08 `b810689` Audio Studio: voice strip with orbs, voice sheet with search and sample play buttons, voice id fix
+- 2026-12-08 `b013c5e` Audio Studio screen copied from the web (orb stage, four modes, console)
+- 2026-12-08 `a6fdc37` Add Continue with Apple and Google to sign-in and sign-up (#4)
+- 2026-12-08 `9f0223a` Create screen copied from the web page; app text no longer follows the phone's text size
+- 2026-12-08 `9d7e09e` Preview empty until a picture is made or chosen from the history; tool tray follows
+- 2026-12-08 `9879002` Image Studio: bottom chips sized to their names, spread across the row, labels in full
+- 2026-12-08 `9291778` Dashboard folder text and layout icon, Product shots picture, native pop-up menus, tidy model list, preview and history sizes like the website
+- 2026-12-08 `87b25ad` Rails scale with width so next card peeks, text one step bigger, explicit look tile heights
+- 2026-12-08 `83e66cc` Text never follows the phone's text size: every Text and TextInput comes from AppText
+- 2026-12-08 `8062bed` Audio Studio: Transcribe (file or recording), New voice window (clone, design), Delivery tags
+- 2026-12-08 `77148f6` Image Studio: canvas chip label is Canvas
+- 2026-12-08 `744772f` Link Expo project (securion-labs/eclipse) and add eas.json (#2)
+- 2026-12-08 `6e79c56` Video and Audio Studio: native menus on chips, tidy video model list
+- 2026-12-08 `6adfd55` Use the Eclipse logo as the app icon; declare standard encryption only (#3)
+- 2026-12-08 `68a4e94` Audio Studio: no pre-picked voice, stage heading like the website
+- 2026-12-08 `59fb016` Video Studio layout copied from the web page (stage, prompt box, chip rows)
+- 2026-12-08 `56d810c` Atlas panel: saved chats and history, Using row and uploads, expand, manual link, animated Atlas, tool actions
+- 2026-12-08 `4e87ca3` Initial commit
+- 2026-12-08 `4ce92ae` Image Studio: working chips (quality cycle, fixed seed + randomize, canvas, ingredients order)
+- 2026-12-08 `4be351f` Design Studio 3D tab: model list, pictures, options, start, polling, three.js viewer, rename, download, delete
+- 2026-12-08 `4b231dd` Image Studio: tool tray and Relight, Change camera, Skin enhancer panels
+- 2026-12-08 `4abf268` Image Studio layout copied from the web page (stage, dock, chips, Generate)
+- 2026-12-08 `47610db` Library screen copied from the web page (six tabs, search, tiles with captions)
+- 2026-12-08 `4150608` Whole app at the web phone scale; Dashboard as a copy of the web home feed; pill buttons and logos on login (#7)
+- 2026-12-08 `362e026` Image Studio: bottom chips taller, equal space above and below the second row
+- 2026-12-08 `2ffabde` Match web: Inter font, exact scale, line height, side padding, tab and button sizes
+- 2026-12-08 `26e92fe` Atlas in Video, Audio and Design Studio
+- 2026-12-08 `1de9741` Audio Studio: All and New at the left of the voice strip, like the website
+- 2026-12-08 `18862ac` iOS app icon: use the Eclipse logo (the Expo default icon bundle was overriding it)
+- 2026-12-08 `12f70d5` Atlas panel: controls Atlas can press/fill/choose, captured frames, plan and mission cards, histories, video and document attachments, more studio tools
+- 2026-12-08 `0f83dbe` Login screens like the web app: logo card, Google first, email and password with show toggle, forgot password (#6)
+- 2026-12-08 `0db885e` Design Studio screen copied from the web (3D and Motion tabs, stage, prompt box)
+- 2026-12-08 `023dc7b` Image Studio: Variations, Upscale and the image editor (Edit and Retouch)

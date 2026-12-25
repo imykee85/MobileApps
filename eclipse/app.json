@@ -2,7 +2,7 @@
   "expo": {
     "name": "Eclipse",
     "slug": "eclipse",
-    "owner": "securion-labs",
+    "owner": "jazzydrille",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -13,8 +13,14 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.cosmoslabsai.eclipse",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
-      }
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIFileSharingEnabled": true,
+        "LSSupportsOpeningDocumentsInPlace": true,
+        "NSSpeechRecognitionUsageDescription": "Eclipse uses speech recognition to turn what you say into text.",
+        "NSMicrophoneUsageDescription": "Eclipse uses the microphone so you can talk instead of typing.",
+        "NSPhotoLibraryAddUsageDescription": "Eclipse saves the videos and pictures you export to your photo library."
+      },
+      "buildNumber": "34"
     },
     "android": {
       "adaptiveIcon": {
@@ -24,7 +30,12 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.cosmoslabsai.eclipse"
+      "package": "com.cosmoslabsai.eclipse",
+      "permissions": [
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+      ]
     },
     "plugins": [
       "expo-router",
@@ -60,7 +71,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Eclipse needs your photos so you can add pictures to your projects.",
-          "cameraPermission": false,
+          "cameraPermission": "Eclipse uses the camera so you can take a photo or video to add to your project.",
           "microphonePermission": false
         }
       ],
@@ -70,7 +81,8 @@
           "color": "#c00707",
           "defaultChannel": "default"
         }
-      ]
+      ],
+      ["expo-build-properties", { "ios": { "deploymentTarget": "18.0" } }]
     ],
     "experiments": {
       "typedRoutes": true,
@@ -87,7 +99,7 @@
         }
       },
       "eas": {
-        "projectId": "281dee2c-a1ad-491b-a37a-974f53899f3b"
+        "projectId": "1352dcda-d386-452f-9adf-27676e73a7e3"
       }
     }
   }

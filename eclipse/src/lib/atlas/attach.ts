@@ -1,6 +1,8 @@
-import * as DocumentPicker from "expo-document-picker";
+import { pickDeviceDocs, pickDocsFromSource, type Source } from "@/lib/device-pick";
+import { kindOf, putWithProgress, uploadAsset, uploadPicture } from "@/lib/asset-upload";
 import * as ImagePicker from "expo-image-picker";
 import type { Attach, AttachedDoc } from "./store";
+import { askRights } from "@/components/RightsGate";
 
 // Everything the + in the Atlas chat can add, like the website: a picture or a video from the phone (sent to Assets) and documents (kept with the chat only).
 type Api = { get: <T>(p: string) => Promise<T>; post: <T>(p: string, b?: unknown) => Promise<T>; upload: <T>(p: string, f: FormData) => Promise<T> };
@@ -13,16 +15,14 @@ export async function pickVideo(api: Api, projectId: string | null | undefined, 
   if (!perm.granted) throw new Error("Allow photo access in Settings to add a video.");
   const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["videos"], quality: 1, allowsEditing: false });
   if (r.canceled || !r.assets[0]) return null;
+  if (!(await askRights())) return null;
   const a = r.assets[0];
   const name = (a.fileName ?? "Video").replace(/\.[^.]+$/, "").slice(0, 80) || "Video";
   const contentType = a.mimeType && a.mimeType.startsWith("video/") ? a.mimeType : "video/mp4";
   const blob = await (await fetch(a.uri)).blob();
   const s = await api.post<{ url?: string; key?: string }>("/api/uploads/direct/start", { fileKind: "video", contentType, size: blob.size });
   if (!s.url || !s.key) throw new Error("Could not start the upload.");
-  onProgress?.(0.1);
-  const put = await fetch(s.url, { method: "PUT", headers: { "Content-Type": contentType }, body: blob });
-  if (!put.ok) throw new Error(`The upload was refused (${put.status}). Please try again.`);
-  onProgress?.(1);
+  await putWithProgress(s.url, blob, contentType, onProgress);
   const f = await api.post<{ id?: string }>("/api/uploads/direct/finish", { fileKind: "video", key: s.key, name, projectId: projectId ?? null, rights: true });
   if (!f.id) throw new Error("The file could not be checked. Please try again.");
   return { kind: "video", id: f.id, name };
@@ -30,9 +30,12 @@ export async function pickVideo(api: Api, projectId: string | null | undefined, 
 
 /** A document: PDF (sent as a file), Word (.docx, text only) or any plain-text file. Anything else cannot be read and is reported. */
 export async function pickDocument(): Promise<{ ok: true; doc: AttachedDoc } | { ok: false; error: string } | null> {
-  const r = await DocumentPicker.getDocumentAsync({ type: "*/*", copyToCacheDirectory: true, multiple: false });
+  const r = await pickDeviceDocs({ type: "*/*", copyToCacheDirectory: true, multiple: false });
   if (r.canceled || !r.assets[0]) return null;
-  const a = r.assets[0];
+  return readDocAsset(r.assets[0]);
+}
+
+async function readDocAsset(a: { uri: string; name: string; mimeType?: string }): Promise<{ ok: true; doc: AttachedDoc } | { ok: false; error: string }> {
   const name = a.name.slice(0, 120);
   const blob = await (await fetch(a.uri)).blob();
   if (/\.pdf$/i.test(name) || a.mimeType === "application/pdf") {
@@ -48,4 +51,28 @@ export async function pickDocument(): Promise<{ ok: true; doc: AttachedDoc } | {
   const buf = await blob.arrayBuffer();
   if (new Uint8Array(buf, 0, Math.min(buf.byteLength, 8000)).includes(0)) return { ok: false, error: "This kind of file cannot be read yet. It is attached by name only." };
   try { return { ok: true, doc: { name, text: new TextDecoder("utf-8", { fatal: true }).decode(buf).slice(0, MAX_TEXT) } }; } catch { return { ok: false, error: "This kind of file cannot be read yet. It is attached by name only." }; }
+}
+
+/** The one "+" of the chats: the phone's own menu (Photo Library, Take Photo or Video, Choose Files). A picture or video is sent to Assets and attached; any other file is read as a document. */
+export async function attachFromDevice(api: Api, projectId: string | null | undefined, onProgress?: (f: number) => void, src?: Source): Promise<{ att?: Attach; doc?: AttachedDoc; error?: string } | null> {
+  const r = src ? await pickDocsFromSource(src, { type: "*/*", copyToCacheDirectory: true, multiple: false }) : await pickDeviceDocs({ type: "*/*", copyToCacheDirectory: true, multiple: false });
+  if (r.canceled || !r.assets[0]) return null;
+  const a = r.assets[0];
+  const kind = kindOf(a.name, a.mimeType ?? "");
+  if (kind === "picture") {
+    if (!(await askRights())) return null;
+    const u = await uploadPicture(api, a.uri, a.name, "asset", projectId);
+    return { att: { kind: "picture", id: u.id, name: u.name, url: u.imageUrl } };
+  }
+  if (kind === "video") {
+    if (!(await askRights())) return null;
+    const name = a.name.replace(/\.[^.]+$/, "").slice(0, 80) || "Video";
+    const f = await uploadAsset(api, { uri: a.uri, name: a.name, size: a.size ?? 0, mime: a.mimeType ?? "", kind: "video" }, name, projectId ?? null, onProgress);
+    const id = (f as { id?: string } | void)?.id;
+    if (!id) return { error: "The file could not be checked. Please try again." };
+    return { att: { kind: "video", id, name } };
+  }
+  if (kind === "audio") return { error: "Sounds go in Assets or Audio Studio. Pictures, videos and documents can be added here." };
+  const d = await readDocAsset(a);
+  return d.ok ? { doc: d.doc } : { error: d.error };
 }

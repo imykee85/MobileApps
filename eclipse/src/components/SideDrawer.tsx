@@ -1,6 +1,9 @@
+import { forgetPanel } from "@/lib/panel-return";
+import CoinIcon from "@/components/CoinIcon";
+import { CloseButton } from "@/components/CloseButton";
 import { useRouter, usePathname, type Href } from "expo-router";
 import { useUser } from "@clerk/expo";
-import { Bell, Box, ChevronDown, Clapperboard, FolderOpen, Images, Layers, LayoutDashboard, Lightbulb, MessageSquareText, Mic, Settings, Workflow, X } from "lucide-react-native";
+import { Bell, Box, ChevronDown, Clapperboard, FolderOpen, Images, Layers, LayoutDashboard, Lightbulb, MessageSquareText, Mic, Settings, Workflow } from "lucide-react-native";
 import { useEffect, useState, type ReactNode } from "react";
 import { Animated, Modal, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -14,7 +17,7 @@ import { useTheme } from "@/theme";
 type Item = { label: string; hint: string; href: Href; path: string; beta?: boolean; icon: (c: string) => ReactNode };
 
 // The same rows, hints and order as the web app's phone side menu (WorkspaceShell.tsx): UTILITIES first with no heading, then PLAN, CREATE, FILES.
-const ln = (C: typeof Box) => (c: string) => <C size={17} color={c} />;
+const ln = (C: typeof Box) => function icon(c: string) { return <C size={17} color={c} />; };
 const utilities: Item[] = [
   { label: "Core", hint: "Your creative computer", href: "/core", path: "/core", icon: (c) => <ConnectMark size={20} color={c} /> },
   { label: "Agents", hint: "Choose your agent", href: "/agents", path: "/agents", beta: true, icon: (c) => <AgentBall size={17} color={c} /> },
@@ -82,7 +85,7 @@ export function SideDrawer({ open, onClose }: { open: boolean; onClose: () => vo
     if (open) { setShown(true); Animated.parallel([Animated.timing(x, { toValue: 0, duration: 260, useNativeDriver: true }), Animated.timing(fade, { toValue: 1, duration: 220, useNativeDriver: true })]).start(); }
     else Animated.parallel([Animated.timing(x, { toValue: -WIDTH - 8, duration: 200, useNativeDriver: true }), Animated.timing(fade, { toValue: 0, duration: 200, useNativeDriver: true })]).start(() => setShown(false));
   }, [open, x, fade]);
-  const go = (h: Href) => { onClose(); router.push(h); };
+  const go = (h: Href) => { onClose(); forgetPanel(); router.push(h); };
   const name = user?.fullName || user?.firstName || user?.primaryEmailAddress?.emailAddress?.split("@")[0] || "Eclipse";
   const initials = name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   const top = insets.top / SCALE;
@@ -101,7 +104,7 @@ export function SideDrawer({ open, onClose }: { open: boolean; onClose: () => vo
               <Text numberOfLines={1} style={{ color: t.fg, fontSize: 16, fontWeight: "600", lineHeight: 21 }}>{name}</Text>
               <Text style={{ color: t.muted2, fontSize: 13, lineHeight: 17 }}>Trial plan</Text>
             </View>
-            <Pressable accessibilityLabel="Close menu" onPress={onClose} hitSlop={8} style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}><X size={20} color={t.fg} /></Pressable>
+            <CloseButton label="Close menu" onPress={onClose} />
           </View>
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 12, paddingTop: 2 }}>
             <Section items={utilities} go={go} here={here} />
@@ -114,7 +117,7 @@ export function SideDrawer({ open, onClose }: { open: boolean; onClose: () => vo
             {foot("Notifications", <Bell size={19} color={t.fg2} />, "/notifications")}
             {foot("Settings", <Settings size={19} color={t.fg2} />, "/settings")}
             <Pressable onPress={() => go("/settings")} style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", height: 36, borderRadius: 18, borderWidth: 1, borderColor: t.line2, paddingHorizontal: 12, marginLeft: 10, marginTop: 10 }}>
-              <View style={{ width: 15, height: 15, borderRadius: 8, borderWidth: 1.5, borderColor: t.fg, alignItems: "center", justifyContent: "center" }}><View style={{ width: 7, height: 7, borderRadius: 4, borderWidth: 1.5, borderColor: t.fg }} /></View>
+              <CoinIcon size={17} color={t.fg} />
               <Text style={{ color: t.fg, fontSize: 15, fontWeight: "500" }}>{c ? `${new Intl.NumberFormat("en-US").format(Math.round(credits(c.balance)))} credits` : "..."}</Text>
             </Pressable>
           </View>

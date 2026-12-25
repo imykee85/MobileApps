@@ -1,25 +1,25 @@
 import { sidePad } from "@/lib/scale";
 // The top bar, side menu and avatar menu every screen shares, laid out like the web app's phone shell.
-import { useAuth, useUser } from "@clerk/expo";
-import { useRouter, usePathname, type Href } from "expo-router";
-import { Bell, ChevronLeft, CircleDollarSign, FolderOpen, Images, GraduationCap, Layers, LayoutDashboard, Library, LogOut, Menu, Moon, Mic, Image as ImageIcon, Clapperboard, Box, Workflow, Lightbulb, MessageSquare, Network, Settings, Sun, Users, Wrench, X, Award, Briefcase, Brain, Puzzle, Plug, Film } from "lucide-react-native";
-import { useState, type ReactNode } from "react";
-import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useUser } from "@clerk/expo";
+import { useFocusEffect, useGlobalSearchParams, useRouter, usePathname, type Href } from "expo-router";
+import { CreditPill } from "@/components/CreditPill";
+import { Bell, ChevronLeft, FolderOpen, Images, Layers, LayoutDashboard, Library, Menu, Moon, Mic, Clapperboard, Box, Workflow, Lightbulb, MessageSquare, Sun, Wrench, Brain, Puzzle, Plug } from "lucide-react-native";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { ScrollTickCtx } from "@/lib/viewport";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "@/components/AppText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "expo-image";
-import { IconButton, Row, Sheet } from "@/components/kit";
+import { IconButton } from "@/components/kit";
 import { SideDrawer } from "@/components/SideDrawer";
 import { AvatarMenu } from "@/components/AvatarMenu";
 import { AgentBall, ConnectMark, ImageStudioIcon } from "@/components/NavIcons";
-import { shortNumber, useCredits, credits } from "@/lib/hooks";
-import { unregisterPush } from "@/lib/push";
-import { useApi } from "@/lib/api";
+import { useSignOut } from "@/lib/account";
 import { LogoMark } from "@/components/LogoMark";
 import { useNotifications } from "@/lib/notifications";
 import { NotificationsPanel } from "@/components/NotificationsPanel";
-import { API_URL } from "@/lib/config";
-import { useSession } from "@/lib/session";
+import { backToPanel, forgetPanel, leftPanel, takeReopen } from "@/lib/panel-return";
+import { routeOf } from "@/lib/resume";
 import { useKeyboard } from "@/components/ScaleView";
 import { useTheme, useThemePref } from "@/theme";
 
@@ -42,19 +42,25 @@ export function Header({ title, back, account }: { title: string; back?: boolean
   const { user } = useUser();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { credits: c } = useCredits();
   const [menu, setMenu] = useState(false);
   const [me, setMe] = useState(false);
   const [bell, setBell] = useState(false);
+  const [everMenu, setEverMenu] = useState(false), [everBell, setEverBell] = useState(false), [everMe, setEverMe] = useState(false);
+  useEffect(() => { if (menu) setEverMenu(true); }, [menu]);
+  useEffect(() => { if (bell) setEverBell(true); }, [bell]);
+  useEffect(() => { if (me) setEverMe(true); }, [me]);
   const nt = useNotifications();
-  const api = useApi();
-  const { signOut } = useAuth();
-  const { current, projects, select } = useSession();
+  const signOut = useSignOut();
   const here = usePathname();
+  const params = useGlobalSearchParams<Record<string, string>>();
+  // Back from a page that was opened from the account panel shows that panel again, over the screen it was opened on.
+  useFocusEffect(useCallback(() => { if (takeReopen(here)) setMe(true); }, [here]));
   // The web shows the "?" only on screens that have a manual page (src/lib/manual.ts sectionFor); Design Studio has one per tab.
   const manual = ({ "/image": "image", "/video": "video", "/audio": "voice", "/design": "design3d", "/canvas": "canvas", "/treatment": "treatment", "/prompts": "prompts", "/core": "core" } as Record<string, string>)[here] ?? "";
-  const home = title === "Dashboard" || !!account; // the dashboard header shows the logo (it opens the menu) and a bell, like the web's
-  const go = (href: Href) => { setMenu(false); setMe(false); router.push(href); };
+  const home = title === "Dashboard" || !!account; // the dashboard header shows the logo (a plain picture, it does nothing when tapped) and a bell, like the web's
+  const go = (href: Href) => { setMenu(false); setMe(false); forgetPanel(); router.push(href); };
+  const goFromPanel = (href: Href) => { setMe(false); leftPanel(routeOf(here, params), typeof href === "string" ? href : String(href.pathname)); router.push(href); };
+  const goBack = () => { const to = account ? backToPanel(here) : null; if (to) router.navigate(to as Href); else if (router.canGoBack()) router.back(); else router.replace("/"); };
   const initials = (user?.firstName?.[0] ?? user?.primaryEmailAddress?.emailAddress?.[0] ?? "E").toUpperCase();
   return (
     <View style={{ paddingTop: insets.top, backgroundColor: t.bg }}>
@@ -62,18 +68,15 @@ export function Header({ title, back, account }: { title: string; back?: boolean
         {account ? (
           <>
             <LogoMark size={49} />
-            <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} hitSlop={6} style={{ width: 40, height: 44, alignItems: "center", justifyContent: "center" }}><ChevronLeft size={22} color={t.fg} /></Pressable>
+            <Pressable accessibilityLabel="Back" onPress={goBack} hitSlop={6} style={{ width: 40, height: 44, alignItems: "center", justifyContent: "center" }}><ChevronLeft size={22} color={t.fg} /></Pressable>
           </>
         ) : home ? (
-          <Pressable accessibilityLabel="Menu" onPress={() => setMenu(true)} hitSlop={8}><LogoMark size={49} /></Pressable>
+          <View accessible={false}><LogoMark size={49} /></View>
         ) : (
           <Pressable accessibilityLabel={back ? "Back" : "Open menu"} onPress={() => (back ? router.back() : setMenu(true))} hitSlop={4} style={{ width: 44, height: 44, marginRight: -2, alignItems: "center", justifyContent: "center" }}>{back ? <ChevronLeft size={22} color={t.fg} /> : <Menu size={22} color={t.fg} />}</Pressable>
         )}
         {account ? <View style={{ flex: 1 }} /> : <Text style={[s.title, { color: t.fg }]} numberOfLines={1}>{title}</Text>}
-        <Pressable onPress={() => go({ pathname: "/settings", params: { tab: "billing" } })} style={[s.pill, { borderColor: t.line2 }]}>
-          <View style={{ width: 17, height: 17, borderRadius: 9, borderWidth: 1.6, borderColor: t.fg, alignItems: "center", justifyContent: "center" }}><View style={{ width: 8, height: 8, borderRadius: 4, borderWidth: 1.6, borderColor: t.fg }} /></View>
-          <Text style={{ color: t.fg, fontSize: 15, fontWeight: "600" }}>{c ? shortNumber(credits(c.balance)) : "..."}</Text>
-        </Pressable>
+        <CreditPill onPress={() => go({ pathname: "/settings", params: { tab: "billing" } })} />
         {!home && manual ? <IconButton label="Help" onPress={() => go({ pathname: "/manual", params: { id: manual } })}><Text style={{ color: t.fg, fontSize: 17, fontWeight: "600" }}>?</Text></IconButton> : null}
         <IconButton label="Theme" onPress={() => setPref(pref === "light" || (pref === "system" && t.mode === "light") ? "dark" : "light")}>{t.mode === "dark" ? <Moon size={17} color={t.fg} /> : <Sun size={17} color={t.fg} />}</IconButton>
         {home ? <IconButton label="Notifications" onPress={() => setBell(true)}><Bell size={17} color={t.fg} />{nt.unread > 0 ? <View style={{ position: "absolute", top: 2, right: 2, width: 12, height: 12, borderRadius: 6, backgroundColor: t.accent, borderWidth: 2, borderColor: t.bg }} /> : null}</IconButton> : null}
@@ -83,28 +86,34 @@ export function Header({ title, back, account }: { title: string; back?: boolean
       </View>
       {home ? <View style={{ height: 1, backgroundColor: t.line }} /> : null}
 
-      <SideDrawer open={menu} onClose={() => setMenu(false)} />
-
-      <NotificationsPanel open={bell} onClose={() => setBell(false)} go={(p) => go(p as Href)} data={nt} />
-      <AvatarMenu open={me} onClose={() => setMe(false)} go={go} onSignOut={async () => { setMe(false); await unregisterPush(api); signOut(); }} />
+      {/* the panels are built the first time they are opened, so a screen does not start three of them (and their network calls) just to show the header */}
+      {everMenu ? <SideDrawer open={menu} onClose={() => setMenu(false)} /> : null}
+      {everBell ? <NotificationsPanel open={bell} onClose={() => setBell(false)} go={(p) => go(p as Href)} data={nt} /> : null}
+      {everMe ? <AvatarMenu open={me} onClose={() => setMe(false)} onReopen={() => setMe(true)} go={goFromPanel} onSignOut={() => { setMe(false); void signOut(); }} /> : null}
     </View>
   );
 }
 
 // A screen: header, a scrolling body, and an optional docked footer (a prompt box) that rides above the keyboard.
-export function Page({ title, children, footer, back, scroll = true, pad = true, account }: { title: string; children: ReactNode; footer?: ReactNode; back?: boolean; scroll?: boolean; pad?: boolean; account?: boolean }) {
+export function Page({ title, children, footer, back, scroll = true, pad = true, account, onScrollWindow }: { title: string; children: ReactNode; footer?: ReactNode; back?: boolean; scroll?: boolean; pad?: boolean; account?: boolean; onScrollWindow?: (top: number, bottom: number, contentHeight: number) => void }) {
   const t = useTheme();
   const kb = useKeyboard();
+  const [vh, setVh] = useState(900);
+  const [tick, setTick] = useState(0);
+  const lastTick = useRef(0);
   const body = scroll
-    ? <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: pad ? sidePad() : 0, paddingBottom: 28, gap: 16 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">{account ? <Text style={{ color: t.fg, fontSize: 31, fontWeight: "700", letterSpacing: -1, marginTop: 31 }}>{title}</Text> : null}{children}</ScrollView>
+    ? <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: pad ? sidePad() : 0, paddingBottom: 28, gap: 16 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" onLayout={(e) => { setVh(e.nativeEvent.layout.height); onScrollWindow?.(0, e.nativeEvent.layout.height, 0); }} scrollEventThrottle={120} onScroll={(e) => { const y = e.nativeEvent.contentOffset.y; onScrollWindow?.(y, y + vh, e.nativeEvent.contentSize.height); if (Math.abs(y - lastTick.current) > 120) { lastTick.current = y; setTick((n) => n + 1); } }} onMomentumScrollEnd={() => setTick((n) => n + 1)}>{account ? <Text style={{ color: t.fg, fontSize: 31, fontWeight: "700", letterSpacing: -1, marginTop: 31 }}>{title}</Text> : null}{children}</ScrollView>
     : <View style={{ flex: 1, padding: pad ? 16 : 0 }}>{children}</View>;
+  const tickValue = scroll ? tick : null;
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <Header title={title} back={back} account={account} />
-      <View style={{ flex: 1, paddingBottom: kb }}>
-        {body}
-        {footer}
-      </View>
+      <ScrollTickCtx.Provider value={tickValue}>
+        <View style={{ flex: 1, paddingBottom: kb }}>
+          {body}
+          {footer}
+        </View>
+      </ScrollTickCtx.Provider>
     </View>
   );
 }
@@ -112,7 +121,6 @@ export function Page({ title, children, footer, back, scroll = true, pad = true,
 const s = StyleSheet.create({
   bar: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, height: 58 },
   title: { flex: 1, fontSize: 17, fontWeight: "600", marginLeft: 0 },
-  pill: { height: 36, borderRadius: 18, borderWidth: 1, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 6 },
   avatar: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   proj: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, maxWidth: 180 },
 });

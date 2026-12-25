@@ -1,3 +1,4 @@
+import { onAtlasDone } from "@/lib/atlas/store";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { useApi } from "@/lib/api";
@@ -11,7 +12,7 @@ export function useCredits() {
   const api = useApi();
   const [data, setData] = useState<Credits | null>(null);
   const load = useCallback(() => api.get<Credits>("/api/credits").then(setData).catch(() => {}), [api]);
-  useEffect(() => { load(); const id = setInterval(load, 60_000); return () => clearInterval(id); }, [load]);
+  useEffect(() => { load(); const id = setInterval(load, 60_000); const off = onAtlasDone(load); return () => { clearInterval(id); off(); }; }, [load]);
   return { credits: data, reload: load };
 }
 
@@ -21,23 +22,34 @@ export function useRenders(opts: { projectId?: string | null; kind?: "image" | "
   const [items, setItems] = useState<Render[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const enabled = opts.enabled !== false;
+  const { kind, limit = 40, enabled = true } = opts;
+  const want = kind ? 100 : limit; // the list holds both kinds, so a video or image screen reads the full page and filters
   const q = new URLSearchParams();
   if (opts.projectId) q.set("projectId", opts.projectId);
-  q.set("limit", String(opts.limit ?? 40));
+  q.set("limit", String(want));
   if (opts.uploaded) q.set("uploaded", "1");
   const path = `/api/generations?${q.toString()}`;
   const pending = useRef(false);
+  const round = useRef(0); // only the newest question is shown: a slow answer about the project that was open before is dropped
   const load = useCallback(async () => {
     if (!enabled) return;
+    const mine = ++round.current;
     try {
-      const r = await api.get<{ items?: Render[] } | Render[]>(path);
-      const list = Array.isArray(r) ? r : r.items ?? [];
-      const filtered = opts.kind ? list.filter((x) => x.kind === opts.kind) : list;
+      // The server sends at most 100 at a time; for more, keep asking for the page older than the last one (`before`) until the wanted count is reached.
+      let list: Render[] = [];
+      for (let guard = 0; guard < 8; guard++) {
+        const r = await api.get<{ items?: Render[] } | Render[]>(guard === 0 ? path : `${path}&before=${encodeURIComponent(list[list.length - 1].createdAt)}`);
+        const page = Array.isArray(r) ? r : r.items ?? [];
+        list = [...list, ...page];
+        if (page.length < 100 || list.length >= want) break;
+      }
+      list = list.slice(0, Math.max(want, 1));
+      if (mine !== round.current) return;
+      const filtered = kind ? list.filter((x) => x.kind === kind) : list;
       setItems(filtered); pending.current = filtered.some((x) => x.status === "pending"); setError("");
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not load."); }
-    finally { setLoading(false); }
-  }, [api, path, opts.kind, enabled]);
+    } catch (e) { if (mine === round.current) setError(e instanceof Error ? e.message : "Could not load."); }
+    finally { if (mine === round.current) setLoading(false); }
+  }, [api, path, kind, want, enabled]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
     if (!enabled) return;

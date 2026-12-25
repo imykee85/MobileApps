@@ -6,13 +6,13 @@ import { Image } from "expo-image";
 import { Pressable, View } from "react-native";
 import { Text } from "@/components/AppText";
 import { Bar, ErrText, GenBtn, Label, NoteField, Pills, SelectChip, ToolSheet } from "./kit";
-import { Stage } from "./Stages";
+import { CustomColor, Stage } from "./Stages";
 import { DEFAULT_SKIN, FEATURE_NAME as SKIN_NAME, PRESETS as SKIN_PRESETS, VERSIONS, clean as cleanSkin, type SkinSettings } from "@/lib/tools/skin-prompt";
 import { COLORS, DEFAULT_LIGHT, ELEV_MAX, ELEV_MIN, FEATURE_NAME as LIGHT_NAME, INTENSITY_MAX, MAX_LIGHTS, QUICK, clean as cleanLight, type Light } from "@/lib/tools/relight-prompt";
 import { DEFAULT_CAM, FEATURE_NAME as CAM_NAME, MAX_CAMERAS, PRESETS as CAM_PRESETS, VERTICAL_MAX, VERTICAL_MIN, ZOOMS, cleanCam, moveCams, startCams, type Cam, type ZoomId } from "@/lib/tools/camera-prompt";
 import { useTheme } from "@/theme";
 
-type Common = { open: boolean; uri: string; tiers: string[]; unit: (tier: string) => number | null; freeLeft: number; busy: boolean; error: string; onClose: () => void };
+type Common = { open: boolean; uri: string; sourceId?: string; tiers: string[]; unit: (tier: string) => number | null; freeLeft: number; busy: boolean; error: string; onClose: () => void };
 const tierOpts = (tiers: string[]) => tiers.map((x) => ({ id: x, label: x.toUpperCase() }));
 const firstTier = (tiers: string[]) => (tiers.includes("2k") ? "2k" : tiers[tiers.length - 1] ?? "1k");
 
@@ -26,7 +26,7 @@ export function SkinPanel({ open, uri, tiers, unit, freeLeft, busy, error, onRun
   return (
     <ToolSheet open={open} onClose={onClose} title={SKIN_NAME} subtitle="Natural, realistic skin on the same portrait" thumb={uri}>
       <Label>Preview</Label>
-      <View style={{ width: "100%", aspectRatio: 300 / 240, borderRadius: 16, overflow: "hidden", backgroundColor: t.input }}><Image source={{ uri }} style={{ width: "100%", height: "100%" }} contentFit="contain" /></View>
+      <View style={{ width: "100%", aspectRatio: 300 / 240, borderRadius: 16, overflow: "hidden", backgroundColor: t.stage }}><Image source={{ uri }} style={{ width: "100%", height: "100%" }} contentFit="contain" /></View>
       <Label>Version</Label>
       <Pills items={VERSIONS.map((v) => ({ id: v.id, label: v.label }))} isOn={(id) => s.version === id} onPick={(id) => set({ version: id as SkinSettings["version"] })} />
       {s.version === "flexible" ? (<><Label>Optimized for</Label><Pills items={SKIN_PRESETS.map((p) => ({ id: p.id, label: p.label }))} isOn={(id) => s.preset === id} onPick={(id) => set({ preset: id as SkinSettings["preset"] })} /></>) : null}
@@ -43,7 +43,10 @@ export function SkinPanel({ open, uri, tiers, unit, freeLeft, busy, error, onRun
 }
 
 export type RelightRun = { lights: Light[]; note: string; tier: string; count: number };
-export function RelightPanel({ open, uri, tiers, unit, freeLeft, busy, error, onRun, onClose }: Common & { onRun: (r: RelightRun) => void }) {
+type RelightProps = Common & { onRun: (r: RelightRun) => void };
+/** Opened fresh each time, as on the website. */
+export function RelightPanel(p: RelightProps) { return p.open ? <RelightSheet {...p} /> : null; }
+function RelightSheet({ open, uri, sourceId, tiers, unit, freeLeft, busy, error, onRun, onClose }: RelightProps) {
   const t = useTheme();
   const [lights, setLights] = useState<Light[]>([DEFAULT_LIGHT]);
   const [sel, setSel] = useState(0);
@@ -60,8 +63,8 @@ export function RelightPanel({ open, uri, tiers, unit, freeLeft, busy, error, on
     <ToolSheet open={open} onClose={onClose} title={LIGHT_NAME} subtitle="The same picture, lit from somewhere else" thumb={uri}>
       <Label>Light preview</Label>
       <View>
-        <Stage uri={uri} kind="light" items={lights} sel={sel} onSelect={setSel} onMove={(i, p) => setLights((l) => l.map((x, k) => (k === i ? cleanLight({ ...x, ...p }) : x)))} />
-        {changed ? <Pressable accessibilityLabel="Reset the lights" onPress={() => { setLights([DEFAULT_LIGHT]); setSel(0); }} style={{ position: "absolute", right: 8, bottom: 8, width: 30, height: 30, borderRadius: 9, borderWidth: 1, borderColor: t.line, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}><RotateCcw size={14} color={t.fg} /></Pressable> : null}
+        <Stage uri={uri} sourceId={sourceId} kind="light" items={lights} sel={sel} onSelect={setSel} onMove={(i, p) => setLights((l) => l.map((x, k) => (k === i ? cleanLight({ ...x, ...p }) : x)))} />
+        {changed ? <Pressable accessibilityLabel="Reset the lights" onPress={() => { setLights([DEFAULT_LIGHT]); setSel(0); }} style={{ position: "absolute", right: 8, bottom: 8, width: 30, height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}><RotateCcw size={14} color={t.fg} /></Pressable> : null}
       </View>
       <Label>Quick select</Label>
       <Pills items={QUICK.map((q) => ({ id: q.id, label: q.label }))} isOn={(id) => { const q = QUICK.find((x) => x.id === id)!; const want = q.patch(light); return want.rotate === light.rotate && want.elevation === light.elevation; }} onPick={(id) => change(QUICK.find((x) => x.id === id)!.patch(light))} />
@@ -69,16 +72,16 @@ export function RelightPanel({ open, uri, tiers, unit, freeLeft, busy, error, on
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
         <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>
           {lights.map((l, i) => (
-            <Pressable key={i} onPress={() => setSel(i)} style={{ minWidth: 38, height: 38, borderRadius: 12, borderWidth: 1, borderColor: i === sel ? t.accent : t.line, backgroundColor: i === sel ? t.input : "transparent", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 8 }}>
+            <Pressable key={i} onPress={() => setSel(i)} style={{ minWidth: 38, height: 38, borderRadius: 999, borderWidth: 1, borderColor: i === sel ? t.accent : t.line, backgroundColor: i === sel ? t.input : t.chip, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 8 }}>
               <Text style={{ color: t.fg, fontSize: 15 }}>{i + 1}</Text><View style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: l.color, borderWidth: 1, borderColor: "rgba(255,255,255,0.5)" }} />
             </Pressable>
           ))}
-          {lights.length < MAX_LIGHTS ? <Pressable accessibilityLabel="Add a light" onPress={add} style={{ width: 38, height: 38, borderRadius: 12, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><Plus size={14} color={t.fg} /></Pressable> : null}
-          {lights.length > 1 ? <Pressable accessibilityLabel="Remove this light" onPress={() => remove(sel)} style={{ width: 38, height: 38, borderRadius: 12, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><X size={14} color={t.fg} /></Pressable> : null}
+          {lights.length < MAX_LIGHTS ? <Pressable accessibilityLabel="Add a light" onPress={add} style={{ width: 38, height: 38, borderRadius: 999, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><Plus size={14} color={t.fg} /></Pressable> : null}
+          {lights.length > 1 ? <Pressable accessibilityLabel="Remove this light" onPress={() => remove(sel)} style={{ width: 38, height: 38, borderRadius: 999, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><X size={14} color={t.fg} /></Pressable> : null}
         </View>
         <View style={{ flexDirection: "row", gap: 6 }}>
-          {COLORS.map((c) => <Pressable key={c.id} accessibilityLabel={c.label} onPress={() => change({ color: c.hex })} style={{ width: 30, height: 30, borderRadius: 9, backgroundColor: c.hex, borderWidth: 2, borderColor: light.color === c.hex ? "#fff" : "transparent" }} />)}
-          <View style={{ width: 30, height: 30, borderRadius: 9, overflow: "hidden", borderWidth: 2, borderColor: isCustom ? "#fff" : "transparent", backgroundColor: isCustom ? light.color : "#b15ad8" }} />
+          {COLORS.map((c) => <Pressable key={c.id} accessibilityLabel={c.label} onPress={() => change({ color: c.hex })} style={{ width: 30, height: 30, borderRadius: 1599, backgroundColor: c.hex, borderWidth: 2, borderColor: light.color === c.hex ? "#fff" : "transparent" }} />)}
+          <CustomColor value={light.color} on={isCustom} onChange={(hex) => change({ color: hex })} />
         </View>
       </View>
       <Bar label="Rotate" min={0} max={359} value={light.rotate} unit="°" onChange={(v) => change({ rotate: v })} />
@@ -97,7 +100,9 @@ export function RelightPanel({ open, uri, tiers, unit, freeLeft, busy, error, on
 
 const ZOOM_SCALE: Record<ZoomId, number> = { initial: 1, medium: 1.25, medium_close: 1.5, closer: 1.9, far: 0.7 };
 export type CameraRun = { cams: Cam[]; note: string; tier: string };
-export function CameraPanel({ open, uri, tiers, unit, freeLeft, busy, error, onRun, onClose }: Common & { onRun: (r: CameraRun) => void }) {
+type CameraProps = Common & { onRun: (r: CameraRun) => void };
+export function CameraPanel(p: CameraProps) { return p.open ? <CameraSheet {...p} /> : null; }
+function CameraSheet({ open, uri, sourceId, tiers, unit, freeLeft, busy, error, onRun, onClose }: CameraProps) {
   const t = useTheme();
   const [cams, setCams] = useState<Cam[]>(() => startCams(1));
   const [sel, setSel] = useState(0);
@@ -115,10 +120,11 @@ export function CameraPanel({ open, uri, tiers, unit, freeLeft, busy, error, onR
     <ToolSheet open={open} onClose={onClose} title={CAM_NAME} subtitle="The same picture from a new camera position" thumb={uri}>
       <Label>Camera preview</Label>
       <View>
-        <Stage uri={uri} kind="camera" items={cams} sel={sel} onSelect={setSel} onMove={(i, p) => setCams((l) => moveCams(l, i, cleanCam({ ...l[i], ...p }), locked))} />
-        {changed ? <Pressable accessibilityLabel="Reset the cameras" onPress={() => { setCams(startCams(1)); setSel(0); }} style={{ position: "absolute", left: 8, bottom: 8, width: 30, height: 30, borderRadius: 9, borderWidth: 1, borderColor: t.line, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}><RotateCcw size={14} color={t.fg} /></Pressable> : null}
+        <Stage uri={uri} sourceId={sourceId} kind="camera" items={cams} sel={sel} onSelect={setSel} onMove={(i, p) => setCams((l) => moveCams(l, i, cleanCam({ ...l[i], ...p }), locked))} />
+        {changed ? <Pressable accessibilityLabel="Reset the cameras" onPress={() => { setCams(startCams(1)); setSel(0); }} style={{ position: "absolute", left: 8, bottom: 8, width: 30, height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}><RotateCcw size={14} color={t.fg} /></Pressable> : null}
         <View style={{ position: "absolute", top: 8, right: 8, width: 64, height: 76, backgroundColor: "#1a1a20", borderRadius: 10, overflow: "hidden", alignItems: "center", justifyContent: "center" }}>
-          <Image source={{ uri }} style={{ width: "70%", height: "70%", transform: [{ perspective: 180 }, { rotateY: `${-Math.round(rot)}deg` }, { rotateX: `${Math.round(cam.vertical * 0.5)}deg` }, { scale: ZOOM_SCALE[cam.zoom] }] }} contentFit="contain" />
+          {/* a layer of its own: on the iPhone the tilted picture otherwise cuts through the word under it */}
+          <View collapsable={false} style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center", overflow: "hidden" }}><Image source={{ uri }} style={{ width: "70%", height: "70%", transform: [{ perspective: 180 }, { rotateY: `${-Math.round(rot)}deg` }, { rotateX: `${Math.round(cam.vertical * 0.5)}deg` }, { scale: ZOOM_SCALE[cam.zoom] }] }} contentFit="contain" /></View>
           <Text style={{ position: "absolute", bottom: 2, left: 0, right: 0, textAlign: "center", fontSize: 11, color: "#bbb" }}>Preview</Text>
         </View>
       </View>
@@ -128,10 +134,10 @@ export function CameraPanel({ open, uri, tiers, unit, freeLeft, busy, error, onR
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
         <View style={{ flexDirection: "row", gap: 6 }}>
           {cams.map((_, i) => (
-            <Pressable key={i} onPress={() => setSel(i)} style={{ minWidth: 38, height: 38, borderRadius: 12, borderWidth: 1, borderColor: i === sel ? t.accent : t.line, backgroundColor: i === sel ? t.input : "transparent", alignItems: "center", justifyContent: "center", paddingHorizontal: 8 }}><Text style={{ color: t.fg, fontSize: 15 }}>{i + 1}</Text></Pressable>
+            <Pressable key={i} onPress={() => setSel(i)} style={{ minWidth: 38, height: 38, borderRadius: 999, borderWidth: 1, borderColor: i === sel ? t.accent : t.line, backgroundColor: i === sel ? t.input : t.chip, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 }}><Text style={{ color: t.fg, fontSize: 15 }}>{i + 1}</Text></Pressable>
           ))}
-          {cams.length < MAX_CAMERAS ? <Pressable accessibilityLabel="Add a camera" onPress={add} style={{ width: 38, height: 38, borderRadius: 12, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><Plus size={14} color={t.fg} /></Pressable> : null}
-          {cams.length > 1 ? <Pressable accessibilityLabel="Remove this camera" onPress={() => remove(sel)} style={{ width: 38, height: 38, borderRadius: 12, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><X size={14} color={t.fg} /></Pressable> : null}
+          {cams.length < MAX_CAMERAS ? <Pressable accessibilityLabel="Add a camera" onPress={add} style={{ width: 38, height: 38, borderRadius: 999, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><Plus size={14} color={t.fg} /></Pressable> : null}
+          {cams.length > 1 ? <Pressable accessibilityLabel="Remove this camera" onPress={() => remove(sel)} style={{ width: 38, height: 38, borderRadius: 999, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><X size={14} color={t.fg} /></Pressable> : null}
         </View>
         {cams.length > 1 ? (
           <Pressable onPress={() => setLocked((v) => !v)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 12, borderRadius: 999, borderWidth: locked ? 2 : 1, borderColor: locked ? t.accent : t.line }}>
@@ -153,9 +159,11 @@ export function CameraPanel({ open, uri, tiers, unit, freeLeft, busy, error, onR
 
 type Quote = { ok: true; outW: number; outH: number; credits: number | null } | { ok: false; error: string } | null;
 /** Upscale for a finished picture: the same panel shell as Relight and Change camera. The result is a new picture; the original stays. */
-export function UpscalePanel({ open, uri, source, onClose, onStarted }: { open: boolean; uri: string; source: { id: string; width: number | null; height: number | null }; onClose: () => void; onStarted: (id?: string) => void }) {
+export function UpscalePanel({ open, uri, source, onClose, onStarted }: { open: boolean; uri: string; source: { id: string; width: number | null; height: number | null; kind?: "image" | "video" }; onClose: () => void; onStarted: (id?: string) => void }) {
   const t = useTheme();
   const api = useApi();
+  const video = source.kind === "video";
+  const [target, setTarget] = useState<"1080p" | "4k">(video && (source.height ?? 0) >= 1080 ? "4k" : "1080p");
   const [preset, setPreset] = useState<Preset>("auto");
   const [scale, setScale] = useState(2);
   const [creativity, setCreativity] = useState(3);
@@ -165,7 +173,7 @@ export function UpscalePanel({ open, uri, source, onClose, onStarted }: { open: 
   const [error, setError] = useState("");
   const seq = useRef(0);
   useEffect(() => { if (open) api.get<{ available?: boolean }>("/api/upscale/quote").then((d) => setAvailable(!!d?.available)).catch(() => setAvailable(false)); }, [open, api]);
-  const body = () => ({ sourceId: source.id, preset, scale, ...(preset === "creative" ? { creativity } : {}) });
+  const body = () => ({ sourceId: source.id, preset, ...(video ? { target } : { scale }), ...(preset === "creative" ? { creativity: video ? creativity / 10 : creativity } : {}) });
   useEffect(() => {
     if (!open || !available) return;
     const mine = ++seq.current; setQuote(null);
@@ -176,7 +184,7 @@ export function UpscalePanel({ open, uri, source, onClose, onStarted }: { open: 
     }, 250);
     return () => clearTimeout(tm);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, available, preset, scale, source.id]);
+  }, [open, available, preset, scale, target, source.id]);
   async function run() {
     if (busy) return;
     setBusy(true); setError("");
@@ -186,12 +194,14 @@ export function UpscalePanel({ open, uri, source, onClose, onStarted }: { open: 
   const note = available === false ? "Upscale isn't available yet." : quote && !quote.ok ? quote.error : "";
   const size = source.width && source.height ? `${source.width} × ${source.height}` : "";
   return (
-    <ToolSheet open={open} onClose={onClose} title="Upscale" subtitle="A sharper, higher-resolution copy of the picture" thumb={uri}>
+    <ToolSheet open={open} onClose={onClose} title="Upscale" subtitle={video ? "A sharper, higher-resolution copy of the clip" : "A sharper, higher-resolution copy of the picture"} thumb={uri || undefined}>
       <Label>Style</Label>
       <Pills items={UP_PRESETS.map((p) => ({ id: p, label: PRESET_LABEL[p] }))} isOn={(id) => preset === id} onPick={(id) => setPreset(id as Preset)} />
-      <Text style={{ color: t.muted, fontSize: 13 }}>{PRESET_HINT.image[preset]}</Text>
-      <Label>Size</Label>
-      <Pills cols={2} items={[2, 4].map((n) => ({ id: String(n), label: `${n}x` }))} isOn={(id) => scale === Number(id)} onPick={(id) => setScale(Number(id))} />
+      <Text style={{ color: t.muted, fontSize: 13 }}>{PRESET_HINT[video ? "video" : "image"][preset]}</Text>
+      <Label>{video ? "Output resolution" : "Size"}</Label>
+      {video
+        ? <Pills cols={2} items={[{ id: "1080p", label: "1080p" }, { id: "4k", label: "4K" }]} isOn={(id) => target === id} onPick={(id) => setTarget(id as "1080p" | "4k")} />
+        : <Pills cols={2} items={[2, 4].map((n) => ({ id: String(n), label: `${n}x` }))} isOn={(id) => scale === Number(id)} onPick={(id) => setScale(Number(id))} />}
       {preset === "creative" ? <Bar label="Creativity" min={1} max={9} value={creativity} onChange={setCreativity} /> : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16, minHeight: 18 }}>
         {size ? <Text style={{ color: t.fg, fontSize: 13, opacity: 0.75 }}>From {size}</Text> : null}

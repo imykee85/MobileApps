@@ -1,30 +1,35 @@
+import Svg, { Polygon } from "react-native-svg";
+import { GlassTabs } from "@/components/GlassTabs";
 import { iap } from "@/lib/purchases";
-import { useAuth, useOrganization, useOrganizationList, useUser } from "@clerk/expo";
+import { useOrganization, useOrganizationList, useUser } from "@clerk/expo";
 import * as Clipboard from "expo-clipboard";
 import * as ImageManipulator from "expo-image-manipulator";
-import * as ImagePicker from "expo-image-picker";
-import * as Linking from "expo-linking";
-import { useLocalSearchParams } from "expo-router";
+import { pickFromDevice } from "@/lib/device-pick";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Check, ChevronDown, Copy, CreditCard, Inbox, KeyRound, Lock, Plus, Trash2, TriangleAlert, Users, Zap } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
-import { Image as RNImage, Pressable, ScrollView, Switch, View } from "react-native";
+import { Image as RNImage, Pressable, Switch, View } from "react-native";
 import * as SecureStore from "expo-secure-store";
-import { Row, Sheet } from "@/components/kit";
+import { ListRow, Sheet } from "@/components/kit";
+import { MenuPick } from "@/components/MenuPick";
 import { LANGS } from "@/lib/languages";
 import { Text, TextInput } from "@/components/AppText";
-import { PaymentMethods, TopUp, UpgradePlans } from "@/components/BillingSections";
+import { PaymentMethods, UpgradePlans } from "@/components/BillingSections";
 import { vw } from "@/lib/scale";
 import { Page } from "@/components/Shell";
+import { useSignOut } from "@/lib/account";
 import { errText, useApi } from "@/lib/api";
 import { ACCENTS, FOLDER_STYLES, setAccent, setFolderStyle, useAppearance } from "@/lib/appearance";
 import { API_URL } from "@/lib/config";
 import { credits as toCredits } from "@/lib/hooks";
 import { PLAN_NAME, useAccess } from "@/lib/use-access";
 import { useTheme, useThemePref } from "@/theme";
+import { PlusMenu } from "@/components/PlusMenu";
+import type { Source } from "@/lib/device-pick";
 
-const TABS = ["Profile", "Appearance", "Billing", "Team", "Security", "API/MCP"] as const;
+const TABS = ["Profile", "Appearance", "Billing", "Team", "API/MCP"] as const;
 type Tab = (typeof TABS)[number];
-const fromParam = (v?: string): Tab => ({ appearance: "Appearance", billing: "Billing", team: "Team", security: "Security", api: "API/MCP" } as Record<string, Tab>)[(v ?? "").toLowerCase()] ?? "Profile";
+const fromParam = (v?: string): Tab => ({ appearance: "Appearance", billing: "Billing", team: "Team", api: "API/MCP" } as Record<string, Tab>)[(v ?? "").toLowerCase()] ?? "Profile";
 
 // Settings, copied from the web: Profile, Appearance, Billing, Team, Security and API/MCP. Payments on iPhone go through Apple.
 export default function Settings() {
@@ -34,16 +39,10 @@ export default function Settings() {
   useEffect(() => { if (p) setTab(fromParam(p)); }, [p]);
   return (
     <Page title="Settings" account>
-      <Text style={{ color: t.muted, fontSize: 16, lineHeight: 24, marginTop: 0 }}>Manage your profile, billing, team and security.</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginTop: 11 }} contentContainerStyle={{ gap: 2, padding: 4, borderWidth: 1, borderColor: t.line2, borderRadius: 999, backgroundColor: t.input, flexGrow: 1, justifyContent: "center" }}>
-        {TABS.map((x) => (
-          <Pressable key={x} onPress={() => setTab(x)} style={{ paddingVertical: 10, paddingHorizontal: 16, borderRadius: 999, backgroundColor: tab === x ? t.active : "transparent" }}>
-            <Text style={{ color: tab === x ? t.fg : t.muted, fontSize: 15, fontWeight: "500" }}>{x}</Text>
-          </Pressable>
-        ))}
-      </ScrollView>
+      <Text style={{ color: t.muted, fontSize: 16, lineHeight: 24, marginTop: 0 }}>Manage your profile, billing and team.</Text>
+      <GlassTabs grow padX={12} height={40} size={15} value={tab} onChange={setTab} items={TABS.map((x) => ({ id: x, label: x }))} style={{ marginTop: 11 }} />
       <View style={{ gap: 44, marginTop: 12, paddingVertical: 24, paddingHorizontal: 20, borderWidth: 1, borderColor: t.line, borderRadius: 24, backgroundColor: t.card }}>
-        {tab === "Profile" ? <Profile /> : tab === "Appearance" ? <Appearance /> : tab === "Billing" ? <Billing /> : tab === "Team" ? <Team /> : tab === "Security" ? <Security /> : <ApiKeys />}
+        {tab === "Profile" ? <Profile /> : tab === "Appearance" ? <Appearance /> : tab === "Billing" ? <Billing /> : tab === "Team" ? <Team /> : <ApiKeys />}
       </View>
     </Page>
   );
@@ -56,7 +55,7 @@ function useStyles() {
     h2: { color: t.fg, fontSize: 20, fontWeight: "600" as const, letterSpacing: -0.2 },
     h3: { color: t.fg, fontSize: 17, fontWeight: "700" as const },
     sub: { color: t.muted, fontSize: 15, lineHeight: 22.5, marginTop: -6, marginBottom: 10 },
-    meta: { color: t.muted, fontSize: 13.5, lineHeight: 20 },
+    meta: { color: t.muted, fontSize: 14, lineHeight: 20 },
     label: { color: t.muted2, fontSize: 11, fontWeight: "500" as const, letterSpacing: 2.6, marginBottom: -6 },
     input: { color: t.fg, fontSize: 16, height: 50, paddingHorizontal: 16, borderWidth: 1, borderColor: t.line2, borderRadius: 14, backgroundColor: t.input },
     ghost: { flexDirection: "row" as const, alignItems: "center" as const, gap: 6, alignSelf: "flex-start" as const, paddingVertical: 10, paddingHorizontal: 18, borderRadius: 999, borderWidth: 1, borderColor: t.line2 },
@@ -65,10 +64,10 @@ function useStyles() {
 }
 
 function Profile() {
-  const { t, h2, h3, sub, meta, label, input, ghost, save } = useStyles();
+  const { t, h2, h3, sub, label, input, ghost, save } = useStyles();
   const api = useApi();
   const { user } = useUser();
-  const { signOut } = useAuth();
+  const signOut = useSignOut();
   const name = user?.fullName ?? "";
   const [value, setValue] = useState(name);
   const [busy, setBusy] = useState(false);
@@ -85,16 +84,16 @@ function Profile() {
     setBusy(true); setNote(null);
     try { const [first, ...rest] = clean.split(/\s+/); await user.update({ firstName: first, lastName: rest.join(" ") }); setNote({ ok: true, text: "Saved." }); } catch (e) { setNote({ ok: false, text: errText(e) }); } finally { setBusy(false); }
   }
-  async function avatar() {
+  async function avatar(src?: Source) {
     if (!user) return;
     setNote(null);
     try {
-      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) { setNote({ ok: false, text: "Allow photo access in Settings to change your avatar." }); return; }
-      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 1, allowsEditing: true, aspect: [1, 1] });
-      if (r.canceled || !r.assets[0]) return;
+      // The same iPhone menu as the website's avatar upload.
+      const a = await pickFromDevice(src);
+      if (!a) return;
+      if (a.kind !== "picture") { setNote({ ok: false, text: "Add a picture for your avatar." }); return; }
       setBusy(true);
-      const out = await ImageManipulator.manipulateAsync(r.assets[0].uri, [{ resize: { width: 512 } }], { compress: 0.85, format: ImageManipulator.SaveFormat.JPEG, base64: true });
+      const out = await ImageManipulator.manipulateAsync(a.uri, [{ resize: { width: 512 } }], { compress: 0.85, format: ImageManipulator.SaveFormat.JPEG, base64: true });
       await user.setProfileImage({ file: `data:image/jpeg;base64,${out.base64}` });
       setNote({ ok: true, text: "Avatar updated." });
     } catch (e) { setNote({ ok: false, text: errText(e) }); } finally { setBusy(false); }
@@ -103,7 +102,7 @@ function Profile() {
     setDelBusy(true); setDelErr("");
     try { const r = await api.post<{ notes?: string[] }>("/api/account/delete", { confirm: "DELETE" }); if (r.notes?.length) setNotes(r.notes); else await signOut(); } catch (e) { setDelErr(errText(e)); } finally { setDelBusy(false); }
   }
-  if (notes) return <View style={{ gap: 12 }}><Text style={h2}>Your account is deleted</Text>{notes.map((n) => <Text key={n} style={sub}>{`• ${n}`}</Text>)}<Pressable onPress={() => signOut()} style={save(false)}><Text style={{ color: t.onAccent, fontWeight: "500", fontSize: 15 }}>Continue</Text></Pressable></View>;
+  if (notes) return <View style={{ gap: 12 }}><Text style={h2}>Your account is deleted</Text>{notes.map((n) => <Text key={n} style={sub}>{`• ${n}`}</Text>)}<Pressable onPress={() => void signOut()} style={save(false)}><Text style={{ color: t.onAccent, fontWeight: "500", fontSize: 15 }}>Continue</Text></Pressable></View>;
   return (
     <>
       <View style={{ gap: 14 }}>
@@ -114,8 +113,8 @@ function Profile() {
             {user?.hasImage && user.imageUrl ? <RNImage source={{ uri: user.imageUrl }} style={{ width: "100%", height: "100%" }} /> : <Text style={{ color: t.fg, fontSize: 28, fontWeight: "500" }}>{initials}</Text>}
           </View>
           <View style={{ gap: 8 }}>
-            <Pressable onPress={avatar} disabled={busy} style={ghost}><Plus size={15} color={t.fg} /><Text style={{ color: t.fg, fontSize: 15, fontWeight: "500" }}>Change avatar</Text></Pressable>
-            <Text style={{ color: t.muted2, fontSize: 12.5 }}>PNG, JPEG or WebP · max 15 MB</Text>
+            <PlusMenu onSelect={(src) => void avatar(src)}><Pressable disabled={busy} style={ghost}><Plus size={15} color={t.fg} /><Text style={{ color: t.fg, fontSize: 15, fontWeight: "500" }}>Change avatar</Text></Pressable></PlusMenu>
+            <Text style={{ color: t.muted2, fontSize: 13 }}>PNG, JPEG or WebP · max 15 MB</Text>
           </View>
         </View>
         <Text style={label}>FULL NAME</Text>
@@ -131,9 +130,12 @@ function Profile() {
         <Text style={label}>LANGUAGE</Text>
         <Pressable onPress={() => setLangOpen(true)} style={[input, { borderRadius: 999, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }]}><Text style={{ color: t.fg, fontSize: 16 }}>{LANGS.find((l) => l.code === lang)?.native ?? "English"}</Text><ChevronDown size={18} color={t.muted} /></Pressable>
         <Sheet open={langOpen} onClose={() => setLangOpen(false)} title="Language">
-          {LANGS.map((l) => <Row key={l.code} label={l.native} selected={lang === l.code} right={lang === l.code ? <Check size={16} color={t.fg} /> : undefined} onPress={() => { setLang(l.code); SecureStore.setItemAsync("eclipse-lang", l.code).catch(() => {}); setLangOpen(false); }} />)}
+          <View>
+            {LANGS.map((l, i) => <ListRow key={l.code} label={l.native} selected={lang === l.code} last={i === LANGS.length - 1} onPress={() => { setLang(l.code); SecureStore.setItemAsync("eclipse-lang", l.code).catch(() => {}); setLangOpen(false); }} />)}
+          </View>
         </Sheet>
       </View>
+      <Security />
       <View style={{ gap: 14 }}>
         <Text style={h2}>Delete account</Text>
         <Text style={sub}>Permanently remove your account and everything in it.</Text>
@@ -141,9 +143,9 @@ function Profile() {
           <TriangleAlert size={20} color="#ff6b6b" />
           <View style={{ flex: 1, gap: 6 }}>
             <Text style={{ color: "#ff6b6b", fontWeight: "700", fontSize: 13, letterSpacing: 0.6 }}>WARNING: THIS CANNOT BE UNDONE</Text>
-            <Text style={{ color: t.fg2, fontSize: 14.5, lineHeight: 21 }}>Deleting your account removes, for good:</Text>
-            {["all your projects, images, videos, voice takes, canvases, uploads and memory", "your credits, balance and history. Any credits you have left are lost", "your portfolio and certificates. Their public links stop working", "your connected apps, API keys and saved agents, skills and tools"].map((x) => <Text key={x} style={{ color: t.fg2, fontSize: 14.5, lineHeight: 21 }}>{`• ${x}`}</Text>)}
-            <Text style={{ color: t.fg2, fontSize: 14.5, lineHeight: 21 }}>If you have a subscription we try to end it for you; check your payment account afterwards. Download anything you want to keep first.</Text>
+            <Text style={{ color: t.fg2, fontSize: 15, lineHeight: 21 }}>Deleting your account removes, for good:</Text>
+            {["all your projects, images, videos, voice takes, canvases, uploads and memory", "your credits, balance and history. Any credits you have left are lost", "your portfolio and certificates. Their public links stop working", "your connected apps, API keys and saved agents, skills and tools"].map((x) => <Text key={x} style={{ color: t.fg2, fontSize: 15, lineHeight: 21 }}>{`• ${x}`}</Text>)}
+            <Text style={{ color: t.fg2, fontSize: 15, lineHeight: 21 }}>If you have a subscription we try to end it for you; check your payment account afterwards. Download anything you want to keep first.</Text>
           </View>
         </View>
         <Text style={label}>TYPE DELETE TO CONFIRM</Text>
@@ -166,11 +168,7 @@ function Appearance() {
       <View style={{ gap: 12 }}>
         <Text style={h2}>Mode</Text>
         <Text style={sub}>System follows your device.</Text>
-        <View style={{ flexDirection: "row", gap: 4, padding: 4, borderWidth: 1, borderColor: t.line2, borderRadius: 999 }}>
-          {([["dark", "Dark"], ["light", "Light"], ["system", "System"]] as const).map(([p, label]) => (
-            <Pressable key={p} onPress={() => setPref(p)} style={{ flex: 1, alignItems: "center", paddingVertical: 11, borderRadius: 999, backgroundColor: pref === p ? t.fg : "transparent" }}><Text style={{ color: pref === p ? t.bg : t.muted, fontSize: 15, fontWeight: "500" }}>{label}</Text></Pressable>
-          ))}
-        </View>
+        <GlassTabs equal height={40} size={15} value={pref} onChange={setPref} items={[{ id: "dark", label: "Dark" }, { id: "light", label: "Light" }, { id: "system", label: "System" }]} />
       </View>
       <View style={{ gap: 12 }}>
         <Text style={h2}>Project folders</Text>
@@ -187,13 +185,23 @@ function Appearance() {
       <View style={{ gap: 12 }}>
         <Text style={h2}>Accent colour</Text>
         <Text style={sub}>Each pick is two colours: the top-left colour is used in light mode, the bottom-right colour in dark mode.</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-          {ACCENTS.map((a) => (
-            <Pressable key={a.id} accessibilityLabel={a.name} onPress={() => setAccent(a.id)} style={{ width: 48, height: 48, borderRadius: 24, overflow: "hidden", borderWidth: accent === a.id ? 3 : 1, borderColor: accent === a.id ? t.fg : t.line2, alignItems: "center", justifyContent: "center", backgroundColor: a.light }}>
-              {a.light !== a.dark ? <View style={{ position: "absolute", width: 70, height: 70, backgroundColor: a.dark, transform: [{ rotate: "45deg" }, { translateY: 35 }] }} /> : null}
-              {accent === a.id ? <Check size={16} color="#fff" /> : null}
-            </Pressable>
-          ))}
+        {/* The website's pill of swatches: each is a round colour split on the diagonal (light colour top-left, dark colour bottom-right), with a ring on the chosen one. */}
+        <View accessibilityRole="radiogroup" accessibilityLabel="Accent colour" style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignSelf: "center", maxWidth: "100%", gap: 10, paddingVertical: 8, paddingHorizontal: 10, marginTop: 12, borderWidth: 1, borderColor: t.line2, borderRadius: 999, backgroundColor: t.input }}>
+          {ACCENTS.map((a) => {
+            const on = accent === a.id;
+            return (
+              <Pressable key={a.id} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={a.name} onPress={() => setAccent(a.id)} hitSlop={4} style={{ width: 38, height: 38 }}>
+                <View style={{ width: 38, height: 38, borderRadius: 19, overflow: "hidden", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(128,128,128,.35)" }}>
+                  <Svg width={38} height={38} viewBox="0 0 38 38" style={{ position: "absolute" }}>
+                    <Polygon points="0,0 38,0 0,38" fill={a.light} />
+                    <Polygon points="38,0 38,38 0,38" fill={a.dark} />
+                  </Svg>
+                  {on ? <Check size={16} color="#fff" /> : null}
+                </View>
+                {on ? <View pointerEvents="none" style={{ position: "absolute", left: -5, top: -5, width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderColor: t.fg }} /> : null}
+              </Pressable>
+            );
+          })}
         </View>
       </View>
     </>
@@ -235,7 +243,7 @@ function CancelPlanWeb() {
 }
 
 function Billing() {
-  const { t, h2, h3, sub, meta, ghost } = useStyles();
+  const { t, h2, h3, sub, meta } = useStyles();
   const api = useApi();
   const { plan } = useAccess();
   const [c, setC] = useState<Cr | null>(null);
@@ -256,18 +264,17 @@ function Billing() {
         {(c?.lockedTopup ?? 0) > 0 ? <Text style={meta}>{`${fmt(c!.lockedTopup!)} more top-up credits are saved. They unlock when you subscribe to a plan.`}</Text> : null}
         <Text style={meta}>Plan credits renew monthly and do not roll over. Top-up credits last 90 days and can be used while you are subscribed.</Text>
         {(c?.grants ?? []).filter((g) => g.expiresAt).map((g, i) => (
-          <View key={i} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 10, borderTopWidth: 1, borderTopColor: t.line }}><View><Text style={{ color: t.fg, fontSize: 15 }}>{g.source === "plan" ? "Plan credits" : "Top-up credits"}</Text><Text style={{ color: t.muted2, fontSize: 12.5 }}>{`Added ${day(g.grantedAt)} · expire ${day(g.expiresAt!)}`}</Text></View><Text style={{ color: t.fg, fontWeight: "600" }}>{fmt(g.remaining)}</Text></View>
+          <View key={i} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 10, borderTopWidth: 1, borderTopColor: t.line }}><View><Text style={{ color: t.fg, fontSize: 15 }}>{g.source === "plan" ? "Plan credits" : "Top-up credits"}</Text><Text style={{ color: t.muted2, fontSize: 13 }}>{`Added ${day(g.grantedAt)} · expire ${day(g.expiresAt!)}`}</Text></View><Text style={{ color: t.fg, fontWeight: "600" }}>{fmt(g.remaining)}</Text></View>
         ))}
         <CancelPlan />
       </View>
-      <TopUp />
       <PaymentMethods />
       <UpgradePlans cardWidth={Math.round((vw() - 36 - 40) * 0.78)} />
       <View style={{ gap: 10 }}>
         <Text style={h3}>Credit history</Text>
         {c && c.history.length > 0 ? <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 18, overflow: "hidden" }}>{c.history.map((e, i) => (
           <View key={e.id} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 12, paddingHorizontal: 16, borderTopWidth: i ? 1 : 0, borderTopColor: t.line }}>
-            <View style={{ flex: 1 }}><Text style={{ color: t.fg, fontSize: 15 }}>{describe(e)}</Text><Text style={{ color: t.muted2, fontSize: 12.5 }}>{new Date(e.createdAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</Text></View>
+            <View style={{ flex: 1 }}><Text style={{ color: t.fg, fontSize: 15 }}>{describe(e)}</Text><Text style={{ color: t.muted2, fontSize: 13 }}>{new Date(e.createdAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</Text></View>
             <Text style={{ color: e.delta > 0 ? "#3ecf8e" : t.fg2, fontWeight: "600" }}>{e.delta > 0 ? "+" : "-"}{fmt(Math.abs(e.delta))}</Text>
           </View>
         ))}</View> : (
@@ -285,12 +292,20 @@ function Team() {
   const { plan } = useAccess();
   const [name, setName] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState("");
   const [email, setEmail] = useState(""), [note, setNote] = useState("");
-  const [members, setMembers] = useState<{ id: string; name: string; role: string }[]>([]);
+  type Mem = { id: string; name: string; role: string; me: boolean; m: { update: (a: { role: string }) => Promise<unknown>; destroy: () => Promise<unknown> } };
+  const [members, setMembers] = useState<Mem[]>([]);
+  const [invites, setInvites] = useState<{ id: string; email: string; revoke: () => Promise<unknown> }[]>([]);
+  const [sure, setSure] = useState<"" | "leave" | "delete" | string>("");
+  const { user } = useUser();
+  const router = useRouter();
+  const loadMembers = useCallback(() => {
+    if (!organization) { setMembers([]); setInvites([]); return; }
+    organization.getMemberships().then((r) => setMembers(r.data.map((m) => ({ id: m.id, name: [m.publicUserData?.firstName, m.publicUserData?.lastName].filter(Boolean).join(" ") || m.publicUserData?.identifier || "Member", role: m.role, me: m.publicUserData?.userId === user?.id, m })))).catch(() => {});
+    if (membership?.role === "org:admin") organization.getInvitations({ status: ["pending"] }).then((r) => setInvites(r.data.map((i) => ({ id: i.id, email: i.emailAddress, revoke: () => i.revoke() })))).catch(() => {});
+    else setInvites([]);
+  }, [organization, membership?.role, user?.id]);
   const isAdmin = membership?.role === "org:admin";
-  useEffect(() => {
-    if (!organization) { setMembers([]); return; }
-    organization.getMemberships().then((r) => setMembers(r.data.map((m) => ({ id: m.id, name: [m.publicUserData?.firstName, m.publicUserData?.lastName].filter(Boolean).join(" ") || m.publicUserData?.identifier || "Member", role: m.role === "org:admin" ? "Admin" : "Member" })))).catch(() => {});
-  }, [organization]);
+  useEffect(() => { loadMembers(); }, [loadMembers]);
   const inATeam = (userMemberships?.count ?? 0) > 0 || !!organization;
   async function create() {
     if (!createOrganization || name.trim().length < 2) return;
@@ -300,14 +315,18 @@ function Team() {
   async function invite() {
     if (!organization || !email.trim()) return;
     setBusy(true); setErr(""); setNote("");
-    try { await organization.inviteMember({ emailAddress: email.trim(), role: "org:member" }); setEmail(""); setNote("Invitation sent."); } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
+    try { await organization.inviteMember({ emailAddress: email.trim(), role: "org:member" }); setEmail(""); setNote("Invitation sent."); loadMembers(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
+  }
+  async function act(fn: () => Promise<unknown>, done?: () => void) {
+    setBusy(true); setErr(""); setNote("");
+    try { await fn(); setSure(""); done?.(); loadMembers(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
   }
   if (plan === "free" && isLoaded && !inATeam) {
     return (
       <View style={{ gap: 12 }}>
         <Text style={h2}>Team</Text>
         <Text style={sub}>Work together in a shared workspace. Everyone in a team uses the same credits, projects and Library.</Text>
-        <View style={{ alignItems: "center", gap: 8, paddingVertical: 28 }}><Users size={46} strokeWidth={1.4} color={t.muted2} /><Text style={{ color: t.fg, fontSize: 17, fontWeight: "600", textAlign: "center" }}>Teams are part of every paid plan</Text><Text style={[meta, { textAlign: "center" }]}>Subscribe to create a team and share credits, projects and the Library.</Text></View>
+        <View style={{ alignItems: "center", gap: 8, paddingVertical: 28 }}><Users size={46} strokeWidth={1.4} color={t.muted2} /><Text style={{ color: t.fg, fontSize: 17, fontWeight: "600", textAlign: "center" }}>Teams are part of every paid plan</Text><Text style={[meta, { textAlign: "center" }]}>Subscribe to create a team and share credits, projects and the Library.</Text><Pressable onPress={() => router.push("/paywall")} style={save(false)}><Text style={{ color: t.onAccent, fontWeight: "500", fontSize: 15 }}>Create a team</Text></Pressable></View>
       </View>
     );
   }
@@ -335,7 +354,28 @@ function Team() {
       {organization ? (
         <View style={{ gap: 10 }}>
           <Text style={h3}>Members</Text>
-          {members.map((m) => <View key={m.id} style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: 10, borderTopWidth: 1, borderTopColor: t.line }}><Text style={{ color: t.fg, fontSize: 15 }}>{m.name}</Text><Text style={{ color: t.muted, fontSize: 13.5 }}>{m.role}</Text></View>)}
+          {members.map((m) => (
+            <View key={m.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, borderTopWidth: 1, borderTopColor: t.line }}>
+              <Text numberOfLines={1} style={{ color: t.fg, fontSize: 17, flex: 1 }}>{m.name}{m.me ? " (you)" : ""}</Text>
+              {isAdmin && !m.me ? (
+                <>
+                  <MenuPick options={[{ id: "org:admin", label: "Admin" }, { id: "org:member", label: "Member" }]} value={m.role} onChange={(r) => void act(() => m.m.update({ role: r }))}><Text style={{ color: t.fg2, fontSize: 15, textDecorationLine: "underline" }}>{m.role === "org:admin" ? "Admin" : "Member"}</Text></MenuPick>
+                  <Pressable accessibilityLabel={`Remove ${m.name}`} disabled={busy} onPress={() => (sure === m.id ? void act(() => m.m.destroy()) : setSure(m.id))} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 6 }}><Text style={{ color: t.danger, fontSize: 15 }}>{sure === m.id ? "Tap again" : "Remove"}</Text></Pressable>
+                </>
+              ) : <Text style={{ color: t.muted, fontSize: 15 }}>{m.role === "org:admin" ? "Admin" : "Member"}</Text>}
+            </View>
+          ))}
+          {isAdmin && invites.length ? (
+            <View style={{ gap: 0 }}>
+              <Text style={label}>PENDING INVITATIONS</Text>
+              {invites.map((i) => (
+                <View key={i.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, borderTopWidth: 1, borderTopColor: t.line }}>
+                  <Text numberOfLines={1} style={{ color: t.fg, fontSize: 17, flex: 1 }}>{i.email}</Text>
+                  <Pressable accessibilityLabel={`Revoke ${i.email}`} disabled={busy} onPress={() => void act(() => i.revoke())} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 6 }}><Text style={{ color: t.danger, fontSize: 15 }}>Revoke</Text></Pressable>
+                </View>
+              ))}
+            </View>
+          ) : null}
           {isAdmin ? (
             <>
               <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" placeholder="Invite by e-mail" placeholderTextColor={t.placeholder} style={input} />
@@ -343,6 +383,11 @@ function Team() {
               {note ? <Text style={meta}>{note}</Text> : null}
             </>
           ) : null}
+          {err ? <Text style={{ color: t.danger, fontSize: 15 }}>{err}</Text> : null}
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 6 }}>
+            <Pressable disabled={busy} onPress={() => (sure === "leave" ? void act(() => membership!.destroy(), () => void setActive?.({ organization: null })) : setSure("leave"))} style={ghost}><Text style={{ color: t.fg, fontSize: 15, fontWeight: "500" }}>{sure === "leave" ? "Tap again to leave" : "Leave team"}</Text></Pressable>
+            {isAdmin ? <Pressable disabled={busy} onPress={() => (sure === "delete" ? void act(() => organization!.destroy(), () => void setActive?.({ organization: null })) : setSure("delete"))} style={ghost}><Text style={{ color: t.danger, fontSize: 15, fontWeight: "500" }}>{sure === "delete" ? "Tap again to delete the team" : "Delete team"}</Text></Pressable> : null}
+          </View>
         </View>
       ) : null}
     </>
@@ -388,7 +433,7 @@ function Code({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 18, backgroundColor: t.input }}>
-      <Text selectable style={{ color: t.fg, fontSize: 13.5, lineHeight: 21.6, fontFamily: "Courier", paddingVertical: 18, paddingLeft: 20, paddingRight: 64 }}>{text}</Text>
+      <Text selectable style={{ color: t.fg, fontSize: 14, lineHeight: 21.6, fontFamily: "Courier", paddingVertical: 18, paddingLeft: 20, paddingRight: 64 }}>{text}</Text>
       <Pressable accessibilityLabel="Copy" onPress={() => { Clipboard.setStringAsync(text); setCopied(true); setTimeout(() => setCopied(false), 1800); }} style={{ position: "absolute", top: 12, right: 12, width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}>{copied ? <Check size={16} color={t.fg} /> : <Copy size={16} color={t.fg} />}</Pressable>
     </View>
   );
@@ -414,7 +459,7 @@ function ApiKeys() {
   async function revoke(id: string, grant = false) { setConfirming(null); try { await api.del(grant ? `/api/oauth/grants/${id}` : `/api/keys/${id}`); } catch { setError("Could not remove that."); } await load(); }
   const row = (id: string, title: string, small: string, danger: string) => (
     <View key={id} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, borderTopWidth: 1, borderTopColor: t.line }}>
-      <KeyRound size={16} color={t.muted} /><View style={{ flex: 1 }}><Text style={{ color: t.fg, fontSize: 15, fontWeight: "600" }}>{title}</Text><Text style={{ color: t.muted2, fontSize: 12.5 }}>{small}</Text></View>
+      <KeyRound size={16} color={t.muted} /><View style={{ flex: 1 }}><Text style={{ color: t.fg, fontSize: 15, fontWeight: "600" }}>{title}</Text><Text style={{ color: t.muted2, fontSize: 13 }}>{small}</Text></View>
       {confirming === id ? <Pressable onPress={() => revoke(id, danger === "Disconnect")} style={[ghost, { borderColor: t.danger }]}><Text style={{ color: t.danger, fontSize: 14 }}>{danger}</Text></Pressable> : <Pressable accessibilityLabel={`${danger} ${title}`} onPress={() => setConfirming(id)} hitSlop={8}><Trash2 size={15} color={t.muted} /></Pressable>}
     </View>
   );
@@ -431,13 +476,14 @@ function ApiKeys() {
       {error ? <Text style={{ color: t.danger, fontSize: 14 }}>{error}</Text> : null}
       {keys === null ? <Text style={meta}>Loading…</Text> : keys.length === 0 ? <Text style={meta}>No active keys yet.</Text> : keys.map((k) => row(k.id, k.name, `${k.prefix}… · made ${when(k.createdAt)} · last used ${when(k.lastUsedAt)}`, "Revoke"))}
       <Text style={[h3, { marginTop: 24 }]}>Connect from Claude</Text>
-      <Text style={[meta, { fontSize: 12.5, color: t.muted2 }]}>{`In Claude, open Settings, Connectors, add a custom connector, and enter ${API_URL}/api/mcp. Claude asks you to sign in to Eclipse and allow it. No key is needed.`}</Text>
+      <Text style={[meta, { fontSize: 13, color: t.muted2 }]}>In Claude, open Settings, Connectors, add a custom connector, and enter this address. Claude asks you to sign in to Eclipse and allow it. No key is needed.</Text>
+      <Code text={`${API_URL}/api/mcp`} />
       {apps.map((a) => row(a.id, a.name, `Connected ${when(a.connectedAt)} · last used ${when(a.lastUsedAt)}`, "Disconnect"))}
       <Text style={[h3, { marginTop: 24 }]}>Connect from the command line</Text>
       <Code text={claude} />
       <Text style={[h3, { marginTop: 24 }]}>Other MCP clients</Text>
       <Code text={json} />
-      <Text style={[meta, { fontSize: 12.5, color: t.muted2 }]}>{`Streamable HTTP at ${API_URL}/api/mcp. Tools: list_models, generate_image, generate_video, get_render, list_renders, get_credits, ask_atlas, ask_core, list_agents, ask_agent. Core needs the Growth plan; Atlas is included from Starter with a daily allowance, and your own agents (made on the Agents page) can be called by name with ask_agent, or by starting a message with @ and their name. Commands: image, video, atlas, storyboard, core, balance, agent (in Claude Code they are /mcp__eclipse__image and so on).`}</Text>
+      <Text style={[meta, { fontSize: 13, color: t.muted2 }]}>{`Streamable HTTP at ${API_URL}/api/mcp. Tools: list_models, generate_image, generate_video, get_render, list_renders, get_credits, ask_atlas, ask_core, list_agents, ask_agent. Core needs the Growth plan; Atlas is included from Starter with a daily allowance, and your own agents (made on the Agents page) can be called by name with ask_agent, or by starting a message with @ and their name. Commands: image, video, atlas, storyboard, core, balance, agent (in Claude Code they are /mcp__eclipse__image and so on).`}</Text>
     </View>
   );
 }

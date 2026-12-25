@@ -1,4 +1,4 @@
-import { Clapperboard, Sprout, X } from "lucide-react-native";
+import { Clapperboard, Sprout } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { Sheet } from "@/components/kit";
@@ -20,7 +20,6 @@ export function VideoSettingsSheet({ open, onClose, label, seed, seedLocked, onS
     <Sheet open={open} onClose={onClose}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <Text style={{ color: t.fg, fontSize: 18, fontWeight: "700" }}>Settings</Text>
-        <Pressable accessibilityLabel="Close" onPress={onClose} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}><X size={18} color={t.fg} /></Pressable>
       </View>
       <View style={{ gap: 6, opacity: seed ? 1 : 0.6 }}>
         {head(<Sprout size={14} color={t.fg} />, "Fixed seed", sw(seedLocked, !seed, () => onSeedLocked(!seedLocked)))}

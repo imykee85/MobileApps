@@ -1,17 +1,26 @@
-import * as Linking from "expo-linking";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { AgentBall } from "@/components/NavIcons";
+import { AttachTile } from "@/components/AttachTile";
+import { useFloatingAtlas } from "@/lib/atlas/float";
+import { pickFromSource, type Source } from "@/lib/device-pick";
+import { PlusMenu } from "@/components/PlusMenu";
+import { useSendPicture } from "@/lib/pick-upload";
+import * as SecureStore from "expo-secure-store";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { takeHandoff } from "@/lib/handoff";
 import type { ReactNode } from "react";
-import { ArrowRight, ArrowUp, Camera as CameraIcon, Eraser, Pencil, ScanFace, Sun, ZoomIn, ChevronDown, ChevronLeft, ChevronRight, Shuffle, Image as ImageIcon, Layers, Minus, Plus, Sprout, Workflow, X } from "lucide-react-native";
+import { ArrowRight, ArrowUp, Camera as CameraIcon, Eraser, Pencil, ScanFace, Sun, ZoomIn, ChevronDown, ChevronLeft, ChevronRight, Shuffle, Image as ImageIcon, Layers, Minus, Plus, Sprout, Workflow } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
+import { AttachmentViewer, type Viewed } from "@/components/AttachmentViewer";
 import { Image } from "expo-image";
 import { Page } from "@/components/Shell";
 import { RenderDetails, ratioOf } from "@/components/RenderDetails";
 import { ModelPicker } from "@/components/ModelPicker";
+import { useDraftList, useDraftText } from "@/lib/draft";
 import { MenuPick } from "@/components/MenuPick";
 import { AtlasPanel } from "@/components/AtlasPanel";
-import { useAtlasHost, type ControlPatch } from "@/lib/atlas/store";
+import { reportEvent, useAtlasHost, type ControlPatch } from "@/lib/atlas/store";
 import { toolLines, type ToolDef } from "@/lib/atlas/tools";
 import { VariationsPanel } from "@/components/tools/Variations";
 import { ImageEditor } from "@/components/tools/ImageEditor";
@@ -20,25 +29,30 @@ import { CAMERA, RELIGHT, toolModel, toolPrompt, toolTier, type ToolId, type Too
 import { cameraPrompt } from "@/lib/tools/camera-prompt";
 import { relightPrompt } from "@/lib/tools/relight-prompt";
 import { skinPrompt } from "@/lib/tools/skin-prompt";
-import { Chip, Muted, Row, Sheet, Tile } from "@/components/kit";
+import { Chip, Muted, Sheet, Tile } from "@/components/kit";
 import { errText, useApi } from "@/lib/api";
+import { API_URL } from "@/lib/config";
 import { useRenders } from "@/lib/hooks";
-import { RATIOS, TIERS, creditsText, pickModel, price, tierResolution } from "@/lib/image-start";
-import { usePickPicture } from "@/lib/pick-upload";
+import { RATIOS, TIERS, pickModel, price, tierResolution } from "@/lib/image-start";
+import { VideoRefsSheet } from "@/components/VideoRefsSheet";
+import { IngredientDialog } from "@/components/IngredientDialog";
+import { SoulIdSheet, type SoulVersion } from "@/components/SoulIdSheet";
+import { MentionMenu } from "@/components/MentionMenu";
 import { resolveMentions } from "@/lib/mentions";
 import { useSession } from "@/lib/session";
 import type { ImageModel, Render } from "@/lib/types";
-import { API_URL } from "@/lib/config";
 import { useTheme } from "@/theme";
+import { newId, randomInt } from "@/lib/id";
 
 type Ref = { id: string; imageUrl: string; name: string; type?: "render" };
 
+const REPORTED = new Set<string>();
 export default function ImageStudio() {
   const t = useTheme();
   const api = useApi();
   const router = useRouter();
   const { current } = useSession();
-  const pick = usePickPicture();
+  const [addingPic, setAddingPic] = useState(false);
   const { items, reload } = useRenders({ projectId: current?.id, kind: "image", limit: 24, enabled: !!current });
   const [models, setModels] = useState<ImageModel[]>([]);
   const [model, setModel] = useState<ImageModel | null>(null); // null = Auto
@@ -48,71 +62,98 @@ export default function ImageStudio() {
   const [seedText, setSeedText] = useState("");
   const [agentOn, setAgentOn] = useState(false);
   const [atlasOpen, setAtlasOpen] = useState(false);
+  useFloatingAtlas(agentOn && !atlasOpen, () => setAtlasOpen(true));
   const [credits, setCredits] = useState<{ freeImages?: number } | null>(null);
   useEffect(() => { api.get<{ freeImages?: number }>("/api/credits").then(setCredits).catch(() => {}); }, [api]);
-  const [panel, setPanel] = useState<"" | "skin" | "light" | "cam" | "var" | "edit" | "up">("");
+  const [panel, setPanel] = useState<"" | "skin" | "light" | "cam" | "var" | "edit" | "up">(""); // not kept: the picture it worked on is not kept either, so an old panel would open by itself over the next picture
   const [upAvailable, setUpAvailable] = useState(false);
   useEffect(() => { api.get<{ available?: boolean }>("/api/upscale/quote").then((d) => setUpAvailable(!!d?.available)).catch(() => {}); }, [api]);
   const [submitting, setSubmitting] = useState(false);
   const [toolErr, setToolErr] = useState("");
   const [toolNote, setToolNote] = useState("");
   const [qty, setQty] = useState(1);
-  const { prompt: carried } = useLocalSearchParams<{ prompt?: string }>();
-  const [prompt, setPrompt] = useState(carried ?? "");
-  useEffect(() => { if (carried) setPrompt(carried); }, [carried]);
-  const [refs, setRefs] = useState<Ref[]>([]);
+  const { prompt: carried, tool: toolParam, panel: panelParam } = useLocalSearchParams<{ prompt?: string; tool?: string; panel?: string }>();
+  const [prompt, setPrompt] = useDraftText("image");
+  const [caret, setCaret] = useState(1e6); // where the text cursor is, for the @names
+  useEffect(() => { if (carried) setPrompt(carried); }, [carried, setPrompt]);
+  const [refs, setRefs] = useDraftList<Ref>("image-refs");
+  // A prompt sent on from another screen, with the pictures it was written about, takes the place of what was left in the box.
+  useFocusEffect(useCallback(() => {
+    const h = takeHandoff("image");
+    if (!h) return;
+    if (h.prompt) setPrompt(h.prompt);
+    setRefs((h.pictures ?? []).map((p) => ({ id: p.id, imageUrl: p.url ?? "", name: p.label, ...(p.type === "render" ? { type: "render" as const } : {}) })));
+  }, [setPrompt, setRefs]));
+  const [viewing, setViewing] = useState<Viewed | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [sheet, setSheet] = useState<"" | "model" | "ratio" | "refs">("");
+  const [sheetKeep, setSheetKeep] = useDraftText("image-sheet"); // open sheet and tool panel are kept too
+  const sheet = sheetKeep as "" | "model" | "ratio" | "refs";
+  const setSheet = (v: "" | "model" | "ratio" | "refs") => setSheetKeep(v);
   const [selected, setSelected] = useState<string | null>(null);
+  useEffect(() => { if (toolParam) setSelected(toolParam); }, [toolParam]);
   const [open, setOpen] = useState<Render | null>(null);
-  const [uploads, setUploads] = useState<Ref[]>([]);
+  // Soul ID (Soul models only): the trained character and how closely to follow it, kept per Soul version like the website's localStorage.
+  const soulVersion: SoulVersion | null = model?.id === "soul" ? "v1" : model?.id === "soul_v2" ? "v2" : model?.id === "soul_cinema" ? "cinema" : null;
+  const [soul, setSoul] = useState<{ id: string; name: string } | null>(null);
+  const [soulStrength, setSoulStrength] = useState(1);
+  const [soulOpen, setSoulOpen] = useState(false);
+  useEffect(() => {
+    if (!soulVersion) { setSoul(null); return; }
+    SecureStore.getItemAsync(`eclipse-soul-id-${soulVersion}`).then((v) => { try { const x = v ? JSON.parse(v) : null; setSoul(x && typeof x.id === "string" ? x : null); } catch { setSoul(null); } }).catch(() => setSoul(null));
+  }, [soulVersion]);
+  const pickSoul = (id: string | null, name?: string) => {
+    const v = id ? { id, name: name ?? "Soul ID" } : null;
+    setSoul(v);
+    if (soulVersion) (v ? SecureStore.setItemAsync(`eclipse-soul-id-${soulVersion}`, JSON.stringify(v)) : SecureStore.deleteItemAsync(`eclipse-soul-id-${soulVersion}`)).catch(() => {});
+  };
 
   useEffect(() => { api.get<{ models: ImageModel[] }>("/api/models").then((r) => setModels(r.models ?? [])).catch(() => {}); }, [api]);
-  const loadUploads = useCallback(() => api.get<{ items: (Ref & { kind: string })[] }>("/api/uploads").then((r) => setUploads(r.items ?? [])).catch(() => {}), [api]);
 
   const shown = items.find((r) => r.id === selected) ?? null; // empty until a picture is made or one is tapped in the history row, like the website
   const ratios = useMemo(() => (model ? RATIOS.filter((r) => r === "auto" || model.ratios.includes(r)) : RATIOS), [model]);
   useEffect(() => { if (!ratios.includes(ratio)) setRatio(ratios[0] ?? "1:1"); }, [ratios, ratio]);
-  const eachCost = price(model ?? pickModel(models, null, ratio, tier, refs.length), tier);
   const needsPicture = !!model?.requiresReference && refs.length === 0;
   const seedSpec = model?.seed as { supported: boolean; min?: number; max?: number } | undefined;
   const seedSupported = model ? !!seedSpec?.supported : true; // with Auto, models that take a seed are preferred while the switch is on
   const seedLive = seedOn && seedSupported;
   const seedNum = /^\d+$/.test(seedText) ? Number(seedText) : null;
   const seedBad = seedLive && !!seedSpec && seedText !== "" && (seedNum == null || (seedSpec.min != null && seedNum < seedSpec.min) || (seedSpec.max != null && seedNum > seedSpec.max));
-  const randomizeSeed = () => { const lo = seedSpec?.min ?? 1, hi = seedSpec?.max ?? 1000000; setSeedText(String(lo + Math.floor(Math.random() * (hi - lo + 1)))); };
+  const randomizeSeed = () => setSeedText(String(randomInt(seedSpec?.min ?? 1, seedSpec?.max ?? 1_000_000)));
   const tierOk = (id: string) => !model || !!tierResolution(model.resolutions, id);
-  const nextTier = () => { const i = TIERS.findIndex((x) => x.id === tier); for (let k = 1; k <= TIERS.length; k++) { const c = TIERS[(i + k) % TIERS.length]; if (tierOk(c.id)) { setTier(c.id); return; } } };
   const tierDisabled = !!model && !model.resolutions.length;
+  // Kept pictures are shown from our own address: the storage links they came with stop working after a few minutes.
+  const refPath = (r: Ref) => `${API_URL}/api/${r.type === "render" ? "generations" : "uploads"}/${r.id}`;
+  async function openRef(r: Ref, i: number) { setViewing({ kind: "picture", uri: `${refPath(r)}/file`, headers: await api.headers(), name: `Picture ${i + 1}` }); }
   async function openCanvas() {
     const text = prompt.trim();
-    if (!text || !current) { Linking.openURL(`${API_URL}/canvas`); return; }
+    if ((!text && !refs.length) || !current) { router.push("/canvas"); return; }
     try {
-      const textId = `n-${Date.now().toString(36)}a`, genId = `n-${Date.now().toString(36)}b`;
-      const data = { nodes: [{ id: textId, type: "text", position: { x: 0, y: 0 }, data: { text } }, { id: genId, type: "generator", position: { x: 420, y: 0 }, data: { ratio } }], edges: [{ id: `e-${textId}-${genId}-description`, source: textId, sourceHandle: "out", target: genId, targetHandle: "description" }], viewport: null };
-      const r = await api.post<{ item: { id: string } }>("/api/canvases", { projectId: current.id, name: text.replace(/\s+/g, " ").slice(0, 40), data, thumbId: null });
-      Linking.openURL(`${API_URL}/canvas?c=${r.item.id}`);
-    } catch { Linking.openURL(`${API_URL}/canvas`); }
+      const textId = newId("n-"), genId = newId("n-");
+      const data = { nodes: [{ id: textId, type: "text", position: { x: 0, y: 0 }, data: { text } }, { id: genId, type: "generator", position: { x: 420, y: 0 }, data: { ratio, qty, tier, model: model?.id ?? "auto", refs: refs.map((r) => ({ type: r.type ?? "upload", id: r.id, label: r.name })) } }], edges: [{ id: `e-${textId}-${genId}-description`, source: textId, sourceHandle: "out", target: genId, targetHandle: "description" }], viewport: null };
+      const r = await api.post<{ item: { id: string } }>("/api/canvases", { projectId: current.id, name: text.replace(/\s+/g, " ").slice(0, 40) || "From Image Studio", data, thumbId: null });
+      router.push({ pathname: "/canvas", params: { c: r.item.id } });
+    } catch { router.push("/canvas"); }
   }
 
   async function generate() {
     if (!prompt.trim() || busy) return;
+    if (!current) { setError("Create a project on the Dashboard first."); return; }
     setBusy(true); setError("");
     try {
       // @names in the prompt attach the named pictures as references (sounds do not belong in an image).
       const named = await resolveMentions(api, prompt);
       if (named.error) { setError(named.error); return; }
       const extra = named.pics.filter((n) => !refs.some((r) => r.id === n.id));
-      const batchId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const batchId = newId();
       const send = async (i: number, base: number | null) => {
-        const m = pickModel(models, model, ratio, tier, refs.length);
+        const m = pickModel(models, model, ratio, tier, refs.length + extra.length);
         if (!m) throw new Error("No image model is available right now.");
         const sp = m.seed as { supported: boolean; min?: number; max?: number };
         const lock = seedOn && !!sp?.supported;
         const lo = sp?.min ?? 1, hi = sp?.max ?? 1000000;
         const seed = lock && base != null ? lo + ((base - lo + i) % (hi - lo + 1)) : undefined;
-        return api.post<{ id: string; seed?: number }>("/api/generate", { prompt: prompt.trim(), aspectRatio: ratio, model: m.id, batchId, resolution: m.resolutions.length ? tierResolution(m.resolutions, tier) : undefined, projectId: current?.id, references: [...refs.map((r) => ({ type: r.type ?? "upload", id: r.id })), ...extra], ...(lock ? { lockSeed: true, ...(seed != null ? { seed } : {}) } : {}) }).then((x) => ({ ok: true as const, x })).catch((e) => ({ ok: false as const, e }));
+        return api.post<{ id: string; seed?: number }>("/api/generate", { prompt: prompt.trim(), aspectRatio: ratio, model: m.id, batchId, resolution: m.resolutions.length ? tierResolution(m.resolutions, tier) : undefined, projectId: current?.id, references: [...refs.map((r) => ({ type: r.type ?? "upload", id: r.id })), ...extra], ...(soul && soulVersion && /^soul/.test(m.id) ? { soulId: soul.id, soulStrength } : {}), ...(lock ? { lockSeed: true, ...(seed != null ? { seed } : {}) } : {}) }).then((x) => ({ ok: true as const, x })).catch((e) => ({ ok: false as const, e }));
       };
       let results: Awaited<ReturnType<typeof send>>[] = [];
       if (seedOn && seedNum == null && seedSupported) {
@@ -165,7 +206,7 @@ export default function ImageStudio() {
       { id: "skin_enhancer", label: "Skin enhancer", does: "Opens the Skin enhancer panel: natural, realistic skin on a portrait. The person sets the options and presses Make.", ready: pic && free, reason: pic ? "a picture is being made" : need },
       { id: "upscale", label: "Upscale", does: "A sharper, higher-resolution copy of the picture (uses credits). Runs at once, or opens the Upscale panel where the real upscaler is on.", ready: pic && free && (upAvailable || editing("upscale")), reason: pic ? "a picture is being made, or no upscaler is connected" : need },
       { id: "remove_background", label: "Remove background", does: "A new picture of the subject on a plain white background (uses credits).", ready: pic && free && editing("removebg"), reason: pic ? "a picture is being made, or no editing model is connected" : need },
-      { id: "show_picture", label: "Show a picture", params: "id: one of the recent picture ids on screen", does: "Puts an earlier picture from the row under the preview into the preview, so the tools work on it.", ready: items.some((g) => g.status === "completed" && g.imageUrl), reason: "there are no earlier pictures" },
+      { id: "show_picture", label: "Show a picture", params: "id: one of the recent picture ids on screen", does: "Puts an earlier picture from the five under the preview into the preview, so the tools work on it.", ready: items.some((g) => g.status === "completed" && g.imageUrl), reason: "there are no earlier pictures" },
       { id: "use_as_ingredient", label: "Use as ingredient", does: "Adds the picture in the preview to the prompt box as an ingredient (a reference the next picture is made from).", ready: pic && refs.length < 8, reason: pic ? "the box already holds 8 pictures" : need },
       { id: "clear_ingredients", label: "Clear ingredients", does: "Takes every ingredient picture out of the prompt box.", ready: refs.length > 0, reason: "there are no ingredients" },
       { id: "open_canvas", label: "Open canvas", does: "Moves the prompt into a new canvas (a node board), wired into an image generator.", ready: true },
@@ -180,10 +221,10 @@ export default function ImageStudio() {
       case "edit_picture": setAtlasOpen(false); setPanel("edit"); return "";
       case "variations": setAtlasOpen(false); setPanel("var"); return "";
       case "skin_enhancer": setAtlasOpen(false); setToolErr(""); setPanel("skin"); return "";
-      case "relight": { const o = RELIGHT.find((x) => x.id === str("look")); if (o) { await runTool("relight", o); return ""; } setAtlasOpen(false); setToolErr(""); setPanel("light"); return ""; }
-      case "change_camera": { const o = CAMERA.find((x) => x.id === str("angle")); if (o) { await runTool("camera", o); return ""; } setAtlasOpen(false); setToolErr(""); setPanel("cam"); return ""; }
-      case "upscale": if (upAvailable) { setAtlasOpen(false); setPanel("up"); return ""; } await runTool("upscale"); return "";
-      case "remove_background": await runTool("removebg"); return "";
+      case "relight": { const o = RELIGHT.find((x) => x.id === str("look")); if (o) return runTool("relight", o); setAtlasOpen(false); setToolErr(""); setPanel("light"); return ""; }
+      case "change_camera": { const o = CAMERA.find((x) => x.id === str("angle")); if (o) return runTool("camera", o); setAtlasOpen(false); setToolErr(""); setPanel("cam"); return ""; }
+      case "upscale": if (upAvailable) { setAtlasOpen(false); setPanel("up"); return ""; } return runTool("upscale");
+      case "remove_background": return runTool("removebg");
       case "show_picture": { const hit = items.find((g) => g.id === (typeof p.id === "string" ? p.id : "") && g.status === "completed" && g.imageUrl); if (!hit) return "I couldn't find that picture."; setSelected(hit.id); return ""; }
       case "use_as_ingredient": if (!toolPic) return "There is no picture in the preview."; setRefs((l) => (l.some((r) => r.id === toolPic.id) ? l : [...l, { id: toolPic.id, imageUrl: toolPic.imageUrl ?? "", name: toolPic.prompt.slice(0, 40), type: "render" as const }])); return "";
       case "clear_ingredients": setRefs([]); return "";
@@ -198,10 +239,15 @@ export default function ImageStudio() {
       settings: [model?.resolutions.length ? `Quality: ${tier.toUpperCase()}` : "", seedSupported ? (seedOn ? `Fixed seed on${seedNum != null ? `: ${seedNum}` : ""}` : "Fixed seed off") : "Fixed seed: not available for this model", `Agent: Atlas (${agentOn ? "on" : "off"})`].filter(Boolean),
       screen: imageScreen(), tools: toolLines(imageTools()),
       pictures: [
-        ...refs.map((r, i) => ({ type: "upload" as const, id: r.id, role: `ingredient ${i + 1}`, url: r.imageUrl })),
+        ...refs.map((r, i) => ({ type: r.type ?? ("upload" as const), id: r.id, role: `ingredient ${i + 1}`, url: r.imageUrl })),
         ...(toolPic ? [{ type: "render" as const, id: toolPic.id, role: "shown in the preview", url: toolPic.imageUrl ?? undefined }] : []),
       ],
     }),
+    // The "Using" row: every picture in the prompt box, then the picture shown in the preview (chosen from the history row or the newest finished one), as on the website.
+    pictures: () => [
+      ...refs.map((r, i) => ({ type: r.type ?? ("upload" as const), id: r.id, role: `ingredient ${i + 1}`, url: r.imageUrl })),
+      ...(toolPic ? [{ type: "render" as const, id: toolPic.id, role: "shown in the preview", url: toolPic.imageUrl ?? undefined }] : []),
+    ],
     setPrompt,
     generate: async (o) => { if (o.prompt) setPrompt(o.prompt); await new Promise((r) => setTimeout(r, 200)); genRef.current(); return ""; },
     runTool: runImageTool,
@@ -214,7 +260,7 @@ export default function ImageStudio() {
       { name: "Images", kind: "select", value: String(qty), options: ["1", "2", "3", "4"], run: (v) => setQty(Number(v) || 1) },
       { name: "Quality", kind: "select", value: tier.toUpperCase(), options: TIERS.filter((x) => tierOk(x.id)).map((x) => x.label), run: (v) => setTier((v ?? "1k").toLowerCase()) },
       { name: "Model", kind: "select", value: model ? model.label : "Auto", options: ["Auto", ...models.map((m) => m.label)], run: (v) => setModel(models.find((m) => m.label === v) ?? null) },
-      { name: "Ingredients", kind: "press", run: () => { loadUploads(); setSheet("refs"); } },
+      { name: "Ingredients", kind: "press", run: () => { setSheet("refs"); } },
       { name: "Canvas", kind: "press", run: () => void openCanvas() },
       ...(seedSupported ? [{ name: "Fixed seed", kind: "press" as const, state: seedLive, run: () => setSeedOn((v) => !v) }] : []),
       ...(seedLive ? [{ name: "Seed", kind: "field" as const, value: seedText, run: (v?: string) => setSeedText((v ?? "").replace(/\D/g, "").slice(0, 10)) }] : []),
@@ -234,11 +280,35 @@ export default function ImageStudio() {
       apply: atlasApply,
     },
   });
-  async function addFromPhone() {
-    try { const u = await pick(current?.id); if (u) { setRefs((r) => [...r, { id: u.id, imageUrl: u.imageUrl, name: u.name }].slice(0, Math.max(1, model?.maxReferences ?? 8))); setSheet(""); loadUploads(); } } catch (e) { setError(errText(e)); }
+  // The "+" beside the prompt box: the iPhone menu (Photo Library, Take Photo or Video, Choose Files); the picture is uploaded to Assets and joins the prompt box as an ingredient, like the website.
+  const sendPicture = useSendPicture();
+  const [plusBusy, setPlusBusy] = useState(false);
+  async function addFromDevicePlus(src: Source) {
+    setPlusBusy(true);
+    try {
+      const r = await pickFromSource(src);
+      if (!r) return;
+      if (r.kind !== "picture") { setToolNote("Add a picture here."); return; }
+      const u = await sendPicture(r.uri, r.name.replace(/\.[^.]+$/, "").slice(0, 80), "asset", current?.id ?? null, r.width, r.height);
+      setRefs((x) => [...x, { id: u.id, imageUrl: u.imageUrl, name: u.name }].slice(0, Math.max(1, model?.maxReferences ?? 8)));
+    } catch (e) { setToolNote(errText(e)); } finally { setPlusBusy(false); }
+  }
+  // The web's "Upload a new picture" opens the Add dialog (Character / Product / Scene, Name, Upload). The sheet closes first; the new picture joins the prompt box when it is added.
+  function pictureAdded(u: { id: string; name: string; imageUrl: string } | null) {
+    if (!u) return;
+    setRefs((r) => [...r, { id: u.id, imageUrl: u.imageUrl, name: u.name }].slice(0, Math.max(1, model?.maxReferences ?? 8)));
   }
 
   const toolPic = shown && shown.status === "completed" && shown.imageUrl ? shown : null;
+  // The details sheet's Edit image and Variations land here with ?tool=<id>&panel=edit|var and open that panel once the picture is shown.
+  const openedFor = useRef("");
+  useEffect(() => { if (toolParam && (panelParam === "edit" || panelParam === "var") && toolPic?.id === toolParam && openedFor.current !== `${toolParam}:${panelParam}`) { openedFor.current = `${toolParam}:${panelParam}`; setPanel(panelParam); } }, [toolParam, panelParam, toolPic?.id, setPanel]);
+  // A picture that finishes while Atlas is on is reported once: he offers a suggestion, and only a press on his button spends credits.
+  useEffect(() => {
+    if (!toolPic || !agentOn || REPORTED.has(toolPic.id)) return;
+    REPORTED.add(toolPic.id);
+    reportEvent(`Picture ready: "${toolPic.prompt.slice(0, 90)}".`, { label: "Ask Atlas for one next step", text: "The picture that just finished is shown in the preview. Look at it and suggest one next step (relight, change the camera, upscale, a variation or an edit) with a one-line reason. Do not render anything." });
+  }, [toolPic?.id, agentOn]); // eslint-disable-line react-hooks/exhaustive-deps
   const tiersOf = (m: ImageModel | null) => (m ? ["1k", ...(m.resolutions.includes("1080p") ? ["1.5k"] : []), ...(m.resolutions.includes("2k") ? ["2k"] : []), ...(m.resolutions.includes("4k") ? ["4k"] : [])] : ["1k"]);
   const editModel = toolModel(models, "relight");
   const camModel = toolModel(models, "camera");
@@ -247,30 +317,31 @@ export default function ImageStudio() {
   // One picture tool run: the picture goes in as the only ingredient with a fixed instruction; the result is a NEW picture and the original stays.
   async function startTool(m: ImageModel, prompt2: string, tier2: string, qty2: number): Promise<{ first?: string; failed: number; why: string }> {
     let first: string | undefined, failed = 0, why = "";
-    const batchId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const batchId = newId();
     const one = () => api.post<{ id: string }>("/api/generate", { prompt: prompt2, aspectRatio: "auto", model: m.id, batchId, resolution: m.resolutions.length ? tierResolution(m.resolutions, tier2) : undefined, projectId: current?.id, references: [{ type: "render", id: toolPic!.id }] });
     const rs = await Promise.all(Array.from({ length: qty2 }, () => one().then((x) => ({ ok: true as const, x })).catch((e) => ({ ok: false as const, e }))));
     for (const r of rs) { if (r.ok) first = first ?? r.x.id; else { failed++; why = errText(r.e); } }
     return { first, failed, why };
   }
-  async function runTool(tool: ToolId, option?: ToolOption) {
-    if (!toolPic || submitting) return;
+  async function runTool(tool: ToolId, option?: ToolOption): Promise<string> {
+    if (!toolPic || submitting) return "A picture is being made.";
     const m = toolModel(models, tool);
-    if (!m) { setToolNote("This needs a model that edits pictures, and none is connected yet."); return; }
-    setToolErr(""); setToolNote(""); setSubmitting(true);
+    if (!m) { const why = "This needs a model that edits pictures, and none is connected yet."; setToolNote(why); return why; }
+    setToolErr(""); setToolNote(""); setError(""); setSubmitting(true);
     try {
       const r = await startTool(m, toolPrompt(tool, option), toolTier(m, tool), 1);
       if (!r.first) throw new Error(r.why || "Something went wrong. Please try again.");
       setSelected(r.first); reload();
-    } catch (e) { setToolErr(errText(e)); } finally { setSubmitting(false); }
+      return "";
+    } catch (e) { setError(errText(e)); return errText(e); } finally { setSubmitting(false); } // it starts from the tray, with no panel open to show it
   }
   async function upscaleId(id: string) {
     const m = toolModel(models, "upscale");
     if (!m || submitting) { setToolNote("Upscale needs a model that edits pictures, and none is connected yet."); return; }
     setSubmitting(true);
-    try { const r = await api.post<{ id: string }>("/api/generate", { prompt: toolPrompt("upscale"), aspectRatio: "auto", model: m.id, batchId: `${Date.now()}`, resolution: m.resolutions.length ? tierResolution(m.resolutions, toolTier(m, "upscale")) : undefined, projectId: current?.id, references: [{ type: "render", id }] }); setSelected(r.id); reload(); } catch (e) { setToolErr(errText(e)); } finally { setSubmitting(false); }
+    try { const r = await api.post<{ id: string }>("/api/generate", { prompt: toolPrompt("upscale"), aspectRatio: "auto", model: m.id, batchId: `${Date.now()}`, resolution: m.resolutions.length ? tierResolution(m.resolutions, toolTier(m, "upscale")) : undefined, projectId: current?.id, references: [{ type: "render", id }] }); setSelected(r.id); reload(); } catch (e) { setError(errText(e)); } finally { setSubmitting(false); }
   }
-  async function runPanel(kind: "skin" | "light" | "cam", m: ImageModel | null, jobs: { prompt: string }[], tier2: string, qty2: number) {
+  async function runPanel(m: ImageModel | null, jobs: { prompt: string }[], tier2: string, qty2: number) {
     if (!toolPic || submitting) return;
     if (!m) { setToolErr("This needs a model that edits pictures, and none is connected yet."); return; }
     setToolErr(""); setSubmitting(true);
@@ -298,15 +369,15 @@ export default function ImageStudio() {
       </Pressable>
       {items.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-          {items.slice(0, 12).map((r) => <Tile key={r.id} size={32} uri={r.status === "completed" ? r.imageUrl : null} onPress={() => setSelected(r.id === selected ? null : r.id)}>{r.status === "pending" ? <ActivityIndicator color={t.accent} /> : null}</Tile>)}
-          <Pressable onPress={() => router.navigate("/gallery")} style={{ width: 32, height: 32, borderRadius: 8, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><ArrowRight size={16} color={t.fg} /></Pressable>
+          {items.slice(0, 5).map((r) => <Tile key={r.id} size={32} thumb={{ type: "render", id: r.id }} uri={r.status === "completed" ? r.imageUrl : null} onPress={() => setSelected(r.id === selected ? null : r.id)}>{r.status === "pending" ? <ActivityIndicator color={t.accent} /> : null}</Tile>)}
+          <Pressable onPress={() => router.navigate("/library")} style={{ width: 32, height: 32, borderRadius: 999, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><ArrowRight size={16} color={t.fg} /></Pressable>
         </ScrollView>
       ) : null}
     </View>
   );
 
-  const chip = (label: string, onPress?: () => void, extra?: { disabled?: boolean; h?: number; grow?: boolean }, icon?: ReactNode) => (
-    <Pressable key={label} onPress={onPress} disabled={extra?.disabled} style={{ flexDirection: "row", alignItems: "center", gap: 3, height: extra?.h ?? 36, paddingHorizontal: 6, justifyContent: "center", ...(extra?.grow ? { flexGrow: 1, flexShrink: 0 } : null), borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, opacity: extra?.disabled ? 0.55 : 1 }}>
+  const chip = (label: string, onPress?: () => void, extra?: { disabled?: boolean; h?: number; grow?: boolean; active?: boolean }, icon?: ReactNode) => (
+    <Pressable key={label} onPress={onPress} disabled={extra?.disabled} style={{ flexDirection: "row", alignItems: "center", gap: 3, height: extra?.h ?? 36, paddingHorizontal: 6, justifyContent: "center", ...(extra?.grow ? { flexGrow: 1, flexShrink: 0 } : null), borderRadius: 18, borderWidth: 1, borderColor: extra?.active ? t.accent : t.line2, backgroundColor: t.card, opacity: extra?.disabled ? 0.55 : 1 }}>
       <View style={{ flexShrink: 0 }}>{icon}</View>
       <Text numberOfLines={1} style={{ color: t.fg, fontSize: 14, fontWeight: "500", flexShrink: 1 }}>{label}</Text>
     </Pressable>
@@ -332,14 +403,12 @@ export default function ImageStudio() {
         </ScrollView>
       ) : null}
       {toolNote && toolPic ? <Text style={{ color: t.muted, fontSize: 14, marginBottom: 6 }}>{toolNote}</Text> : null}
-      <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.input, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10, gap: 10 }}>
+      <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.box, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10, gap: 10 }}>
         {refs.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {refs.map((r, i) => (
               <View key={r.id}>
-                <Tile size={44} uri={r.imageUrl} />
-                <View style={{ position: "absolute", left: 3, bottom: 3, minWidth: 14, height: 14, borderRadius: 7, backgroundColor: "rgba(0,0,0,.65)", alignItems: "center", justifyContent: "center", paddingHorizontal: 3 }}><Text style={{ color: "#fff", fontSize: 11, fontWeight: "600" }}>{i + 1}</Text></View>
-                <Pressable onPress={() => setRefs((x) => x.filter((y) => y.id !== r.id))} style={{ position: "absolute", top: -4, right: -4, backgroundColor: t.card, borderRadius: 10, borderWidth: 1, borderColor: t.line2, padding: 2 }}><X size={10} color={t.fg} /></Pressable>
+                <AttachTile label={`picture ${i + 1}`} uri={`${refPath(r)}/thumb`} onOpen={() => void openRef(r, i)} onRemove={() => setRefs((x) => x.filter((y) => y.id !== r.id))} />
                 {refs.length > 1 ? (
                   <View style={{ flexDirection: "row", justifyContent: "center", gap: 6, marginTop: 4 }}>
                     <Pressable disabled={i === 0} onPress={() => setRefs((l) => { const n = [...l]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; return n; })} style={{ opacity: i === 0 ? 0.3 : 1 }}><ChevronLeft size={14} color={t.fg} /></Pressable>
@@ -350,9 +419,10 @@ export default function ImageStudio() {
             ))}
           </ScrollView>
         ) : null}
+        <MentionMenu text={prompt} caret={caret} onText={setPrompt} />
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, marginBottom: 5 }}>
-          <Pressable onPress={() => { loadUploads(); setSheet("refs"); }} style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", marginTop: 2 }}><Plus size={16} color={t.fg} /></Pressable>
-          <TextInput value={prompt} onChangeText={setPrompt} multiline placeholder="Describe the shot you imagine..." placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, lineHeight: 24, minHeight: 48, paddingTop: 4 }} />
+          <PlusMenu onSelect={(src) => void addFromDevicePlus(src)}><View accessibilityLabel="Add a picture" style={{ width: 30, height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", marginTop: 2 }}>{plusBusy ? <ActivityIndicator size="small" color={t.fg} /> : <Plus size={16} color={t.fg} />}</View></PlusMenu>
+          <TextInput value={prompt} onChangeText={setPrompt} onSelectionChange={(e) => setCaret(e.nativeEvent.selection.end)} multiline placeholder="Describe the shot you imagine..." placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, lineHeight: 24, minHeight: 48, paddingTop: 4 }} />
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           <MenuPick options={ratios.map((r) => ({ id: r, label: r === "auto" ? "Auto" : r }))} value={ratio} onChange={setRatio}>
@@ -372,17 +442,18 @@ export default function ImageStudio() {
             <ChevronDown size={12} color={t.fg} />
           </View>
           </MenuPick>
-          <Pressable onPress={() => setSheet("model")} style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
+          <Pressable onPress={() => setSheet("model")} style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 36, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
             <Text style={{ color: t.fg, fontSize: 14 }} numberOfLines={1}><Text style={{ color: t.muted }}>Model: </Text>{model ? model.label : "Auto"}</Text>
             <ChevronDown size={12} color={t.fg} />
           </Pressable>
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          {chip(refs.length ? `Ingredients (${refs.length})` : "Ingredients", () => { loadUploads(); setSheet("refs"); }, { grow: true }, <Layers size={14} color={t.fg} />)}
+          {chip(refs.length ? `Ingredients (${refs.length})` : "Ingredients", () => { setSheet("refs"); }, { grow: true }, <Layers size={14} color={t.fg} />)}
+          {soulVersion ? chip(soul ? `Soul ID: ${soul.name}` : "Soul ID", () => setSoulOpen(true), { grow: true, active: !!soul }, <ScanFace size={14} color={t.fg} />) : null}
           {chip("Canvas", openCanvas, { grow: true }, <Workflow size={14} color={t.fg} />)}
           {chip("Fixed seed", seedSupported ? () => setSeedOn((v) => !v) : undefined, { grow: true, disabled: !seedSupported }, <Sprout size={14} color={t.fg} />)}
           <Pressable onPress={() => { if (seedSupported) setSeedOn((v) => !v); }} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: seedLive ? t.accent : t.line2, padding: 2, alignItems: seedLive ? "flex-end" : "flex-start", opacity: seedSupported ? 1 : 0.4 }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>
-          {chip("Atlas", () => { setAgentOn(true); setAtlasOpen(true); }, { grow: true }, <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.fg }} />)}
+          {chip("Atlas", () => { setAgentOn(true); setAtlasOpen(true); }, { grow: true }, <AgentBall size={16} color={t.fg} />)}
           <Pressable onPress={() => { const on = !agentOn; setAgentOn(on); if (on) setAtlasOpen(true); }} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: agentOn ? t.accent : t.line2, padding: 2, alignItems: agentOn ? "flex-end" : "flex-start" }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>
         </View>
         {seedLive ? (
@@ -405,12 +476,12 @@ export default function ImageStudio() {
     <Page title="Image Studio" footer={footer}>
       {!current ? <Muted>Create a project on the Dashboard first.</Muted> : preview}
       {toolPic ? <>
-        <SkinPanel open={panel === "skin"} uri={toolPic.imageUrl!} tiers={tiersOf(editModel)} unit={unitOf(editModel)} freeLeft={freeLeft} busy={submitting} error={toolErr} onClose={() => setPanel("")} onRun={(r: SkinRun) => void runPanel("skin", editModel, [{ prompt: skinPrompt(r.settings, r.note) }], r.tier, 1)} />
-        <RelightPanel open={panel === "light"} uri={toolPic.imageUrl!} tiers={tiersOf(editModel)} unit={unitOf(editModel)} freeLeft={freeLeft} busy={submitting} error={toolErr} onClose={() => setPanel("")} onRun={(r: RelightRun) => void runPanel("light", editModel, [{ prompt: relightPrompt(r.lights, r.note) }], r.tier, r.count)} />
+        <SkinPanel open={panel === "skin"} uri={toolPic.imageUrl!} tiers={tiersOf(editModel)} unit={unitOf(editModel)} freeLeft={freeLeft} busy={submitting} error={toolErr} onClose={() => setPanel("")} onRun={(r: SkinRun) => void runPanel(editModel, [{ prompt: skinPrompt(r.settings, r.note) }], r.tier, 1)} />
+        <RelightPanel open={panel === "light"} uri={toolPic.imageUrl!} sourceId={toolPic.id} tiers={tiersOf(editModel)} unit={unitOf(editModel)} freeLeft={freeLeft} busy={submitting} error={toolErr} onClose={() => setPanel("")} onRun={(r: RelightRun) => void runPanel(editModel, [{ prompt: relightPrompt(r.lights, r.note) }], r.tier, r.count)} />
         <UpscalePanel open={panel === "up"} uri={toolPic.imageUrl!} source={{ id: toolPic.id, width: toolPic.width, height: toolPic.height }} onClose={() => setPanel("")} onStarted={(id) => { if (id) setSelected(id); reload(); }} />
         <VariationsPanel open={panel === "var"} onClose={() => setPanel("")} source={toolPic} models={models} projectId={current?.id} freeLeft={freeLeft} onUseAsReference={(r) => setRefs([{ id: r.id, imageUrl: r.imageUrl, name: "Variation", type: "render" }])} onUpscale={(id) => { void upscaleId(id); }} />
         <ImageEditor open={panel === "edit"} onClose={() => { setPanel(""); reload(); }} source={toolPic} projectId={current?.id} recent={items} freeLeft={freeLeft} />
-        <CameraPanel open={panel === "cam"} uri={toolPic.imageUrl!} tiers={tiersOf(camModel)} unit={unitOf(camModel)} freeLeft={freeLeft} busy={submitting} error={toolErr} onClose={() => setPanel("")} onRun={(r: CameraRun) => void runPanel("cam", camModel, r.cams.map((c) => ({ prompt: cameraPrompt(c, r.note) })), r.tier, 1)} />
+        <CameraPanel open={panel === "cam"} uri={toolPic.imageUrl!} sourceId={toolPic.id} tiers={tiersOf(camModel)} unit={unitOf(camModel)} freeLeft={freeLeft} busy={submitting} error={toolErr} onClose={() => setPanel("")} onRun={(r: CameraRun) => void runPanel(camModel, r.cams.map((c) => ({ prompt: cameraPrompt(c, r.note) })), r.tier, 1)} />
       </> : null}
       <AtlasPanel open={atlasOpen} onClose={() => setAtlasOpen(false)} />
 
@@ -418,14 +489,14 @@ export default function ImageStudio() {
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{ratios.map((r) => <Chip key={r} label={r === "auto" ? "Auto" : r} active={r === ratio} onPress={() => { setRatio(r); setSheet(""); }} />)}</View>
       </Sheet>
       <ModelPicker open={sheet === "model"} onClose={() => setSheet("")} models={models} value={model?.id ?? null} tier={tier} onPick={(m) => setModel(m)} />
-      <Sheet open={sheet === "refs"} onClose={() => setSheet("")} title="Add a picture" tall>
-        <Row label="Upload from your phone" onPress={addFromPhone} />
-        <Text style={{ color: t.muted2, fontSize: 12, fontWeight: "700", letterSpacing: 1.1, marginTop: 6 }}>YOUR ASSETS</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {uploads.filter((u) => u.imageUrl).slice(0, 60).map((u) => <Tile key={u.id} size={92} uri={u.imageUrl} onPress={() => { setRefs((r) => (r.some((x) => x.id === u.id) ? r : [...r, u].slice(0, Math.max(1, model?.maxReferences ?? 8)))); setSheet(""); }} />)}
-        </View>
-      </Sheet>
-      <RenderDetails item={open} onClose={() => setOpen(null)} onChanged={reload} />
+      <VideoRefsSheet open={sheet === "refs"} onClose={() => setSheet("")} title="Ingredients" projectId={current?.id}
+        pics={refs.map((r) => ({ type: r.type === "render" ? "render" as const : "upload" as const, id: r.id, label: r.name, url: r.imageUrl }))}
+        onPics={(l) => setRefs(l.map((p) => ({ id: p.id, imageUrl: p.url, name: p.label, type: p.type === "render" ? "render" as const : undefined })))}
+        picMax={Math.max(1, model?.maxReferences ?? 8)} clips={[]} onClips={() => {}} clipMax={0} sounds={[]} onSounds={() => {}} soundMax={0} />
+      {soulVersion ? <SoulIdSheet open={soulOpen} version={soulVersion} selected={soul?.id ?? null} strength={soulStrength} onPick={pickSoul} onStrength={setSoulStrength} onClose={() => setSoulOpen(false)} /> : null}
+      <IngredientDialog open={addingPic} initial="product" onClose={() => setAddingPic(false)} onDone={pictureAdded} />
+      <RenderDetails collapsible item={open} onClose={() => setOpen(null)} onChanged={reload} />
+    <AttachmentViewer item={viewing} onClose={() => setViewing(null)} />
     </Page>
   );
 }

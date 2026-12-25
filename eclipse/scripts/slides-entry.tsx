@@ -63,7 +63,7 @@ function showPage() {
   if (!main) return;
   const k = PANEL_W / LAYOUT_W;
   document.querySelectorAll("header, .creators-club, .mcp-banner, .why-video, .club-back").forEach((el) => ((el as HTMLElement).style.display = "none"));
-  Object.assign(main.style, { position: "relative", width: LAYOUT_W + "px", zoom: String(k), margin: "0", padding: "0", background: "#000", overflow: "visible" });
+  Object.assign(main.style, { position: "relative", width: LAYOUT_W + "px", margin: "0", padding: "0", background: "#000", overflow: "visible" });
   const want = PAGE.map((q) => main.querySelector(q) as HTMLElement | null).filter(Boolean) as HTMLElement[];
   Array.from(main.children).forEach((el) => { (el as HTMLElement).style.display = want.includes(el as HTMLElement) ? "" : "none"; });
   want.forEach((sec) => {
@@ -77,10 +77,81 @@ function showPage() {
       el.style.fontSize = pt / 0.5 + "px";
     });
   });
+  // A text box is as tall as its rows at the website's own text size; with the larger Apple size its rows need more room (the placeholder's second line was cut off).
+  main.querySelectorAll<HTMLTextAreaElement>("textarea").forEach((t) => {
+    const c = getComputedStyle(t), lh = parseFloat(c.lineHeight), pad = parseFloat(c.paddingTop) + parseFloat(c.paddingBottom) + parseFloat(c.borderTopWidth) + parseFloat(c.borderBottomWidth);
+    const hh = Math.ceil(t.rows * lh + pad) + "px";
+    t.style.minHeight = hh; t.style.maxHeight = hh; t.style.height = hh;
+  });
   // the line under each section heading is 15 pt, so it reads as large as the "ALL CREATED WITH ECLIPSE." line (capitals look bigger than small letters at the same size)
   main.querySelectorAll<HTMLElement>("#examples .wow-reveal, .audience-sub, .atl-sub, .results-head p, .core-head p").forEach((el) => { el.style.fontSize = "30px"; el.style.lineHeight = "1.4"; });
+  // Owner's markup: the "One canvas" heading takes the size of "What would you like to make?", and its paragraph the size of the line under that heading.
+  const makeH2 = main.querySelector<HTMLElement>(".audience-section h2");
+  const makeSub = main.querySelector<HTMLElement>(".audience-sub");
+  if (makeH2) main.querySelectorAll<HTMLElement>("#examples .section-kicker span").forEach((el) => { el.style.fontSize = getComputedStyle(makeH2).fontSize; });
+  if (makeSub) main.querySelectorAll<HTMLElement>("#examples .wow-reveal").forEach((el) => { el.style.fontSize = getComputedStyle(makeSub).fontSize; });
+  // The film belongs to the One canvas section: a 16:9 slot at the top of it, as wide as the section's own text. The app draws its player exactly over this slot.
+  const ex = main.querySelector<HTMLElement>("#examples");
+  let slot = main.querySelector<HTMLElement>("#film-slot");
+  if (ex && !slot) { slot = document.createElement("div"); slot.id = "film-slot"; ex.insertBefore(slot, ex.firstChild); }
+  if (slot) {
+    // exactly where the separate player was: 28 pt in from each side (the section's own padding is 28.5, so widen by half a point each way) and 32 pt above the heading
+    const e = 0.5 / k, gap = 32 / k;
+    Object.assign(slot.style, { aspectRatio: "16 / 9", width: "calc(100% + " + 2 * e + "px)", margin: "0 0 " + gap + "px " + -e + "px", boxSizing: "border-box" });
+  }
+  // The Atlas line runs from the first step's dot to the last one's (the web's fixed row height drifts in the app's layout).
+  const demo = main.querySelector<HTMLElement>(".atl-demo");
+  const dots = demo ? Array.from(demo.querySelectorAll<HTMLElement>(".atl-dot")) : [];
+  const line = demo ? demo.querySelector<HTMLElement>(".atl-line") : null;
+  if (demo && line && dots.length > 1) {
+    const dr = demo.getBoundingClientRect(), a = dots[0].getBoundingClientRect(), z = dots[dots.length - 1].getBoundingClientRect();
+    line.style.top = (a.top + a.height / 2 - dr.top) + "px";
+    line.style.height = (z.top + z.height / 2 - (a.top + a.height / 2)) + "px";
+  }
+  // The "Start creating" bars and numbers are drawn by the web's script, which the app's page does not run: they start when the section scrolls into view (window.__vis) and play again each time it comes back.
+  const studio = main.querySelector<HTMLElement>(".try-cta");
+  const cols = Array.from(main.querySelectorAll<HTMLElement>(".sf-col"));
+  const figures = cols.map((col) => {
+    const num = col.querySelector<HTMLElement>("b");
+    const txt = num ? ((num.getAttribute("aria-label") || "").split(" ")[0] || num.textContent || "") : "";
+    const mt = txt.match(/^([\d.]+)(.*)$/);
+    return { col, num, target: mt ? parseFloat(mt[1]) : 0, suffix: mt ? mt[2] : "" };
+  });
+  const timers: number[] = [];
+  const reset = () => { timers.splice(0).forEach((t) => { window.clearTimeout(t); window.clearInterval(t); }); figures.forEach((f) => { f.col.querySelectorAll<HTMLElement>(".sf-bar i").forEach((el) => el.classList.remove("on")); if (f.num) f.num.textContent = "0" + f.suffix; }); };
+  const play = () => {
+    reset();
+    figures.forEach((f) => {
+      // the stripes light from the bottom up, like the website's chart
+      Array.from(f.col.querySelectorAll<HTMLElement>(".sf-bar i")).reverse().forEach((el, i) => timers.push(window.setTimeout(() => el.classList.add("on"), i * 90)));
+      if (!f.num) return;
+      const num = f.num, t0 = Date.now(), dur = 1600;
+      const id = window.setInterval(() => {
+        const p = Math.min(1, (Date.now() - t0) / dur), v = f.target * (1 - Math.pow(1 - p, 3));
+        num.textContent = (p < 1 ? Math.round(v) : f.target) + f.suffix;
+        if (p >= 1) window.clearInterval(id);
+      }, 30);
+      timers.push(id);
+    });
+  };
+  reset();
+  let inView = false;
+  (window as unknown as { __vis: (top: number, bottom: number) => void }).__vis = (top, bottom) => {
+    if (!studio) return;
+    const r = studio.getBoundingClientRect(), mid = r.top + window.scrollY + r.height / 2;
+    const now = mid > top && mid < bottom;
+    if (now && !inView) play();
+    if (!now && inView && (r.top + window.scrollY > bottom || r.top + window.scrollY + r.height < top)) reset();
+    inView = now;
+  };
   const h = Math.ceil(main.getBoundingClientRect().height);
-  (window as unknown as { ReactNativeWebView?: { postMessage: (s: string) => void } }).ReactNativeWebView?.postMessage(JSON.stringify({ k: "height", h }));
+  const rn = (window as unknown as { ReactNativeWebView?: { postMessage: (s: string) => void } }).ReactNativeWebView;
+  rn?.postMessage(JSON.stringify({ k: "height", h }));
+  if (slot) {
+    // fractions of the page, so they do not depend on the zoom
+    const mr = main.getBoundingClientRect(), sr = slot.getBoundingClientRect();
+    rn?.postMessage(JSON.stringify({ k: "film", l: (sr.left - mr.left) / mr.width, t: (sr.top - mr.top) / mr.height, w: sr.width / mr.width }));
+  }
 }
 (window as unknown as { __page: () => void }).__page = () => setTimeout(showPage, 0);
 

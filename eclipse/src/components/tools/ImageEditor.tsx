@@ -1,44 +1,79 @@
+import { Grab, SwipeArea, SwipeRoot, SwipeScroll, useSwipeDown } from "@/components/SwipeDown";
+import { save } from "@/lib/save";
+import { useDraftText } from "@/lib/draft";
+import { File as KeepFile, Paths } from "expo-file-system";
+import { freshRenderLink } from "@/lib/pick-refresh";
 import * as ImageManipulator from "expo-image-manipulator";
 import { Bandage, Brush, Check, ChevronDown, Columns2, Download, Hand, History, Lasso, Paperclip, Pencil, Redo2, Trash2, Undo2, X, ZoomIn, ZoomOut } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Modal, PanResponder, Pressable, ScrollView, Share, View } from "react-native";
+import { ActivityIndicator, Animated, Modal, PanResponder, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { Image } from "expo-image";
 import Svg, { Circle, Polygon, Polyline } from "react-native-svg";
 import { ErrText, GenBtn, Label, NoteField } from "./kit";
 import { ScaleView } from "@/components/ScaleView";
-import { errText, useApi } from "@/lib/api";
+import { errText, useApi, useAuthHeaders } from "@/lib/api";
+import { API_URL } from "@/lib/config";
+import { askRights } from "@/components/RightsGate";
 import { tierResolution } from "@/lib/image-start";
 import { maskPng, rasterize, toBase64, type Pt, type Shape } from "@/lib/tools/edit-mask";
 import { EDIT_NAME, RETOUCH_NAME, problem, promptEdit, retouchEdit, retouchMasked, visualEdit, type EditOp, type Pin } from "@/lib/tools/edit-prompt";
 import { toolModel } from "@/lib/tools/picture-tools";
-import { usePickPicture } from "@/lib/pick-upload";
+import { usePickPictureFrom } from "@/lib/pick-upload";
+import { uploadPicture } from "@/lib/asset-upload";
 import type { ImageModel, Render } from "@/lib/types";
 import { useTheme } from "@/theme";
+import { PlusMenu } from "@/components/PlusMenu";
+import type { Source } from "@/lib/device-pick";
+import { newId } from "@/lib/id";
 
 type Mode = "edit" | "retouch";
 type Tool = "brush" | "lasso";
 type Cell = { id: string | null; status: "pending" | "completed" | "failed"; error?: string; url?: string };
 type Step = { id: string; parentId: string | null; op: string; prompt: string; createdAt: string };
 type MaskModel = ImageModel & { maskEdit?: boolean };
+type Session = { sourceId: string; cur: Render; mode: Mode; tab: "prompt" | "visual"; pins: Pin[]; shapes: Shape[]; si: number; steps: Step[] };
+const SESSION_FILE = ".draft-editor-session.json";
+function readSession(sourceId: string): Session | null {
+  try {
+    const f = new KeepFile(Paths.document, SESSION_FILE);
+    if (!f.exists) return null;
+    const v = JSON.parse(f.textSync()) as Session;
+    return v && v.sourceId === sourceId && v.cur ? v : null;
+  } catch { return null; }
+}
+function writeSession(sourceId: string, rest: Omit<Session, "sourceId">) {
+  try {
+    const f = new KeepFile(Paths.document, SESSION_FILE);
+    if (!f.exists) f.create();
+    f.write(JSON.stringify({ sourceId, ...rest }));
+  } catch { /* nothing to keep */ }
+}
 const OP_LABEL: Record<string, string> = { original: "Original", prompt: "Edit", visual: "Edit (pins)", replace: "Replace", erase: "Erase" };
 const MASK_W = 384;
 
 /** The image editor: Edit (Prompt, Visual) changes a picture with words; Retouch (Replace, Erase) changes only a selected area. Every edit makes variations to choose from. */
 export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft }: { open: boolean; onClose: () => void; source: Render; projectId?: string; recent: Render[]; freeLeft: number }) {
   const t = useTheme();
+  const headers = useAuthHeaders();
   const api = useApi();
-  const pick = usePickPicture();
-  const [cur, setCur] = useState<Render>(source);
-  const [mode, setMode] = useState<Mode>("edit");
-  const [tab, setTab] = useState<"prompt" | "visual">("prompt");
+  const pick = usePickPictureFrom();
+  // The editing session (picture, mode, pins, shapes, history) is kept on the phone and comes back on the same picture.
+  const [seed] = useState<Session | null>(() => readSession(source.id));
+  const [cur, setCur] = useState<Render>(seed?.cur ?? source);
+  const [mode, setMode] = useState<Mode>(seed?.mode ?? "edit");
   const [rop, setRop] = useState<"replace" | "erase">("replace");
   const [tool, setTool] = useState<Tool>("brush");
   const [toolMenu, setToolMenu] = useState(false);
   const [hand, setHand] = useState(false);
   const [size, setSize] = useState(55);
-  const [text, setText] = useState("");
-  const [pins, setPins] = useState<Pin[]>([]);
+  const [text, setText] = useDraftText("editor");
+  const [tab, setTab] = useState<"prompt" | "visual">(seed?.tab ?? "prompt");
+  useEffect(() => {
+    if (seed?.cur?.id) void freshRenderLink(api, seed.cur.id).then((u) => { if (u) setCur((c) => (c.id === seed.cur?.id ? { ...c, imageUrl: u } : c)); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const [pins, setPins] = useState<Pin[]>(seed?.pins ?? []);
   const [userRefs, setUserRefs] = useState<{ id: string; imageUrl: string }[]>([]);
   const [models, setModels] = useState<MaskModel[]>([]);
   const [modelId, setModelId] = useState("auto");
@@ -50,15 +85,19 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
   const [cells, setCells] = useState<Cell[] | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [keeping, setKeeping] = useState(false);
-  const [steps, setSteps] = useState<Step[]>([]);
+  const [steps, setSteps] = useState<Step[]>(seed?.steps ?? []);
   const [showHistory, setShowHistory] = useState(false);
+  const swipe = useSwipeDown({ open, onClose });
   const [compare, setCompare] = useState(false);
   const [z, setZ] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [shapes, setShapes] = useState<Shape[]>([]);
-  const [si, setSi] = useState(0); // how many shapes are applied (undo and redo move this)
+  const [shapes, setShapes] = useState<Shape[]>(seed?.shapes ?? []);
+  const [si, setSi] = useState(seed?.si ?? 0); // how many shapes are applied (undo and redo move this)
   const [draft, setDraft] = useState<Pt[]>([]);
   const [lastOp, setLastOp] = useState<EditOp>("prompt");
+  useEffect(() => {
+    writeSession(source.id, { cur, mode, tab, pins, shapes, si, steps });
+  }, [source.id, cur, mode, tab, pins, shapes, si, steps]);
   const [box, setBox] = useState({ w: 300, h: 300 });
   const root = steps[0]?.id ?? cur.id;
   const [origUrl, setOrigUrl] = useState<string | null>(null);
@@ -81,7 +120,9 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
   const hasSel = applied.length > 0;
   const issue = problem(op, text, pins, hasSel);
   const selecting = mode === "retouch" && !hand;
-  const ratio = cur.width && cur.height ? cur.width / cur.height : 1;
+  // The picture box takes the picture's real proportions (read from the loaded picture), so it is never stretched.
+  const [loadedRatio, setLoadedRatio] = useState<{ id: string; r: number } | null>(null);
+  const ratio = loadedRatio && loadedRatio.id === cur.id ? loadedRatio.r : cur.width && cur.height ? cur.width / cur.height : 1;
 
   // ---- the picture view: a transformed frame inside a fixed box; touches are mapped back to 0..1 of the picture ----
   const live = useRef({ selecting, tool, size, z, pan, hand, mode, tab, box, pins });
@@ -154,12 +195,9 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
     return { b64 };
   }
   async function uploadMask(b64: string, name: string): Promise<string> {
+    if (!(await askRights())) throw new Error("Upload cancelled.");
     const out = await ImageManipulator.manipulateAsync(`data:image/png;base64,${b64}`, [], { format: ImageManipulator.SaveFormat.PNG });
-    const form = new FormData();
-    form.append("file", { uri: out.uri, name: `${name}.png`, type: "image/png" } as unknown as Blob);
-    form.append("kind", "asset"); form.append("rights", "1");
-    if (projectId) form.append("projectId", projectId);
-    const up = await api.upload<{ id: string }>("/api/uploads", form);
+    const up = await uploadPicture(api, out.uri, name, "asset", projectId, undefined, undefined, true);
     return up.id;
   }
   async function generate() {
@@ -173,7 +211,7 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
       const extra = userRefs.slice(0, Math.max(0, model.maxReferences - refs.length));
       refs.push(...extra.map((r) => ({ type: "upload", id: r.id })));
       const prompt = op === "prompt" ? promptEdit(text, extra.length) : op === "visual" ? visualEdit(pins, extra.length) : useMask ? retouchMasked(op as "replace" | "erase", text, extra.length) : retouchEdit(op as "replace" | "erase", text, extra.length);
-      const batchId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const batchId = newId();
       const rs = await Promise.all(Array.from({ length: qty }, () => api.post<{ id: string }>("/api/generate", { prompt, aspectRatio: "auto", model: model.id, batchId, resolution: model.resolutions.length ? tierResolution(model.resolutions, useTier) : undefined, projectId, references: refs, ...(maskId ? { maskId } : {}) }).then((x) => ({ ok: true as const, x })).catch((e) => ({ ok: false as const, e }))));
       const out: Cell[] = rs.map((r) => (r.ok ? { id: r.x.id, status: "pending" as const } : { id: null, status: "failed" as const, error: errText(r.e) }));
       if (!out.some((c) => c.id)) throw new Error(out.find((c) => c.error)?.error ?? "Something went wrong. Please try again.");
@@ -192,8 +230,7 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
       switchTo(g);
     } catch (e) { setError(errText(e)); } finally { setKeeping(false); }
   }
-  async function addRef() { try { const u = await pick(projectId); if (u) setUserRefs((l) => [...l, { id: u.id, imageUrl: u.imageUrl }].slice(0, Math.max(1, (model?.maxReferences ?? 2) - need))); } catch (e) { setError(errText(e)); } }
-  async function share() { try { const r = await api.post<{ url: string }>(`/api/generations/${cur.id}/share`); await Share.share({ message: r.url, url: r.url }); } catch (e) { setError(errText(e)); } }
+  async function addRef(src: Source) { try { const u = await pick(src, projectId); if (u) setUserRefs((l) => [...l, { id: u.id, imageUrl: u.imageUrl }].slice(0, Math.max(1, (model?.maxReferences ?? 2) - need))); } catch (e) { setError(errText(e)); } }
 
   const total = unit != null ? unit * qty : null;
   const placeholder = mode === "edit" ? "What do you want to change?" : rop === "replace" ? "Describe what to change in the selection" : "Draw a selection to erase";
@@ -203,7 +240,7 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
     <Pressable key={label} accessibilityLabel={label} disabled={opts?.off} onPress={fn} style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: opts?.on ? t.accent : t.line, alignItems: "center", justifyContent: "center", opacity: opts?.off ? 0.35 : 1 }}>{el}</Pressable>
   );
   const seg = (items: { id: string; label: string; icon?: React.ReactNode }[], isOn: (id: string) => boolean, fn: (id: string) => void, full?: boolean) => (
-    <View style={{ flexDirection: "row", backgroundColor: t.input, borderRadius: 999, padding: 3, ...(full ? {} : { alignSelf: "flex-start" }) }}>
+    <View style={{ flexDirection: "row", backgroundColor: t.input, borderWidth: t.edge, borderColor: t.line, borderRadius: 999, padding: 3, ...(full ? {} : { alignSelf: "flex-start" }) }}>
       {items.map((it) => (
         <Pressable key={it.id} onPress={() => fn(it.id)} style={{ flex: full ? 1 : undefined, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: isOn(it.id) ? t.fg : "transparent" }}>
           {it.icon}<Text style={{ color: isOn(it.id) ? t.bg : t.fg, fontSize: 14 }}>{it.label}</Text>
@@ -214,10 +251,11 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
   const W = box.w, H = box.h;
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-      <ScaleView>
+      <SwipeRoot><ScaleView>
         <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.55)" }} onPress={onClose} />
-        <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "94%", backgroundColor: t.card, borderTopLeftRadius: 22, borderTopRightRadius: 22 }}>
-          <ScrollView keyboardShouldPersistTaps="handled" scrollEnabled={!selecting && !(mode === "edit" && tab === "visual")} contentContainerStyle={{ padding: 16, paddingBottom: 30, gap: 10 }} showsVerticalScrollIndicator={false}>
+        <Animated.View style={{ transform: [{ translateY: swipe.y }], position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "94%", backgroundColor: t.panel, borderTopLeftRadius: 22, borderTopRightRadius: 22 }}>
+          <SwipeArea swipe={swipe} style={{ paddingHorizontal: 16, paddingBottom: 10 }}>
+            <Grab />
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
               {cur.imageUrl ? <Image source={{ uri: cur.imageUrl }} style={{ width: 48, height: 48, borderRadius: 10 }} contentFit="cover" /> : null}
               <View style={{ flex: 1 }}>
@@ -226,16 +264,18 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
               </View>
               <View style={{ flexDirection: "row", gap: 6 }}>
                 {ic("History", <History size={17} color={t.fg} />, () => setShowHistory((v) => !v), { on: showHistory })}
-                {ic("Share", <Download size={17} color={t.fg} />, () => void share())}
+                {ic("Download", <Download size={17} color={t.fg} />, () => void save(api, { url: `/api/generations/${cur.id}/file?download=1`, name: cur.fileName || `eclipse-${cur.id}.png` }))}
                 {ic("Close the editor", <X size={18} color={t.fg} />, onClose)}
               </View>
             </View>
+          </SwipeArea>
+          <SwipeScroll swipe={swipe} off={selecting || hand || z > 1 || (mode === "edit" && tab === "visual")} keyboardShouldPersistTaps="handled" scrollEnabled={!selecting && !(mode === "edit" && tab === "visual")} contentContainerStyle={{ padding: 16, paddingTop: 0, paddingBottom: 30, gap: 10 }} showsVerticalScrollIndicator={false}>
 
             {seg([{ id: "edit", label: EDIT_NAME, icon: <Pencil size={15} color={mode === "edit" ? t.bg : t.fg} /> }, { id: "retouch", label: RETOUCH_NAME, icon: <Bandage size={15} color={mode === "retouch" ? t.bg : t.fg} /> }], (id) => mode === id, (id) => setMode(id as Mode), true)}
 
-            <View style={{ alignSelf: "center", width: "100%", maxWidth: 300 * Math.max(0.6, Math.min(1.4, ratio)), aspectRatio: ratio, borderRadius: 16, overflow: "hidden", backgroundColor: t.input }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width || 300, h: e.nativeEvent.layout.height || 300 })} {...responder.panHandlers}>
+            <View style={{ alignSelf: "center", width: 300 * Math.max(0.6, Math.min(1.4, ratio)), height: (300 * Math.max(0.6, Math.min(1.4, ratio))) / ratio, borderRadius: 16, overflow: "hidden", backgroundColor: t.stage }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width || 300, h: e.nativeEvent.layout.height || 300 })} {...responder.panHandlers}>
               <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: W, height: H, transform: [{ translateX: pan.x }, { translateY: pan.y }, { scale: z }] }}>
-                {stageUri ? <Image source={{ uri: stageUri }} style={{ width: W, height: H }} contentFit="fill" /> : null}
+                {stageUri ? <Image source={{ uri: stageUri }} style={{ width: W, height: H }} contentFit="fill" onLoad={(e) => { const w = e.source?.width, h = e.source?.height; if (w && h) setLoadedRatio({ id: cur.id, r: w / h }); }} /> : null}
                 {overUri ? <Image source={{ uri: overUri }} style={{ position: "absolute", left: 0, top: 0, width: W, height: H }} contentFit="fill" /> : null}
                 {mode === "retouch" && !compare ? (
                   <Svg width={W} height={H} style={{ position: "absolute", left: 0, top: 0, opacity: 0.5 }}>
@@ -276,7 +316,7 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
 
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }} style={{ flexGrow: 0 }}>
               {recent.filter((r) => r.kind !== "video" && r.status === "completed" && r.imageUrl).slice(0, 12).map((r) => (
-                <Pressable key={r.id} accessibilityLabel="Edit this picture" onPress={() => switchTo(r)} style={{ width: 40, height: 40, borderRadius: 8, overflow: "hidden", borderWidth: r.id === cur.id ? 2 : 1, borderColor: r.id === cur.id ? t.accent : t.line }}><Image source={{ uri: r.imageUrl! }} style={{ width: "100%", height: "100%" }} contentFit="cover" /></Pressable>
+                <Pressable key={r.id} accessibilityLabel="Edit this picture" onPress={() => switchTo(r)} style={{ width: 40, height: 40, borderRadius: 8, overflow: "hidden", borderWidth: r.id === cur.id ? 2 : 1, borderColor: r.id === cur.id ? t.accent : t.line }}><Image source={{ uri: `${API_URL}/api/generations/${r.id}/thumb`, headers }} cachePolicy="disk" style={{ width: "100%", height: "100%" }} contentFit="cover" /></Pressable>
               ))}
             </ScrollView>
 
@@ -286,16 +326,16 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
                 {ic("Redo", <Redo2 size={17} color={t.fg} />, () => setSi((n) => Math.min(shapes.length, n + 1)), { off: si >= shapes.length })}
                 {ic("Clear the selection", <Trash2 size={17} color={t.fg} />, () => { setShapes([]); setSi(0); }, { off: !hasSel })}
                 <View>
-                  <Pressable onPress={() => setToolMenu((v) => !v)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: t.line }}>
+                  <Pressable onPress={() => setToolMenu((v) => !v)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: t.line }}>
                     {tool === "brush" ? <Brush size={15} color={t.fg} /> : <Lasso size={15} color={t.fg} />}<Text style={{ color: t.fg, fontSize: 14 }}>{tool === "brush" ? "Brush" : "Lasso"}</Text><ChevronDown size={13} color={t.muted} />
                   </Pressable>
                   {toolMenu ? <View style={{ position: "absolute", top: 40, left: 0, zIndex: 5, borderRadius: 12, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, minWidth: 120 }}>{(["brush", "lasso"] as Tool[]).map((k) => <Pressable key={k} onPress={() => { setTool(k); setHand(false); setToolMenu(false); }} style={{ paddingHorizontal: 12, paddingVertical: 11, flexDirection: "row", justifyContent: "space-between" }}><Text style={{ color: t.fg, fontSize: 15 }}>{k === "brush" ? "Brush" : "Lasso"}</Text>{tool === k ? <Check size={14} color={t.accent} /> : null}</Pressable>)}</View> : null}
                 </View>
                 {tool === "brush" ? (
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                    <Pressable onPress={() => setSize((v) => Math.max(8, v - 12))} style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 17 }}>−</Text></Pressable>
+                    <Pressable onPress={() => setSize((v) => Math.max(8, v - 12))} style={{ width: 30, height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 17 }}>−</Text></Pressable>
                     <Text style={{ color: t.fg, fontSize: 14, minWidth: 28, textAlign: "center" }}>{size}</Text>
-                    <Pressable onPress={() => setSize((v) => Math.min(160, v + 12))} style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 17 }}>+</Text></Pressable>
+                    <Pressable onPress={() => setSize((v) => Math.min(160, v + 12))} style={{ width: 30, height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 17 }}>+</Text></Pressable>
                   </View>
                 ) : null}
               </View>
@@ -309,7 +349,7 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
                       {c.status === "completed" && c.url ? <Image source={{ uri: c.url }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : c.status === "pending" ? <ActivityIndicator color={t.accent} /> : <Text style={{ color: t.danger, fontSize: 11 }}>Failed</Text>}
                     </Pressable>
                   ))}
-                  {picked ? <Pressable onPress={() => void keep()} disabled={keeping} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: t.accent }}>{keeping ? <ActivityIndicator size="small" color={t.onAccent} /> : <Check size={14} color={t.onAccent} />}<Text style={{ color: t.onAccent, fontSize: 14 }}>Keep this one</Text></Pressable> : null}
+                  {picked ? <Pressable onPress={() => void keep()} disabled={keeping} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 40, paddingHorizontal: 14, borderRadius: 999, backgroundColor: t.accent }}>{keeping ? <ActivityIndicator size="small" color={t.onAccent} /> : <Check size={14} color={t.onAccent} />}<Text style={{ color: t.onAccent, fontSize: 14 }}>Keep this one</Text></Pressable> : null}
                 </ScrollView>
                 {cells.every((c) => c.status !== "pending") ? <Text style={{ color: t.muted, fontSize: 12 }}>The others go to the Bin.</Text> : null}
               </View>
@@ -321,12 +361,12 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
                 ? seg([{ id: "prompt", label: "Prompt" }, { id: "visual", label: "Visual" }], (id) => tab === id, (id) => setTab(id as "prompt" | "visual"))
                 : seg([{ id: "replace", label: "Replace" }, { id: "erase", label: "Erase" }], (id) => rop === id, (id) => setRop(id as "replace" | "erase"))}
               <View style={{ flex: 1 }} />
-              <Pressable accessibilityLabel="Attach a reference picture" onPress={() => void addRef()} style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}>
+              <PlusMenu onSelect={(src) => void addRef(src)}><Pressable accessibilityLabel="Attach a reference picture" style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}>
                 <Paperclip size={16} color={t.fg} />
                 {userRefs.length ? <View style={{ position: "absolute", top: -3, right: -3, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.onAccent, fontSize: 10 }}>{userRefs.length}</Text></View> : null}
-              </Pressable>
+              </Pressable></PlusMenu>
               <View>
-                <Pressable onPress={() => setChip((v) => !v)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: t.line }}>
+                <Pressable onPress={() => setChip((v) => !v)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: t.line }}>
                   <Text style={{ color: t.fg, fontSize: 14 }} numberOfLines={1}>{modelId === "auto" ? "Auto" : model?.label ?? "Model"} · {useTier.toUpperCase()}</Text><ChevronDown size={13} color={t.muted} />
                 </Pressable>
               </View>
@@ -341,9 +381,9 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
                 <View style={{ flexDirection: "row", gap: 6 }}>{tiers.map((x) => <Pressable key={x} onPress={() => setTier(x)} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: useTier === x ? 2 : 1, borderColor: useTier === x ? t.accent : t.line }}><Text style={{ color: t.fg, fontSize: 14 }}>{x.toUpperCase()}</Text></Pressable>)}</View>
                 <Label>Images</Label>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                  <Pressable accessibilityLabel="Fewer images" onPress={() => setQty((n) => Math.max(1, n - 1))} style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 17 }}>−</Text></Pressable>
+                  <Pressable accessibilityLabel="Fewer images" onPress={() => setQty((n) => Math.max(1, n - 1))} style={{ width: 32, height: 32, borderRadius: 999, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 17 }}>−</Text></Pressable>
                   <Text style={{ color: t.fg, fontSize: 15, fontWeight: "600" }}>{qty}</Text>
-                  <Pressable accessibilityLabel="More images" onPress={() => setQty((n) => Math.min(4, n + 1))} style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 17 }}>+</Text></Pressable>
+                  <Pressable accessibilityLabel="More images" onPress={() => setQty((n) => Math.min(4, n + 1))} style={{ width: 32, height: 32, borderRadius: 999, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 17 }}>+</Text></Pressable>
                 </View>
               </View>
             ) : null}
@@ -367,9 +407,9 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
             {issue && !error ? <Text style={{ color: t.muted, fontSize: 13 }}>{issue}</Text> : null}
             {models.length && !model ? <ErrText>{mode === "retouch" ? `${RETOUCH_NAME} needs a model that takes a selection, and none is connected yet.` : `${EDIT_NAME} needs a model that edits pictures, and none is connected yet.`}</ErrText> : null}
             <GenBtn label="Generate" price={total} free={unit != null && freeLeft >= qty} busy={busy} disabled={!!issue || !model} onPress={() => void generate()} />
-          </ScrollView>
-        </View>
-      </ScaleView>
+          </SwipeScroll>
+        </Animated.View>
+      </ScaleView></SwipeRoot>
     </Modal>
   );
 }

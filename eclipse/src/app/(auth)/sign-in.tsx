@@ -3,13 +3,16 @@ import { Link, useRouter } from "expo-router";
 import { Eye, EyeOff } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { Text, TextInput } from "@/components/AppText";
+import { Text } from "@/components/AppText";
 import { AuthShell, Divider } from "@/components/AuthShell";
 import { SocialButtons } from "@/components/SocialButtons";
-import { Body, Button, Field } from "@/components/ui";
+import { Body, Button, Field, web } from "@/components/ui";
 import { useTheme } from "@/theme";
 
 type Step = "form" | "code" | "forgot" | "reset-code" | "reset-new";
+
+// The email sign-in background: the pink carnation field.
+const PHOTO = require("../../../assets/signin/bg-1.png");
 
 // The website's sign-in card: Google first, then email and password, the one-more-step email code on a new device, and "Forgot password?".
 export default function SignIn() {
@@ -64,7 +67,7 @@ export default function SignIn() {
     await done();
   }
 
-  const label = (text: string) => <Text style={{ color: t.fg, fontSize: 15 }}>{text}</Text>;
+  const label = (text: string) => <Text style={[web(13, 500), { color: t.fg }]}>{text}</Text>;
   const err = error ? <Body danger>{error}</Body> : null;
 
   if (step === "code") return (
@@ -76,7 +79,7 @@ export default function SignIn() {
   );
   if (step === "forgot") return (
     <AuthShell title="forgot password" subtitle="Enter your email and we will send you a code." back>
-      <View style={{ gap: 6 }}>{label("Email")}<Field value={emailAddress} onChangeText={setEmail} placeholder="you@studio.com" keyboardType="email-address" autoComplete="email" /></View>
+      <View style={{ gap: 8 }}>{label("Email")}<Field value={emailAddress} onChangeText={setEmail} placeholder="you@studio.com" keyboardType="email-address" autoComplete="email" /></View>
       <Button label="Send the code" onPress={startReset} busy={busy} disabled={!emailAddress} />
       <Pressable onPress={() => setStep("form")}><Body muted>Back to sign in</Body></Pressable>
       {err}
@@ -98,21 +101,21 @@ export default function SignIn() {
   );
 
   return (
-    <AuthShell title="sign in" subtitle="Welcome back. Enter your credentials to continue.">
+    <AuthShell title="sign in" subtitle="Welcome back. Enter your credentials to continue." back photo={PHOTO}>
       <SocialButtons />
       <Divider label="or continue with email" />
-      <View style={{ gap: 6 }}>{label("Email")}<Field value={emailAddress} onChangeText={setEmail} placeholder="you@studio.com" keyboardType="email-address" autoComplete="email" /></View>
-      <View style={{ gap: 6 }}>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>{label("Password")}<Pressable onPress={() => { setError(""); setStep("forgot"); }}><Text style={{ color: t.muted, fontSize: 14 }}>Forgot password?</Text></Pressable></View>
+      <View style={{ gap: 8 }}>{label("Email")}<Field value={emailAddress} onChangeText={setEmail} placeholder="you@studio.com" keyboardType="email-address" autoComplete="email" /></View>
+      <View style={{ gap: 8 }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>{label("Password")}<Pressable onPress={() => { setError(""); setStep("forgot"); }}><Text style={[web(12), { color: t.muted }]}>Forgot password?</Text></Pressable></View>
         <View>
           <Field value={password} onChangeText={setPassword} placeholder="••••••••" secureTextEntry={!show} autoComplete="password" style={{ paddingRight: 46 }} />
-          <Pressable hitSlop={10} onPress={() => setShow((s) => !s)} style={{ position: "absolute", right: 14, top: 15 }}>{show ? <EyeOff size={20} color={t.muted} /> : <Eye size={20} color={t.muted} />}</Pressable>
+          <Pressable hitSlop={10} onPress={() => setShow((s) => !s)} style={{ position: "absolute", right: 14, top: 14 }}>{show ? <EyeOff size={20} color={t.muted} /> : <Eye size={20} color={t.muted} />}</Pressable>
         </View>
       </View>
       <Button label="Sign in" onPress={submit} busy={busy} disabled={!emailAddress || !password} />
       {notice ? <Body muted>{notice}</Body> : null}
       {err}
-      <Link href="/sign-up" style={{ textAlign: "center" }}><Text style={{ color: t.muted, fontSize: 15 }}>Don&apos;t have an account? <Text style={{ color: t.fg, textDecorationLine: "underline", fontWeight: "600" }}>Create one</Text></Text></Link>
+      <Link href="/sign-up" style={{ textAlign: "center" }}><Text style={[web(13), { color: t.muted }]}>Don&apos;t have an account? <Text style={[web(14, 600), { color: t.fg, textDecorationLine: "underline" }]}>Create one</Text></Text></Link>
     </AuthShell>
   );
 }

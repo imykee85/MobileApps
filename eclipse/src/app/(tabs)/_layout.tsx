@@ -1,30 +1,28 @@
 import * as SecureStore from "expo-secure-store";
 import { cloneElement, useEffect, useState, type ReactElement } from "react";
+import { finger, hold, holdTouches } from "@/components/CreateMenu";
+import { nativeTabBar } from "@/components/NativeTabBar";
 import { menuGroups } from "@/components/Shell";
 import { ConnectMark } from "@/components/NavIcons";
 import { Tabs, usePathname, useRouter } from "expo-router";
 import { Home, Library, Network, Plus } from "lucide-react-native";
-import { Animated, Platform, Pressable, View } from "react-native";
-import { GlassView } from "expo-glass-effect";
+import { AccessibilityInfo, Animated, Platform, Pressable, View, type GestureResponderEvent } from "react-native";
+import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import { Text } from "@/components/AppText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useKeyboard } from "@/components/ScaleView";
+import { SCALE } from "@/lib/scale";
 import { usePush } from "@/lib/push";
 import { usePurchases } from "@/lib/purchases";
 import { SessionProvider } from "@/lib/session";
+import { FloatingAtlas } from "@/components/FloatingAtlas";
+import { AuthHeadersProvider } from "@/lib/api";
+import { barHidden, NATIVE_BAR, tabOf, TABS, useCreateSlot } from "@/lib/tab-bar";
 import { useTheme } from "@/theme";
 
-// The four tabs of the web app's phone bar. Every other screen is a hidden tab of this group, so the bar stays on every page; the tab it belongs to stays lit.
-const GROUPS: { name: string; label: string; href: "/" | "/create" | "/library" | "/core"; icon: typeof Home; paths: string[] }[] = [
-  { name: "index", label: "Home", href: "/", icon: Home, paths: ["/", "/notifications", "/settings", "/academy", "/portfolio", "/certificates", "/motion"] },
-  { name: "create", label: "Create", href: "/create", icon: Plus, paths: ["/create", "/image", "/video", "/audio", "/design", "/treatment", "/prompts", "/canvas", "/agents", "/gallery", "/assets", "/ingredients"] },
-  { name: "library", label: "Library", href: "/library", icon: Library, paths: ["/library"] },
-  { name: "core", label: "Core", href: "/core", icon: Network, paths: ["/core", "/skills", "/tools", "/memory", "/connectors"] },
-];
+const ICONS = { index: Home, create: Plus, library: Library, core: Network };
 
-// The Create tab, copied from the website's CreateTab: a plus with "Create" on the chooser (and until a studio has been used); inside a studio it shows that studio's icon and name and keeps the last one on other pages.
-const SLOT_PATHS = ["/image", "/agents", "/canvas", "/ingredients", "/gallery", "/assets", "/treatment", "/prompts", "/video", "/audio", "/design"];
-const SLOT_KEY = "eclipse-create-slot";
+const glass = Platform.OS === "ios" && isLiquidGlassAvailable();
 
 function Bar() {
   const t = useTheme();
@@ -32,34 +30,47 @@ function Bar() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const kb = useKeyboard();
-  const [slot, setSlot] = useState<string | null>(null);
+  const slot = useCreateSlot(path);
   const [w, setW] = useState(0);
   const [x] = useState(() => new Animated.Value(0));
-  const cur = GROUPS.findIndex((g) => g.paths.includes(path === "" ? "/" : path));
-  useEffect(() => { if (w > 0 && cur >= 0) Animated.spring(x, { toValue: (cur * w) / GROUPS.length, useNativeDriver: true, damping: 16, stiffness: 180, mass: 0.8 }).start(); }, [cur, w]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The glass pill stretches a little while it travels and settles back, so it reads as one liquid piece rather than a sliding box.
+  const [stretch] = useState(() => new Animated.Value(0));
+  const [reduceMotion, setReduceMotion] = useState(false);
+  useEffect(() => { AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion).catch(() => {}); const sub = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduceMotion); return () => sub.remove(); }, []);
+  const cur = TABS.findIndex((g) => g.name === tabOf(path));
   useEffect(() => {
-    if (SLOT_PATHS.includes(path)) { setSlot(path); SecureStore.setItemAsync(SLOT_KEY, path).catch(() => {}); return; }
-    SecureStore.getItemAsync(SLOT_KEY).then((v) => { if (v && SLOT_PATHS.includes(v)) setSlot((c) => c ?? v); }).catch(() => {});
-  }, [path]);
-  // The account pages (settings, portfolio, certificates, support, academy, motion) have no bottom bar on the web either.
-  if (kb > 0 || path === "/" || path === "" || ["/settings", "/paywall", "/portfolio", "/certificates", "/support", "/academy", "/motion", "/manual"].includes(path) || path.startsWith("/motion/")) return null;
-  const idx = GROUPS.findIndex((g) => g.paths.includes(path === "" ? "/" : path));
+    if (w <= 0 || cur < 0) return;
+    const to = (cur * w) / TABS.length;
+    if (reduceMotion) { x.setValue(to); return; } // Reduce Motion: jump to the tab, no travel or stretch
+    Animated.parallel([
+      Animated.spring(x, { toValue: to, useNativeDriver: true, damping: 22, stiffness: 190, mass: 0.9, overshootClamping: true }),
+      Animated.sequence([
+        Animated.timing(stretch, { toValue: 1, duration: 120, useNativeDriver: true }),
+        Animated.spring(stretch, { toValue: 0, useNativeDriver: true, damping: 18, stiffness: 200, mass: 0.7, overshootClamping: true }),
+      ]),
+    ]).start();
+  }, [cur, w, reduceMotion]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (kb > 0 || barHidden(path)) return null;
+  if (nativeTabBar) return <View style={{ height: (NATIVE_BAR + 6) / SCALE + insets.bottom }} />; // the phone's own bar lies here (drawn in app/_layout.tsx)
   return (
-    <View style={{ paddingHorizontal: 14, paddingBottom: Math.max(insets.bottom, 8), paddingTop: 6 }}>
-      <GlassView glassEffectStyle="regular" style={{ borderRadius: 36, overflow: "hidden", backgroundColor: Platform.OS === "ios" ? undefined : t.card, borderWidth: 1, borderColor: t.line }}>
+    <View style={{ paddingHorizontal: 14, paddingBottom: Math.max(insets.bottom - 12, 4), paddingTop: 6 }}>
+      <GlassView glassEffectStyle="regular" colorScheme={t.mode} style={{ borderRadius: 36, overflow: "hidden", backgroundColor: glass ? undefined : t.card, borderWidth: 1, borderColor: t.line }}>
         <View style={{ flexDirection: "row", padding: 6 }} onLayout={(e) => setW(e.nativeEvent.layout.width - 12)}>
-          {w > 0 && idx >= 0 ? (
-            <Animated.View pointerEvents="none" style={{ position: "absolute", top: 6, bottom: 6, left: 6, width: w / GROUPS.length, transform: [{ translateX: x }] }}>
-              <GlassView glassEffectStyle="regular" isInteractive tintColor={t.mode === "dark" ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.07)"} style={{ flex: 1, borderRadius: 30, backgroundColor: Platform.OS === "ios" ? undefined : t.active }} />
+          {w > 0 && cur >= 0 ? (
+            <Animated.View pointerEvents="none" style={{ position: "absolute", top: 6, bottom: 6, left: 6, width: w / TABS.length, transform: [{ translateX: x }, { scaleX: stretch.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) }] }}>
+              <GlassView glassEffectStyle="regular" colorScheme={t.mode} isInteractive tintColor={t.mode === "dark" ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.07)"} style={{ flex: 1, borderRadius: 30, backgroundColor: glass ? undefined : t.active }} />
             </Animated.View>
           ) : null}
-          {GROUPS.map((g) => {
-            const on = g.paths.includes(path === "" ? "/" : path);
-            const I = g.icon;
+          {TABS.map((g, i) => {
+            const on = i === cur;
+            const I = ICONS[g.name];
             const sl = g.name === "create" && slot && path !== "/create" ? menuGroups("").flatMap((x) => x.items).find((i) => i.href === slot) : null;
             const label = sl ? sl.label : g.label;
             return (
-              <Pressable key={g.name} onPress={() => router.navigate(g.name === "create" && slot ? (slot as never) : g.href)} style={{ flex: 1, alignItems: "center", gap: 3, paddingVertical: 9 }}>
+              <Pressable key={g.name} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} {...(g.name === "create" ? { onTouchStart: (e: GestureResponderEvent) => hold.down(...finger(e)), ...holdTouches } : null)} onPress={() => {
+                if (g.name === "create" && hold.spent()) return;
+                router.navigate(g.name === "create" && slot ? (slot as never) : g.href);
+              }} style={{ flex: 1, alignItems: "center", gap: 3, paddingVertical: 9 }}>
                 {sl ? cloneElement(sl.icon as ReactElement<{ color?: string }>, { color: on ? t.fg : t.muted }) : g.name === "core" ? <ConnectMark size={24} color={on ? t.fg : t.muted} /> : <I size={24} color={on ? t.fg : t.muted} />}
                 <Text style={{ color: on ? t.fg : t.muted, fontSize: 12, fontWeight: on ? "600" : "500" }}>{label}</Text>
               </Pressable>
@@ -71,7 +82,7 @@ function Bar() {
   );
 }
 
-const HIDDEN = ["image", "video", "audio", "design", "treatment", "prompts", "canvas", "agents", "gallery", "assets", "ingredients", "skills", "tools", "memory", "connectors", "notifications", "settings", "support", "academy", "portfolio", "certificates", "motion", "manual", "paywall"];
+const HIDDEN = ["image", "video", "audio", "design", "treatment", "prompts", "canvas", "agents", "gallery", "assets", "ingredients", "skills", "tools", "memory", "connectors", "notifications", "settings", "support", "academy", "portfolio", "certificates", "motion", "collection", "manual", "paywall"];
 
 function Push() { usePush(); usePurchases(); return null; }
 
@@ -87,6 +98,7 @@ function OnboardingGate() {
 export default function TabsLayout() {
   return (
     <SessionProvider>
+      <AuthHeadersProvider>
       <Push />
       <OnboardingGate />
       <Tabs tabBar={() => <Bar />} screenOptions={{ headerShown: false, freezeOnBlur: true, sceneStyle: { backgroundColor: "transparent" } }}>
@@ -96,6 +108,8 @@ export default function TabsLayout() {
         <Tabs.Screen name="core" />
         {HIDDEN.map((n) => <Tabs.Screen key={n} name={n} />)}
       </Tabs>
+      <FloatingAtlas />
+      </AuthHeadersProvider>
     </SessionProvider>
   );
 }

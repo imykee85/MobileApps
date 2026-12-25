@@ -76,7 +76,6 @@ export type VideoModel = {
 
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 const R3 = ["16:9", "9:16", "1:1"];
-const RWIDE = ["auto", "16:9", "9:16", "4:3", "3:4", "1:1", "21:9"];
 const SLOW = 20; // minutes
 
 // --- Connected models (Phase 1) ---------------------------------------------------------------------------------------------------------------------------------
