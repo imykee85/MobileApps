@@ -16,8 +16,8 @@ document.documentElement.dataset.appTheme = E.theme === "light" ? "light" : "dar
 const signedFetch = window.fetch;
 window.fetch = (input: RequestInfo | URL, init?: RequestInit) => (String(input instanceof Request ? input.url : input).includes("/shot-models/camera.glb") ? signedFetch(CAMERA_GLB as string) : signedFetch(input, init));
 
-// "Image to 3D" is a link to the website's Design Studio; on the phone it opens the app's own.
-document.addEventListener("click", (e) => { if ((e.target as Element | null)?.closest?.('a[href="/design"]')) { e.preventDefault(); e.stopPropagation(); post({ k: "design3d" }); } }, true);
+// "Image to 3D" and the "?" are links into the website; on the phone they open the app's own Design Studio and manual.
+document.addEventListener("click", (e) => { const a = (e.target as Element | null)?.closest?.('a[href="/design"],a[href="/manual/shotmap"]'); if (a) { e.preventDefault(); e.stopPropagation(); post({ k: a.getAttribute("href") === "/design" ? "design3d" : "manual" }); } }, true);
 
 async function boot() {
   let addModel: { key: string; name: string } | undefined;

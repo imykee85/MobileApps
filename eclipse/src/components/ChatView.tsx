@@ -4,7 +4,7 @@ import * as Clipboard from "expo-clipboard";
 import * as Speech from "expo-speech";
 import { AlertCircle, Brain, Check, Copy, Film, Folder, Image as ImageIcon, Pencil, Puzzle, Send, Square, Volume2, Wrench } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Linking, Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { Text } from "@/components/AppText";
 import { Muted } from "@/components/kit";
 import { useApi, useAuthHeaders } from "@/lib/api";
@@ -25,6 +25,7 @@ const toolIcon = (name: string, c: string) => (name.includes("render") || name =
   : name === "list_skills" || name === "use_skill" ? <Puzzle size={14} color={c} /> : name === "list_connected_apps" || name === "send_to_app" ? <Send size={14} color={c} /> : <Wrench size={14} color={c} />);
 
 function RenderCard({ id }: { id: string }) {
+  const [full, setFull] = useState(false);
   const api = useApi();
   const t = useTheme();
   const [r, setR] = useState<Render | null>(null);
@@ -50,9 +51,12 @@ function RenderCard({ id }: { id: string }) {
   if (r.status === "failed") return note(<AlertCircle size={16} color={t.fg} />, r.error ?? "This render could not be made.");
   const ratio = (() => { const [a, b] = (r.aspectRatio ?? "1:1").split(":").map(Number); return a > 0 && b > 0 ? a / b : 1; })();
   return (
-    <Pressable onPress={() => { if (r.imageUrl) void Linking.openURL(r.imageUrl); }} style={{ width: 260, maxWidth: "100%", aspectRatio: ratio, borderRadius: 14, overflow: "hidden", backgroundColor: t.card, borderWidth: 1, borderColor: t.line }} accessibilityLabel={r.prompt}>
+    <>
+    <AttachmentViewer item={full && r.imageUrl ? { kind: "picture", uri: r.imageUrl, name: r.prompt } : null} onClose={() => setFull(false)} />
+    <Pressable onPress={() => { if (r.imageUrl) setFull(true); }} style={{ width: 260, maxWidth: "100%", aspectRatio: ratio, borderRadius: 14, overflow: "hidden", backgroundColor: t.card, borderWidth: 1, borderColor: t.line }} accessibilityLabel={r.prompt}>
       <Image source={{ uri: r.imageUrl ?? "" }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
     </Pressable>
+    </>
   );
 }
 

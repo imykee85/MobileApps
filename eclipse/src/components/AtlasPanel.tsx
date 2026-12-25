@@ -2,7 +2,6 @@ import { PlusMenu } from "@/components/PlusMenu";
 import { RightsGateHost } from "@/components/RightsGate";
 import { reportTouch } from "@/lib/atlas/look";
 import * as Clipboard from "expo-clipboard";
-import * as Linking from "expo-linking";
 import { ArrowUp, Copy, History, Maximize2, Minimize2, Pencil, Play, Plus, RotateCcw, Square, SquarePen, Trash2, X } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Dimensions, Modal, Pressable, ScrollView, View } from "react-native";
@@ -10,6 +9,7 @@ import { Text, TextInput } from "@/components/AppText";
 import { Image } from "expo-image";
 import { AtlasBot } from "@/components/AtlasBot";
 import { ScaleView, useKeyboard } from "@/components/ScaleView";
+import { ManualSheet } from "@/components/ManualSheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SCALE } from "@/lib/scale";
 import { errText, useApi, useAuthHeaders } from "@/lib/api";
@@ -214,6 +214,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
   const { messages, past, busy, host, own } = useAtlas(api);
   const [big, setBig] = useState(false);
   const [showPast, setShowPast] = useState(false);
+  const [help, setHelp] = useState(false);
   const [text, setText] = useState("");
   const [atts, setAtts] = useState<Attach[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -288,7 +289,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 2 }}>
                 <AtlasBot size={30} thinking={busy} nod={nod} />
                 <Text style={{ color: t.fg, fontSize: 17, fontWeight: "700", flex: 1 }}>Atlas</Text>
-                <Round label="Open the Atlas manual" onPress={() => Linking.openURL(`${API_URL}/manual/atlas`)}><Text style={{ color: t.muted, fontSize: 19, fontWeight: "700" }}>?</Text></Round>
+                <Round label="Open the Atlas manual" onPress={() => setHelp(true)}><Text style={{ color: t.muted, fontSize: 19, fontWeight: "700" }}>?</Text></Round>
                 {own ? null : <Round label="Chat history" on={showPast} onPress={() => setShowPast((v) => !v)}><History size={21} color={t.muted} /></Round>}
                 <Round label="New chat" off={busy} onPress={() => { atlas.newChat(); setShowPast(false); }}><SquarePen size={20} color={t.muted} /></Round>
                 <Round label={big ? "Make smaller" : "Expand"} onPress={() => setBig((b) => !b)}>{big ? <Minimize2 size={21} color={t.muted} /> : <Maximize2 size={21} color={t.muted} />}</Round>
@@ -415,6 +416,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
           </View>
         </ScaleView>
         </View>
+        <ManualSheet id={help ? "atlas" : null} onClose={() => setHelp(false)} />
         {open ? <RightsGateHost /> : null}{/* inside this window, so the agreement can show over the panel */}
       </Modal>
       <AttachmentViewer item={viewingItem} onClose={() => setViewingItem(null)} />

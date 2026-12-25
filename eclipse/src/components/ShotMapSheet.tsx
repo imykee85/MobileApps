@@ -8,6 +8,7 @@ import { SHOT_CSS, SHOT_JS } from "@/generated/shot-page";
 import { AtlasPanel } from "@/components/AtlasPanel";
 import { usePageSignIn, WebPage } from "@/components/WebPage";
 import { bundledPage, EDITOR_BASE_CSS } from "@/lib/web-page";
+import { ManualSheet } from "@/components/ManualSheet";
 import { PrevisScreen } from "@/components/PrevisScreen";
 import { useApi } from "@/lib/api";
 import { getHost, setHost, type Host } from "@/lib/atlas/store";
@@ -27,6 +28,7 @@ export function ShotMapSheet({ open, onClose, onUse, projectId, model, film }: {
   const insets = useSafeAreaInsets();
   const signIn = usePageSignIn(web, open);
   const [atlasOpen, setAtlasOpen] = useState(false);
+  const [help, setHelp] = useState(false);
   const [previs, setPrevis] = useState(false); // the Previs card on the start page opens the app's own Previs screen over this one
   const ctx = useRef<WebCtx>({ prompt: "", settings: [], screen: [] });
   const opts = useRef<string[]>([]);
@@ -56,6 +58,7 @@ export function ShotMapSheet({ open, onClose, onUse, projectId, model, film }: {
     try {
       const m = JSON.parse(e.nativeEvent.data) as { k: string; u?: ShotUse; ctx?: typeof ctx.current; options?: string[]; id?: string; r?: { set: string[]; refused: string[] }; on?: boolean; name?: string; data?: string };
       if (m.k === "close") onClose();
+      else if (m.k === "manual") setHelp(true);
       else if (m.k === "design3d") { onClose(); router.navigate({ pathname: "/design", params: { tab: "3d" } }); }
       else if (m.k === "previs") { setAtlasOpen(false); setPrevis(true); }
       else if (webSave(api, m)) { /* saved on the phone */ }
@@ -70,6 +73,7 @@ export function ShotMapSheet({ open, onClose, onUse, projectId, model, film }: {
         {source ? <WebPage ref={web} source={source} onMessage={onMessage} onContentProcessDidTerminate={signIn?.restart} domStorageEnabled allowsInlineMediaPlayback mediaPlaybackRequiresUserAction={false} style={{ flex: 1, backgroundColor: "transparent" }} bounces={false} /> : <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><ActivityIndicator color={t.accent} /></View>}
         {previs ? null : <AtlasPanel open={atlasOpen} onClose={() => { setAtlasOpen(false); run(`window.dispatchEvent(new CustomEvent("eclipse-atlas",{detail:false}))`); }} />}
       </View>
+      <ManualSheet id={help ? "shotmap" : null} onClose={() => setHelp(false)} />
       {open && previs ? <PrevisScreen key={film ?? ""} openFilm={film ?? undefined} projectId={projectId ?? null} onUse={onUse} onBack={() => setPrevis(false)} /> : null}
     </Modal>
   );

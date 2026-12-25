@@ -1,5 +1,5 @@
+import { useRouter } from "expo-router";
 import { save } from "@/lib/save";
-import * as Linking from "expo-linking";
 import { Columns2, Download, Grid3x3, Layers, Maximize2, RectangleHorizontal, Shapes, X, ZoomIn , ArrowLeft } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Modal, Pressable, View } from "react-native";
@@ -8,7 +8,6 @@ import { Image } from "expo-image";
 import { ErrText, GenBtn, Label, NoteField, SelectChip, ToolSheet } from "./kit";
 import { ScaleView } from "@/components/ScaleView";
 import { errText, useApi } from "@/lib/api";
-import { API_URL } from "@/lib/config";
 import { tierResolution } from "@/lib/image-start";
 import { toolModel } from "@/lib/tools/picture-tools";
 import { ETHNICITIES, FEATURE_NAME, GENDERS, GRIDS, MODES, PEOPLE, PERSPECTIVES, cellPrompts, defaultPerspectives, gridCount, initialState, parseScenes, problem, ratioChoices, type GenderId, type GridId, type ModeId, type PeopleId, type VarState } from "@/lib/tools/variations-prompt";
@@ -53,6 +52,7 @@ export function VariationsPanel({ open, onClose, source, models, projectId, free
   onUseAsReference: (r: { id: string; imageUrl: string }) => void; onUpscale: (id: string) => void;
 }) {
   const t = useTheme();
+  const router = useRouter();
   const api = useApi();
   const model = useMemo(() => toolModel(models, "camera"), [models]);
   const tiers = useMemo(() => (model ? ["1k", ...(model.resolutions.includes("1080p") ? ["1.5k"] : []), ...(model.resolutions.includes("2k") ? ["2k"] : []), ...(model.resolutions.includes("4k") ? ["4k"] : [])] : ["1k"]), [model]);
@@ -149,7 +149,7 @@ export function VariationsPanel({ open, onClose, source, models, projectId, free
     if (!projectId) { setNote("Open a project first."); return; }
     setNote("Making a canvas…");
     const nodes = ids.map((id, i) => ({ id: `n-${Date.now().toString(36)}${i}`, type: "image", position: { x: (i % 3) * 340, y: Math.floor(i / 3) * 420 }, data: { ref: { type: "render", id, label: `Variation ${i + 1}` } } }));
-    try { const r = await api.post<{ item: { id: string } }>("/api/canvases", { projectId, name: "Variations", data: { nodes, edges: [], viewport: null }, thumbId: null }); setNote(""); Linking.openURL(`${API_URL}/canvas?c=${r.item.id}`); } catch (e) { setNote(errText(e)); }
+    try { const r = await api.post<{ item: { id: string } }>("/api/canvases", { projectId, name: "Variations", data: { nodes, edges: [], viewport: null }, thumbId: null }); setNote(""); setView(null); onClose(); router.push({ pathname: "/canvas", params: { c: r.item.id } }); } catch (e) { setNote(errText(e)); }
   }
 
   const cols = Number((made?.grid ?? s.grid).split("x")[1]);
