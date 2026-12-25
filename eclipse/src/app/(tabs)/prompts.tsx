@@ -1,10 +1,11 @@
 import { pickDocsFromSource, type Source } from "@/lib/device-pick";
-import { useFreshKeptLinks } from "@/lib/pick-refresh";
+import { useFreshKeptLinks, withFreshLinks } from "@/lib/pick-refresh";
 import * as Clipboard from "expo-clipboard";
 import { File as FsFile } from "expo-file-system";
 import { Check, Clapperboard, Mic, Clock, Copy, Layers, Pencil, Play, Plus, RotateCcw, SquarePen, Trash2, X } from "lucide-react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { handOver, takeHandoff } from "@/lib/handoff";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { ImageStudioIcon } from "@/components/NavIcons";
@@ -64,7 +65,6 @@ export default function Prompts() {
   const authHeaders = useAuthHeaders();
   const router = useRouter();
   const { current } = useSession();
-  const { handoff } = useLocalSearchParams<{ handoff?: string }>();
   const [engineId, setEngineId] = useState<Engine["id"]>("master");
   const engine = ENGINES.find((e) => e.id === engineId)!;
   const [chats, setChats] = useState<Record<string, Msg[]>>({});
@@ -96,7 +96,11 @@ export default function Prompts() {
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
   const mic = useDictation(text, setText, setNote);
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  useEffect(() => { if (handoff) setText(`Write the video prompt for this treatment:\n${handoff}`.slice(0, 4000)); }, [handoff, setText]);
+  useFocusEffect(useCallback(() => {
+    const h = takeHandoff("prompts");
+    if (h?.prompt) setText(h.prompt.slice(0, 4000));
+    if (h?.pictures?.length) void withFreshLinks(api, h.pictures).then((l) => setPics(l.map((p) => ({ ...p, url: p.url ?? "" }))));
+  }, [api, setText, setPics]));
   const loaded = useRef(new Set<string>());
   const [settled, setSettled] = useState<Record<string, boolean>>({}); // the saved chat has arrived, or could not be fetched
   // The chat and the earlier chats of an engine come back from the account the first time the engine is opened.
@@ -167,7 +171,12 @@ export default function Prompts() {
   const newChat = () => { if (busy) return; savePast(filed(msgs, past)); commit([]); setNote(""); setEditing(null); setShowPast(false); };
   const openPast = (id: string) => { if (busy) return; const hit = past.find((c) => c.id === id); if (!hit) return; savePast(filed(msgs, past.filter((c) => c.id !== id))); commit(hit.messages); setShowPast(false); };
   const copy = (id: string, v: string) => { Clipboard.setStringAsync(v); setCopied(id); setTimeout(() => setCopied(""), 1400); };
-  const carry = (v: string) => router.push({ pathname: engine.forModel === "video" ? "/video" : "/image", params: { prompt: v.slice(0, 4000) } });
+  // The prompt goes to its studio with the pictures (and the video) it was written about.
+  const carry = (v: string, at: number) => {
+    const sent = msgs.slice(0, at).filter((m) => m.role === "user"), video = engine.forModel === "video";
+    handOver(video ? "video" : "image", { prompt: v, pictures: sent.findLast((m) => m.pics?.length)?.pics ?? [], clip: video ? sent.findLast((m) => m.clip)?.clip : undefined });
+    router.push(video ? "/video" : "/image");
+  };
   const round = { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: t.line2, alignItems: "center" as const, justifyContent: "center" as const };
 
   return (
@@ -249,7 +258,7 @@ export default function Prompts() {
                     <Text selectable style={{ color: t.fg, fontSize: 17, lineHeight: 24, padding: 14 }}>{part.text}</Text>
                     <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 10, paddingBottom: 10 }}>
                       <Pressable onPress={() => copy(`${m.id}-${i}`, part.text)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: t.line2 }}>{copied === `${m.id}-${i}` ? <Check size={14} color={t.fg} /> : <Copy size={14} color={t.fg} />}<Text style={{ color: t.fg, fontSize: 13, fontWeight: "500" }}>{copied === `${m.id}-${i}` ? "Copied" : "Copy"}</Text></Pressable>
-                      <Pressable onPress={() => carry(part.text)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17, borderWidth: 1, borderColor: t.line2 }}>{engine.forModel === "video" ? <Clapperboard size={14} color={t.fg} /> : <ImageStudioIcon size={14} color={t.fg} />}<Text style={{ color: t.fg, fontSize: 13, fontWeight: "500" }}>Use in {engine.forModel === "video" ? "Video Studio" : "Image Studio"}</Text></Pressable>
+                      <Pressable onPress={() => carry(part.text, at)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17, borderWidth: 1, borderColor: t.line2 }}>{engine.forModel === "video" ? <Clapperboard size={14} color={t.fg} /> : <ImageStudioIcon size={14} color={t.fg} />}<Text style={{ color: t.fg, fontSize: 13, fontWeight: "500" }}>Use in {engine.forModel === "video" ? "Video Studio" : "Image Studio"}</Text></Pressable>
                     </View>
                   </View>
                 ) : <Text key={i} selectable style={{ color: t.fg, fontSize: 17, lineHeight: 24 }}>{part.text}</Text>)}

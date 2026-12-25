@@ -37,3 +37,10 @@ export async function freshRenderLink(api: Api, id: string): Promise<string | nu
   const map = await freshLinks(api);
   return map.get(id) ?? null;
 }
+
+/** The same pictures with links that work now (a chat keeps the ones it was sent with). */
+export async function withFreshLinks<T extends Keep>(api: Api, items: T[]): Promise<T[]> {
+  if (!items.length) return items;
+  const map = await freshLinks(api);
+  return items.map((p) => (map.has(p.id) ? { ...p, url: map.get(p.id) } : p));
+}

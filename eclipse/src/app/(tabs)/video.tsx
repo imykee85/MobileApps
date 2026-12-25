@@ -1,6 +1,7 @@
 import { useDraftList, useDraftOne, useDraftText } from "@/lib/draft";
 import { AttachTile } from "@/components/AttachTile";
-import { useFreshKeptLinks } from "@/lib/pick-refresh";
+import { takeHandoff, type Carried } from "@/lib/handoff";
+import { useFreshKeptLinks, withFreshLinks } from "@/lib/pick-refresh";
 import { AgentBall } from "@/components/NavIcons";
 import { useFloatingAtlas } from "@/lib/atlas/float";
 import { Alert } from "@/components/AppAlert";
@@ -76,6 +77,8 @@ export default function VideoStudio() {
   const { current } = useSession();
   const { items, reload } = useRenders({ projectId: current?.id, kind: "video", limit: 20, enabled: !!current });
   const [mid, setMid] = useState(DEFAULT_VIDEO_MODEL);
+  const midNow = useRef(mid);
+  useEffect(() => { midNow.current = mid; }, [mid]);
   const pm = VIDEO_MODELS.find((x) => x.id === mid) ?? VIDEO_MODELS[0];
   const [motion, setMotion] = useState<"subject" | null>(null);
   const [mcEngine, setMcEngine] = useState<"kling3" | "kling26" | "genjutsu" | "eclone">("kling3");
@@ -130,6 +133,21 @@ export default function VideoStudio() {
   const { shotmap: shotParam, name: shotName, prompt: carried, tool: toolParam, previs: filmParam } = useLocalSearchParams<{ shotmap?: string; name?: string; prompt?: string; tool?: string; previs?: string }>();
   useEffect(() => { if (toolParam) setSelected(toolParam); }, [toolParam]);
   useEffect(() => { if (carried) setPrompt(carried); }, [carried, setPrompt]);
+  // Work sent on from another screen: a picture to bring to life, or a prompt with the pictures and the clip it was written about.
+  useFocusEffect(useCallback(() => {
+    const h = takeHandoff("video");
+    if (!h) return;
+    setMotion(null); setEnd(null); setArefs([]); setVrefs([]); setStart(null); setRefs([]); setPrompt(h.prompt ?? "");
+    const opens = h.start && videoModelById(midNow.current).startFrame ? h.start : null;
+    const pics = [...(h.start && !opens ? [h.start] : []), ...(h.pictures ?? [])];
+    if (h.start) setRatio("auto"); // the video keeps the picture's shape
+    void withFreshLinks(api, [...(opens ? [opens] : []), ...pics, ...(h.clip ? [{ type: "render" as const, id: h.clip.id, label: h.clip.label } as Carried] : [])]).then((l) => {
+      const url = (id: string) => l.find((x) => x.id === id)?.url ?? "";
+      if (opens) setStart({ type: opens.type, id: opens.id, label: opens.label, url: url(opens.id) });
+      if (pics.length) setRefs(pics.map((p) => ({ type: p.type, id: p.id, label: p.label, url: url(p.id) })));
+      if (h.clip) setVrefs([{ type: "render", id: h.clip.id, label: h.clip.label, url: url(h.clip.id), sec: null }]);
+    });
+  }, [api])); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (shotParam) setShotOpen(true); }, [shotParam]);
   const [film, setFilm] = useState<string | null>(null); // the bell opens a Previs film
   useEffect(() => { if (!filmParam) return; setFilm(String(filmParam)); setShotOpen(true); router.setParams({ previs: undefined }); }, [filmParam, router]);

@@ -117,11 +117,13 @@ export default function DesignStudio() {
   }
   async function openCanvas() {
     const text = prompt.trim();
-    if (!text || !current) { router.push("/canvas"); return; }
+    if ((!text && !picked.length) || !current) { router.push("/canvas"); return; }
     try {
       const textId = newId("n-"), genId = newId("n-");
-      const data = { nodes: [{ id: textId, type: "text", position: { x: 0, y: 0 }, data: { text } }, { id: genId, type: "model3d", position: { x: 420, y: 0 }, data: {} }], edges: [{ id: `e-${textId}-${genId}-description`, source: textId, sourceHandle: "out", target: genId, targetHandle: "description" }], viewport: null };
-      const r = await api.post<{ item: { id: string } }>("/api/canvases", { projectId: current.id, name: text.replace(/\s+/g, " ").slice(0, 40), data, thumbId: null });
+      const shots = picked.slice(0, 8).map((p, i) => ({ id: newId("n-"), type: "image", position: { x: 0, y: 420 * (i + 1) }, data: { ref: { type: p.type, id: p.id, label: p.name } } }));
+      const wire = (from: string, port: string) => ({ id: `e-${from}-${genId}-${port}`, source: from, sourceHandle: "out", target: genId, targetHandle: port });
+      const data = { nodes: [{ id: textId, type: "text", position: { x: 0, y: 0 }, data: { text } }, ...shots, { id: genId, type: "model3d", position: { x: 420, y: 0 }, data: { m3model: model?.id } }], edges: [wire(textId, "description"), ...shots.map((s) => wire(s.id, "ingredients"))], viewport: null };
+      const r = await api.post<{ item: { id: string } }>("/api/canvases", { projectId: current.id, name: text.replace(/\s+/g, " ").slice(0, 40) || "From Design Studio", data, thumbId: null });
       router.push({ pathname: "/canvas", params: { c: r.item.id } });
     } catch { router.push("/canvas"); }
   }

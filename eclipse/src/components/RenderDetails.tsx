@@ -5,7 +5,7 @@ import { useEvent } from "expo";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
-import { Award, Check, Copy, Download, Film, Grid3x3, Info, Link2Off, Pencil, RotateCcw, Scissors, Share2, Shuffle, Trash2, Volume2, Wrench } from "lucide-react-native";
+import { Award, Check, Clapperboard, Copy, Download, Film, Grid3x3, Info, Link2Off, Pencil, RotateCcw, Scissors, Share2, Shuffle, Trash2, Volume2, Wrench } from "lucide-react-native";
 import { useEffect, useState, type ReactNode } from "react";
 import { Linking, Pressable, Share, View } from "react-native";
 import { Text } from "@/components/AppText";
@@ -16,6 +16,7 @@ import { errText, useApi } from "@/lib/api";
 import { creditsText, fmtCredits } from "@/lib/credit-units";
 import type { Render } from "@/lib/types";
 import { useTheme } from "@/theme";
+import { handOver } from "@/lib/handoff";
 import { API_URL } from "@/lib/config";
 
 function Video({ uri, ratio }: { uri: string; ratio: number }) {
@@ -135,6 +136,7 @@ export function RenderDetails({ item, onClose, onChanged, collapsible = false }:
     add("share", "Share", <Share2 size={15} color={t.fg} />, share);
     if (linked) add("stop", "Stop sharing", <Link2Off size={15} color={t.fg} />, stopSharing);
     if (!collapsible && item.status === "completed") add("tools", "Tools", <Wrench size={15} color={t.fg} />, () => { onClose(); router.push({ pathname: item.kind === "video" ? "/video" : "/image", params: { tool: item.id } }); });
+    if (item.kind !== "video" && item.status === "completed") add("mkv", "Make a video", <Clapperboard size={15} color={t.fg} />, () => { handOver("video", { start: { type: "render", id: item.id, label: item.fileName || "Picture", url: item.imageUrl ?? undefined } }); onClose(); router.push("/video"); });
     if (item.kind === "video" && item.status === "completed") add("sound", "Add sound", <Volume2 size={15} color={t.fg} />, () => setSound(true));
     if (item.kind === "video" && item.status === "completed") add("editv", "Edit video", <Scissors size={15} color={t.fg} />, () => setEditing(true));
     if (item.kind !== "video" && !collapsible && item.status === "completed") add("editi", "Edit image", <Pencil size={15} color={t.fg} />, () => { onClose(); router.push({ pathname: "/image", params: { tool: item.id, panel: "edit" } }); });

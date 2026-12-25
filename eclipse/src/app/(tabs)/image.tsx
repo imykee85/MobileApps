@@ -5,10 +5,11 @@ import { pickFromSource, type Source } from "@/lib/device-pick";
 import { PlusMenu } from "@/components/PlusMenu";
 import { useSendPicture } from "@/lib/pick-upload";
 import * as SecureStore from "expo-secure-store";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { takeHandoff } from "@/lib/handoff";
 import type { ReactNode } from "react";
 import { ArrowRight, ArrowUp, Camera as CameraIcon, Eraser, Pencil, ScanFace, Sun, ZoomIn, ChevronDown, ChevronLeft, ChevronRight, Shuffle, Image as ImageIcon, Layers, Minus, Plus, Sprout, Workflow } from "lucide-react-native";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { AttachmentViewer, type Viewed } from "@/components/AttachmentViewer";
@@ -76,6 +77,13 @@ export default function ImageStudio() {
   const [caret, setCaret] = useState(1e6); // where the text cursor is, for the @names
   useEffect(() => { if (carried) setPrompt(carried); }, [carried, setPrompt]);
   const [refs, setRefs] = useDraftList<Ref>("image-refs");
+  // A prompt sent on from another screen, with the pictures it was written about, takes the place of what was left in the box.
+  useFocusEffect(useCallback(() => {
+    const h = takeHandoff("image");
+    if (!h) return;
+    if (h.prompt) setPrompt(h.prompt);
+    setRefs((h.pictures ?? []).map((p) => ({ id: p.id, imageUrl: p.url ?? "", name: p.label, ...(p.type === "render" ? { type: "render" as const } : {}) })));
+  }, [setPrompt, setRefs]));
   const [viewing, setViewing] = useState<Viewed | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -119,11 +127,11 @@ export default function ImageStudio() {
   async function openRef(r: Ref, i: number) { setViewing({ kind: "picture", uri: `${refPath(r)}/file`, headers: await api.headers(), name: `Picture ${i + 1}` }); }
   async function openCanvas() {
     const text = prompt.trim();
-    if (!text || !current) { router.push("/canvas"); return; }
+    if ((!text && !refs.length) || !current) { router.push("/canvas"); return; }
     try {
       const textId = newId("n-"), genId = newId("n-");
-      const data = { nodes: [{ id: textId, type: "text", position: { x: 0, y: 0 }, data: { text } }, { id: genId, type: "generator", position: { x: 420, y: 0 }, data: { ratio } }], edges: [{ id: `e-${textId}-${genId}-description`, source: textId, sourceHandle: "out", target: genId, targetHandle: "description" }], viewport: null };
-      const r = await api.post<{ item: { id: string } }>("/api/canvases", { projectId: current.id, name: text.replace(/\s+/g, " ").slice(0, 40), data, thumbId: null });
+      const data = { nodes: [{ id: textId, type: "text", position: { x: 0, y: 0 }, data: { text } }, { id: genId, type: "generator", position: { x: 420, y: 0 }, data: { ratio, qty, tier, model: model?.id ?? "auto", refs: refs.map((r) => ({ type: r.type ?? "upload", id: r.id, label: r.name })) } }], edges: [{ id: `e-${textId}-${genId}-description`, source: textId, sourceHandle: "out", target: genId, targetHandle: "description" }], viewport: null };
+      const r = await api.post<{ item: { id: string } }>("/api/canvases", { projectId: current.id, name: text.replace(/\s+/g, " ").slice(0, 40) || "From Image Studio", data, thumbId: null });
       router.push({ pathname: "/canvas", params: { c: r.item.id } });
     } catch { router.push("/canvas"); }
   }

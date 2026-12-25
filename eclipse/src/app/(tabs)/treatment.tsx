@@ -28,6 +28,7 @@ import { readKey, writeKey } from "@/lib/chat-sync";
 import { useSession } from "@/lib/session";
 import { cleanTreatment, EMPTY_TREATMENT, treatmentText, type Treatment } from "@/lib/treatment";
 import { useDraftList, useDraftText } from "@/lib/draft";
+import { handOver } from "@/lib/handoff";
 import { useTheme } from "@/theme";
 
 type Mode = "brief" | "concept" | "guide";
@@ -146,7 +147,12 @@ export default function TreatmentScreen() {
     setFiles(next.slice(0, 6)); setPlusBusy(false);
   }
   const newPlan = () => { setMsgs([]); setPlan(EMPTY_TREATMENT); setError(""); };
-  const toPrompts = () => router.push({ pathname: "/prompts", params: hasPlan(plan) ? { handoff: treatmentText(plan) } : {} });
+  // The plan goes on together with the pictures it was made from.
+  const toPrompts = () => {
+    const seen = new Set<string>(), pictures = msgs.flatMap((m) => m.pics ?? []).filter((p) => !seen.has(p.id) && !!seen.add(p.id));
+    if (hasPlan(plan) || pictures.length) handOver("prompts", { prompt: hasPlan(plan) ? `Write the video prompt for this treatment:\n${treatmentText(plan)}` : undefined, pictures });
+    router.push("/prompts");
+  };
   const addLink = () => {
     const v = linkDraft.trim();
     if (!v) return;
