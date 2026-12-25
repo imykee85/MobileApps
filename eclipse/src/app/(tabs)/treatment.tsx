@@ -1,3 +1,5 @@
+import { kindOf, uploadPicture } from "@/lib/asset-upload";
+import { askRights } from "@/components/RightsGate";
 import { GlassTabs } from "@/components/GlassTabs";
 import { save } from "@/lib/save";
 import { pickDocsFromSource, type Source } from "@/lib/device-pick";
@@ -79,6 +81,8 @@ export default function TreatmentScreen() {
   // The conversation and plan are kept per project in the account, like the web (eclipse-treatment-<project>).
   const projectId = current?.id;
   const ready = useRef<string | null>(null);
+  const openProject = useRef(projectId);
+  openProject.current = projectId;
   useEffect(() => {
     if (!projectId) return;
     ready.current = null;
@@ -109,14 +113,16 @@ export default function TreatmentScreen() {
     const attached = [...files.map((f) => f.name), ...pics.map((p) => `${p.role}: ${p.label}`), ...links];
     const mine: Msg = { id: seq++, role: "user", text: (typed || `(${attached.join(", ")})`) + (typed && attached.length ? `\n(attached: ${attached.join(", ")})` : ""), full: full || typed, docs: files.map((f) => ({ name: f.name, text: f.text })), pics: pics.map((p) => ({ type: p.type, id: p.id, label: p.label, url: p.url })) };
     const history = [...msgs, mine];
-    const sentPics = pics, sentLinks = links;
+    const sentPics = pics, sentLinks = links, sentFrom = projectId;
+    const here = () => openProject.current === sentFrom; // an answer that comes after another project was opened does not belong in that one's chat
     setMsgs(history); setText(""); setFiles([]); setPics([]); setLinks([]); setLinkOpen(false); setBusy(true); setError("");
     try {
       const r = await api.post<{ text?: string; treatment?: unknown; linkText?: string }>("/api/treatment/chat", { mode, treatment: plan, messages: history.filter((m) => !m.error).map((m) => ({ role: m.role, text: m.full ?? m.text })), pictures: sentPics.map((p) => ({ type: p.type, id: p.id, role: p.role })), links: sentLinks, documents: pdfs });
+      if (!here()) return;
       if (r.linkText) setMsgs((l) => l.map((m) => (m.id === mine.id ? { ...m, full: `${m.full ?? m.text}\n\n${r.linkText}`.slice(0, 20000) } : m)));
       if (r.treatment) setPlan(cleanTreatment(r.treatment));
       setMsgs((l) => [...l, { id: seq++, role: "assistant", text: String(r.text ?? "") }]);
-    } catch (e) { setMsgs((l) => [...l, { id: seq++, role: "assistant", text: errText(e), error: true }]); } finally { setBusy(false); }
+    } catch (e) { if (here()) setMsgs((l) => [...l, { id: seq++, role: "assistant", text: errText(e), error: true }]); } finally { setBusy(false); }
   }
   const [plusBusy, setPlusBusy] = useState(false);
   async function attach(src: Source) {
@@ -125,10 +131,16 @@ export default function TreatmentScreen() {
     if (!r || r.canceled) { setPlusBusy(false); return; }
     const next = [...files];
     for (const a of r.assets) {
+      if (kindOf(a.name, a.mimeType ?? "") === "picture") { // joins the message as a reference, like the website
+        if (!(await askRights())) continue;
+        try { const u = await uploadPicture(api, a.uri, a.name, "asset", current?.id ?? null); setPics((l) => [...l, { type: "upload" as const, id: u.id, role: "Reference", label: u.name, url: u.imageUrl }].slice(0, MAX_ATTACH)); } catch (e) { setError(errText(e)); }
+        continue;
+      }
       try {
         if (/\.pdf$/i.test(a.name)) { if ((a.size ?? 0) > 3 * 1048576) { setError(`${a.name} is larger than 3 MB.`); continue; } next.push({ name: a.name, pdf: new FsFile(a.uri).base64Sync() }); }
         else if (/\.(txt|md|csv|json)$/i.test(a.name)) next.push({ name: a.name, text: new FsFile(a.uri).textSync().slice(0, 60000) });
-        else setError(`Could not read ${a.name}. Text and PDF files can be read here.`);
+        else if (/\.docx$/i.test(a.name)) { const mammoth = await import("mammoth"); const d = await mammoth.extractRawText({ arrayBuffer: await (await fetch(a.uri)).arrayBuffer() }); next.push({ name: a.name, text: d.value.slice(0, 60000) }); }
+        else setError(`Could not read ${a.name}. Pictures, text, Word and PDF files can be added here.`);
       } catch { setError(`Could not read ${a.name}.`); }
     }
     setFiles(next.slice(0, 6)); setPlusBusy(false);
@@ -236,7 +248,6 @@ export default function TreatmentScreen() {
         <Row label="Start a new treatment" onPress={() => { newPlan(); setMore(false); }} left={<Trash2 size={18} color={t.fg} />} />
       </Sheet>
       <AtlasPanel open={atlasOpen} onClose={() => setAtlasOpen(false)} />
-    <AttachmentViewer item={viewing} onClose={() => setViewing(null)} />
     <AttachmentViewer item={viewing} onClose={() => setViewing(null)} />
     </Page>
   );

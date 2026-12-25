@@ -1,3 +1,4 @@
+import * as SecureStore from "expo-secure-store";
 import { GlassTabs } from "@/components/GlassTabs";
 import { useDraftText } from "@/lib/draft";
 import { pickDeviceDocs } from "@/lib/device-pick";
@@ -53,7 +54,8 @@ export default function AudioStudio() {
   const [models, setModels] = useState<Model[]>([]);
   const [mid, setMid] = useState<Record<string, string>>({});
   const [voices, setVoices] = useState<Voice[]>([]);
-  const [voice, setVoice] = useState<Voice | null>(null);
+  const [voice, setVoiceState] = useState<Voice | null>(null);
+  const [extra, setExtra] = useState<{ id: string; name: string }[]>([]); // the voices of speakers 1, 2... (speaker 0 is the chosen voice)
   const [takes, setTakes] = useState<AudioItem[] | null>(null);
   const [text, setText] = useDraftText("audio");
   const [speed, setSpeed] = useState(1);
@@ -85,7 +87,7 @@ export default function AudioStudio() {
 
   useEffect(() => { api.get<{ models: Model[]; voiceCosts?: { clone: number | null; design: number | null }; consentText?: string }>("/api/audio/models").then((r) => { setModels(r.models ?? []); if (r.voiceCosts) setCosts(r.voiceCosts); if (typeof r.consentText === "string") setConsentText(r.consentText); }).catch((e) => setError(errText(e))); }, [api]);
   const list = models.filter((m) => m.kind === kind);
-  const model = list.find((m) => m.id === mid[mode]) ?? list[0] ?? null;
+  const model = list.find((m) => m.id === mid[mode]) ?? list.find((m) => m.id === "s2.1-pro" && m.ready) ?? list[0] ?? null; // the website starts with the same voice model
   // Lengths and options follow the chosen model, like the website's Effects and Music consoles.
   const lengthsOf = (music: boolean) => (music ? MUSIC_LENGTHS : (model?.options?.maxSeconds ?? 30) > 30 ? SFX_LONG_LENGTHS : SFX_LENGTHS).filter((n) => n >= (model?.options?.minSeconds ?? 0) && n <= (model?.options?.maxSeconds ?? 9999));
   const sfxLengths = lengthsOf(false), musicLengths = lengthsOf(true);
@@ -102,13 +104,31 @@ export default function AudioStudio() {
     if (variants > (model.options?.maxVariants ?? 1)) setVariants(1);
     if (model.options?.formats && !model.options.formats.includes(format)) setFormat(model.options.formats[0]);
   }, [model?.id, mode]); // eslint-disable-line react-hooks/exhaustive-deps
-  const loadTakes = useCallback(() => api.get<{ items: AudioItem[] }>("/api/audio?scope=studio").then((r) => { setTakes(r.items ?? []); pending.current = (r.items ?? []).some((x) => x.status === "pending"); }).catch(() => setTakes([])), [api]);
+  const loadTakes = useCallback(() => api.get<{ items: AudioItem[] }>("/api/audio?scope=studio").then((r) => { setTakes(r.items ?? []); pending.current = (r.items ?? []).some((x) => x.status === "pending"); }).catch(() => setTakes((c) => c ?? [])), [api]); // one missed look must not empty the list
   useEffect(() => { loadTakes(); const iv = setInterval(() => { if (pending.current) loadTakes(); }, 4000); return () => clearInterval(iv); }, [loadTakes]);
+  // The chosen voice belongs to the voice maker (a voice id means nothing to another one): it is kept for each, comes back with it, and stays when only the model changes.
+  const provider = mode === "speak" ? model?.provider ?? null : null;
+  const voiceKey = (p: string) => `eclipse-voice-${p.replace(/[^\w.-]/g, "_")}`;
+  function setVoice(v: Voice | null, p = provider) {
+    setVoiceState(v);
+    if (p) (v ? SecureStore.setItemAsync(voiceKey(p), JSON.stringify(v)) : SecureStore.deleteItemAsync(voiceKey(p))).catch(() => {});
+  }
   useEffect(() => {
-    setVoice(null); setVoices([]);
+    if (!provider) return;
+    let live = true;
+    setVoiceState(null); setExtra([]);
+    SecureStore.getItemAsync(voiceKey(provider)).then((raw) => { const v = raw ? JSON.parse(raw) as Voice : null; if (live && v && typeof v.voiceId === "string" && typeof v.name === "string") setVoiceState((c) => c ?? v); }).catch(() => {});
+    return () => { live = false; };
+  }, [provider]);
+  useEffect(() => {
+    setVoices([]);
     if (mode !== "speak" || !model) return;
-    api.get<{ voices: Voice[] }>(`/api/audio/voices?model=${encodeURIComponent(model.id)}`).then((r) => { setVoices(r.voices ?? []); }).catch(() => {});
+    let live = true; // a slow answer about the model that was chosen before is dropped
+    api.get<{ voices: Voice[] }>(`/api/audio/voices?model=${encodeURIComponent(model.id)}`).then((r) => { if (live) setVoices(r.voices ?? []); }).catch(() => {});
+    return () => { live = false; };
   }, [mode, model?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Leaving Transcribe stops a recording that is still running, so the microphone never stays on unseen.
+  useEffect(() => { if (mode !== "transcribe" && recording) void toggleRecord(); }, [mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const TYPES: Record<string, string> = { mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4", aac: "audio/aac", ogg: "audio/ogg", opus: "audio/opus", flac: "audio/flac", webm: "audio/webm", mp4: "video/mp4", mov: "video/quicktime" };
   const typeOf = (f: { name: string; type: string }) => (f.type && f.type !== "application/octet-stream" ? f.type.split(";")[0].toLowerCase() : TYPES[f.name.split(".").pop()?.toLowerCase() ?? ""] ?? "");
@@ -143,7 +163,8 @@ export default function AudioStudio() {
     if (!model.ready) { setError(`${model.providerLabel} is not available yet.`); return; }
     if (!file) { setError("Add a recording first."); return; }
     const type = typeOf(file);
-    const blob = await (await fetch(file.uri)).blob();
+    const blob = await fetch(file.uri).then((r) => r.blob()).catch(() => null);
+    if (!blob) { setFile(null); setError("That recording could not be read. Add it again."); return; }
     if (model.options?.maxInputBytes && blob.size > model.options.maxInputBytes) { setError(`${model.label} takes recordings up to ${Math.round(model.options.maxInputBytes / 1048576)} MB (this one is ${sizeOf(blob.size)}).`); return; }
     setBusy(true); setError("");
     try {
@@ -155,7 +176,6 @@ export default function AudioStudio() {
     } catch (e) { setError(errText(e)); } finally { setBusy(false); }
   }
   // Fish Drama 3, like the website: [ ] Direction, Word tag (wraps the selected words) and Speakers (several voices in one scene).
-  const [extra, setExtra] = useState<{ id: string; name: string }[]>([]); // the voices of speakers 1, 2... (speaker 0 is the chosen voice)
   const [sel, setSel] = useState({ start: 0, end: 0 });
   const [forceSel, setForceSel] = useState<{ start: number; end: number } | null>(null);
   useEffect(() => { if (!model?.drama) setExtra([]); }, [model?.drama]);
@@ -266,7 +286,7 @@ export default function AudioStudio() {
           )}
           {mode === "speak" ? row(<>
             {modelChip}
-            <View style={{ flexDirection: "row", alignItems: "center", height: 36, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
+            <View pointerEvents={model?.supports.speed ? "auto" : "none"} style={{ flexDirection: "row", alignItems: "center", height: 36, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, opacity: model?.supports.speed ? 1 : 0.45 }}>
               <Pressable hitSlop={6} onPress={() => setSpeed((s) => Math.max(0.7, Math.round((s - 0.1) * 10) / 10))} style={{ width: 30, alignItems: "center" }}><Text style={{ color: t.fg, fontSize: 16 }}>−</Text></Pressable>
               <Text style={{ color: t.fg, fontSize: 14, fontWeight: "500", minWidth: 30, textAlign: "center" }}>{speed.toFixed(1)}x</Text>
               <Pressable hitSlop={6} onPress={() => setSpeed((s) => Math.min(1.2, Math.round((s + 0.1) * 10) / 10))} style={{ width: 30, alignItems: "center" }}><Text style={{ color: t.fg, fontSize: 16 }}>+</Text></Pressable>
@@ -317,7 +337,7 @@ export default function AudioStudio() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 4, paddingVertical: 2, alignItems: "flex-start" }} style={{ flexGrow: 0, marginTop: 18, alignSelf: "stretch" }}>
           <Pressable accessibilityLabel="Search all voices" disabled={!model} onPress={() => setSheet("voice")} style={{ width: 74, alignItems: "center", gap: 3, paddingVertical: 4, opacity: model ? 1 : 0.4 }}><View style={{ width: 54, height: 54, borderRadius: 27, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Search size={20} color={t.fg} /></View><Text style={{ color: t.muted, fontSize: 12, fontWeight: "500" }}>All</Text></Pressable>
           <Pressable accessibilityLabel="Create a voice" disabled={!model} onPress={() => setSheet("new")} style={{ width: 74, alignItems: "center", gap: 3, paddingVertical: 4, opacity: model ? 1 : 0.4 }}><View style={{ width: 54, height: 54, borderRadius: 27, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Plus size={20} color={t.fg} /></View><Text style={{ color: t.muted, fontSize: 12, fontWeight: "500" }}>New</Text></Pressable>
-          {voices.slice(0, 14).map((v) => (
+          {(voice && !voices.slice(0, 14).some((v) => v.voiceId === voice.voiceId) ? [voice, ...voices.slice(0, 13)] : voices.slice(0, 14)).map((v) => (
             <Pressable key={v.voiceId} onPress={() => setVoice(v)} style={{ width: 74, alignItems: "center", gap: 3, paddingVertical: 4 }}>
               <VoiceOrb id={v.voiceId} size={54} ring={voice?.voiceId === v.voiceId} />
               <Text style={{ color: voice?.voiceId === v.voiceId ? t.fg : t.muted, fontSize: 12, fontWeight: "500" }} numberOfLines={1}>{v.name}</Text>
@@ -343,8 +363,8 @@ export default function AudioStudio() {
         ) : null}
       </Sheet>
       <Sheet open={sheet === "tags"} onClose={() => setSheet("")} title="Delivery tags">{(model?.tags ?? []).map((g) => <Row key={g} label={g} onPress={() => addTag(g)} />)}</Sheet>
-      <VoiceCreator initial={newKind} open={sheet === "new"} onClose={() => setSheet("")} models={models} provider={model?.provider ?? null} cloneCost={costs.clone} designCost={costs.design} consentText={consentText} onCreated={(v, prov) => { const nv = v as Voice & { id?: string }; const m = models.find((x) => x.provider === prov && x.kind === "tts"); if (m) setMid((x) => ({ ...x, speak: m.id })); const own = { ...nv, voiceId: nv.voiceId ?? nv.id ?? "", own: true } as Voice; setVoices((vs) => [own, ...vs.filter((x) => x.voiceId !== own.voiceId)]); setVoice(own); }} />
-      <VoiceSheet open={sheet === "voice"} onClose={() => setSheet("")} voices={voices} selected={voice?.voiceId} onPick={setVoice} onNew={() => setSheet("new")} />
+      <VoiceCreator initial={newKind} open={sheet === "new"} onClose={() => setSheet("")} models={models} provider={model?.provider ?? null} cloneCost={costs.clone} designCost={costs.design} consentText={consentText} onCreated={(v, prov) => { const nv = v as Voice & { id?: string }; const m = models.find((x) => x.provider === prov && x.kind === "tts"); if (m && model?.provider !== prov) setMid((x) => ({ ...x, speak: m.id })); const own = { ...nv, voiceId: nv.voiceId ?? nv.id ?? "", own: true } as Voice; setVoices((vs) => [own, ...vs.filter((x) => x.voiceId !== own.voiceId)]); setVoice(own, prov); }} />
+      <VoiceSheet open={sheet === "voice"} onClose={() => setSheet("")} voices={voices} selected={voice?.voiceId} onPick={(v) => setVoice(v)} onNew={() => setSheet("new")} />
     </Page>
   );
 }

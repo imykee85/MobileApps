@@ -22,7 +22,7 @@ import { Viewer3D, FORMATS, type Bg, type ModelInfo, type ViewerApi } from "@/co
 import { ScaleView } from "@/components/ScaleView";
 import { Row, Sheet, Tile } from "@/components/kit";
 import { Bar } from "@/components/tools/kit";
-import { ApiError, errText, useApi } from "@/lib/api";
+import { errText, useApi, pictureSource, useAuthHeaders } from "@/lib/api";
 import { askRights } from "@/components/RightsGate";
 import { MenuPick } from "@/components/MenuPick";
 import { API_URL } from "@/lib/config";
@@ -54,6 +54,7 @@ export default function DesignStudio() {
   const [agentOn, setAgentOn] = useState(false);
   useFloatingAtlas(agentOn && !atlasOpen, () => setAtlasOpen(true));
   const api = useApi();
+  const headers = useAuthHeaders();
   const router = useRouter();
   const { current } = useSession();
   const [items, setItems] = useState<Item3D[] | null>(null);
@@ -72,7 +73,7 @@ export default function DesignStudio() {
   }, [api]);
   useEffect(() => { void load(); }, [load]);
   const making = (items ?? []).some((i) => i.status === "pending" || i.status === "saving");
-  useEffect(() => { if (!making) return; const id = setTimeout(() => void load(), 5000); return () => clearTimeout(id); }, [making, items, load]);
+  useEffect(() => { if (!making) return; const id = setInterval(() => void load(), 5000); return () => clearInterval(id); }, [making, load]); // keeps looking when one look fails
   const [upBusy, setUpBusy] = useState(0);
   const [upProg, setUpProg] = useState<number | null>(null);
   // "+" adds a file from the device (any picture, video or sound) to Assets, and a picture also becomes the next ingredient, like the web.
@@ -89,8 +90,8 @@ export default function DesignStudio() {
       if (kind !== "picture") { setNote(kind === "video" ? "Video added to Assets." : "Sound added to Assets."); return; }
       const id = (done as { id?: string } | void)?.id;
       if (!id) { setNote("Picture added to Assets."); return; }
-      const pic = { id, imageUrl: `/api/uploads/${id}/file`, name: a.name, type: "upload" as const };
-      if (tab === "motion") setMpics((l) => [...l, pic as never].slice(0, 8)); else setPicked((l) => [...l, pic].slice(0, maxPics));
+      const url = `${API_URL}/api/uploads/${id}/thumb`;
+      if (tab === "motion") setMpics((l) => [...l, { type: "upload" as const, id, label: a.name, url }].slice(0, 8)); else setPicked((l) => [...l, { id, imageUrl: url, name: a.name, type: "upload" as const }].slice(0, maxPics));
     } catch (e) { setError(errText(e)); } finally { setUpBusy((n) => n - 1); setUpProg(null); }
   }
   // The model list shows every model. Until one is chosen, the model follows what you add: nothing means words, one picture means one picture, more means several views.
@@ -129,8 +130,9 @@ export default function DesignStudio() {
     setBusy(true); setError("");
     try {
       await api.post("/api/design/3d", { model: model.id, mode, prompt: prompt.trim(), refs: needPics ? picked.slice(0, maxPics).map((p) => ({ type: p.type, id: p.id })) : [], options: { textured: colour, pbr, polycount: poly, detailed, avoid: model.id === "tripo_3d" ? avoid : "", rig: model.rig && rig }, projectId: current?.id ?? null });
+      setOpen(null); setLocal(null); // the new model takes the stage when it is ready
       await load();
-    } catch (e) { if (!(e instanceof ApiError && (e.code === "UPGRADE" || e.code === "SUBSCRIBE"))) setError(errText(e)); } finally { setBusy(false); }
+    } catch (e) { setError(errText(e)); } finally { setBusy(false); }
   }
   const [mq, setMq] = useState("");
   // Motion: the composer's settings, kits, recent motions and the open editor (website MotionStudio).
@@ -144,16 +146,17 @@ export default function DesignStudio() {
   useEffect(() => { if (link.tab === "motion") { setTab("motion"); if (link.open) setOpenMotion(String(link.open)); } else if (link.tab === "3d") { setTab("3d"); if (link.open) setOpen(String(link.open)); } }, [link.tab, link.open]);
   const dock = useDock();
   const editHost = useRef<{ set: (t: string) => void; send: () => Promise<string>; tools: () => ToolDef[]; run: (id: string, p: Record<string, unknown>) => Promise<string> | string; make: (o: { kind: "image" | "video"; prompt: string; ratio?: string }) => Promise<string> } | null>(null);
-  const [kitText, setKitText] = useState(""); const [kitUrl, setKitUrl] = useState(""); const [kitBusy, setKitBusy] = useState(false);
+  const [kitText, setKitText] = useState(""); const [kitUrl, setKitUrl] = useState(""); const [kitBusy, setKitBusy] = useState(false); const [kitErr, setKitErr] = useState("");
   const loadMotions = useCallback(() => api.get<{ items?: MotionSummary[] }>("/api/design/motion").then((r) => setMotions(r.items ?? [])).catch(() => setMotions([])), [api]);
   const loadKits = useCallback(() => api.get<{ items?: BrandKitItem[] }>("/api/design/brand-kits").then((r) => setKits(r.items ?? [])).catch(() => {}), [api]);
   useEffect(() => { if (tab === "motion") { void loadMotions(); void loadKits(); } }, [tab, openMotion]); // eslint-disable-line react-hooks/exhaustive-deps
   const kit = kits.find((k) => k.id === ms.brandKitId) ?? null;
   async function makeMotion() {
+    if (busy) return;
     if (prompt.trim().length < 3) { setError("Describe the motion first."); return; }
     setBusy(true); setError("");
     try { const r = await api.post<{ id: string }>("/api/design/motion", { prompt, settings: { ...ms, refs: mpics.map((p) => ({ type: p.type, id: p.id, label: p.label })) }, projectId: current?.id ?? null }); setPrompt(""); setOpenMotion(r.id); }
-    catch (e) { if (!(e instanceof ApiError && (e.code === "UPGRADE" || e.code === "SUBSCRIBE"))) setError(errText(e)); } finally { setBusy(false); }
+    catch (e) { setError(errText(e)); } finally { setBusy(false); }
   }
   async function uploadVideoFile(uri: string, title: string) {
     if (!(await askRights())) throw new Error("the upload agreement was not accepted.");
@@ -221,6 +224,13 @@ export default function DesignStudio() {
       { id: "add_to_shotmap", label: "Add to ShotMap", does: "Saves the model on the stage into ShotMap and opens Video Studio so it can be placed in a scene.", ready: done, reason: "needs a finished model on the stage" },
     ];
   }
+  const startRef = useRef<() => Promise<string>>(async () => "");
+  startRef.current = async () => {
+    if (tab === "motion" && openMotion) return (await editHost.current?.send()) ?? "Open the motion first.";
+    if (tab === "motion") { if (prompt.trim().length < 3) return "Describe the motion first."; await makeMotion(); return ""; }
+    if (!canGo) return reason || "Describe the model first.";
+    await go(); return "";
+  };
   useAtlasHost({
     page: "design",
     context: () => ({ prompt, ingredients: 0, settings: [`Tab: ${tab === "3d" ? "3D" : "Motion"}`, tab === "3d" ? `Colour and texture: ${colour ? "on" : "off"}` : "", `Agent: Atlas (${agentOn ? "on" : "off"})`].filter(Boolean), screen: [`The ${tab === "3d" ? "3D" : "Motion"} tab is open.`, ...(tab === "motion" && openMotion ? ["A motion is open in the editor. What you write goes into the edit box under the player and Generate sends the change as a new version."] : []), making ? "A 3D model is being made." : shown?.fileUrl ? `The stage shows a finished 3D model: "${shown.name}".` : "The preview is empty."], tools: toolLines(tab === "motion" ? (openMotion ? editHost.current?.tools() ?? [] : composerTools()) : designTools()), pictures: [] }),
@@ -231,11 +241,9 @@ export default function DesignStudio() {
       { name: "Prompt", kind: "field", value: prompt, run: (v) => setPrompt(v ?? "") },
     ],
     setPrompt: (t) => { if (tab === "motion" && openMotion) editHost.current?.set(t); else setPrompt(t); },
-    generate: async () => {
-      if (tab === "motion" && openMotion) return (await editHost.current?.send()) ?? "Open the motion first.";
-      if (tab === "motion") { if (prompt.trim().length < 3) return "Describe the motion first."; await makeMotion(); return ""; }
-      if (!canGo) return reason || "Describe the model first.";
-      await go(); return "";
+    generate: async (o) => {
+      if (o.prompt) { if (tab === "motion" && openMotion) editHost.current?.set(o.prompt); else setPrompt(o.prompt); await new Promise((r) => setTimeout(r, 200)); } // the words Atlas wrote, not the ones that were in the box
+      return startRef.current();
     },
     make: async (o) => {
       if (tab !== "motion") return "Open the Motion tab and I can make it there.";
@@ -284,12 +292,12 @@ export default function DesignStudio() {
   const footer = (
     <View style={{ paddingHorizontal: 9, paddingTop: 8, paddingBottom: 21, backgroundColor: t.bg }}>
       <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.box, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10, gap: 10 }}>
-        {tab === "motion" && mpics.length > 0 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ flexGrow: 0 }}>{mpics.map((p, i) => <View key={p.id} style={{ width: 64, height: 64, borderRadius: 12, overflow: "hidden", borderWidth: 1, borderColor: t.line2 }}><Image source={{ uri: p.url }} style={{ width: "100%", height: "100%" }} contentFit="cover" /><View style={{ position: "absolute", left: 4, top: 4, minWidth: 18, paddingHorizontal: 4, height: 18, borderRadius: 9, backgroundColor: "rgba(0,0,0,0.65)", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#fff", fontSize: 11, fontWeight: "700" }}>{`@${i + 1}`}</Text></View><Pressable onPress={() => setMpics(mpics.filter((x) => x.id !== p.id))} style={{ position: "absolute", right: 3, top: 3, width: 20, height: 20, borderRadius: 10, backgroundColor: "rgba(0,0,0,0.65)", alignItems: "center", justifyContent: "center" }}><X size={12} color="#fff" /></Pressable></View>)}</ScrollView> : null}
+        {tab === "motion" && mpics.length > 0 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ flexGrow: 0 }}>{mpics.map((p, i) => <View key={p.id} style={{ width: 64, height: 64, borderRadius: 12, overflow: "hidden", borderWidth: 1, borderColor: t.line2 }}><Image source={pictureSource(p.url, headers)} style={{ width: "100%", height: "100%" }} contentFit="cover" /><View style={{ position: "absolute", left: 4, top: 4, minWidth: 18, paddingHorizontal: 4, height: 18, borderRadius: 9, backgroundColor: "rgba(0,0,0,0.65)", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#fff", fontSize: 11, fontWeight: "700" }}>{`@${i + 1}`}</Text></View><Pressable onPress={() => setMpics(mpics.filter((x) => x.id !== p.id))} style={{ position: "absolute", right: 3, top: 3, width: 20, height: 20, borderRadius: 10, backgroundColor: "rgba(0,0,0,0.65)", alignItems: "center", justifyContent: "center" }}><X size={12} color="#fff" /></Pressable></View>)}</ScrollView> : null}
         {tab === "3d" && picked.length > 0 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ flexGrow: 0 }}>
             {picked.map((p, i) => (
               <View key={p.id} style={{ width: 64, height: 64, borderRadius: 12, overflow: "hidden", borderWidth: 1, borderColor: t.line2 }}>
-                <Image source={{ uri: p.imageUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
+                <Image source={pictureSource(p.imageUrl, headers)} style={{ width: "100%", height: "100%" }} contentFit="cover" />
                 <View style={{ position: "absolute", left: 4, top: 4, minWidth: 18, paddingHorizontal: 4, height: 18, borderRadius: 9, backgroundColor: "rgba(0,0,0,0.65)", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#fff", fontSize: 11, fontWeight: "700" }}>{views[p.id] ?? i + 1}</Text></View>
                 <Pressable accessibilityLabel={`Remove picture ${i + 1}`} onPress={() => setPicked(picked.filter((x) => x.id !== p.id))} style={{ position: "absolute", right: 3, top: 3, width: 20, height: 20, borderRadius: 10, backgroundColor: "rgba(0,0,0,0.65)", alignItems: "center", justifyContent: "center" }}><X size={12} color="#fff" /></Pressable>
               </View>
@@ -331,13 +339,13 @@ export default function DesignStudio() {
             </View>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
               {chip(kit ? kit.name : "Brand kit", { icon: <Palette size={14} color={t.fg} />, grow: true, active: !!kit, onPress: () => { void loadKits(); setSheet("m-kit"); } })}
-              {chip(mpics.length ? `Ingredients (${mpics.length})` : "Ingredients", { icon: <Layers size={14} color={t.fg} />, grow: true, onPress: () => setSheet("m-refs") })}
+              {chip(mpics.length + ms.clips.length ? `Ingredients (${mpics.length + ms.clips.length})` : "Ingredients", { icon: <Layers size={14} color={t.fg} />, grow: true, onPress: () => setSheet("m-refs") })}
               {chip("Templates", { icon: <LayoutTemplate size={14} color={t.fg} />, grow: true, onPress: () => setSheet("m-templates") })}
               {atlas("motion")}
             </View>
           </>
         )}
-        <Pressable disabled={tab === "3d" ? !canGo : !prompt.trim()} onPress={() => { if (tab === "3d") void go(); else void makeMotion(); }} style={{ height: 42, borderRadius: 21, backgroundColor: (tab === "3d" ? !canGo : !prompt.trim()) ? t.line2 : t.accent, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8, marginTop: 8 }}>
+        <Pressable disabled={busy || (tab === "3d" ? !canGo : !prompt.trim())} onPress={() => { if (tab === "3d") void go(); else void makeMotion(); }} style={{ height: 42, borderRadius: 21, backgroundColor: (tab === "3d" ? !canGo : !prompt.trim()) ? t.line2 : t.accent, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8, marginTop: 8 }}>
           {busy ? <ActivityIndicator color={t.onAccent} /> : <Text style={{ color: (tab === "3d" ? !canGo : !prompt.trim()) ? t.muted : t.onAccent, fontSize: 16, fontWeight: "600" }}>{tab === "3d" ? "Make 3D model" : "Generate"}</Text>}
           {!busy && tab === "3d" && model?.credits ? <View style={{ minWidth: 22, paddingHorizontal: 7, height: 22, borderRadius: 11, backgroundColor: canGo ? "rgba(0,0,0,0.28)" : t.line2, alignItems: "center", justifyContent: "center" }}><Text style={{ color: canGo ? t.onAccent : t.muted, fontSize: 12, fontWeight: "600" }}>{model.credits}</Text></View> : null}
         </Pressable>
@@ -388,7 +396,7 @@ export default function DesignStudio() {
             {note ? <Text style={{ color: t.muted, fontSize: 13 }}>{note}</Text> : null}
           </View>
         ) : null}
-        {tab === "3d" && (items ?? []).filter((i) => i.status === "failed").slice(0, 1).map((i) => <Text key={i.id} style={{ color: t.danger, fontSize: 14 }}>{i.error}</Text>)}
+        {tab === "3d" && (items ?? []).slice(0, 1).filter((i) => i.status === "failed").map((i) => <Text key={i.id} style={{ color: t.danger, fontSize: 14 }}>{i.error}</Text>)}
         {tab === "3d" && (items ?? []).filter((i) => i.status === "completed").length > 0 ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             {(items ?? []).filter((i) => i.status === "completed").slice(0, 5).map((i) => (
@@ -409,7 +417,7 @@ export default function DesignStudio() {
           </View>
         ) : null}
       </View>}
-      <VideoRefsSheet open={sheet === "m-refs"} onClose={() => setSheet("")} title="Ingredients" projectId={current?.id} pics={mpics} onPics={setMpics} picMax={8} clips={[]} onClips={() => {}} clipMax={0} sounds={[]} onSounds={() => {}} soundMax={0} />
+      <VideoRefsSheet open={sheet === "m-refs"} onClose={() => setSheet("")} title="Ingredients" projectId={current?.id} pics={mpics} onPics={setMpics} picMax={8} clips={ms.clips.map((c) => ({ type: "render" as const, id: c.id, label: c.label ?? "Clip", url: "", sec: c.duration ?? null }))} onClips={(l) => setMs((x) => ({ ...x, clips: l.map((c) => ({ id: c.id, label: c.label, duration: c.sec ?? undefined })) }))} clipMax={4} sounds={[]} onSounds={() => {}} soundMax={0} />
       <Sheet open={sheet === "m-audio"} onClose={() => setSheet("")} title="Audio">
         <Text style={{ color: t.muted, fontSize: 13 }}>Sound parts are quoted before they start.</Text>
         {([["voice", "Voiceover"], ["music", "Music"], ["sfx", "Sound effects"]] as const).map(([k, l]) => <Row key={k} label={l} selected={ms.audio[k]} onPress={() => setMs({ ...ms, audio: { ...ms.audio, [k]: !ms.audio[k] } })} />)}
@@ -440,7 +448,8 @@ export default function DesignStudio() {
         <TextInput value={kitUrl} onChangeText={setKitUrl} autoCapitalize="none" keyboardType="url" placeholder="https://yourbrand.com" placeholderTextColor={t.placeholder} style={{ color: t.fg, fontSize: 16, borderWidth: 1, borderColor: t.line, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 }} />
         <Text style={{ color: t.muted2, fontSize: 12, fontWeight: "700", letterSpacing: 1.1 }}>OR DESCRIBE IT</Text>
         <TextInput value={kitText} onChangeText={setKitText} multiline placeholder="Confident and minimal. Deep blue and white, fast cuts." placeholderTextColor={t.placeholder} style={{ color: t.fg, fontSize: 16, minHeight: 60, borderWidth: 1, borderColor: t.line, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, textAlignVertical: "top" }} />
-        <Pressable disabled={kitBusy || (!kitUrl.trim() && !kitText.trim())} onPress={async () => { setKitBusy(true); try { const r = await api.post<{ id: string }>("/api/design/brand-kits", { name: "My brand", ...(kitUrl.trim() ? { fromUrl: kitUrl.trim() } : { fromText: kitText }) }); await loadKits(); setMs((x) => ({ ...x, brandKitId: r.id })); setKitUrl(""); setKitText(""); setSheet(""); } catch (e) { setError(errText(e)); } finally { setKitBusy(false); } }} style={{ height: 42, borderRadius: 21, backgroundColor: kitUrl.trim() || kitText.trim() ? t.accent : t.line2, alignItems: "center", justifyContent: "center" }}>{kitBusy ? <ActivityIndicator color={t.onAccent} /> : <Text style={{ color: kitUrl.trim() || kitText.trim() ? t.onAccent : t.muted, fontSize: 15, fontWeight: "600" }}>Create brand kit</Text>}</Pressable>
+        {kitErr ? <Text style={{ color: t.danger, fontSize: 14 }}>{kitErr}</Text> : null}
+        <Pressable disabled={kitBusy || (!kitUrl.trim() && !kitText.trim())} onPress={async () => { setKitBusy(true); setKitErr(""); try { const r = await api.post<{ id: string }>("/api/design/brand-kits", { name: "My brand", ...(kitUrl.trim() ? { fromUrl: kitUrl.trim() } : { fromText: kitText }) }); await loadKits(); setMs((x) => ({ ...x, brandKitId: r.id })); setKitUrl(""); setKitText(""); setSheet(""); } catch (e) { setKitErr(errText(e)); } finally { setKitBusy(false); } }} style={{ height: 42, borderRadius: 21, backgroundColor: kitUrl.trim() || kitText.trim() ? t.accent : t.line2, alignItems: "center", justifyContent: "center" }}>{kitBusy ? <ActivityIndicator color={t.onAccent} /> : <Text style={{ color: kitUrl.trim() || kitText.trim() ? t.onAccent : t.muted, fontSize: 15, fontWeight: "600" }}>Create brand kit</Text>}</Pressable>
       </Sheet>
       <Sheet open={sheet === "model"} onClose={() => { setSheet(""); setMq(""); }} tall>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>

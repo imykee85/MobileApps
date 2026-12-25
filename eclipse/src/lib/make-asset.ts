@@ -2,6 +2,7 @@
 // Video Studio's route; both are followed until finished and then handed back to be attached to the motion.
 import { Alert } from "@/components/AppAlert";
 import { errText } from "@/lib/api";
+import { fmtCredits } from "@/lib/credit-units";
 import { tierResolution } from "@/lib/image-start";
 import type { MotionDefaults } from "@/lib/motion-spec";
 import type { ImageModel } from "@/lib/types";
@@ -44,9 +45,9 @@ async function startVideo(api: Api, prompt: string, ratio: string, d: MotionDefa
     const r = await api.post<{ id: string }>("/api/video", body);
     return { id: r.id };
   } catch (e) {
-    const ce = e as { status?: number; body?: { needsConfirm?: boolean; cost?: number } };
-    if (ce?.status === 409 && ce.body?.needsConfirm && !confirm) {
-      const yes = await new Promise<boolean>((res) => Alert.alert(`This clip costs ${ce.body?.cost} credits`, "Make it?", [{ text: "Cancel", style: "cancel", onPress: () => res(false) }, { text: "Make it", onPress: () => res(true) }]));
+    const ce = e as { status?: number; data?: { needsConfirm?: boolean; cost?: number } };
+    if (ce?.status === 409 && ce.data?.needsConfirm && !confirm) {
+      const yes = await new Promise<boolean>((res) => Alert.alert(`This clip costs ${fmtCredits(ce.data?.cost ?? 0)} credits`, "Make it?", [{ text: "Cancel", style: "cancel", onPress: () => res(false) }, { text: "Make it", onPress: () => res(true) }]));
       return yes ? startVideo(api, prompt, ratio, d, projectId, true) : { error: "Not made." };
     }
     return { error: errText(e) };

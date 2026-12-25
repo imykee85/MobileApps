@@ -5,7 +5,8 @@ import { given, post } from "./web-boot";
 import { AudioBufferSource, BufferTarget, CanvasSource, getFirstEncodableAudioCodec, getFirstEncodableVideoCodec, Mp4OutputFormat, Output, QUALITY_HIGH } from "mediabunny";
 
 type Picture = { type: "upload" | "render"; id: string; label?: string };
-type Spec = { code: string; aspect: string; duration: number; loop: boolean; palette: unknown; images: Picture[] };
+type Clip = { id: string; label?: string; duration?: number };
+type Spec = { code: string; aspect: string; duration: number; loop: boolean; palette: unknown; images: Picture[]; clips?: Clip[] };
 type Stereo = { l: Float32Array<ArrayBuffer>; r: Float32Array<ArrayBuffer>; rate: number };
 type Export = { short: number; fps: number; blur: boolean; name: string };
 type Command = { t: "load"; spec: Spec } | { t: "play" } | { t: "pause" } | { t: "seek"; x: number } | { t: "loop"; v: boolean } | { t: "export"; o: Export } | { t: "cancel" };
@@ -21,7 +22,7 @@ let ready = false, nextId = 1;
 const queued: (() => void)[] = [];
 const waits = new Map<number, (v: unknown) => void>();
 const tell = (m: unknown, transfer: Transferable[] = []) => { const go = () => frame.contentWindow!.postMessage(m, "*", transfer); if (ready) go(); else queued.push(go); };
-const askFrame = <T,>(m: object, ms: number) => { const id = nextId++; return new Promise<T | null>((res) => { waits.set(id, res as (v: unknown) => void); tell({ ...m, id }); setTimeout(() => { if (waits.delete(id)) res(null); }, ms); }); };
+const askFrame = <T,>(m: object, ms: number, transfer: Transferable[] = []) => { const id = nextId++; return new Promise<T | null>((res) => { waits.set(id, res as (v: unknown) => void); tell({ ...m, id }, transfer); setTimeout(() => { if (waits.delete(id)) res(null); }, ms); }); };
 addEventListener("message", (e) => {
   if (e.source !== frame.contentWindow) return;
   const m = (e.data ?? {}) as { type?: string; id?: number; bitmap?: ImageBitmap; sound?: Stereo; where?: string; message?: string };
@@ -46,12 +47,46 @@ const soundFile = (id: string) => fetch(`/api/audio/${encodeURIComponent(id)}/fi
 
 let spec: Spec | null = null, t = 0, playing = false, loop = true, raf = 0;
 let sounds: HTMLAudioElement[] = [], own: Stereo | null = null, ownPlayer: HTMLAudioElement | null = null;
-const draw = (x: number) => tell({ type: "seek", t: x });
+
+// The clips a motion plays (M.clips): one muted video each, moved to the motion's moment and handed to the frame as a picture. Fetched as files, because a video tag cannot carry the sign-in.
+type Deck = { video: HTMLVideoElement; seconds: number; url: string }[];
+let clips: Deck = [], clipKey = "", drawing = false, wanted: number | null = null;
+async function loadClips(list: Clip[]) {
+  const key = list.map((c) => c.id).join();
+  if (key === clipKey) return;
+  clipKey = key;
+  for (const c of clips) { c.video.pause(); URL.revokeObjectURL(c.url); }
+  clips = [];
+  const made = await Promise.all(list.map(async (c) => {
+    const video = document.createElement("video"), seconds = c.duration ?? 5;
+    video.muted = true; video.playsInline = true; video.loop = true; video.preload = "auto";
+    try { const r = await fetch(`/api/generations/${encodeURIComponent(c.id)}/file`); if (!r.ok) return { video, seconds, url: "" }; const url = URL.createObjectURL(await r.blob()); await new Promise<void>((res) => { video.onloadeddata = () => res(); video.onerror = () => res(); setTimeout(res, 8000); video.src = url; video.load(); }); return { video, seconds, url }; } catch { return { video, seconds, url: "" }; }
+  }));
+  if (key === clipKey) clips = made; else for (const c of made) URL.revokeObjectURL(c.url);
+}
+async function clipFrames(x: number, exact: boolean): Promise<(ImageBitmap | undefined)[]> {
+  const out: (ImageBitmap | undefined)[] = [];
+  for (const { video, seconds } of clips) {
+    const at = seconds > 0 ? x % seconds : x;
+    if (Math.abs(video.currentTime - at) > (exact ? 0.002 : playing ? 0.3 : 0.04)) await new Promise<void>((res) => { const done = () => { video.removeEventListener("seeked", done); clearTimeout(late); res(); }, late = setTimeout(done, 1500); video.addEventListener("seeked", done); try { video.currentTime = at; } catch { done(); } });
+    try { out.push(await createImageBitmap(video)); } catch { out.push(undefined); }
+  }
+  return out;
+}
+function draw(x: number) {
+  if (!clips.length) { tell({ type: "seek", t: x }); return; }
+  wanted = x; // only the newest moment is drawn when the clips are slower than the screen
+  if (drawing) return;
+  drawing = true;
+  void (async () => { while (wanted !== null) { const at = wanted; wanted = null; const vf = await clipFrames(at, false); tell({ type: "seek", t: at, vf }, vf.filter((b): b is ImageBitmap => !!b)); } })().finally(() => { drawing = false; });
+}
 const start = (a: HTMLAudioElement, at: number) => { try { a.currentTime = at; a.play().catch(() => {}); } catch { /* not ready yet */ } };
 async function load(s: Spec) {
   spec = s;
+  await loadClips(s.clips ?? []);
+  if (spec !== s) return;
   const images = (await Promise.all(s.images.map(picture))).filter(Boolean), { W, H } = logical(s.aspect);
-  tell({ type: "load", code: s.code, W, H, duration: s.duration, fps: 30, loop: s.loop, palette: s.palette, images, names: s.images.map((i) => i.label || "picture"), clipNames: [], clipDur: [], t });
+  tell({ type: "load", code: s.code, W, H, duration: s.duration, fps: 30, loop: s.loop, palette: s.palette, images, names: s.images.map((i) => i.label || "picture"), clipNames: (s.clips ?? []).map((c) => c.label || "clip"), clipDur: (s.clips ?? []).map((c) => c.duration ?? 5), t });
   draw(t);
 }
 async function loadSounds() {
@@ -77,12 +112,13 @@ async function takeOwnSound() {
 
 const tick = () => post({ k: "time", t });
 function seek(x: number) { t = Math.max(0, Math.min(spec?.duration ?? 0, x)); draw(t); for (const a of sounds) try { a.currentTime = t; } catch { /* not ready yet */ } tick(); }
-function pause() { playing = false; cancelAnimationFrame(raf); for (const a of sounds) a.pause(); post({ k: "playing", p: false }); }
+function pause() { playing = false; for (const c of clips) c.video.pause(); cancelAnimationFrame(raf); for (const a of sounds) a.pause(); post({ k: "playing", p: false }); }
 function play() {
   if (!spec) return;
   if (t >= spec.duration - 0.01) seek(0);
   playing = true; post({ k: "playing", p: true });
   for (const a of sounds) start(a, t);
+  for (const c of clips) { try { c.video.currentTime = t % (c.seconds || 1); } catch { /* not ready */ } c.video.play().catch(() => {}); }
   let last = performance.now();
   const step = (now: number) => {
     const end = spec!.duration, next = t + (now - last) / 1000;
@@ -127,7 +163,8 @@ async function exportMp4(o: Export) {
     await out.start();
     const total = Math.max(1, Math.round(duration * o.fps));
     for (let i = 0; i < total; i++) {
-      const at = i / o.fps, bitmap = stop ? null : await askFrame<ImageBitmap>({ type: "frame", t: at, w, h, blur: o.blur ? 4 : 0, fps: o.fps }, 20_000);
+      const at = i / o.fps, vf = stop || !clips.length ? undefined : await clipFrames(at, true);
+      const bitmap = stop ? null : await askFrame<ImageBitmap>({ type: "frame", t: at, w, h, blur: o.blur ? 4 : 0, fps: o.fps, ...(vf ? { vf } : {}) }, 20_000, vf?.filter((b): b is ImageBitmap => !!b));
       if (!bitmap) { await out.cancel(); throw new Error(stop ? "Cancelled." : "A frame could not be drawn."); }
       g.drawImage(bitmap, 0, 0); bitmap.close();
       await video.add(at, 1 / o.fps);

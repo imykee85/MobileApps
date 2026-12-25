@@ -179,7 +179,7 @@ export function AddSoundSheet({ video, onClose }: { video: Render | null; onClos
   const [busy, setBusy] = useState(false);
   const [item, setItem] = useState<TakeItem | null>(null);
   const [pick, setPick] = useState(0);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   useEffect(() => { if (video) { setItem(null); setError(""); setPick(0); if (!models) api.get<{ models: VoiceModel[] }>("/api/audio/models").then((r) => setModels(r.models ?? [])).catch(() => setModels([])); } }, [video?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const body = { kind: "vsfx", model: model?.id, videoId: video?.id, text: prompt.trim(), preserveSpeech: speech, variants, format };
   useEffect(() => {
@@ -190,8 +190,8 @@ export function AddSoundSheet({ video, onClose }: { video: Render | null; onClos
   }, [video?.id, model?.id, model?.ready, speech, variants, format, prompt, item]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!item || item.status !== "pending") return;
-    timer.current = setTimeout(async () => { try { setItem(await api.get<TakeItem>(`/api/audio/${item.id}`)); } catch { /* try again */ } }, 3000);
-    return () => { if (timer.current) clearTimeout(timer.current); };
+    timer.current = setInterval(async () => { try { setItem(await api.get<TakeItem>(`/api/audio/${item.id}`)); } catch { /* looked at again in 3 s */ } }, 3000);
+    return () => { if (timer.current) clearInterval(timer.current); };
   }, [item]); // eslint-disable-line react-hooks/exhaustive-deps
   async function go() {
     if (!model || !video) return;

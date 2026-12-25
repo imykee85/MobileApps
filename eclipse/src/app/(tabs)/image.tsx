@@ -8,7 +8,7 @@ import * as SecureStore from "expo-secure-store";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { ArrowRight, ArrowUp, Camera as CameraIcon, Eraser, Pencil, ScanFace, Sun, ZoomIn, ChevronDown, ChevronLeft, ChevronRight, Shuffle, Image as ImageIcon, Layers, Minus, Plus, Sprout, Workflow } from "lucide-react-native";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { AttachmentViewer, type Viewed } from "@/components/AttachmentViewer";
@@ -30,6 +30,7 @@ import { relightPrompt } from "@/lib/tools/relight-prompt";
 import { skinPrompt } from "@/lib/tools/skin-prompt";
 import { Chip, Muted, Sheet, Tile } from "@/components/kit";
 import { errText, useApi } from "@/lib/api";
+import { API_URL } from "@/lib/config";
 import { useRenders } from "@/lib/hooks";
 import { RATIOS, TIERS, pickModel, price, tierResolution } from "@/lib/image-start";
 import { VideoRefsSheet } from "@/components/VideoRefsSheet";
@@ -62,9 +63,7 @@ export default function ImageStudio() {
   useFloatingAtlas(agentOn && !atlasOpen, () => setAtlasOpen(true));
   const [credits, setCredits] = useState<{ freeImages?: number } | null>(null);
   useEffect(() => { api.get<{ freeImages?: number }>("/api/credits").then(setCredits).catch(() => {}); }, [api]);
-  const [panelKeep, setPanelKeep] = useDraftText("image-panel");
-  const panel = panelKeep as "" | "skin" | "light" | "cam" | "var" | "edit" | "up";
-  const setPanel = useCallback((v: "" | "skin" | "light" | "cam" | "var" | "edit" | "up") => setPanelKeep(v), [setPanelKeep]);
+  const [panel, setPanel] = useState<"" | "skin" | "light" | "cam" | "var" | "edit" | "up">(""); // not kept: the picture it worked on is not kept either, so an old panel would open by itself over the next picture
   const [upAvailable, setUpAvailable] = useState(false);
   useEffect(() => { api.get<{ available?: boolean }>("/api/upscale/quote").then((d) => setUpAvailable(!!d?.available)).catch(() => {}); }, [api]);
   const [submitting, setSubmitting] = useState(false);
@@ -113,6 +112,9 @@ export default function ImageStudio() {
   const randomizeSeed = () => setSeedText(String(randomInt(seedSpec?.min ?? 1, seedSpec?.max ?? 1_000_000)));
   const tierOk = (id: string) => !model || !!tierResolution(model.resolutions, id);
   const tierDisabled = !!model && !model.resolutions.length;
+  // Kept pictures are shown from our own address: the storage links they came with stop working after a few minutes.
+  const refPath = (r: Ref) => `${API_URL}/api/${r.type === "render" ? "generations" : "uploads"}/${r.id}`;
+  async function openRef(r: Ref, i: number) { setViewing({ kind: "picture", uri: `${refPath(r)}/file`, headers: await api.headers(), name: `Picture ${i + 1}` }); }
   async function openCanvas() {
     const text = prompt.trim();
     if (!text || !current) { router.push("/canvas"); return; }
@@ -126,6 +128,7 @@ export default function ImageStudio() {
 
   async function generate() {
     if (!prompt.trim() || busy) return;
+    if (!current) { setError("Create a project on the Dashboard first."); return; }
     setBusy(true); setError("");
     try {
       // @names in the prompt attach the named pictures as references (sounds do not belong in an image).
@@ -134,7 +137,7 @@ export default function ImageStudio() {
       const extra = named.pics.filter((n) => !refs.some((r) => r.id === n.id));
       const batchId = newId();
       const send = async (i: number, base: number | null) => {
-        const m = pickModel(models, model, ratio, tier, refs.length);
+        const m = pickModel(models, model, ratio, tier, refs.length + extra.length);
         if (!m) throw new Error("No image model is available right now.");
         const sp = m.seed as { supported: boolean; min?: number; max?: number };
         const lock = seedOn && !!sp?.supported;
@@ -208,10 +211,10 @@ export default function ImageStudio() {
       case "edit_picture": setAtlasOpen(false); setPanel("edit"); return "";
       case "variations": setAtlasOpen(false); setPanel("var"); return "";
       case "skin_enhancer": setAtlasOpen(false); setToolErr(""); setPanel("skin"); return "";
-      case "relight": { const o = RELIGHT.find((x) => x.id === str("look")); if (o) { await runTool("relight", o); return ""; } setAtlasOpen(false); setToolErr(""); setPanel("light"); return ""; }
-      case "change_camera": { const o = CAMERA.find((x) => x.id === str("angle")); if (o) { await runTool("camera", o); return ""; } setAtlasOpen(false); setToolErr(""); setPanel("cam"); return ""; }
-      case "upscale": if (upAvailable) { setAtlasOpen(false); setPanel("up"); return ""; } await runTool("upscale"); return "";
-      case "remove_background": await runTool("removebg"); return "";
+      case "relight": { const o = RELIGHT.find((x) => x.id === str("look")); if (o) return runTool("relight", o); setAtlasOpen(false); setToolErr(""); setPanel("light"); return ""; }
+      case "change_camera": { const o = CAMERA.find((x) => x.id === str("angle")); if (o) return runTool("camera", o); setAtlasOpen(false); setToolErr(""); setPanel("cam"); return ""; }
+      case "upscale": if (upAvailable) { setAtlasOpen(false); setPanel("up"); return ""; } return runTool("upscale");
+      case "remove_background": return runTool("removebg");
       case "show_picture": { const hit = items.find((g) => g.id === (typeof p.id === "string" ? p.id : "") && g.status === "completed" && g.imageUrl); if (!hit) return "I couldn't find that picture."; setSelected(hit.id); return ""; }
       case "use_as_ingredient": if (!toolPic) return "There is no picture in the preview."; setRefs((l) => (l.some((r) => r.id === toolPic.id) ? l : [...l, { id: toolPic.id, imageUrl: toolPic.imageUrl ?? "", name: toolPic.prompt.slice(0, 40), type: "render" as const }])); return "";
       case "clear_ingredients": setRefs([]); return "";
@@ -226,13 +229,13 @@ export default function ImageStudio() {
       settings: [model?.resolutions.length ? `Quality: ${tier.toUpperCase()}` : "", seedSupported ? (seedOn ? `Fixed seed on${seedNum != null ? `: ${seedNum}` : ""}` : "Fixed seed off") : "Fixed seed: not available for this model", `Agent: Atlas (${agentOn ? "on" : "off"})`].filter(Boolean),
       screen: imageScreen(), tools: toolLines(imageTools()),
       pictures: [
-        ...refs.map((r, i) => ({ type: "upload" as const, id: r.id, role: `ingredient ${i + 1}`, url: r.imageUrl })),
+        ...refs.map((r, i) => ({ type: r.type ?? ("upload" as const), id: r.id, role: `ingredient ${i + 1}`, url: r.imageUrl })),
         ...(toolPic ? [{ type: "render" as const, id: toolPic.id, role: "shown in the preview", url: toolPic.imageUrl ?? undefined }] : []),
       ],
     }),
     // The "Using" row: every picture in the prompt box, then the picture shown in the preview (chosen from the history row or the newest finished one), as on the website.
     pictures: () => [
-      ...refs.map((r, i) => ({ type: "upload" as const, id: r.id, role: `ingredient ${i + 1}`, url: r.imageUrl })),
+      ...refs.map((r, i) => ({ type: r.type ?? ("upload" as const), id: r.id, role: `ingredient ${i + 1}`, url: r.imageUrl })),
       ...(toolPic ? [{ type: "render" as const, id: toolPic.id, role: "shown in the preview", url: toolPic.imageUrl ?? undefined }] : []),
     ],
     setPrompt,
@@ -310,22 +313,23 @@ export default function ImageStudio() {
     for (const r of rs) { if (r.ok) first = first ?? r.x.id; else { failed++; why = errText(r.e); } }
     return { first, failed, why };
   }
-  async function runTool(tool: ToolId, option?: ToolOption) {
-    if (!toolPic || submitting) return;
+  async function runTool(tool: ToolId, option?: ToolOption): Promise<string> {
+    if (!toolPic || submitting) return "A picture is being made.";
     const m = toolModel(models, tool);
-    if (!m) { setToolNote("This needs a model that edits pictures, and none is connected yet."); return; }
-    setToolErr(""); setToolNote(""); setSubmitting(true);
+    if (!m) { const why = "This needs a model that edits pictures, and none is connected yet."; setToolNote(why); return why; }
+    setToolErr(""); setToolNote(""); setError(""); setSubmitting(true);
     try {
       const r = await startTool(m, toolPrompt(tool, option), toolTier(m, tool), 1);
       if (!r.first) throw new Error(r.why || "Something went wrong. Please try again.");
       setSelected(r.first); reload();
-    } catch (e) { setToolErr(errText(e)); } finally { setSubmitting(false); }
+      return "";
+    } catch (e) { setError(errText(e)); return errText(e); } finally { setSubmitting(false); } // it starts from the tray, with no panel open to show it
   }
   async function upscaleId(id: string) {
     const m = toolModel(models, "upscale");
     if (!m || submitting) { setToolNote("Upscale needs a model that edits pictures, and none is connected yet."); return; }
     setSubmitting(true);
-    try { const r = await api.post<{ id: string }>("/api/generate", { prompt: toolPrompt("upscale"), aspectRatio: "auto", model: m.id, batchId: `${Date.now()}`, resolution: m.resolutions.length ? tierResolution(m.resolutions, toolTier(m, "upscale")) : undefined, projectId: current?.id, references: [{ type: "render", id }] }); setSelected(r.id); reload(); } catch (e) { setToolErr(errText(e)); } finally { setSubmitting(false); }
+    try { const r = await api.post<{ id: string }>("/api/generate", { prompt: toolPrompt("upscale"), aspectRatio: "auto", model: m.id, batchId: `${Date.now()}`, resolution: m.resolutions.length ? tierResolution(m.resolutions, toolTier(m, "upscale")) : undefined, projectId: current?.id, references: [{ type: "render", id }] }); setSelected(r.id); reload(); } catch (e) { setError(errText(e)); } finally { setSubmitting(false); }
   }
   async function runPanel(m: ImageModel | null, jobs: { prompt: string }[], tier2: string, qty2: number) {
     if (!toolPic || submitting) return;
@@ -394,7 +398,7 @@ export default function ImageStudio() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {refs.map((r, i) => (
               <View key={r.id}>
-                <AttachTile label={`picture ${i + 1}`} uri={r.imageUrl} onOpen={() => setViewing({ kind: "picture", uri: r.imageUrl, name: `Picture ${i + 1}` })} onRemove={() => setRefs((x) => x.filter((y) => y.id !== r.id))} />
+                <AttachTile label={`picture ${i + 1}`} uri={`${refPath(r)}/thumb`} onOpen={() => void openRef(r, i)} onRemove={() => setRefs((x) => x.filter((y) => y.id !== r.id))} />
                 {refs.length > 1 ? (
                   <View style={{ flexDirection: "row", justifyContent: "center", gap: 6, marginTop: 4 }}>
                     <Pressable disabled={i === 0} onPress={() => setRefs((l) => { const n = [...l]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; return n; })} style={{ opacity: i === 0 ? 0.3 : 1 }}><ChevronLeft size={14} color={t.fg} /></Pressable>

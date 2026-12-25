@@ -1,8 +1,9 @@
 // The picker behind Start frame, End frame and Ingredients, like the website's ReferencePicker: tabs Ingredients, Assets, My images, My videos and My audio
 // (only the ones the chosen model takes), tap to pick up to the model's limit, and Upload a new picture.
-import { Check, Music, Play, X, Upload } from "lucide-react-native";
+import { Check, Music, X, Upload } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
+import { ClipStill } from "@/components/ClipStill";
 import { GlassTabs } from "@/components/GlassTabs";
 import { Text } from "@/components/AppText";
 import { Tile } from "@/components/kit";
@@ -48,7 +49,7 @@ export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, 
   useEffect(() => {
     if (!open) return;
     api.get<{ items: { id: string; imageUrl: string; name: string; kind: string }[] }>("/api/uploads").then((r) => setUploads((r.items ?? []).filter((u) => u.imageUrl).map((u) => ({ type: "upload" as const, id: u.id, label: u.name, url: u.imageUrl, kind: u.kind })))).catch(() => {});
-    api.get<{ items?: { id: string; kind: string; status: string; imageUrl: string | null; prompt: string; modelLabel?: string | null; durationSec: number | null; deletedAt: string | null }[] }>(`/api/generations?limit=60${projectId ? `&projectId=${projectId}` : ""}`).then((r) => {
+    api.get<{ items?: { id: string; kind: string; status: string; imageUrl: string | null; prompt: string; modelLabel?: string | null; durationSec: number | null; deletedAt: string | null }[] }>(`/api/generations?limit=100${projectId ? `&projectId=${projectId}` : ""}`).then((r) => {
       const l = (r.items ?? []).filter((g) => g.status === "completed" && !g.deletedAt);
       setImages(l.filter((g) => g.kind !== "video" && g.imageUrl).map((g) => ({ type: "render" as const, id: g.id, label: g.prompt.slice(0, 40), sub: g.modelLabel ?? "", url: g.imageUrl as string })));
       setVideos(l.filter((g) => g.kind === "video").map((g) => ({ type: "render" as const, id: g.id, label: g.prompt.slice(0, 40) || "Video", url: g.imageUrl ?? "", sec: g.durationSec })));
@@ -57,7 +58,7 @@ export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, 
     if (picMax > 0) api.get<{ items?: { id: string; kind: string; status: string; imageUrl: string | null; prompt: string; modelLabel?: string | null; deletedAt: string | null }[] }>("/api/generations?limit=60").then((r) => {
       setLibraryImages((r.items ?? []).filter((g) => g.status === "completed" && !g.deletedAt && g.kind !== "video" && g.imageUrl).map((g) => ({ type: "render" as const, id: g.id, label: g.prompt.slice(0, 40), sub: g.modelLabel ?? "", url: g.imageUrl as string })));
     }).catch(() => {});
-    if (soundMax > 0) api.get<{ items?: { id: string; status: string; text: string; modelLabel: string }[] }>("/api/audio").then((r) => setAudio((r.items ?? []).filter((a) => a.status === "completed").map((a) => ({ id: a.id, label: a.text?.slice(0, 40) || a.modelLabel })))).catch(() => {});
+    if (soundMax > 0) api.get<{ items?: { id: string; kind: string; status: string; text: string; modelLabel: string }[] }>("/api/audio").then((r) => setAudio((r.items ?? []).filter((a) => a.status === "completed" && a.kind !== "stt").map((a) => ({ id: a.id, label: a.text?.slice(0, 40) || a.modelLabel })))).catch(() => {});
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const togglePic = (p: PicPick) => {
@@ -106,7 +107,7 @@ export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, 
       {tab === "vids" ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {!videos.length ? <Text style={{ color: t.muted, fontSize: 15 }}>You have no videos yet. Make one in Video Studio.</Text> : null}
-          {videos.map((c) => <View key={c.id} accessibilityRole="checkbox" accessibilityState={{ checked: clips.some((x) => x.id === c.id) }}><Tile size={CELL} uri={c.url || null} onPress={() => toggleClip(c)} badge={clips.some((x) => x.id === c.id) ? tick : undefined}>{!c.url ? <Play size={18} color={t.muted} /> : null}</Tile></View>)}
+          {videos.map((c) => <View key={c.id} accessibilityRole="checkbox" accessibilityState={{ checked: clips.some((x) => x.id === c.id) }}><Tile size={CELL} onPress={() => toggleClip(c)} badge={clips.some((x) => x.id === c.id) ? tick : undefined}><ClipStill id={c.id} url={c.url} /></Tile><Text numberOfLines={1} style={{ width: CELL, color: t.fg, fontSize: 13, marginTop: 4 }}>{c.label}</Text></View>)}
         </View>
       ) : tab === "sounds" ? (
         <View style={{ gap: 6 }}>

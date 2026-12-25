@@ -98,6 +98,7 @@ export default function Prompts() {
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   useEffect(() => { if (handoff) setText(`Write the video prompt for this treatment:\n${handoff}`.slice(0, 4000)); }, [handoff, setText]);
   const loaded = useRef(new Set<string>());
+  const [settled, setSettled] = useState<Record<string, boolean>>({}); // the saved chat has arrived, or could not be fetched
   // The chat and the earlier chats of an engine come back from the account the first time the engine is opened.
   useEffect(() => {
     if (loaded.current.has(engineId)) return;
@@ -105,7 +106,7 @@ export default function Prompts() {
     const id = engineId;
     // What was sent while the saved chat was still on its way comes after it.
     const clean = (l: Msg[] | null) => (Array.isArray(l) ? l.filter((x) => x && typeof x.text === "string") : []);
-    void readKey<Msg[]>(api, `eclipse-prompts-${id}`, []).then((m) => { if (!m) { loaded.current.delete(id); return; } setChats((c) => ({ ...c, [id]: [...clean(m), ...(c[id] ?? [])].slice(-40) })); });
+    void readKey<Msg[]>(api, `eclipse-prompts-${id}`, []).then((m) => { setSettled((s) => ({ ...s, [id]: true })); if (!m) { loaded.current.delete(id); return; } setChats((c) => ({ ...c, [id]: [...clean(m), ...(c[id] ?? [])].slice(-40) })); });
     void readKey<Past[]>(api, `eclipse-prompts-history-${id}`, []).then((p) => { if (Array.isArray(p) && p.length) setPastBy((c) => ({ ...c, [id]: [...(c[id] ?? []), ...p].slice(0, 30) })); });
   }, [api, engineId]);
   const commit = (list: Msg[]) => { setChats((c) => ({ ...c, [engineId]: list })); writeKey(api, `eclipse-prompts-${engineId}`, list.slice(-40)); };
@@ -121,6 +122,7 @@ export default function Prompts() {
   async function send() {
     const v = text.trim();
     if (!v || busy) return;
+    if (!settled[engineId]) { setNote("Your earlier chat is still loading. Try again in a moment."); return; } // sent now, the answer would replace it
     setNote("");
     const docText = docs.filter((d) => d.text).map((d) => `\n\n--- ${d.name} ---\n${d.text?.slice(0, 8000)}`).join("");
     const sent: Msg = { id: newId(), role: "user", text: v + docText, pics: pics.map((p) => ({ type: p.type, id: p.id, label: p.label, url: p.url })), clip: clip ? { id: clip.id, label: clip.label } : undefined, docs: docs.map((d) => ({ name: d.name, text: d.text })) };
@@ -139,13 +141,13 @@ export default function Prompts() {
         if (/\.pdf$/i.test(a.name)) { if ((a.size ?? 0) > 3 * 1048576) { setNote(`${a.name} is larger than 3 MB.`); continue; } next.push({ name: a.name, pdf: new FsFile(a.uri).base64Sync() }); }
         else if (/\.(txt|md|csv|json)$/i.test(a.name)) next.push({ name: a.name, text: new FsFile(a.uri).textSync().slice(0, 60000) });
         else if (kindOf(a.name, a.mimeType ?? "") === "video") {
-          if (!(await askRights())) return;
+          if (!(await askRights())) continue;
           setClipBusy(true);
           try { const r = await uploadAsset(api, { uri: a.uri, name: a.name, size: a.size ?? 0, mime: a.mimeType ?? "", kind: "video" }, a.name.replace(/\.[^.]+$/, "").slice(0, 80) || "Video", current?.id ?? null); if (r && r.id) setClip({ id: r.id, label: a.name }); else setNote("The video could not be added."); } catch (e) { setNote(errText(e)); } finally { setClipBusy(false); }
         }
         else if (kindOf(a.name, a.mimeType ?? "") === "picture") {
-          if (!(await askRights())) return;
-          if (pics.length >= MAX_PICS) { setNote(`You can add up to ${MAX_PICS} pictures.`); return; }
+          if (!(await askRights())) continue;
+          if (pics.length >= MAX_PICS) { setNote(`You can add up to ${MAX_PICS} pictures.`); continue; }
           setClipBusy(true);
           try { const u = await uploadPicture(api, a.uri, a.name, "asset", current?.id ?? null); setPics((l) => [...l, { type: "upload" as const, id: u.id, label: u.name, url: u.imageUrl }].slice(0, MAX_PICS)); } catch (e) { setNote(errText(e)); } finally { setClipBusy(false); }
         }

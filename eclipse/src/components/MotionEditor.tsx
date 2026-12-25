@@ -49,23 +49,24 @@ export function MotionEditor({ id, kits, onBack, onRecreate, projectId, uploadVi
   const [dlErr, setDlErr] = useState(""); const [dlDone, setDlDone] = useState("");
   const [stageW, setStageW] = useState(0);
 
-  const load = useCallback(async () => { try { setM(await api.get<MotionItem>(`/api/design/motion/${id}`)); } catch (e) { if (e instanceof ApiError && e.status === 404) setMissing(true); } }, [api, id]);
+  const loaded = useRef(false);
+  const load = useCallback(async () => { try { setM(await api.get<MotionItem>(`/api/design/motion/${id}`)); loaded.current = true; } catch (e) { if (e instanceof ApiError && e.status === 404) setMissing(true); else setError((c) => c || (loaded.current ? "" : errText(e))); } }, [api, id]);
   useEffect(() => { void load(); }, [load]);
   const running = (m?.versions ?? []).some((v) => RUNNING.has(v.status));
-  useEffect(() => { if (!running) return; const x = setTimeout(() => void load(), 3000); return () => clearTimeout(x); }, [running, m, load]);
+  useEffect(() => { if (!running) return; const x = setInterval(() => void load(), 3000); return () => clearInterval(x); }, [running, load]); // keeps looking when one look fails
   const vs = m?.versions ?? [];
   const v: MotionVersionItem | null = vs.find((x) => x.id === sel) ?? vs[vs.length - 1] ?? null;
   const kit = kits.find((k) => k.id === m?.settings.brandKitId) ?? null;
-  const spec: PlayerSpec | null = useMemo(() => (v?.code ? { code: v.code, aspect: v.aspect, duration: v.duration, loop, palette: paletteOf(kit), images: (m?.settings.refs ?? []).map((r) => ({ type: r.type, id: r.id, label: r.label })) } : null), [v?.id, v?.code, v?.aspect, v?.duration, loop, kit, m?.settings.refs]); // eslint-disable-line react-hooks/exhaustive-deps
+  const spec: PlayerSpec | null = useMemo(() => (v?.code ? { code: v.code, aspect: v.aspect, duration: v.duration, loop, palette: paletteOf(kit), images: (m?.settings.refs ?? []).map((r) => ({ type: r.type, id: r.id, label: r.label })), clips: (m?.settings.clips ?? []).map((c) => ({ id: c.id, label: c.label, duration: c.duration })) } : null), [v?.id, v?.code, v?.aspect, v?.duration, loop, kit, m?.settings.refs, m?.settings.clips]); // eslint-disable-line react-hooks/exhaustive-deps
   const other = cmp ? (m?.versions ?? []).find((x) => x.id === cmp && x.id !== v?.id && x.code) ?? null : null;
-  const spec2: PlayerSpec | null = useMemo(() => (other?.code ? { code: other.code, aspect: other.aspect, duration: other.duration, loop, palette: paletteOf(kit), images: (m?.settings.refs ?? []).map((r) => ({ type: r.type, id: r.id, label: r.label })) } : null), [other?.id, other?.code, loop, kit, m?.settings.refs]); // eslint-disable-line react-hooks/exhaustive-deps
+  const spec2: PlayerSpec | null = useMemo(() => (other?.code ? { code: other.code, aspect: other.aspect, duration: other.duration, loop, palette: paletteOf(kit), images: (m?.settings.refs ?? []).map((r) => ({ type: r.type, id: r.id, label: r.label })), clips: (m?.settings.clips ?? []).map((c) => ({ id: c.id, label: c.label, duration: c.duration })) } : null), [other?.id, other?.code, loop, kit, m?.settings.refs, m?.settings.clips]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { player.current?.setLoop(loop); player2.current?.setLoop(loop); }, [loop]);
 
   async function act(body: object, vid = v?.id) { if (!vid) return null; try { const r = await api.post(`/api/design/motion/${id}/versions/${vid}`, body); await load(); return r; } catch (e) { setError(errText(e)); await load(); return null; } }
   async function newVersion(body: object) {
     setBusy(true); setError("");
     try { const r = await api.post<{ versionId: string }>(`/api/design/motion/${id}/versions`, body); setText(""); setSel(r.versionId); await load(); }
-    catch (e) { if (!(e instanceof ApiError && (e.code === "UPGRADE" || e.code === "SUBSCRIBE"))) setError(errText(e)); } finally { setBusy(false); }
+    catch (e) { setError(errText(e)); } finally { setBusy(false); }
   }
   async function addComment() {
     if (!pin || !pinText.trim()) return;
@@ -87,6 +88,7 @@ export function MotionEditor({ id, kits, onBack, onRecreate, projectId, uploadVi
   useEffect(() => () => setDock(null), []);
   useEffect(() => { register?.({ set: setText, send: () => sendRef.current(), tools: () => hostRef.current.tools(), run: (i, q) => hostRef.current.run(i, q), make: (o) => makeRef.current(o) }); return () => register?.(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (missing) return <View style={{ gap: 12 }}><Pressable onPress={onBack} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><ArrowLeft size={16} color={t.fg} /><Text style={{ color: t.fg, fontSize: 16 }}>Motion</Text></Pressable><Text style={{ color: t.muted, fontSize: 15 }}>This motion was deleted.</Text></View>;
+  if ((!m || !v) && error) return <View style={{ gap: 12, marginTop: 24 }}><Text style={{ color: t.danger, fontSize: 15 }}>{error}</Text><Pressable onPress={() => { setError(""); void load(); }} style={{ height: 38, paddingHorizontal: 18, borderRadius: 999, borderWidth: 1, borderColor: t.line2, alignSelf: "flex-start", justifyContent: "center" }}><Text style={{ color: t.fg, fontSize: 14 }}>Try again</Text></Pressable></View>;
   if (!m || !v) return <ActivityIndicator color={t.accent} style={{ marginTop: 40 }} />;
   const [aw, ah] = v.aspect.split(":").map(Number);
   const unused = v.comments.filter((c) => !c.used);

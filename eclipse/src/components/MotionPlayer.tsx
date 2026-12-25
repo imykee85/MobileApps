@@ -11,7 +11,7 @@ import { useTheme } from "@/theme";
 
 // The live preview of one motion: scripts/motion-entry.ts runs inside a web view and plays the motion in the website's own sandboxed frame, plays the sound files in step,
 // and draws the MP4 frame by frame for Download.
-export type PlayerSpec = { code: string; aspect: MotionAspect; duration: number; loop: boolean; palette: { bg: string; fg: string; accent: string; colors: string[] }; images: { type: "upload" | "render"; id: string; label?: string }[] };
+export type PlayerSpec = { code: string; aspect: MotionAspect; duration: number; loop: boolean; palette: { bg: string; fg: string; accent: string; colors: string[] }; images: { type: "upload" | "render"; id: string; label?: string }[]; clips: { id: string; label?: string; duration?: number }[] };
 export type ExportOptions = { short: 1080 | 2160; fps: 24 | 30 | 60; blur: boolean; name: string; /** also puts the finished file in the Library */ keep?: (uri: string, name: string) => Promise<void> };
 export type PlayerApi = { play: () => void; pause: () => void; seek: (t: number) => void; setLoop: (v: boolean) => void; exportMp4: (o: ExportOptions) => void; cancelExport: () => void };
 export type PlayerProps = { spec: PlayerSpec | null; audio?: MotionAudio | null; onTime?: (t: number) => void; onPlaying?: (p: boolean) => void; onError?: (m: string | null) => void; onProgress?: (p: number) => void; onExportDone?: (msg: string | null, err?: string) => void };

@@ -41,6 +41,7 @@ import { videoTierFor } from "@/lib/video-tier";
 import { EcloneSheet } from "@/components/EcloneSheet";
 import { ShotMapSheet, type ShotUse } from "@/components/ShotMapSheet";
 import { fmtCredits } from "@/lib/credit-units";
+import { ClipStill } from "@/components/ClipStill";
 import { ScaleView } from "@/components/ScaleView";
 import { API_URL } from "@/lib/config";
 import { useTheme } from "@/theme";
@@ -67,7 +68,8 @@ export default function VideoStudio() {
       if (mc) { setStart(item); return; }
       if (caps.refMax > 0 && !start) { setRefs((l) => [...l, item].slice(0, Math.max(caps.refMax, 1))); return; }
       if (m.startFrame) { setStart(item); return; }
-      setRefs((l) => [...l, item].slice(0, Math.max(caps.refMax, 1)));
+      if (!caps.refMax) { setError(`${m.label} works from words only. Choose another model to use a picture.`); return; }
+      setRefs((l) => [...l, item].slice(0, caps.refMax));
     } catch (e) { setError(errText(e)); } finally { setPlusBusy(false); }
   }
   const { current } = useSession();
@@ -89,6 +91,7 @@ export default function VideoStudio() {
   const [secs, setSecs] = useState(5);
   const [quality, setQuality] = useState<string>("");
   const [sound, setSound] = useState(true);
+  const soundFor = useRef(""), soundSet = useRef(false);
   const [prompt, setPrompt] = useDraftText("video");
   // Pictures, clips and sounds in the box are kept on the phone, so they are there after the app closes
   const [start, setStart] = useDraftOne<Pic>("video-start");
@@ -139,7 +142,9 @@ export default function VideoStudio() {
     if (caps.ratios.length && ratio !== "auto" && !caps.ratios.includes(ratio)) setRatio(caps.defaultRatio || caps.ratios[0]);
     if (caps.durations.length && !caps.durations.includes(secs)) setSecs(caps.defaultDuration);
     setQuality(caps.qualities.length ? (caps.qualities.includes(quality) ? quality : caps.defaultQuality) : "");
-    setSound(caps.audioDefault);
+    // The person's own sound choice stays when they only add or remove a picture; a new model starts with its own default (unless Atlas set both together).
+    if (soundFor.current !== m.id) { if (!soundSet.current) setSound(caps.audioDefault); soundFor.current = m.id; }
+    soundSet.current = false;
     if (!caps.endFrame) setEnd(null);
     if (!caps.seed) { setSeedLocked(false); setSeedText(""); }
     if (caps.negativePrompt == null) setNegative("");
@@ -147,6 +152,8 @@ export default function VideoStudio() {
     if (!m.startFrame) setStart(null);
     if (!caps.multiShot) setShots(null);
   }, [m.id, !!start, refs.length > 0, vrefs.length > 0, arefs.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A Motion picture and clip are for Motion only: leaving it empties them, as entering it does.
+  const leaveMotion = () => { setMotion(null); setStart(null); setVrefs([]); };
   const durations = caps.durations;
   const route = config?.direct?.includes(routeIdOf(m)) ? "direct" : "higgsfield";
   const shotList = caps.multiShot && shots?.length ? shots : null;
@@ -184,8 +191,7 @@ export default function VideoStudio() {
       if (d?.id) setSelected(d.id);
       setPanel(""); reload();
     } catch (e) {
-      const ce = e as { status?: number; body?: { needsConfirm?: boolean; cost?: number } };
-      if (ce?.status === 409 && ce.body?.needsConfirm) { setToolBusy(false); Alert.alert(`This costs ${ce.body.cost} credits`, "Start it?", [{ text: "Cancel", style: "cancel" }, { text: "Start", onPress: () => void runRelight(r, true) }]); return; }
+      if (e instanceof ApiError && e.status === 409 && e.data?.needsConfirm) { setToolBusy(false); Alert.alert(`This costs ${fmtCredits(Number(e.data.cost ?? 0))} credits`, "Start it?", [{ text: "Cancel", style: "cancel" }, { text: "Start", onPress: () => void runRelight(r, true) }]); return; }
       setToolErr(errText(e));
     } finally { setToolBusy(false); }
   }
@@ -194,12 +200,13 @@ export default function VideoStudio() {
   const pendingIds = items.filter((r) => r.status === "pending").map((r) => r.id).join(",");
   useEffect(() => {
     if (!pendingIds) return;
-    const run = () => pendingIds.split(",").forEach((id) => api.get(`/api/generations/${id}/status`).then(() => reload()).catch(() => {}));
+    const run = () => Promise.all(pendingIds.split(",").map((id) => api.get(`/api/generations/${id}/status`).catch(() => null))).then(() => reload()); // one look at the list for all of them
     run(); const iv = setInterval(run, 6000); return () => clearInterval(iv);
   }, [pendingIds, api, reload]);
 
   async function generate(confirm = false) {
     setError("");
+    if (!current) { setError("Create a project on the Dashboard first."); return; }
     if (!live) { setError(`${m.label} is not connected yet.`); return; }
     if (config?.paused) { setError("Video generation is paused right now. Please try again later."); return; }
     if (caps.promptRequired && !prompt.trim()) { setError("Describe the clip first."); return; }
@@ -324,7 +331,7 @@ export default function VideoStudio() {
         if (p.ratio) { if (cc.ratios.includes(p.ratio)) { setRatio(p.ratio); set.push(`Aspect ratio ${p.ratio}`); } else refused.push(`${p.ratio} isn't an aspect ratio this model makes.`); }
         if (p.duration != null) { const n = Math.round(p.duration); if (cc.durations.includes(n)) { setSecs(n); set.push(`Length ${n} s`); } else refused.push(`This model makes ${cc.durations[0]} to ${cc.durations[cc.durations.length - 1]} seconds.`); }
         if (p.quality) { if (cc.qualities.includes(p.quality)) { setQuality(p.quality); set.push(`Quality ${p.quality}`); } else refused.push(`${p.quality} quality isn't available for this model.`); }
-        if (p.sound != null) { if (cc.audio) { setSound(!!p.sound); set.push(`Sound ${p.sound ? "on" : "off"}`); } else refused.push("This model has no sound option."); }
+        if (p.sound != null) { if (cc.audio) { soundSet.current = !!p.model; setSound(!!p.sound); set.push(`Sound ${p.sound ? "on" : "off"}`); } else refused.push("This model has no sound option."); }
         if (p.prompt) { setPrompt(p.prompt); set.push("Prompt"); }
         return { set, refused };
       },
@@ -384,8 +391,8 @@ export default function VideoStudio() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingTop: 6 }} style={{ flexGrow: 0 }}>
             {[...(start ? [{ k: "start", tag: mc ? "Picture" : "Start", url: start.url, rm: () => setStart(null), open: () => setViewing({ kind: "picture", uri: start.url, name: "Start frame" }) }] : []), ...(end ? [{ k: "end", tag: "End", url: end.url, rm: () => setEnd(null), open: () => setViewing({ kind: "picture", uri: end.url, name: "End frame" }) }] : []),
               ...refs.map((r, n) => ({ k: `r${r.id}`, tag: String(n + 1), url: r.url, rm: () => setRefs((l) => l.filter((x) => x.id !== r.id)), open: () => setViewing({ kind: "picture", uri: r.url, name: `Picture ${n + 1}` }) })),
-              ...vrefs.map((v, n) => ({ k: `v${v.id}`, tag: mc ? "Motion" : `V${n + 1}`, url: v.url, rm: () => setVrefs((l) => l.filter((x) => x.id !== v.id)), open: () => void openClip(v.id, v.label) }))].map((a) => (
-              <AttachTile key={a.k} label={a.tag} uri={a.url || null} onOpen={a.open} onRemove={a.rm} />
+              ...vrefs.map((v, n) => ({ k: `v${v.id}`, tag: mc ? "Motion" : `V${n + 1}`, url: v.url, clip: v.id, rm: () => setVrefs((l) => l.filter((x) => x.id !== v.id)), open: () => void openClip(v.id, v.label) }))].map((a) => (
+              <AttachTile key={a.k} label={a.tag} uri={"clip" in a ? null : a.url || null} onOpen={a.open} onRemove={a.rm}>{"clip" in a ? <ClipStill id={String(a.clip)} url={a.url} /> : null}</AttachTile>
             ))}
             {arefs.map((a, n) => (
               <Pressable key={a.id} accessibilityLabel={`Open sound ${a.label}`} onPress={() => void openSound(a.id, a.label)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignSelf: "center" }}>
@@ -411,7 +418,7 @@ export default function VideoStudio() {
         ) : null}
         {mc ? (
           <View style={{ gap: 8, borderWidth: 1, borderColor: t.line, borderRadius: 16, padding: 12 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}><Text style={{ color: t.fg, fontSize: 15, fontWeight: "600" }}>Motion + subject</Text><Pressable onPress={() => setMotion(null)}><X size={16} color={t.fg} /></Pressable></View>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}><Text style={{ color: t.fg, fontSize: 15, fontWeight: "600" }}>Motion + subject</Text><Pressable accessibilityLabel="Close Motion" onPress={leaveMotion}><X size={16} color={t.fg} /></Pressable></View>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
               <Text style={{ color: t.muted, fontSize: 14 }}>Engine</Text>
               <MenuPick options={[{ id: "kling3", label: "Kling 3.0 Motion Control" }, { id: "kling26", label: "Kling 2.6 Motion Control" }, { id: "genjutsu", label: "Genjutsu Motion transfer" }, { id: "eclone", label: "Eclone: change what is in a video you made" }]} value={mcEngine} onChange={(v) => { setMcEngine(v as typeof mcEngine); setQuality(""); }}>{chip({ kling3: "Kling 3.0 Motion Control", kling26: "Kling 2.6 Motion Control", genjutsu: "Genjutsu Motion transfer", eclone: "Eclone" }[mcEngine], { chevron: true })}</MenuPick>
@@ -484,7 +491,7 @@ export default function VideoStudio() {
           <Pressable style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} onPress={() => setMotionMenu(false)} />
           <View style={{ position: "absolute", left: 244, width: 317, bottom: 201, backgroundColor: t.card, borderWidth: 1, borderColor: t.line2, borderRadius: 16, paddingVertical: 6 }}>
             {([[Video, "Motion + subject", "Moves your subject picture like the person in one of your clips (Kling Motion Control or Genjutsu), or changes what is in a video you made (Eclone)."], [Clapperboard, "ShotMap", "Direct the shot yourself: build the set, pick the camera move, then generate from the guide video."]] as const).map(([Ic, title, text]) => (
-              <Pressable key={title} onPress={() => { setMotionMenu(false); setError(""); if (title === "ShotMap") { setMotion(null); setShotOpen(true); return; } if (motion === "subject") setMotion(null); else { setMotion("subject"); setVrefs([]); setStart(null); } }} style={{ paddingHorizontal: 14, paddingVertical: 9, gap: 2 }}>
+              <Pressable key={title} onPress={() => { setMotionMenu(false); setError(""); if (title === "ShotMap") { setMotion(null); setShotOpen(true); return; } if (motion === "subject") leaveMotion(); else { setMotion("subject"); setVrefs([]); setStart(null); } }} style={{ paddingHorizontal: 14, paddingVertical: 9, gap: 2 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Ic size={14} color={t.fg} /><Text style={{ color: t.fg, fontSize: 15, fontWeight: "600" }}>{title}</Text></View>
                 <Text style={{ color: t.muted, fontSize: 13 }}>{text}</Text>
               </Pressable>
@@ -497,7 +504,7 @@ export default function VideoStudio() {
       <VideoRefsSheet open={sheet === "refs"} onClose={() => setSheet("")} title="Ingredients" projectId={current?.id}
         pics={mc ? (start ? [start] : []) : refs} onPics={(l) => (mc ? setStart(l[l.length - 1] ?? null) : setRefs(l))} picMax={mc ? 1 : Math.max(caps.refMax, 0)}
         clips={vrefs} onClips={setVrefs} clipMax={mc ? caps.refVideoMax || 1 : caps.refVideoMax} sounds={arefs} onSounds={setArefs} soundMax={mc ? 0 : caps.refAudioMax} />
-      {vrefs[0] ? <EcloneSheet open={sheet === "eclone"} onClose={() => setSheet("")} sourceId={vrefs[0].id} sourceLabel={vrefs[0].label} pictureIds={refs.filter((r) => r.type === "upload").map((r) => r.id)} onStarted={(id) => { setSelected(id); reload(); }} /> : null}
+      {vrefs[0] ? <EcloneSheet open={sheet === "eclone"} onClose={() => setSheet("")} sourceId={vrefs[0].id} sourceLabel={vrefs[0].label} pictureIds={start?.type === "upload" ? [start.id] : []} pictureSkipped={start?.type === "render"} onStarted={(id) => { setSelected(id); reload(); }} /> : null}
       <ShotMapSheet open={shotOpen} onClose={() => { setShotOpen(false); setFilm(null); }} film={film} projectId={current?.id} model={shotParam ? { id: String(shotParam), name: String(shotName ?? "Model") } : null} onUse={(u: ShotUse) => {
         setShotOpen(false); setFilm(null); setMid("seedance_2_5"); setStart(null); setEnd(null); setMotion(null);
         setRefs(u.refs.slice(0, 8).map((r) => ({ type: r.type, id: r.id, label: r.label ?? "Picture", url: r.url.startsWith("/") ? `${API_URL}${r.url}` : r.url })));
