@@ -90,7 +90,7 @@ export default function Agents() {
             const on = picked === c.name;
             return (
               <View key={c.name}>
-                <Pressable onPress={() => choose(c.name)} style={[box, { borderColor: on ? t.accent : t.line2, backgroundColor: on ? (t.mode === "dark" ? "#1d0e0e" : "#fdecec") : t.card }]}>
+                <Pressable onPress={() => choose(c.name)} style={[box, { borderColor: on ? t.accent : t.line2, backgroundColor: on ? `${t.accent}1f` : t.card }]}>
                   <View style={icon}><AgentBall size={20} color={t.fg} /></View>
                   <Text style={{ color: t.fg, fontSize: 22, fontWeight: "700", letterSpacing: -0.4 }}>{c.name}</Text>
                   <Text style={{ color: t.muted, fontSize: 14, lineHeight: 21, textAlign: "center", maxWidth: 260 }}>{c.blurb}</Text>

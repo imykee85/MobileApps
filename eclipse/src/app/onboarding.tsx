@@ -93,7 +93,7 @@ export default function Onboarding() {
                   <Pressable key={opt} onPress={() => setAnswers({ ...answers, [q.id]: q.multi ? (on ? picked.filter((o) => o !== opt) : [...picked, opt]) : opt })} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingVertical: 18, paddingHorizontal: 22, borderRadius: 999, borderWidth: 1, borderColor: on ? t.accent : dark ? "rgba(255,255,255,.18)" : "rgba(0,0,0,.18)", backgroundColor: on ? `${t.accent}1f` : dark ? "#111" : "#ffffff" }}>
                     <Text style={{ color: t.fg, fontSize: 16, flexShrink: 1 }}>{opt}</Text>
                     <View style={{ width: 26, height: 26, borderRadius: q.multi ? 8 : 13, borderWidth: 1.5, borderColor: on ? t.accent : dark ? "rgba(255,255,255,.4)" : "rgba(0,0,0,.4)", backgroundColor: on ? t.accent : "transparent", alignItems: "center", justifyContent: "center" }}>
-                      {on ? (q.multi ? <Text style={{ color: t.onAccent, fontSize: 15, fontWeight: "700", lineHeight: 18 }}>{"✓"}</Text> : <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: dark ? "#1d0e0e" : "#fdecec" }} />) : null}
+                      {on ? (q.multi ? <Text style={{ color: t.onAccent, fontSize: 15, fontWeight: "700", lineHeight: 18 }}>{"✓"}</Text> : <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: t.onAccent }} />) : null}
                     </View>
                   </Pressable>
                 );
