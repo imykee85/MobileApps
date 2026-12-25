@@ -11,6 +11,8 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { ListRow, Sheet } from "@/components/kit";
 import { ScaleView } from "@/components/ScaleView";
 import { useApi } from "@/lib/api";
+import { Alert } from "@/components/AppAlert";
+import * as WebBrowser from "expo-web-browser";
 import { credits as toCredits } from "@/lib/hooks";
 import { pt, SCALE } from "@/lib/scale";
 import { LogoMark } from "@/components/LogoMark";
@@ -47,8 +49,9 @@ export function AvatarMenu({ open, onClose, go, onSignOut }: { open: boolean; on
   const [fade] = useState(() => new Animated.Value(0));
   const [bal, setBal] = useState<number | null>(null);
   const [ws, setWs] = useState(false);
+  const [via, setVia] = useState<string | null>(null);
   useEffect(() => {
-    if (open) { setShown(true); api.get<{ balance: number }>("/api/credits").then((r) => setBal(r.balance)).catch(() => {}); Animated.parallel([Animated.timing(y, { toValue: 0, duration: 300, useNativeDriver: true }), Animated.timing(fade, { toValue: 1, duration: 240, useNativeDriver: true })]).start(); }
+    if (open) { setShown(true); api.get<{ balance: number }>("/api/credits").then((r) => setBal(r.balance)).catch(() => {}); api.get<{ plan?: { via?: string | null } }>("/api/billing").then((r) => setVia(r.plan?.via ?? null)).catch(() => {}); Animated.parallel([Animated.timing(y, { toValue: 0, duration: 300, useNativeDriver: true }), Animated.timing(fade, { toValue: 1, duration: 240, useNativeDriver: true })]).start(); }
     else Animated.parallel([Animated.timing(y, { toValue: 900, duration: 240, useNativeDriver: true }), Animated.timing(fade, { toValue: 0, duration: 200, useNativeDriver: true })]).start(() => setShown(false));
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const name = user?.fullName || user?.firstName || user?.primaryEmailAddress?.emailAddress?.split("@")[0] || "Eclipse";
@@ -58,6 +61,21 @@ export function AvatarMenu({ open, onClose, go, onSignOut }: { open: boolean; on
   const wsName = organization?.name ?? `${first}'s Workspace`;
   const next = plan ? NEXT[plan] : undefined;
   const top = insets.top / SCALE + 8, bottom = insets.bottom / SCALE;
+  // Where the plan was paid for decides where it is managed: Apple's own settings, or the website's billing page shown inside the app.
+  async function manage() {
+    const info = await api.get<{ plan?: { via?: string | null } }>("/api/billing").catch(() => null);
+    if (!info) { onClose(); Alert.alert("Manage subscription", "Could not reach Eclipse. Try again."); return; }
+    const paid = info.plan?.via ?? null;
+    onClose();
+    await new Promise((r) => setTimeout(r, 400)); // the menu finishes closing before anything opens over the screen
+    if (!paid) { billing(); return; }
+    if (paid.startsWith("revenuecat")) { void Linking.openURL("https://apps.apple.com/account/subscriptions"); return; }
+    const host = API_URL.replace(/^https?:\/\//, "");
+    Alert.alert("Manage subscription", `You subscribed on ${host}. Change or cancel your plan there.`, [
+      { text: `Manage on ${host}`, onPress: () => void WebBrowser.openBrowserAsync(`${API_URL}/settings?tab=billing`) },
+      { text: "OK", style: "cancel" },
+    ]);
+  }
   const billing = () => { onClose(); go({ pathname: "/settings", params: { tab: "billing" } }); };
   const row = (label: string, icon: React.ReactNode, o: { value?: string; onPress?: () => void; soon?: boolean; chev?: boolean; ext?: boolean } = {}) => (
     <Pressable key={label} disabled={!o.onPress} onPress={o.onPress} style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 15, paddingHorizontal: 16, opacity: o.soon ? 0.55 : 1 }}>
@@ -110,7 +128,7 @@ export function AvatarMenu({ open, onClose, go, onSignOut }: { open: boolean; on
               {row("Email", ic(Mail), { value: email })}
               {row("Name", ic(UserIcon), { value: name })}
               {row("Current plan", ic(Package), { value: plan ? PLAN_NAME[plan] : "Free" })}
-              {row("Manage subscription", ic(SlidersHorizontal), { onPress: () => void Linking.openURL(`${API_URL}/settings?tab=billing`), ext: true })}
+              {row("Manage subscription", ic(SlidersHorizontal), { onPress: () => void manage(), ext: !!via && !via.startsWith("revenuecat") })}
               {row("Settings", ic(Settings), { onPress: () => go("/settings"), chev: true })}
             </Group>
             <Group title="Your work">
