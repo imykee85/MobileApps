@@ -1,16 +1,17 @@
-import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import { cloneElement, useEffect, useState, type ReactElement } from "react";
 import { Animated, Pressable, useWindowDimensions, type GestureResponderEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/AppText";
 import { menuGroups } from "@/components/Shell";
+import { thud, tapReady, tick } from "@/lib/tap";
 import { createHold, menuBox, PAD, ROW, rowAt, useHoldState } from "@/lib/create-hold";
 import { useTheme } from "@/theme";
 
 export const hold = createHold({
-  open: () => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {}); },
-  tick: () => { Haptics.selectionAsync().catch(() => {}); },
+  ready: tapReady,
+  open: thud,
+  tick,
 });
 /** Where the finger is on the screen (a browser keeps it in the list of touches). */
 export const finger = (e: GestureResponderEvent): [number, number] => { const n = e.nativeEvent.pageX === undefined ? e.nativeEvent.touches[0] : e.nativeEvent; return [n.pageX, n.pageY]; };

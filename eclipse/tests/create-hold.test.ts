@@ -31,3 +31,9 @@ test("a tap or a drag along the bar never opens it", async () => {
   h.down(160, 880); h.move(190, 880); await wait(HOLD_MS + 40); h.up();
   assert.deepEqual(log, []); assert.equal(h.spent(), false);
 });
+test("the motor is made ready when the finger lands, before the thud", async () => {
+  const log: string[] = [];
+  const h = createHold({ ready: () => log.push("ready"), open: () => log.push("thud"), tick: () => {} });
+  h.down(160, 880); assert.deepEqual(log, ["ready"]);
+  await wait(HOLD_MS + 40); assert.deepEqual(log, ["ready", "thud"]); h.close();
+});

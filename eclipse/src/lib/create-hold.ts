@@ -20,7 +20,7 @@ export function rowAt(box: MenuBox, x: number, y: number, rows: number): number 
 }
 
 type State = { open: boolean; hot: number };
-type Buzz = { open: () => void; tick: () => void };
+type Buzz = { ready?: () => void; open: () => void; tick: () => void };
 /** One finger on the Create tab. `place` answers which row a point is on; `pick` opens that row. */
 export function createHold(buzz: Buzz) {
   let state: State = { open: false, hot: -1 };
@@ -38,6 +38,7 @@ export function createHold(buzz: Buzz) {
     menu: (p: typeof place, o: typeof pick) => { place = p; pick = o; },
     down(x: number, y: number) {
       stop(); spent = false; from = { x, y };
+      buzz.ready?.();
       timer = setTimeout(() => { timer = null; spent = true; buzz.open(); set({ open: true, hot: -1 }); }, HOLD_MS);
     },
     move(x: number, y: number) {
