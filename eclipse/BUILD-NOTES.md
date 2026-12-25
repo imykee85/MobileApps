@@ -25,3 +25,7 @@
 - First build with: Apple's glass tab bar, `GlassTabs`, the hold on Create with our own haptic module (`modules/tap`), the studio fixes and the push loop fix.
 - OPEN: the owner's phone showed TestFlight's "app crashed" pop-up on build 44. No crash report had reached Apple, cause unknown, not knowingly fixed here.
 - After its first opening, check that the server's request counts stay low.
+
+## Build 46 (2026-12-25)
+- Started 2026-12-25 19:42 UTC from commit 70e74b7, EAS build `1aaa9a84-28e0-41b6-adff-acb77200b7f6`, set to go to TestFlight by itself (submission `65f5a4d5-8495-4458-8408-597355d3a803`).
+- First build with: the connected studios, Canvas pictures signed in, @names, file names only, the cream tool panels, the sign-out fix. Meant for the App Store: it takes the place of build 43 in version 1.0 (`6fa737cd-094f-48a2-aa6c-24529308fd5f`), whose submission must be cancelled first.
