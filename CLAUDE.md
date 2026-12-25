@@ -30,10 +30,11 @@ Expo SDK 58 / React Native app for Eclipse (the webapp is `imykee85/CosmosLabs-E
 - `eclipse/src/theme.tsx`: colours copied from the webapp's `app-theme.css`. `useTheme()` gives `t.card`, `t.fg`, `t.line`, `t.mode`.
 - `eclipse/BUILD-NOTES.md`: build history and the token rule. `README.md`: session notes.
 
-## Open items (owner decides)
-- Build 43 (`34ee6310-259b-40fc-a52f-ab2763bf189e`): TestFlight result and the canvas and stage on the phone are not confirmed.
-- App Store screenshots (nine, 1320x2868, en-US, version 1.0): the owner asked for a text-legibility check of the submitted set. The submitted files are in App Store Connect; the local copies are not confirmed as the same.
-- Build 44 waits for "Push build".
+## Where things stand (2026-12-25, end of day; newest facts win)
+- Version 1.0 with build 46 was waiting for Apple's review on 2026-12-25; it goes on sale by itself once approved. The owner submits, never us.
+- After build 46, waiting for "Push build": `a810377` ShotMap without the old camera while the 3D one loads, `e5daecc` Change Camera preview at once and no red dot, `ea8141e` the seven new models, `c1d3fe9` the Nano Banana 3 extras.
+- The seven new models are ON for everyone on the server since 2026-12-25 (the webapp's `/admin/models`). Build 46 does not have their screens. HappyWan and Muse Video 2 stay hidden until their keys are saved in Vercel. None has made a real result yet; the owner tests them after funding the makers.
+- The owner took the next build and Apple's review off the "what's left" list: do not list them again.
 
 ## Earlier app history (every commit is listed in `HISTORY.md`; the milestones below are checked against it)
 - `4e87ca3` initial commit; `e00392a` Expo SDK 58 app with Clerk sign-in, four tabs and signed calls to the server; `744772f` Expo project link and `eas.json`.
@@ -87,7 +88,7 @@ Expo SDK 58 / React Native app for Eclipse (the webapp is `imykee85/CosmosLabs-E
 - **Canvas nodes checked one by one (2026-12-25):** all 21 kinds in the bundled page against a stand-in server that refuses anything without the sign-in: adding media, typing, saving, sending and showing the result. Build 45 failed the media part, the code after it passes. Not a check on a real iPhone or with real makers.
 - **ONE CONNECTED APP (2026-12-25, not in build 45):** moving between screens carries words, pictures, clip and settings through `src/lib/handoff.ts` (`handOver` / `takeHandoff`, one use, taken when the screen gets focus); refresh storage links with `withFreshLinks` from `pick-refresh.ts`. "Make a video" in a picture's details opens Video Studio with it as the start frame. Core's cards show what they made (`MadeCard` in `ChatView.tsx`). `canvas-page.ts` is rebuilt from the website's connected canvas. Checked in the browser preview with a stand-in server, not on a real iPhone or with real makers.
 
-## Seven new models (2026-12-25, not in build 46)
+## Seven new models (2026-12-25, on at the server, not in build 46)
 - Same models and switches as the webapp (its `docs/seven-models-status.md`): `video-models.ts`, `model-gates.ts`, `scene-options.ts` are copies of the webapp's. `GET /api/video/config` says which are on (`setGates`); until then none is listed, so an app that has them is safe with a server that does not.
 - Nano Banana 3 extras (Upscale to 8K, Retouch mask, Layers, Layered SVG): `lib/nano3.ts` is a copy of the webapp's; `UpscalePanel` and `LayersPanel` in `tools/Panels.tsx`.
 - List models with `pickerModels()`. Sound that always comes with the clip is the speaker symbol only, no words (owner). Scenes tab of Audio Studio: `SceneConsole.tsx`, `SceneTake.tsx`.

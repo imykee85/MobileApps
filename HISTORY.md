@@ -1,7 +1,65 @@
 # Eclipse iOS app: full commit history
 
-Generated from `git log` on 2026-12-20. Newest first. Each line is the commit date, short hash and subject. Build numbers are in `eclipse/BUILD-NOTES.md`.
+Generated from `git log` on 2026-12-25. Newest first. Each line is the commit date, short hash and subject. Build numbers are in `eclipse/BUILD-NOTES.md`.
 
+- 2026-12-25 `c1d3fe9` Nano Banana 3 extras in the app: upscale to 8K, layers, layered SVG
+- 2026-12-25 `ea8141e` Seven new models in the app: video, Nano Banana 3, Scenes in Audio Studio (all off until switched on)
+- 2026-12-25 `e5daecc` Change Camera: preview at once, no red dot (after build 46)
+- 2026-12-25 `a810377` ShotMap: no old camera while the 3D one loads (after build 46)
+- 2026-12-25 `fa36677` Build notes: build 46
+- 2026-12-25 `70e74b7` Video editor lists clips by file name
+- 2026-12-25 `7daf77a` Second person on a phone never gets what the last one carried between screens
+- 2026-12-25 `01387ec` Bin lists pictures and videos by file name
+- 2026-12-25 `dfb878c` Motion graphics: no tint on the selected topic
+- 2026-12-25 `50a4cb0` Connect the studios, Core and Canvas in the app
+- 2026-12-25 `c1f6b1a` Canvas: text boxes always take typing; every node checked
+- 2026-12-25 `c9a674e` Edit picture not stretched, file names only, @names menu, glass under the words, Canvas pictures signed in
+- 2026-12-25 `c34f950` Tools: the 3D stage and picture areas have their original colour again
+- 2026-12-25 `5abd8b3` Tool panels: the app's cream background again, only the options stay white
+- 2026-12-25 `2c9c0a3` Build notes: build 45
+- 2026-12-25 `706d93b` Note: the haptic module compiles on a Mac
+- 2026-12-25 `c0b472e` Create menu: our own haptic tap that fires at once
+- 2026-12-25 `18fb38c` Audio Studio says why when the voices cannot be loaded
+- 2026-12-25 `bcb9965` Fix faults found in a check of every studio
+- 2026-12-25 `41fdc5f` Audio Studio leaves recording mode when a recording stops
+- 2026-12-25 `bf6bf8f` Hold on Create works like the phone's own haptic menus: slide to a studio and lift
+- 2026-12-25 `33c7313` Liquid glass on every bar of choices in the app
+- 2026-12-25 `f704b10` Dragging the glass from Create no longer opens the hold menu
+- 2026-12-25 `7873d26` Bottom tabs use Apple's own liquid glass bar on iOS 26 and later
+- 2026-12-25 `af72cdb` Import memory: white fill in the preview message box and the Eclipse tile
+- 2026-12-25 `99a12ca` No fill behind icon buttons and tiles; the import memory preview box is neutral
+- 2026-12-25 `74fa6ba` Agents and onboarding selections follow the accent colour
+- 2026-12-25 `d6c77d2` Remove the remaining beige fills (selected tab and row, disabled buttons, onboarding and sign-in)
+- 2026-12-25 `7ffac90` Light fills white instead of beige, selected tints follow the accent colour, Ingredients in dashboard text sizes
+- 2026-12-25 `90a4b31` Chips in a prompt box share one colour (Previs aspect ratio and model, Core model)
+- 2026-12-25 `8168a6f` Panels swipe down from anywhere; Back returns to the account panel; taller workspace panel; coin icon in the account panel, menu and Previs; a runaway request is stopped on the phone
+- 2026-12-25 `a8da983` Fix endless push registration: the announced device token is handed on and repeats are ignored
+- 2026-12-25 `c7661fd` Notes: build 44 started
+- 2026-12-25 `2ccc629` Clean-up after inspection: a busy panel comes back when it cannot close, Atlas can start a motion, in-page swipe only where there are panels, unused code removed
+- 2026-12-25 `5b90a75` Panels swipe down to close (app panels and the ones inside ShotMap and Canvas); full screens have their X on the left
+- 2026-12-25 `419a4a8` Manage subscription: Apple plans open Apple's settings, website plans show where they were bought and open that billing page in the app
+- 2026-12-25 `279a714` Manuals, a variations canvas and chat pictures open inside the app instead of the website
+- 2026-12-25 `98484a7` ShotMap in the app: Image to 3D opens the app's own Design Studio
+- 2026-12-25 `4c6d222` Library: short file name under each item instead of the prompt
+- 2026-12-25 `1a36245` Canvas in the app: every node one wider size for the bigger text; studio history arrows open Library
+- 2026-12-25 `512c062` Canvas in the app: text the same size as the dashboard
+- 2026-12-25 `c523b6d` ShotMap in the app: keyframe options stay reachable, Image to 3D in the text colour
+- 2026-12-25 `cc5c122` ShotMap in the app: no leftover gap in the Moves row
+- 2026-12-25 `df5211e` ShotMap in the app: duration box can be cleared and typed in, top rows stay on one line
+- 2026-12-25 `237124c` Sign-in card logo and light/dark button like the website's
+- 2026-12-25 `e23713a` Sign-in and create-account cards the same size as the website's
+- 2026-12-25 `4703dc4` Sign-in, sign-up and verification headings the same size as the website's
+- 2026-12-25 `20772b5` ShotMap in the app: text the same size as the dashboard
+- 2026-12-25 `fa70cfe` Security and clean-code audit of the app
+- 2026-12-24 `023f02e` Note: Previs writing is 1.5x its cost, priced on the server
+- 2026-12-24 `367b118` Previs 4 in the app: the card chip, three pictures and Film it, Carry on, readable storyboard plans, alerts that open the film
+- 2026-12-24 `1dcb800` Motion's own sound, lighter 3D models for viewing, Previs videos with sound
+- 2026-12-24 `b13a4af` Previs in the app: the webapp's Previs chat as a native screen, opened from ShotMap's start page
+- 2026-12-23 `a556849` Every save, download and export happens in the app: pictures and videos to Photos, other files to the Eclipse folder in Files
+- 2026-12-23 `e525119` ShotMap export on iPhone: hand the file to the share sheet instead of a browser download
+- 2026-12-22 `8b32a93` Relight and Change Camera: the app's own panel design is back; only the function changed
+- 2026-12-22 `6f4a1a5` Relight and Change Camera: the 3D preview opens every time, and both panels match the webapp
+- 2026-12-20 `d1018fa` Notes: full iOS app commit history (HISTORY.md) and link from CLAUDE.md
 - 2026-12-20 `ffdbed6` Notes: keep only iOS items in the app notes; add the verified earlier history
 - 2026-12-20 `d5b4c82` Notes: CLAUDE.md for the iOS app (rules, key files, open items, session log)
 - 2026-12-20 `68b9600` Upload + pop-up matches the webapp: Photo Library, Take Photo or Video, Choose Files in a rounded card with icons
