@@ -36,26 +36,8 @@ function Editor() {
   );
   return <CanvasView projectId={E.project} canvasId={E.canvas} meta={state.meta} doc={state.doc} onBack={back} />;
 }
-// Apple's text sizes: the page is drawn at 570 px for a 428 pt screen (x0.75), so the website's 10 to 14 px labels would show at 8 to 10 pt. Every text is scaled up once
-// (x1.3, never below 15 px = 11 pt, body text lands near 17 pt); inputs and menus follow. The size is kept on the element so it is only changed once.
+// Text sizes: the dashboard's (scripts/build-canvas.mjs raises the website's small ones); the few fixed ones below match.
 const st = document.createElement("style");
-st.textContent = `@font-face{font-family:"Inter";font-weight:100 900;font-style:normal;src:url(${interUrl}) format("woff2")}html,body,button,input,textarea,select{font-family:"Inter",-apple-system,system-ui,sans-serif!important}` + ".cv-wrap :has(> .cv-chip){flex-wrap:wrap!important;row-gap:6px}.cv-blank{width:min(340px,calc(100% - 32px))!important;max-width:calc(100% - 32px)!important;box-sizing:border-box!important;white-space:normal!important;overflow-wrap:anywhere}.cv-blank div{flex-wrap:wrap!important} .cv-chip{height:auto!important;min-height:36px;flex-shrink:0} .cv-chip.cv-sel select{min-height:34px} .cv-wrap *:not(textarea):not(.cv-disp-text):not(svg):not(svg *){white-space:normal!important;overflow-wrap:anywhere;max-width:100%}.cv-wrap button,.cv-wrap .cv-chip{white-space:nowrap!important}.cv-blank p{font-size:14px!important;line-height:1.45}.cv-blank b{font-size:17px!important}.cv-set b{font-size:14px!important}.cv-set small{font-size:13px!important;line-height:1.4} .cv-wrap [role=dialog] *:not(svg):not(svg *),[role=dialog] *:not(svg):not(svg *){white-space:normal!important;overflow-wrap:anywhere} .cv-wrap .cv-blank,.cv-wrap .cv-blank p,.cv-wrap .cv-blank b{white-space:normal!important;overflow-wrap:anywhere;max-width:100%} .cv-wrap textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .cv-wrap :is(span,b,p,label,small,em,h1,h2,h3,button,a):not(.cv-chip *):not(.cv-go *){text-overflow:ellipsis}";
+st.textContent = `@font-face{font-family:"Inter";font-weight:100 900;font-style:normal;src:url(${interUrl}) format("woff2")}html,body,button,input,textarea,select{font-family:"Inter",-apple-system,system-ui,sans-serif!important}` + ".cv-wrap :has(> .cv-chip){flex-wrap:wrap!important;row-gap:6px}.cv-blank{width:min(340px,calc(100% - 32px))!important;max-width:calc(100% - 32px)!important;box-sizing:border-box!important;white-space:normal!important;overflow-wrap:anywhere}.cv-blank div{flex-wrap:wrap!important} .cv-chip{height:auto!important;min-height:36px;flex-shrink:0} .cv-chip.cv-sel select{min-height:34px} .cv-wrap *:not(textarea):not(.cv-disp-text):not(svg):not(svg *){white-space:normal!important;overflow-wrap:anywhere;max-width:100%}.cv-wrap button,.cv-wrap .cv-chip{white-space:nowrap!important}.cv-blank p{font-size:14.65px!important;line-height:1.45}.cv-blank b{font-size:17.31px!important}.cv-wrap .cv-wrap .cv-chip,.cv-wrap .cv-wrap .cv-chip *,.cv-wrap .cv-chip.cv-chip *{white-space:nowrap!important;max-width:none!important}.cv-set b{font-size:15.98px!important}.cv-set small{font-size:14.65px!important;line-height:1.4} .cv-wrap [role=dialog] *:not(svg):not(svg *),[role=dialog] *:not(svg):not(svg *){white-space:normal!important;overflow-wrap:anywhere} .cv-wrap .cv-blank,.cv-wrap .cv-blank p,.cv-wrap .cv-blank b{white-space:normal!important;overflow-wrap:anywhere;max-width:100%} .cv-wrap textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .cv-wrap :is(span,b,p,label,small,em,h1,h2,h3,button,a):not(.cv-chip *):not(.cv-go *){text-overflow:ellipsis}";
 document.head.appendChild(st);
-const SKIP = "svg, svg *, .react-flow__minimap, .react-flow__attribution";
-function enlarge(root: ParentNode) {
-  const els = root instanceof Element ? [root, ...Array.from(root.querySelectorAll("*"))] : Array.from(root.querySelectorAll("*"));
-  // measure everything first, then change it, so a child that inherits its size is not scaled twice
-  const todo: [HTMLElement, number][] = [];
-  for (const el of els as HTMLElement[]) {
-    if (!el.style || el.dataset.ap || el.matches?.(SKIP)) continue;
-    const tag = el.tagName;
-    const direct = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "BUTTON" || Array.from(el.childNodes).some((n) => n.nodeType === 3 && (n.textContent ?? "").trim());
-    if (!direct) continue;
-    const fs = parseFloat(getComputedStyle(el).fontSize);
-    if (fs) todo.push([el, fs]);
-  }
-  for (const [el, fs] of todo) { el.dataset.ap = "1"; el.style.setProperty("font-size", `${Math.max(15, Math.round(fs * 1.3 * 10) / 10)}px`, "important"); }
-}
-// Text sizes are the website's own (no scaling here): the earlier x1.3 enlargement made the cards and settings overflow.
-
 createRoot(document.getElementById("root")!).render(<Editor />);
