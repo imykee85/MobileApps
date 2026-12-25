@@ -1,3 +1,4 @@
+import { tileName } from "@/lib/file-name";
 import { Image } from "expo-image";
 import { Clock, RotateCcw, Trash2, X } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
@@ -152,7 +153,7 @@ export function BinView({ query, projects, onChanged, initialSection, projectFil
                           : g.imageUrl ? <BinPic id={g.id} full={g.imageUrl} headers={headers} />
                           : <Text style={{ color: t.muted, fontSize: 13 }}>{g.status === "failed" ? "Failed render" : "No preview"}</Text>}
                       </View>
-                      <Text numberOfLines={1} style={{ color: t.fg, fontSize: 14, marginTop: 10, marginBottom: 4 }}>{g.prompt}</Text>
+                      <Text numberOfLines={1} style={{ color: t.fg, fontSize: 14, marginTop: 10, marginBottom: 4 }}>{tileName(g)}</Text>
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 6 }}><Clock size={13} color={t.muted2} /><Text style={{ color: t.muted2, fontSize: 13 }}>Deleted {g.deletedAt ? ago(g.deletedAt) : ""}</Text></View>
                       <Text numberOfLines={1} style={{ color: t.muted, fontSize: 13, marginTop: 4 }}>From {proj ? `${proj.name}${proj.deletedAt ? " (in bin)" : ""}` : "a project that no longer exists"}</Text>
                       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
