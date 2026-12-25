@@ -295,7 +295,7 @@ export function Benefits({ planId }: { planId: PlanId }) {
           <View key={b.label} style={{ flexDirection: "row", alignItems: "center", gap: 10, opacity: b.soon ? 0.7 : has ? 1 : 0.45 }}>
             {b.soon ? <Clock size={14} color={t.fg2} /> : has ? <Check size={15} color={t.fg2} /> : <Lock size={14} color={t.fg2} />}
             <Text style={{ color: t.fg2, fontSize: 14, lineHeight: 19, flexShrink: 1 }}>{b.labelAt?.[planId] ?? b.label}</Text>
-            {b.soon ? <Text style={{ color: "#ff7b7b", backgroundColor: "rgba(192,7,7,.16)", paddingVertical: 2, paddingHorizontal: 8, borderRadius: 999, overflow: "hidden", fontSize: 11, fontWeight: "600" }}>Soon</Text> : null}
+            {b.soon ? <Text style={{ color: t.accent, backgroundColor: `${t.accent}29`, paddingVertical: 2, paddingHorizontal: 8, borderRadius: 999, overflow: "hidden", fontSize: 11, fontWeight: "600" }}>Soon</Text> : null}
           </View>
         );
       })}

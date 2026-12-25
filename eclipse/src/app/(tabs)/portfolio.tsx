@@ -137,7 +137,7 @@ export default function Portfolio() {
       <Text style={{ color: t.muted, fontSize: 16, lineHeight: 24, marginTop: -4 }}>Pick your projects. The page builds itself from your finished media and lives at a link you can send anyone.</Text>
 
       <View style={card}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start", paddingVertical: 9, paddingHorizontal: 14, borderRadius: 999, backgroundColor: t.input }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start", paddingVertical: 9, paddingHorizontal: 14, borderRadius: 999, backgroundColor: t.input, borderWidth: t.edge, borderColor: t.line }}>
           <Radio size={14} color={t.muted} /><Text style={{ color: t.muted, fontSize: 13 }}>{published ? "Live" : "Draft · not published"}</Text>
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 46, paddingHorizontal: 16, borderWidth: 1, borderColor: t.line2, borderRadius: 999, backgroundColor: t.input }}>
@@ -224,7 +224,7 @@ export default function Portfolio() {
             ))}
           </View>
         </View>
-        <View style={{ minHeight: 360, padding: 18, backgroundColor: t.input, justifyContent: "center" }}>
+        <View style={{ minHeight: 360, padding: 18, backgroundColor: t.input, borderWidth: t.edge, borderColor: t.line, justifyContent: "center" }}>
           {chosen.length === 0 && !d.headline ? (
             <View style={{ alignItems: "center", gap: 8, paddingHorizontal: 12 }}>
               <Text style={{ color: t.fg, fontSize: 20, fontWeight: "600" }}>Your page appears here</Text>

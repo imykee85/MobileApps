@@ -5,12 +5,15 @@ import { API_URL, isServerUrl } from "@/lib/config";
 /** A value written into a page's <script>. Everything that could end the script or start a tag is escaped, so a person's own text can never run as code. */
 export const scriptJson = (value: unknown): string => JSON.stringify(value ?? null).replace(/[<>&\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
 
+// The app's light fills are white, not the website's beige.
+const LIGHT_FILLS = `html[data-app-theme="light"],html[data-app-theme="light"] .a-theme{--a-input:#fff!important;--a-hover:#fff!important}`;
+
 /** The source of a page made from a bundled script (src/generated). `data` is what the script reads as its own settings (scripts/web-boot.ts). */
 export function bundledPage(o: { js: string; css?: string; data?: { theme?: string; accent?: string } & Record<string, unknown>; /** the page's layout width; the phone's own when left out */ width?: number }) {
   const viewport = o.width ? `width=${o.width},user-scalable=no` : "width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no";
   const theme = o.data?.theme ? ` data-app-theme="${o.data.theme === "light" ? "light" : "dark"}" data-accent="${String(o.data.accent ?? "red").replace(/[^\w-]/g, "")}"` : "";
   return {
-    html: `<!doctype html><html${theme}><head><meta name="viewport" content="${viewport}"><style>${o.css ?? ""}</style></head><body><div id="root" class="a-theme"></div><script>window.__ECL=${scriptJson(o.data ?? {})}</script><script>${o.js}</script></body></html>`,
+    html: `<!doctype html><html${theme}><head><meta name="viewport" content="${viewport}"><style>${o.css ?? ""}${LIGHT_FILLS}</style></head><body><div id="root" class="a-theme"></div><script>window.__ECL=${scriptJson(o.data ?? {})}</script><script>${o.js}</script></body></html>`,
     baseUrl: API_URL,
   };
 }

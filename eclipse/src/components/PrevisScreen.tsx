@@ -322,7 +322,7 @@ function Chat({ projectId, openFilm, onUse, onBack, onBilling, atlasOn, setAtlas
                     const pic = shown(x), isOpen = !pic && plan === x.id, mine = pic ? undefined : film.refs[Math.min(n, film.refs.length - 1)]; // one that is not built opens its plan
                     return (
                     <Pressable key={x.id} accessibilityLabel={`Scene ${n + 1}: ${x.title}`} accessibilityState={pic ? undefined : { expanded: isOpen }} onPress={() => { if (!pic) { stay.current = true; setPlan(isOpen ? "" : x.id); return; } const y = clipAt.current[x.id]; if (y !== undefined) scroll.current?.scrollTo({ y: Math.max(0, y - 12), animated: true }); }} style={{ width: isOpen ? "100%" : card, gap: 5, padding: 8, borderRadius: 14, borderWidth: 1, borderColor: t.line, backgroundColor: t.card }}>
-                      <View style={{ width: "100%", aspectRatio: ratio, borderRadius: 8, overflow: "hidden", backgroundColor: t.input, alignItems: "center", justifyContent: "center" }}>
+                      <View style={{ width: "100%", aspectRatio: ratio, borderRadius: 8, overflow: "hidden", backgroundColor: t.input, borderWidth: t.edge, borderColor: t.line, alignItems: "center", justifyContent: "center" }}>
                         {pic && headers ? <Image source={{ uri: `${API_URL}${sceneFile(film.id, x.id, pic, 1)}`, headers }} cachePolicy="disk" contentFit="cover" style={{ width: "100%", height: "100%" }} />
                           : mine && headers ? <><Image source={picSource(mine)} cachePolicy="disk" contentFit="cover" style={{ width: "100%", height: "100%" }} /><View style={{ position: "absolute", left: 6, bottom: 6, paddingVertical: 2, paddingHorizontal: 7, borderRadius: 6, backgroundColor: "rgba(0,0,0,0.65)" }}><Text style={{ color: "#fff", fontSize: 13 }}>Your picture</Text></View></>
                           : pic || mine ? null : <Text style={{ color: t.muted, fontSize: 14, textAlign: "center", padding: 8 }}>The picture comes when it is built</Text>}
@@ -341,8 +341,8 @@ function Chat({ projectId, openFilm, onUse, onBack, onBilling, atlasOn, setAtlas
               <>
                 {l.pics?.length || l.clip || l.docs?.length ? (
                   <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                    {l.clip ? <View style={{ width: 64, height: 64, borderRadius: 12, backgroundColor: t.input, alignItems: "center", justifyContent: "center", padding: 4 }}><Film size={20} color={t.fg} /><Text numberOfLines={1} style={{ color: t.fg, fontSize: 11 }}>{l.clip}</Text></View> : null}
-                    {l.pics?.map((p) => <Pressable key={p.id} accessibilityLabel={`Open ${p.label}`} onPress={() => setViewing({ kind: "picture", uri: fileOf(p), headers, name: p.label })} style={{ width: 64, height: 64, borderRadius: 12, overflow: "hidden", backgroundColor: t.input }}><Image source={picSource(p)} contentFit="cover" style={{ width: "100%", height: "100%" }} /></Pressable>)}
+                    {l.clip ? <View style={{ width: 64, height: 64, borderRadius: 12, backgroundColor: t.input, borderWidth: t.edge, borderColor: t.line, alignItems: "center", justifyContent: "center", padding: 4 }}><Film size={20} color={t.fg} /><Text numberOfLines={1} style={{ color: t.fg, fontSize: 11 }}>{l.clip}</Text></View> : null}
+                    {l.pics?.map((p) => <Pressable key={p.id} accessibilityLabel={`Open ${p.label}`} onPress={() => setViewing({ kind: "picture", uri: fileOf(p), headers, name: p.label })} style={{ width: 64, height: 64, borderRadius: 12, overflow: "hidden", backgroundColor: t.input, borderWidth: t.edge, borderColor: t.line }}><Image source={picSource(p)} contentFit="cover" style={{ width: "100%", height: "100%" }} /></Pressable>)}
                     {l.docs?.map((n, k) => docTile(n, `${n}-${k}`))}
                   </View>
                 ) : null}

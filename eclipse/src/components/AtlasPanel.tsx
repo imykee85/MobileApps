@@ -53,7 +53,7 @@ function ProposalCard({ p, busy, onApply }: { p: Proposal; busy: boolean; onAppl
         <View style={{ gap: 4 }}>
           <Text style={{ color: t.muted2, fontSize: 11, fontWeight: "700", letterSpacing: 1 }}>PROMPT</Text>
           {p.before.trim() ? <Text style={{ color: t.muted, fontSize: 15, textDecorationLine: "line-through" }}>{p.before}</Text> : null}
-          <Text style={{ color: t.fg, fontSize: 15 }} selectable>{pieces.map((x, i) => <Text key={i} style={x.added && p.before.trim() ? { backgroundColor: "rgba(192,7,7,0.35)" } : undefined}>{x.text}</Text>)}</Text>
+          <Text style={{ color: t.fg, fontSize: 15 }} selectable>{pieces.map((x, i) => <Text key={i} style={x.added && p.before.trim() ? { backgroundColor: `${t.accent}3d` } : undefined}>{x.text}</Text>)}</Text>
         </View>
       ) : null}
       {p.settings.map((l) => (
@@ -277,7 +277,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
   const act = (id: string, icon: React.ReactNode, fn: () => void) => <Pressable key={id} accessibilityLabel={id} onPress={fn} hitSlop={6}>{icon}</Pressable>;
   // Pictures and videos in the chat: a picture shows its thumbnail (with sign-in); a video shows a play tile. Tapping opens it full size.
   const attachHeaders = useAuthHeaders();
-  const thumb = (a: Attach, size = 44) => <Pressable key={a.id} onPress={() => void openAttach(a)}>{a.kind === "video" ? <View style={{ width: size, height: size, borderRadius: 8, backgroundColor: t.input, alignItems: "center", justifyContent: "center" }}><Play size={Math.round(size / 3)} color={t.fg} /></View> : <Image source={{ uri: `${API_URL}/api/uploads/${a.id}/thumb`, headers: attachHeaders }} style={{ width: size, height: size, borderRadius: 8 }} contentFit="cover" />}</Pressable>;
+  const thumb = (a: Attach, size = 44) => <Pressable key={a.id} onPress={() => void openAttach(a)}>{a.kind === "video" ? <View style={{ width: size, height: size, borderRadius: 8, backgroundColor: t.input, borderWidth: t.edge, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><Play size={Math.round(size / 3)} color={t.fg} /></View> : <Image source={{ uri: `${API_URL}/api/uploads/${a.id}/thumb`, headers: attachHeaders }} style={{ width: size, height: size, borderRadius: 8 }} contentFit="cover" />}</Pressable>;
 
   return (
     <>

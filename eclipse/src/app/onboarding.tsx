@@ -83,17 +83,17 @@ export default function Onboarding() {
           <LogoMark size={52} />
           <View style={{ width: "100%", maxWidth: 520, padding: 28, borderRadius: 22, borderWidth: 1, borderColor: dark ? "rgba(255,255,255,.1)" : "rgba(0,0,0,.1)", backgroundColor: dark ? "#1a1a1a" : "#fff" }}>
             <Text style={{ color: t.muted, fontSize: 14, marginBottom: 12 }}>{`Step ${step + 1} of ${questions.length}`}</Text>
-            <View style={{ height: 6, borderRadius: 999, backgroundColor: dark ? "rgba(255,255,255,.08)" : "rgba(0,0,0,.08)", overflow: "hidden" }}><View style={{ height: "100%", width: `${((step + 1) / questions.length) * 100}%`, backgroundColor: "#c00707", borderRadius: 999 }} /></View>
+            <View style={{ height: 6, borderRadius: 999, backgroundColor: dark ? "rgba(255,255,255,.08)" : "rgba(0,0,0,.08)", overflow: "hidden" }}><View style={{ height: "100%", width: `${((step + 1) / questions.length) * 100}%`, backgroundColor: t.accent, borderRadius: 999 }} /></View>
             <Text style={{ color: t.fg, fontSize: 24, fontWeight: "700", letterSpacing: -0.5, lineHeight: 29, marginTop: 36, marginBottom: q.multi ? 8 : 28 }}>{q.title}</Text>
             {q.multi ? <Text style={{ color: t.muted, fontSize: 14, marginBottom: 22 }}>Select all that apply.</Text> : null}
             <View style={{ gap: 12 }}>
               {q.options.map((opt) => {
                 const on = picked.includes(opt);
                 return (
-                  <Pressable key={opt} onPress={() => setAnswers({ ...answers, [q.id]: q.multi ? (on ? picked.filter((o) => o !== opt) : [...picked, opt]) : opt })} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingVertical: 18, paddingHorizontal: 22, borderRadius: 999, borderWidth: 1, borderColor: on ? "#c00707" : dark ? "rgba(255,255,255,.18)" : "rgba(0,0,0,.18)", backgroundColor: on ? (dark ? "#1d0e0e" : "#fdecec") : dark ? "#111" : "#f1ede7" }}>
+                  <Pressable key={opt} onPress={() => setAnswers({ ...answers, [q.id]: q.multi ? (on ? picked.filter((o) => o !== opt) : [...picked, opt]) : opt })} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingVertical: 18, paddingHorizontal: 22, borderRadius: 999, borderWidth: 1, borderColor: on ? t.accent : dark ? "rgba(255,255,255,.18)" : "rgba(0,0,0,.18)", backgroundColor: on ? (dark ? "#1d0e0e" : "#fdecec") : dark ? "#111" : "#f1ede7" }}>
                     <Text style={{ color: t.fg, fontSize: 16, flexShrink: 1 }}>{opt}</Text>
-                    <View style={{ width: 26, height: 26, borderRadius: q.multi ? 8 : 13, borderWidth: 1.5, borderColor: on ? "#c00707" : dark ? "rgba(255,255,255,.4)" : "rgba(0,0,0,.4)", backgroundColor: on ? "#c00707" : "transparent", alignItems: "center", justifyContent: "center" }}>
-                      {on ? (q.multi ? <Text style={{ color: "#fff", fontSize: 15, fontWeight: "700", lineHeight: 18 }}>{"✓"}</Text> : <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: dark ? "#1d0e0e" : "#fdecec" }} />) : null}
+                    <View style={{ width: 26, height: 26, borderRadius: q.multi ? 8 : 13, borderWidth: 1.5, borderColor: on ? t.accent : dark ? "rgba(255,255,255,.4)" : "rgba(0,0,0,.4)", backgroundColor: on ? t.accent : "transparent", alignItems: "center", justifyContent: "center" }}>
+                      {on ? (q.multi ? <Text style={{ color: t.onAccent, fontSize: 15, fontWeight: "700", lineHeight: 18 }}>{"✓"}</Text> : <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: dark ? "#1d0e0e" : "#fdecec" }} />) : null}
                     </View>
                   </Pressable>
                 );
@@ -102,7 +102,7 @@ export default function Onboarding() {
             {error ? <Text style={{ color: dark ? "#ff6b6b" : "#c62828", fontSize: 14, marginTop: 18 }}>{error}</Text> : null}
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 32 }}>
               {step > 0 ? <Pressable disabled={busy} onPress={() => setStep(step - 1)} style={{ paddingVertical: 15, paddingHorizontal: 28, borderRadius: 999, borderWidth: 1, borderColor: dark ? "rgba(255,255,255,.25)" : "rgba(0,0,0,.25)", opacity: busy ? 0.5 : 1 }}><Text style={{ color: t.fg, fontSize: 16, fontWeight: "500" }}>Back</Text></Pressable> : <View />}
-              <Pressable disabled={!picked.length || busy} onPress={next} style={{ paddingVertical: 15, paddingHorizontal: 28, borderRadius: 999, backgroundColor: !picked.length || busy ? (dark ? "#3a3a3a" : "#dcd7cf") : "#c00707" }}><Text style={{ color: !picked.length || busy ? (dark ? "#8a857e" : "#7a756e") : "#fff", fontSize: 16, fontWeight: "500" }}>{busy ? "Saving…" : last ? "Finish" : "Continue"}</Text></Pressable>
+              <Pressable disabled={!picked.length || busy} onPress={next} style={{ paddingVertical: 15, paddingHorizontal: 28, borderRadius: 999, backgroundColor: !picked.length || busy ? (dark ? "#3a3a3a" : "#dcd7cf") : t.accent }}><Text style={{ color: !picked.length || busy ? (dark ? "#8a857e" : "#7a756e") : t.onAccent, fontSize: 16, fontWeight: "500" }}>{busy ? "Saving…" : last ? "Finish" : "Continue"}</Text></Pressable>
             </View>
           </View>
         </ScrollView>

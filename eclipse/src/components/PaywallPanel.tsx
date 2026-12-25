@@ -80,7 +80,7 @@ export function PaywallPanel() {
             return (
               <Pressable key={p.id} disabled={!!busy || !price} onPress={() => buyPack(p.id)} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 14, paddingHorizontal: 14, gap: 10 }}>
                 <Text style={{ color: t.fg, fontSize: 16 }}>{p.name}</Text>
-                {p.id === BEST_VALUE_PACK_ID ? <Text style={{ color: "#ff7b7b", backgroundColor: "rgba(192,7,7,.16)", paddingVertical: 2, paddingHorizontal: 8, borderRadius: 999, overflow: "hidden", fontSize: 12, fontWeight: "600" }}>Best value</Text> : null}
+                {p.id === BEST_VALUE_PACK_ID ? <Text style={{ color: t.accent, backgroundColor: `${t.accent}29`, paddingVertical: 2, paddingHorizontal: 8, borderRadius: 999, overflow: "hidden", fontSize: 12, fontWeight: "600" }}>Best value</Text> : null}
                 <Text style={{ marginLeft: "auto", color: t.fg2, fontSize: 16 }}>{busy === p.id ? "Working…" : price ?? "…"}</Text>
               </Pressable>
             );

@@ -24,13 +24,13 @@ export default function Ingredients() {
 
   return (
     <Page title="Ingredients">
-      <Text style={{ color: t.muted, fontSize: 17, lineHeight: 24, marginTop: -4 }}>The building blocks of your project. Set them once and reuse them in every generation so your content stays consistent.</Text>
+      <Text style={{ color: t.muted, fontSize: 15, lineHeight: 22, marginTop: -4 }}>The building blocks of your project. Set them once and reuse them in every generation so your content stays consistent.</Text>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
         <Pressable onPress={() => setDialog("character")} style={{ minHeight: 46, borderRadius: 999, backgroundColor: t.accent, paddingHorizontal: 24, flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <Plus size={17} color={t.onAccent} /><Text style={{ color: t.onAccent, fontSize: 17, fontWeight: "500" }}>Add ingredient</Text>
+          <Plus size={17} color={t.onAccent} /><Text style={{ color: t.onAccent, fontSize: 14, fontWeight: "500" }}>Add ingredient</Text>
         </Pressable>
         <Pressable onPress={() => router.navigate("/image")} style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 10, paddingHorizontal: 22, borderWidth: 1, borderColor: t.line2, borderRadius: 999 }}>
-        <Text style={{ color: t.fg, fontSize: 17, fontWeight: "500" }}>Continue to Create</Text><ArrowRight size={17} color={t.fg} />
+        <Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>Continue to Create</Text><ArrowRight size={17} color={t.fg} />
       </Pressable>
       </View>
       <View style={{ gap: 18, marginTop: 12 }}>
@@ -39,8 +39,8 @@ export default function Ingredients() {
           return (
             <Pressable key={k.id} onPress={() => setDialog(k.id)} style={{ alignItems: "center", gap: 8, minHeight: 250, paddingTop: 28, paddingHorizontal: 20, paddingBottom: 24, borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.card }}>
               <View style={{ width: 44, height: 44, borderRadius: 14, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input, alignItems: "center", justifyContent: "center", marginBottom: 8 }}><I size={20} color={t.fg} /></View>
-              <Text style={{ color: t.fg, fontSize: 22, fontWeight: "700", letterSpacing: -0.4 }}>{k.title}</Text>
-              <Text style={{ color: t.muted, fontSize: 17, lineHeight: 24, textAlign: "center", maxWidth: 240 }}>{k.line}</Text>
+              <Text style={{ color: t.fg, fontSize: 18, fontWeight: "600" }}>{k.title}</Text>
+              <Text style={{ color: t.muted, fontSize: 15, lineHeight: 22, textAlign: "center", maxWidth: 240 }}>{k.line}</Text>
             </Pressable>
           );
         })}

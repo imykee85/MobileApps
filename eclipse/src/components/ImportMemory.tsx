@@ -104,7 +104,7 @@ export function ImportMemory({ open, onClose, onImported }: { open: boolean; onC
                         <Text style={{ flex: 1, color: t.fg, fontSize: 15, fontWeight: "600" }}>Copy and paste the prompt in {source.name}</Text>
                         <Pressable onPress={() => void copy()} style={{ flexDirection: "row", alignItems: "center", gap: 5, minHeight: 44, paddingHorizontal: 10 }}>{copied ? <Check size={14} color={t.fg} /> : <Copy size={14} color={t.fg} />}<Text style={{ color: t.fg, fontSize: 14 }}>{copied ? "Copied" : "Copy"}</Text></Pressable>
                       </View>
-                      <View style={{ borderRadius: 12, padding: 10, backgroundColor: t.input }}><Text style={{ color: t.muted, fontSize: 13, lineHeight: 19 }}>{PROMPT}</Text></View>
+                      <View style={{ borderRadius: 12, padding: 10, backgroundColor: t.input, borderWidth: t.edge, borderColor: t.line }}><Text style={{ color: t.muted, fontSize: 13, lineHeight: 19 }}>{PROMPT}</Text></View>
                       {source.url ? <Pressable onPress={() => { void copy(); void Linking.openURL(source.url!); }} style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44 }}><Text style={{ color: t.accent, fontSize: 15, fontWeight: "600" }}>Open {source.name}</Text><ExternalLink size={13} color={t.accent} /></Pressable> : null}
                     </View>
                   ) : null}

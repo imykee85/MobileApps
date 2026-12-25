@@ -13,7 +13,7 @@ import { useTheme } from "@/theme";
 export function Chip({ label, icon, active, onPress, disabled, right, style }: { label?: string; icon?: ReactNode; active?: boolean; onPress?: () => void; disabled?: boolean; right?: ReactNode; style?: StyleProp<ViewStyle> }) {
   const t = useTheme();
   return (
-    <Pressable onPress={onPress} disabled={disabled || !onPress} style={[s.chip, { borderColor: active ? t.accent : t.line2, backgroundColor: active ? "rgba(192,7,7,0.14)" : "transparent" }, disabled && { opacity: 0.45 }, style]}>
+    <Pressable onPress={onPress} disabled={disabled || !onPress} style={[s.chip, { borderColor: active ? t.accent : t.line2, backgroundColor: active ? `${t.accent}1f` : "transparent" }, disabled && { opacity: 0.45 }, style]}>
       {icon}
       {label ? <Text style={[s.chipText, { color: active ? t.fg : t.fg2 }]} numberOfLines={1}>{label}</Text> : null}
       {right}

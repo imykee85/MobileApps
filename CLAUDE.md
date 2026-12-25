@@ -69,3 +69,4 @@ Expo SDK 58 / React Native app for Eclipse (the webapp is `imykee85/CosmosLabs-E
 - Every API call goes through `src/lib/api.tsx`, which holds back a runaway (`call-guard.ts`). Do not call `fetch` for our own API around it.
 - Panels close by a downward drag anywhere (`SwipeArea` / `SwipeScroll` inside `SwipeRoot`, gesture handler). Any new slide-up panel uses them.
 - Pages opened from the account panel return to it (`src/lib/panel-return.ts`).
+- Light mode has no beige fills: `input` and `hover` are white, and a white fill with no outline of its own takes `borderWidth: t.edge, borderColor: t.line`. Never hard-code red for a selected state: tint `t.accent`. Chips in one prompt box share one fill. Text sizes follow the dashboard (body 15, buttons 14, card titles 18).

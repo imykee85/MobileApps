@@ -59,7 +59,7 @@ export default function Motion() {
   }, [items, shown]);
   if (below("growth")) return <PremiumLock title="Motion graphics" />;
   const chip = (label: string, on: boolean, onPress: () => void, count?: number) => (
-    <Pressable key={label} onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 9, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: on ? t.accent : t.line2, backgroundColor: on ? "rgba(192,7,7,0.14)" : "transparent" }}>
+    <Pressable key={label} onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 9, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: on ? t.accent : t.line2, backgroundColor: on ? `${t.accent}1f` : "transparent" }}>
       <Text style={{ color: on ? t.fg : t.muted, fontSize: 14, fontWeight: "500" }}>{label}</Text>
       {count != null ? <Text style={{ color: t.muted2, fontSize: 12 }}>{count}</Text> : null}
     </Pressable>

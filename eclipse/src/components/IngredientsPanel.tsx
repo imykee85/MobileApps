@@ -43,7 +43,7 @@ export function IngredientsPanel({ role = "all", empty, openWith, onOpened, side
     <View style={{ gap: 16 }}>
       {replaceAdd !== undefined ? replaceAdd : (
         <Pressable onPress={() => setDialog("character")} style={{ alignSelf: "flex-start", minHeight: 46, borderRadius: 999, backgroundColor: t.accent, paddingHorizontal: 24, flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <Plus size={17} color={t.onAccent} /><Text style={{ color: t.onAccent, fontSize: 17, fontWeight: "500" }}>Add ingredient</Text>
+          <Plus size={17} color={t.onAccent} /><Text style={{ color: t.onAccent, fontSize: 14, fontWeight: "500" }}>Add ingredient</Text>
         </Pressable>
       )}
       {msg ? <Text style={{ color: t.danger, fontSize: 15 }}>{msg}</Text> : null}
@@ -55,15 +55,15 @@ export function IngredientsPanel({ role = "all", empty, openWith, onOpened, side
               <Pressable accessibilityLabel={`Delete ${u.name}`} onPress={() => remove(u)} style={{ position: "absolute", top: 6, right: 6, width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(0,0,0,.62)", alignItems: "center", justifyContent: "center" }}>
                 <Trash2 size={18} color="#fff" />
               </Pressable>
-              <Text style={{ color: t.fg, fontSize: 17, fontWeight: "600" }} numberOfLines={1}>{u.name}</Text>
+              <Text style={{ color: t.fg, fontSize: 15, fontWeight: "600" }} numberOfLines={1}>{u.name}</Text>
               <Text style={{ color: t.muted, fontSize: 13, lineHeight: 18 }} numberOfLines={2}>{[LABEL[u.kind as IngKind] ?? "Ingredient", u.width && u.height ? `${u.width}×${u.height}` : null, u.sizeBytes ? size(u.sizeBytes) : null].filter(Boolean).join(" · ")}</Text>
             </View>
           ))}
         </View>
       ) : (
         <View style={{ alignItems: "center", gap: 10, marginTop: 8 }}>
-          <Text style={{ color: t.fg, fontSize: 22, fontWeight: "700", textAlign: "center" }}>{empty.title}</Text>
-          <Text style={{ color: t.muted, fontSize: 17, lineHeight: 24, textAlign: "center" }}>{empty.copy}</Text>
+          <Text style={{ color: t.fg, fontSize: 18, fontWeight: "600", textAlign: "center" }}>{empty.title}</Text>
+          <Text style={{ color: t.muted, fontSize: 15, lineHeight: 22, textAlign: "center" }}>{empty.copy}</Text>
         </View>
       )}
       <IngredientDialog open={!!dialog} initial={dialog ?? "character"} onClose={() => setDialog(null)} onDone={() => load()} />

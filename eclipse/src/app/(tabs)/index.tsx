@@ -28,7 +28,7 @@ function H2({ children }: { children: ReactNode }) { const t = useTheme(); retur
 function Sub({ children }: { children: ReactNode }) { const t = useTheme(); return <Text style={{ color: t.muted, fontSize: 15, marginTop: 8 }}>{children}</Text>; }
 function Pill({ label, onPress, mt }: { label: string; onPress?: () => void; mt?: boolean }) {
   const t = useTheme();
-  return <Pressable onPress={onPress} style={{ alignSelf: "flex-start", height: 42, borderRadius: 999, paddingHorizontal: 20, justifyContent: "center", backgroundColor: t.input, marginTop: mt ? 16 : 0 }}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{label}</Text></Pressable>;
+  return <Pressable onPress={onPress} style={{ alignSelf: "flex-start", height: 42, borderRadius: 999, paddingHorizontal: 20, justifyContent: "center", backgroundColor: t.input, borderWidth: t.edge, borderColor: t.line, marginTop: mt ? 16 : 0 }}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{label}</Text></Pressable>;
 }
 const K = () => vw() / 570;
 const Row2 = ({ children, gap }: { children: ReactNode; gap: number }) => <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -sidePad(), marginTop: 20 }} contentContainerStyle={{ gap, paddingHorizontal: sidePad(), paddingBottom: 6 }}>{children}</ScrollView>;
@@ -255,7 +255,7 @@ export default function Dashboard() {
             <Pressable key={n} onPress={() => router.push({ pathname: "/collection", params: { slug: n.toLowerCase() } })} style={{ width: 330 * K(), padding: 24, borderRadius: 20, backgroundColor: t.card, borderWidth: 1, borderColor: t.line }}>
               <Text style={{ color: t.fg, fontSize: 20, fontWeight: "500" }}>{n}</Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 18, marginTop: 22 }}>
-                {Array.from({ length: 9 }, (_, i) => <Image key={i} source={{ uri: site(`/dashboard/look-${n.toLowerCase()}-${i + 1}.jpg`) }} style={{ width: (330 * K() - 48 - 2 - 36) / 3, height: (330 * K() - 48 - 2 - 36) / 3, borderRadius: 16, backgroundColor: t.input }} contentFit="cover" />)}
+                {Array.from({ length: 9 }, (_, i) => <Image key={i} source={{ uri: site(`/dashboard/look-${n.toLowerCase()}-${i + 1}.jpg`) }} style={{ width: (330 * K() - 48 - 2 - 36) / 3, height: (330 * K() - 48 - 2 - 36) / 3, borderRadius: 16, backgroundColor: t.input, borderWidth: t.edge, borderColor: t.line }} contentFit="cover" />)}
               </View>
               <Crown size={18} color="#e8b923" fill="#f4c430" style={{ position: "absolute", top: 14, right: 14 }} />
             </Pressable>

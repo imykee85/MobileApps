@@ -116,8 +116,8 @@ function AttTiles({ items }: { items: Att[] }) {
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, justifyContent: "flex-end" }}>
       {items.map((a, i) => a.type === "video"
-        ? <Pressable key={`${a.id}-${i}`} accessibilityLabel={`Open ${a.label}`} onPress={() => open(a)} style={{ width: 64, height: 64, borderRadius: 10, backgroundColor: t.input, alignItems: "center", justifyContent: "center", padding: 4 }}><Film size={20} color={t.fg} /><Text numberOfLines={1} style={{ color: t.fg, fontSize: 11 }}>{a.label}</Text></Pressable>
-        : <Pressable key={`${a.id}-${i}`} accessibilityLabel={`Open ${a.label}`} onPress={() => open(a)} style={{ width: 64, height: 64, borderRadius: 10, overflow: "hidden", backgroundColor: t.input }}>
+        ? <Pressable key={`${a.id}-${i}`} accessibilityLabel={`Open ${a.label}`} onPress={() => open(a)} style={{ width: 64, height: 64, borderRadius: 10, backgroundColor: t.input, borderWidth: t.edge, borderColor: t.line, alignItems: "center", justifyContent: "center", padding: 4 }}><Film size={20} color={t.fg} /><Text numberOfLines={1} style={{ color: t.fg, fontSize: 11 }}>{a.label}</Text></Pressable>
+        : <Pressable key={`${a.id}-${i}`} accessibilityLabel={`Open ${a.label}`} onPress={() => open(a)} style={{ width: 64, height: 64, borderRadius: 10, overflow: "hidden", backgroundColor: t.input, borderWidth: t.edge, borderColor: t.line }}>
           <Image source={{ uri: `${API_URL}/api/${a.type === "render" ? "generations" : "uploads"}/${a.id}/thumb`, headers: headers ?? undefined }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
         </Pressable>)}
       <AttachmentViewer item={viewing} onClose={() => setViewing(null)} />

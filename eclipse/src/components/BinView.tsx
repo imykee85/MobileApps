@@ -150,7 +150,7 @@ export function BinView({ query, projects, onChanged, initialSection, projectFil
                   const ratio = r[0] && r[1] ? r[0] / r[1] : 1;
                   return (
                     <View key={g.id} style={{ width: cardW, padding: 10, borderWidth: 1, borderColor: t.line2, borderRadius: 22, backgroundColor: t.card }}>
-                      <View style={{ width: cardW - 22, height: Math.min(320, (cardW - 22) / Math.max(ratio, 0.6)), borderRadius: 14, overflow: "hidden", backgroundColor: t.input, alignItems: "center", justifyContent: "center" }}>
+                      <View style={{ width: cardW - 22, height: Math.min(320, (cardW - 22) / Math.max(ratio, 0.6)), borderRadius: 14, overflow: "hidden", backgroundColor: t.input, borderWidth: t.edge, borderColor: t.line, alignItems: "center", justifyContent: "center" }}>
                         {g.imageUrl && g.kind === "video" ? <LoopClip src={g.imageUrl} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
                           : g.imageUrl ? <BinPic id={g.id} full={g.imageUrl} headers={headers} />
                           : <Text style={{ color: t.muted, fontSize: 13 }}>{g.status === "failed" ? "Failed render" : "No preview"}</Text>}

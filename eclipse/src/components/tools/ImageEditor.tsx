@@ -238,7 +238,7 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
     <Pressable key={label} accessibilityLabel={label} disabled={opts?.off} onPress={fn} style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: opts?.on ? t.accent : t.line, alignItems: "center", justifyContent: "center", opacity: opts?.off ? 0.35 : 1 }}>{el}</Pressable>
   );
   const seg = (items: { id: string; label: string; icon?: React.ReactNode }[], isOn: (id: string) => boolean, fn: (id: string) => void, full?: boolean) => (
-    <View style={{ flexDirection: "row", backgroundColor: t.input, borderRadius: 999, padding: 3, ...(full ? {} : { alignSelf: "flex-start" }) }}>
+    <View style={{ flexDirection: "row", backgroundColor: t.input, borderWidth: t.edge, borderColor: t.line, borderRadius: 999, padding: 3, ...(full ? {} : { alignSelf: "flex-start" }) }}>
       {items.map((it) => (
         <Pressable key={it.id} onPress={() => fn(it.id)} style={{ flex: full ? 1 : undefined, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: isOn(it.id) ? t.fg : "transparent" }}>
           {it.icon}<Text style={{ color: isOn(it.id) ? t.bg : t.fg, fontSize: 14 }}>{it.label}</Text>
@@ -271,7 +271,7 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
 
             {seg([{ id: "edit", label: EDIT_NAME, icon: <Pencil size={15} color={mode === "edit" ? t.bg : t.fg} /> }, { id: "retouch", label: RETOUCH_NAME, icon: <Bandage size={15} color={mode === "retouch" ? t.bg : t.fg} /> }], (id) => mode === id, (id) => setMode(id as Mode), true)}
 
-            <View style={{ alignSelf: "center", width: "100%", maxWidth: 300 * Math.max(0.6, Math.min(1.4, ratio)), aspectRatio: ratio, borderRadius: 16, overflow: "hidden", backgroundColor: t.input }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width || 300, h: e.nativeEvent.layout.height || 300 })} {...responder.panHandlers}>
+            <View style={{ alignSelf: "center", width: "100%", maxWidth: 300 * Math.max(0.6, Math.min(1.4, ratio)), aspectRatio: ratio, borderRadius: 16, overflow: "hidden", backgroundColor: t.input, borderWidth: t.edge, borderColor: t.line }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width || 300, h: e.nativeEvent.layout.height || 300 })} {...responder.panHandlers}>
               <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: W, height: H, transform: [{ translateX: pan.x }, { translateY: pan.y }, { scale: z }] }}>
                 {stageUri ? <Image source={{ uri: stageUri }} style={{ width: W, height: H }} contentFit="fill" onLoad={(e) => { const w = e.source?.width, h = e.source?.height; if (w && h) setLoadedRatio({ id: cur.id, r: w / h }); }} /> : null}
                 {overUri ? <Image source={{ uri: overUri }} style={{ position: "absolute", left: 0, top: 0, width: W, height: H }} contentFit="fill" /> : null}

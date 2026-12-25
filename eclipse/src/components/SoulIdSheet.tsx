@@ -65,7 +65,7 @@ export function SoulIdSheet({ open, version, selected, strength, onPick, onStren
           {items !== null ? (
             <View style={{ gap: 8 }}>
               <Pressable accessibilityRole="menuitem" onPress={() => { onPick(null); onClose(); }} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
-                <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.input }} />
+                <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.input, borderWidth: t.edge, borderColor: t.line }} />
                 <Text style={{ flex: 1, color: t.fg, fontSize: 17, fontWeight: "600" }}>None</Text>
                 {!selected ? <Check size={18} color={t.fg} /> : null}
               </Pressable>
@@ -74,7 +74,7 @@ export function SoulIdSheet({ open, version, selected, strength, onPick, onStren
                 return (
                   <View key={i.id} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                     <Pressable accessibilityRole="menuitem" disabled={!done} onPress={() => { onPick(i.id, i.name); onClose(); }} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: selected === i.id ? t.accent : t.line2, backgroundColor: t.card, opacity: done ? 1 : 0.6 }}>
-                      {i.thumb ? <Tile size={40} thumb={i.thumb} uri={null} /> : <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.input }} />}
+                      {i.thumb ? <Tile size={40} thumb={i.thumb} uri={null} /> : <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.input, borderWidth: t.edge, borderColor: t.line }} />}
                       <View style={{ flex: 1 }}>
                         <Text style={{ color: t.fg, fontSize: 17, fontWeight: "600" }} numberOfLines={1}>{i.name}</Text>
                         <Text style={{ color: t.muted, fontSize: 13 }}>{done ? `${i.imageCount} pictures` : i.status === "pending" ? "Training…" : i.error ?? "Training failed"}</Text>

@@ -41,7 +41,7 @@ function Pills({ items, value, onChange }: { items: readonly (readonly [string, 
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
       {items.map(([id, label]) => (
-        <Pressable key={id} onPress={() => onChange(id)} style={{ paddingVertical: 9, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: value === id ? t.accent : t.line2, backgroundColor: value === id ? "rgba(192,7,7,0.14)" : "transparent" }}>
+        <Pressable key={id} onPress={() => onChange(id)} style={{ paddingVertical: 9, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: value === id ? t.accent : t.line2, backgroundColor: value === id ? `${t.accent}1f` : "transparent" }}>
           <Text style={{ color: value === id ? t.fg : t.muted, fontSize: 14, fontWeight: "500" }}>{label}</Text>
         </Pressable>
       ))}

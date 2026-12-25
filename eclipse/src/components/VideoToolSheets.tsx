@@ -20,7 +20,7 @@ import { useTheme } from "@/theme";
 function Pill({ label, on, onPress, select }: { label: string; on?: boolean; onPress?: () => void; select?: boolean }) {
   const t = useTheme();
   return (
-    <Pressable onPress={onPress} style={{ minHeight: 44, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, borderWidth: 1, borderColor: on ? t.accent : t.line2, backgroundColor: on ? "rgba(192,7,7,0.14)" : "transparent" }}>
+    <Pressable onPress={onPress} style={{ minHeight: 44, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, borderWidth: 1, borderColor: on ? t.accent : t.line2, backgroundColor: on ? `${t.accent}1f` : "transparent" }}>
       <Text style={{ color: on ? t.fg : t.fg2, fontSize: 15, fontWeight: "500" }}>{label}</Text>{select ? <ChevronDown size={14} color={t.muted} /> : null}
     </Pressable>
   );
