@@ -1,13 +1,12 @@
 import * as SecureStore from "expo-secure-store";
-import { cloneElement, useEffect, useRef, useState, type ReactElement } from "react";
-import { CreateMenu } from "@/components/CreateMenu";
+import { cloneElement, useEffect, useState, type ReactElement } from "react";
+import { finger, hold, holdTouches } from "@/components/CreateMenu";
 import { nativeTabBar } from "@/components/NativeTabBar";
 import { menuGroups } from "@/components/Shell";
 import { ConnectMark } from "@/components/NavIcons";
-import * as Haptics from "expo-haptics";
 import { Tabs, usePathname, useRouter } from "expo-router";
 import { Home, Library, Network, Plus } from "lucide-react-native";
-import { AccessibilityInfo, Animated, Platform, Pressable, View } from "react-native";
+import { AccessibilityInfo, Animated, Platform, Pressable, View, type GestureResponderEvent } from "react-native";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import { Text } from "@/components/AppText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -33,10 +32,6 @@ function Bar() {
   const kb = useKeyboard();
   const slot = useCreateSlot(path);
   const [w, setW] = useState(0);
-  const [holdMenu, setHoldMenu] = useState(false);
-  // Press and hold on the Create tab: a timer of our own (not the platform long press), so the menu opens and buzzes after about half a second.
-  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const holdFired = useRef(false);
   const [x] = useState(() => new Animated.Value(0));
   // The glass pill stretches a little while it travels and settles back, so it reads as one liquid piece rather than a sliding box.
   const [stretch] = useState(() => new Animated.Value(0));
@@ -72,8 +67,8 @@ function Bar() {
             const sl = g.name === "create" && slot && path !== "/create" ? menuGroups("").flatMap((x) => x.items).find((i) => i.href === slot) : null;
             const label = sl ? sl.label : g.label;
             return (
-              <Pressable key={g.name} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} onPressIn={g.name === "create" ? () => { holdFired.current = false; if (holdTimer.current) clearTimeout(holdTimer.current); holdTimer.current = setTimeout(() => { holdFired.current = true; void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); setHoldMenu(true); }, 450); } : undefined} onPressOut={g.name === "create" ? () => { if (holdTimer.current) clearTimeout(holdTimer.current); } : undefined} onPress={() => {
-                if (g.name === "create" && holdFired.current) { holdFired.current = false; return; }
+              <Pressable key={g.name} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} {...(g.name === "create" ? { onTouchStart: (e: GestureResponderEvent) => hold.down(...finger(e)), ...holdTouches } : null)} onPress={() => {
+                if (g.name === "create" && hold.spent()) return;
                 router.navigate(g.name === "create" && slot ? (slot as never) : g.href);
               }} style={{ flex: 1, alignItems: "center", gap: 3, paddingVertical: 9 }}>
                 {sl ? cloneElement(sl.icon as ReactElement<{ color?: string }>, { color: on ? t.fg : t.muted }) : g.name === "core" ? <ConnectMark size={24} color={on ? t.fg : t.muted} /> : <I size={24} color={on ? t.fg : t.muted} />}
@@ -83,7 +78,6 @@ function Bar() {
           })}
         </View>
       </GlassView>
-      <CreateMenu open={holdMenu} onClose={() => setHoldMenu(false)} />
     </View>
   );
 }

@@ -7,6 +7,7 @@ import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, us
 import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { AlertHost } from "@/components/AppAlert";
+import { CreateMenu } from "@/components/CreateMenu";
 import { NativeTabBar, nativeTabBar } from "@/components/NativeTabBar";
 import { ResumeRoute } from "@/components/ResumeRoute";
 import { warmWhyEclipse } from "@/components/WhyEclipse";
@@ -39,8 +40,8 @@ function Routes() {
   );
 }
 
-/** The phone's own tab bar, over the screens of a signed-in person. */
-function PhoneTabBar() { const { isSignedIn } = useAuth(); return nativeTabBar && isSignedIn ? <NativeTabBar /> : null; }
+/** The phone's own tab bar and the Create menu, over the screens of a signed-in person. */
+function PhoneTabBar() { const { isSignedIn } = useAuth(); return isSignedIn ? <>{nativeTabBar ? <NativeTabBar /> : null}<CreateMenu /></> : null; }
 
 function Bar() { const t = useTheme(); return <StatusBar style={t.mode === "dark" ? "light" : "dark"} />; }
 

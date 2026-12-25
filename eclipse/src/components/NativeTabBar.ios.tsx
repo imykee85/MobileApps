@@ -1,11 +1,10 @@
 import { isLiquidGlassAvailable } from "expo-glass-effect";
-import * as Haptics from "expo-haptics";
 import { usePathname, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { View, type ImageSourcePropType } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Tabs } from "react-native-screens";
-import { CreateMenu } from "@/components/CreateMenu";
+import { hold, holdTouches } from "@/components/CreateMenu";
 import { menuGroups } from "@/components/Shell";
 import { useKeyboard } from "@/components/ScaleView";
 import { barHidden, litTab, NATIVE_BAR, NATIVE_LIFT, TABS, tabOf, useCreateSlot, type TabName } from "@/lib/tab-bar";
@@ -31,7 +30,6 @@ export function NativeTabBar() {
   const insets = useSafeAreaInsets();
   const kb = useKeyboard();
   const slot = useCreateSlot(path);
-  const [menu, setMenu] = useState(false);
   const open = tabOf(path);
   const [last, setLast] = useState<TabName>(open ?? "index");
   if (open && open !== last) setLast(open);
@@ -46,16 +44,14 @@ export function NativeTabBar() {
     return () => clearTimeout(id);
   }, [tapped]);
 
-  const hold = useRef<{ timer: ReturnType<typeof setTimeout> | null; x: number; from: number; fired: boolean }>({ timer: null, x: 0, from: 0, fired: false });
-  const letGo = () => { if (hold.current.timer) clearTimeout(hold.current.timer); hold.current.timer = null; };
-  useEffect(() => letGo, []);
+  const wide = useRef(0);
 
   const hidden = kb > 0 || !open || barHidden(path);
   const studio = slot && path !== "/create" ? menuGroups("").flatMap((g) => g.items).find((i) => i.href === slot) : undefined;
 
   // Only a person's own tap opens anything. The bar also reports the moves the app asked for; those are left alone, so the two can never call each other in turn.
   const chosen = (name: TabName, repeated: boolean) => {
-    if (name === "create" && hold.current.fired) { hold.current.fired = false; if (!repeated) setUndo((n) => n + 1); return; }
+    if (hold.spent()) { if (!repeated) setUndo((n) => n + 1); return; } // this finger opened the Create menu: wherever it lifts, it is not a tap on a tab
     const tab = TABS.find((g) => g.name === name);
     if (!tab) return;
     if (!repeated) setTapped(name);
@@ -67,16 +63,12 @@ export function NativeTabBar() {
       <View
         pointerEvents={hidden ? "none" : "auto"}
         style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: NATIVE_BAR + NATIVE_LIFT + insets.bottom }}
-        onLayout={(e) => { hold.current.x = e.nativeEvent.layout.width; }}
+        onLayout={(e) => { wide.current = e.nativeEvent.layout.width; }}
         onTouchStart={(e) => {
-          const at = e.nativeEvent.pageX / (hold.current.x || 1);
-          letGo(); hold.current.fired = false; hold.current.from = e.nativeEvent.pageX;
-          if (at < 0.25 || at >= 0.5) return;
-          hold.current.timer = setTimeout(() => { hold.current.fired = true; void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); setMenu(true); }, 450);
+          const at = e.nativeEvent.pageX / (wide.current || 1);
+          if (at >= 0.25 && at < 0.5) hold.down(e.nativeEvent.pageX, e.nativeEvent.pageY); else hold.clear();
         }}
-        onTouchMove={(e) => { if (Math.abs(e.nativeEvent.pageX - hold.current.from) > 8) letGo(); }} // dragging the glass along the bar is not a hold
-        onTouchEnd={letGo}
-        onTouchCancel={letGo}
+        {...holdTouches}
       >
         <Tabs.Host
           navStateRequest={{ selectedScreenKey: litTab(tapped, open, last), baseProvenance: undo }}
@@ -98,7 +90,6 @@ export function NativeTabBar() {
           })}
         </Tabs.Host>
       </View>
-      <CreateMenu open={menu} onClose={() => { setMenu(false); hold.current.fired = false; }} />
     </>
   );
 }
