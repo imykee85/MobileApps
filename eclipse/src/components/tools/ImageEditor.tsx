@@ -1,3 +1,4 @@
+import { Grab, useSwipeDown } from "@/components/SwipeDown";
 import { save } from "@/lib/save";
 import { useDraftText } from "@/lib/draft";
 import { File as KeepFile, Paths } from "expo-file-system";
@@ -5,7 +6,7 @@ import { freshRenderLink } from "@/lib/pick-refresh";
 import * as ImageManipulator from "expo-image-manipulator";
 import { Bandage, Brush, Check, ChevronDown, Columns2, Download, Hand, History, Lasso, Paperclip, Pencil, Redo2, Trash2, Undo2, X, ZoomIn, ZoomOut } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Modal, PanResponder, Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, Animated, Modal, PanResponder, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { Image } from "expo-image";
 import Svg, { Circle, Polygon, Polyline } from "react-native-svg";
@@ -84,6 +85,7 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
   const [keeping, setKeeping] = useState(false);
   const [steps, setSteps] = useState<Step[]>(seed?.steps ?? []);
   const [showHistory, setShowHistory] = useState(false);
+  const swipe = useSwipeDown(onClose, undefined, open);
   const [compare, setCompare] = useState(false);
   const [z, setZ] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -249,8 +251,9 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       <ScaleView>
         <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.55)" }} onPress={onClose} />
-        <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "94%", backgroundColor: t.card, borderTopLeftRadius: 22, borderTopRightRadius: 22 }}>
-          <ScrollView keyboardShouldPersistTaps="handled" scrollEnabled={!selecting && !(mode === "edit" && tab === "visual")} contentContainerStyle={{ padding: 16, paddingBottom: 30, gap: 10 }} showsVerticalScrollIndicator={false}>
+        <Animated.View style={{ transform: [{ translateY: swipe.y }], position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "94%", backgroundColor: t.card, borderTopLeftRadius: 22, borderTopRightRadius: 22 }}>
+          <View {...swipe.handlers} style={{ paddingHorizontal: 16, paddingBottom: 10 }}>
+            <Grab />
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
               {cur.imageUrl ? <Image source={{ uri: cur.imageUrl }} style={{ width: 48, height: 48, borderRadius: 10 }} contentFit="cover" /> : null}
               <View style={{ flex: 1 }}>
@@ -263,6 +266,8 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
                 {ic("Close the editor", <X size={18} color={t.fg} />, onClose)}
               </View>
             </View>
+          </View>
+          <ScrollView keyboardShouldPersistTaps="handled" scrollEnabled={!selecting && !(mode === "edit" && tab === "visual")} contentContainerStyle={{ padding: 16, paddingTop: 0, paddingBottom: 30, gap: 10 }} showsVerticalScrollIndicator={false}>
 
             {seg([{ id: "edit", label: EDIT_NAME, icon: <Pencil size={15} color={mode === "edit" ? t.bg : t.fg} /> }, { id: "retouch", label: RETOUCH_NAME, icon: <Bandage size={15} color={mode === "retouch" ? t.bg : t.fg} /> }], (id) => mode === id, (id) => setMode(id as Mode), true)}
 
@@ -401,7 +406,7 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
             {models.length && !model ? <ErrText>{mode === "retouch" ? `${RETOUCH_NAME} needs a model that takes a selection, and none is connected yet.` : `${EDIT_NAME} needs a model that edits pictures, and none is connected yet.`}</ErrText> : null}
             <GenBtn label="Generate" price={total} free={unit != null && freeLeft >= qty} busy={busy} disabled={!!issue || !model} onPress={() => void generate()} />
           </ScrollView>
-        </View>
+        </Animated.View>
       </ScaleView>
     </Modal>
   );

@@ -1,10 +1,11 @@
+import { Grab, useSwipeDown } from "@/components/SwipeDown";
 import { PlusMenu } from "@/components/PlusMenu";
 import { RightsGateHost } from "@/components/RightsGate";
 import { reportTouch } from "@/lib/atlas/look";
 import * as Clipboard from "expo-clipboard";
 import { ArrowUp, Copy, History, Maximize2, Minimize2, Pencil, Play, Plus, RotateCcw, Square, SquarePen, Trash2, X } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Dimensions, Modal, Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, Dimensions, Modal, Pressable, ScrollView, View , Animated } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { Image } from "expo-image";
 import { AtlasBot } from "@/components/AtlasBot";
@@ -215,6 +216,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
   const [big, setBig] = useState(false);
   const [showPast, setShowPast] = useState(false);
   const [help, setHelp] = useState(false);
+  const swipe = useSwipeDown(onClose, undefined, open);
   const [text, setText] = useState("");
   const [atts, setAtts] = useState<Attach[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -284,8 +286,9 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
         <ScaleView>
           <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.5)" }} onPress={onClose} />
           <View style={{ position: "absolute", left: 0, right: 0, bottom: kb }}>
-            <View style={{ height, backgroundColor: t.card, borderTopLeftRadius: 26, borderTopRightRadius: 26, borderWidth: 1, borderColor: t.line, paddingTop: 10 }}>
-              <View style={{ alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: t.line2 }} />
+            <Animated.View style={{ transform: [{ translateY: swipe.y }], height, backgroundColor: t.card, borderTopLeftRadius: 26, borderTopRightRadius: 26, borderWidth: 1, borderColor: t.line }}>
+              <View {...swipe.handlers}>
+              <Grab />
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 2 }}>
                 <AtlasBot size={30} thinking={busy} nod={nod} />
                 <Text style={{ color: t.fg, fontSize: 17, fontWeight: "700", flex: 1 }}>Atlas</Text>
@@ -294,6 +297,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
                 <Round label="New chat" off={busy} onPress={() => { atlas.newChat(); setShowPast(false); }}><SquarePen size={20} color={t.muted} /></Round>
                 <Round label={big ? "Make smaller" : "Expand"} onPress={() => setBig((b) => !b)}>{big ? <Minimize2 size={21} color={t.muted} /> : <Maximize2 size={21} color={t.muted} />}</Round>
                 <Round label="Close" onPress={onClose}><X size={22} color={t.muted} /></Round>
+              </View>
               </View>
 
               {showPast && !own ? (
@@ -412,7 +416,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
                     : <Pressable accessibilityLabel="Send" onPress={submit} disabled={!text.trim() || uploading} style={{ width: 32, height: 32, borderRadius: 999, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: !text.trim() || uploading ? 0.5 : 1 }}><ArrowUp size={18} color={t.onAccent} /></Pressable>}
                 </View>
               </View>
-            </View>
+            </Animated.View>
           </View>
         </ScaleView>
         </View>

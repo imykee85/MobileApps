@@ -1,6 +1,7 @@
+import { Grab, useSwipeDown } from "@/components/SwipeDown";
 import { X } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { Animated, Modal, Pressable, ScrollView } from "react-native";
+import { Animated, Modal, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/AppText";
 import { NotificationsList } from "@/components/NotificationsList";
@@ -15,6 +16,7 @@ export function NotificationsPanel({ open, onClose, go, data }: { open: boolean;
   const insets = useSafeAreaInsets();
   const [shown, setShown] = useState(open);
   const [y] = useState(() => new Animated.Value(900));
+  const swipe = useSwipeDown(onClose, y);
   const [fade] = useState(() => new Animated.Value(0));
   useEffect(() => {
     if (open) { setShown(true); data.markSeen(); Animated.parallel([Animated.timing(y, { toValue: 0, duration: 300, useNativeDriver: true }), Animated.timing(fade, { toValue: 1, duration: 240, useNativeDriver: true })]).start(); }
@@ -26,6 +28,7 @@ export function NotificationsPanel({ open, onClose, go, data }: { open: boolean;
       <ScaleView insets>
         <Animated.View style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: "rgba(0,0,0,0.5)", opacity: fade }}><Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Close" /></Animated.View>
         <Animated.View style={{ position: "absolute", top, bottom: 0, left: 0, right: 0, backgroundColor: t.bg, borderTopLeftRadius: 36, borderTopRightRadius: 36, borderWidth: 1, borderBottomWidth: 0, borderColor: t.line2, overflow: "hidden", transform: [{ translateY: y }] }}>
+          <View {...swipe.handlers} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 40, zIndex: 2 }}><Grab /></View>
           <Pressable accessibilityLabel="Close" onPress={onClose} style={{ position: "absolute", top: 18, right: 18, zIndex: 3, width: 48, height: 48, borderRadius: 24, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}><X size={22} color={t.fg} /></Pressable>
           <ScrollView contentContainerStyle={{ paddingTop: 40, paddingHorizontal: 22, paddingBottom: 30 + bottom }} showsVerticalScrollIndicator={false}>
             <Text style={{ color: t.fg, fontSize: 22, fontWeight: "600", letterSpacing: -0.3, textAlign: "center", marginBottom: 22 }}>Notifications</Text>

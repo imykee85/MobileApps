@@ -16,7 +16,7 @@ export function AttachmentViewer({ item, onClose }: { item: Viewed | null; onClo
     <Modal visible={!!item} transparent animationType="fade" onRequestClose={onClose}>
       <ScaleView>
         <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.94)", paddingTop: 56, paddingBottom: 24, paddingHorizontal: 12 }}>
-          <Pressable accessibilityLabel="Close" onPress={onClose} hitSlop={10} style={{ position: "absolute", top: 14, right: 14, zIndex: 5, width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" }}>
+          <Pressable accessibilityLabel="Close" onPress={onClose} hitSlop={10} style={{ position: "absolute", top: 14, left: 14, zIndex: 5, width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" }}>
             <X size={20} color="#fff" />
           </Pressable>
           {item ? <Body item={item} /> : null}

@@ -1,3 +1,4 @@
+import { Grab, useSwipeDown } from "@/components/SwipeDown";
 import CoinIcon from "@/components/CoinIcon";
 import { ArrowUp, Check, ChevronDown, X } from "lucide-react-native";
 import { createContext, useEffect, useRef, useState, type ReactNode } from "react";
@@ -18,14 +19,15 @@ export function ToolSheet({ open, onClose, title, subtitle, thumb, children }: {
   const t = useTheme();
   const [y] = useState(() => new Animated.Value(40));
   const [locked, setLocked] = useState(false);
+  const swipe = useSwipeDown(onClose, y);
   useEffect(() => { if (open) { y.setValue(40); Animated.timing(y, { toValue: 0, duration: 180, useNativeDriver: true }).start(); } }, [open, y]);
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       <ScaleView>
         <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.55)" }} onPress={onClose} />
         <Animated.View style={{ position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "92%", backgroundColor: t.card, borderTopLeftRadius: 22, borderTopRightRadius: 22, transform: [{ translateY: y }] }}>
-          <ScrollLock.Provider value={setLocked}>
-          <ScrollView scrollEnabled={!locked} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 34, gap: 10 }} showsVerticalScrollIndicator={false}>
+          <View {...swipe.handlers} style={{ paddingHorizontal: 16, paddingBottom: 10 }}>
+            <Grab />
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
               {thumb ? <Image source={{ uri: thumb }} style={{ width: 48, height: 48, borderRadius: 10 }} contentFit="cover" /> : null}
               <View style={{ flex: 1 }}>
@@ -34,6 +36,9 @@ export function ToolSheet({ open, onClose, title, subtitle, thumb, children }: {
               </View>
               <Pressable accessibilityLabel="Close" onPress={onClose} style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}><X size={18} color={t.fg} /></Pressable>
             </View>
+          </View>
+          <ScrollLock.Provider value={setLocked}>
+          <ScrollView scrollEnabled={!locked} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 34, paddingTop: 0, gap: 10 }} showsVerticalScrollIndicator={false}>
             {children}
           </ScrollView>
           </ScrollLock.Provider>

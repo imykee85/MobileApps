@@ -1,3 +1,4 @@
+import { Grab, useSwipeDown } from "@/components/SwipeDown";
 // Small shared pieces the screens are built from, in the web app's look (outlined pills, cards, bottom sheets).
 import { useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, Animated, Modal, Pressable, ScrollView, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
@@ -54,14 +55,17 @@ function SheetBody({ onClose, title, children, tall, open, lift }: { onClose: ()
   const kb = useKeyboard(); // a sheet with a text box rises above the keyboard instead of hiding behind it
   const [y] = useState(() => new Animated.Value(40));
   useEffect(() => { if (open) { y.setValue(40); Animated.timing(y, { toValue: 0, duration: 180, useNativeDriver: true }).start(); } }, [open, y]);
+  const swipe = useSwipeDown(onClose, y);
   return (
     <>
       <Pressable style={s.scrim} onPress={onClose} />
       <Animated.View style={[s.sheet, { backgroundColor: t.card, borderColor: t.line, bottom: kb, transform: [{ translateY: y }], maxHeight: tall ? "92%" : "75%" }]}>
-        <View style={[s.grab, { backgroundColor: t.line2 }]} />
+        <View {...swipe.handlers} style={title ? undefined : { height: 44 }}>
+          <Grab />
+          {title ? <Text style={{ color: t.fg, fontSize: 18, fontWeight: "700", paddingLeft: 18, paddingRight: 64, paddingBottom: 8 }}>{title}</Text> : null}
+        </View>
         <Pressable accessibilityLabel="Close" onPress={onClose} hitSlop={10} style={{ position: "absolute", top: 12, right: 14, zIndex: 5, width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: t.hover, borderWidth: 1, borderColor: t.line2 }}><X size={17} color={t.fg} /></Pressable>
-        {title ? <Text style={{ color: t.fg, fontSize: 18, fontWeight: "700", paddingLeft: 18, paddingRight: 64, paddingBottom: 8 }}>{title}</Text> : null}
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 18, paddingTop: title ? 6 : 44, gap: 10, paddingBottom: 18 + (lift ?? 0) }}>{children}</ScrollView>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 18, paddingTop: title ? 6 : 0, gap: 10, paddingBottom: 18 + (lift ?? 0) }}>{children}</ScrollView>
       </Animated.View>
     </>
   );
@@ -124,7 +128,6 @@ const s = StyleSheet.create({
   label: { fontSize: 12, fontWeight: "600", letterSpacing: 1.1, textTransform: "uppercase" },
   empty: { borderWidth: 1, borderRadius: 20, padding: 26, alignItems: "center", gap: 10 },
   scrim: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)" },
-  sheet: { position: "absolute", left: 0, right: 0, bottom: 0, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, borderBottomWidth: 0, paddingTop: 8 },
-  grab: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, marginBottom: 10 },
+  sheet: { position: "absolute", left: 0, right: 0, bottom: 0, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, borderBottomWidth: 0, paddingTop: 0 },
   row: { borderWidth: 1, borderRadius: 14, padding: 13, flexDirection: "row", alignItems: "center", gap: 12 },
 });
