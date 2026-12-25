@@ -70,3 +70,9 @@ Expo SDK 58 / React Native app for Eclipse (the webapp is `imykee85/CosmosLabs-E
 - Panels close by a downward drag anywhere (`SwipeArea` / `SwipeScroll` inside `SwipeRoot`, gesture handler). Any new slide-up panel uses them.
 - Pages opened from the account panel return to it (`src/lib/panel-return.ts`).
 - Light mode has no beige fills: `input` and `hover` are white, and a white fill with no outline of its own takes `borderWidth: t.edge, borderColor: t.line`. Never hard-code red for a selected state: tint `t.accent`. Chips in one prompt box share one fill. Text sizes follow the dashboard (body 15, buttons 14, card titles 18).
+
+## Bottom tabs (2026-12-25, owner: Apple's liquid glass when switching tabs)
+- iOS 26 and later: Apple's own tab bar (`src/components/NativeTabBar.ios.tsx`, `Tabs.Host` of react-native-screens, already in the app). It is only the bar: the screens stay in expo-router's tabs, and `(tabs)/_layout.tsx` leaves an empty strip for it. It sits outside `ScaleView`, in real points. It acts only on a person's own tap (`actionOrigin === "user"`), so the bar and the router cannot call each other in a loop.
+- Older iPhones and the web preview keep the drawn bar in `(tabs)/_layout.tsx`. Shared rules (which tab, when hidden, the Create slot): `src/lib/tab-bar.ts`, tests in `tests/tab-bar.test.ts`.
+- Icons are image files in `assets/tabs/<name>@3x.png` (78 px, black on clear, coloured by the phone). A new studio needs one, plus its line in `ICONS`.
+- Full-screen pop-ups must be a `Modal`, or they open under the bar. The glass can only be judged on a real iPhone.

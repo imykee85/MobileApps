@@ -7,6 +7,7 @@ import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, us
 import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { AlertHost } from "@/components/AppAlert";
+import { NativeTabBar, nativeTabBar } from "@/components/NativeTabBar";
 import { ResumeRoute } from "@/components/ResumeRoute";
 import { warmWhyEclipse } from "@/components/WhyEclipse";
 import { RightsGateHost } from "@/components/RightsGate";
@@ -38,6 +39,9 @@ function Routes() {
   );
 }
 
+/** The phone's own tab bar, over the screens of a signed-in person. */
+function PhoneTabBar() { const { isSignedIn } = useAuth(); return nativeTabBar && isSignedIn ? <NativeTabBar /> : null; }
+
 function Bar() { const t = useTheme(); return <StatusBar style={t.mode === "dark" ? "light" : "dark"} />; }
 
 export default function RootLayout() {
@@ -50,7 +54,7 @@ export default function RootLayout() {
     <ThemeProvider>
       <ClerkProvider publishableKey={CLERK_KEY} tokenCache={tokenCache}>
         <Bar />
-        <View style={{ flex: 1 }} onTouchStartCapture={(e) => reportTouch(e.nativeEvent.pageX, e.nativeEvent.pageY)} onTouchMoveCapture={(e) => reportTouch(e.nativeEvent.pageX, e.nativeEvent.pageY)}><ScaleView insets><Routes /><ResumeRoute /></ScaleView></View>
+        <View style={{ flex: 1 }} onTouchStartCapture={(e) => reportTouch(e.nativeEvent.pageX, e.nativeEvent.pageY)} onTouchMoveCapture={(e) => reportTouch(e.nativeEvent.pageX, e.nativeEvent.pageY)}><ScaleView insets><Routes /><ResumeRoute /></ScaleView><PhoneTabBar /></View>
         <AlertHost />
         <RightsGateHost />
       </ClerkProvider>
