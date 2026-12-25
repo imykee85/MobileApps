@@ -16,7 +16,7 @@ export function AudioRow({ item, onPlay, playReq, title }: { /** Shown instead o
   const secs = item.durationMs ? Math.round(item.durationMs / 1000) : null;
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: t.line }}>
-      <Pressable disabled={item.status !== "completed"} onPress={() => (status.playing ? player.pause() : (status.currentTime >= status.duration && status.duration > 0 ? player.seekTo(0) : null, player.play()))} style={{ width: 42, height: 42, borderRadius: 21, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center", opacity: item.status === "completed" ? 1 : 0.4 }}>
+      <Pressable disabled={item.status !== "completed" || !item.url} onPress={() => (status.playing ? player.pause() : (status.currentTime >= status.duration && status.duration > 0 ? player.seekTo(0) : null, player.play()))} style={{ width: 42, height: 42, borderRadius: 21, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center", opacity: item.status === "completed" && item.url ? 1 : 0.4 }}>
         {status.playing ? <Pause size={18} color={t.fg} /> : <Play size={18} color={t.fg} />}
       </Pressable>
       <View style={{ flex: 1, gap: 2 }}>

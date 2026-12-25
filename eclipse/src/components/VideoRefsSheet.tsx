@@ -46,7 +46,7 @@ export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, 
   const [err, setErr] = useState("");
   const [adding, setAdding] = useState(false);
   const [addKind, setAddKind] = useState<"product" | "asset">("product");
-  useEffect(() => { if (open && tabs.length && !tabs.includes(tab)) setTab(tabs[0]); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (open && tabs.length && !tabs.includes(tab)) setTab(tabs[0]); }, [open, tabs[0]]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!open) return;
     api.get<{ items: { id: string; imageUrl: string; name: string; kind: string }[] }>("/api/uploads").then((r) => setUploads((r.items ?? []).filter((u) => u.imageUrl).map((u) => ({ type: "upload" as const, id: u.id, label: u.name, url: u.imageUrl, kind: u.kind })))).catch(() => {});
@@ -59,7 +59,7 @@ export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, 
     if (picMax > 0) api.get<{ items?: { id: string; kind: string; status: string; imageUrl: string | null; fileName: string | null; deletedAt: string | null }[] }>("/api/generations?limit=60").then((r) => {
       setLibraryImages((r.items ?? []).filter((g) => g.status === "completed" && !g.deletedAt && g.kind !== "video" && g.imageUrl).map((g) => ({ type: "render" as const, id: g.id, label: tileName(g), url: g.imageUrl as string })));
     }).catch(() => {});
-    if (soundMax > 0) api.get<{ items?: { id: string; kind: string; status: string; text: string; modelLabel: string }[] }>("/api/audio").then((r) => setAudio((r.items ?? []).filter((a) => a.status === "completed" && a.kind !== "stt").map((a) => ({ id: a.id, label: a.text?.slice(0, 40) || a.modelLabel })))).catch(() => {});
+    if (soundMax > 0) api.get<{ items?: { id: string; kind: string; status: string; text: string; modelLabel: string }[] }>("/api/audio").then((r) => setAudio((r.items ?? []).filter((a) => a.status === "completed" && a.kind !== "stt" && a.kind !== "dub").map((a) => ({ id: a.id, label: a.text?.slice(0, 40) || a.modelLabel })))).catch(() => {});
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const togglePic = (p: PicPick) => {
@@ -73,6 +73,7 @@ export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, 
     if (on) onClips(clips.filter((x) => x.id !== c.id)); else if (clips.length >= clipMax) setErr(`This model takes up to ${clipMax} clips.`); else { setErr(""); onClips([...clips, c]); }
   };
   const toggleSound = (s: SoundPick) => {
+    if (soundMax === 1) { onSounds(sounds.some((x) => x.id === s.id) ? [] : [s]); return; } // a single choice swaps the previous one
     const on = sounds.some((x) => x.id === s.id);
     if (on) onSounds(sounds.filter((x) => x.id !== s.id)); else if (sounds.length >= soundMax) setErr(`This model takes up to ${soundMax} sounds.`); else { setErr(""); onSounds([...sounds, s]); }
   };

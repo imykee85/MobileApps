@@ -33,7 +33,7 @@ import { Chip, Muted, Sheet, Tile } from "@/components/kit";
 import { errText, useApi } from "@/lib/api";
 import { API_URL } from "@/lib/config";
 import { useRenders } from "@/lib/hooks";
-import { RATIOS, TIERS, pickModel, price, tierResolution } from "@/lib/image-start";
+import { RATIOS, TIERS, tiersFor, pickModel, price, tierResolution } from "@/lib/image-start";
 import { VideoRefsSheet } from "@/components/VideoRefsSheet";
 import { IngredientDialog } from "@/components/IngredientDialog";
 import { SoulIdSheet, type SoulVersion } from "@/components/SoulIdSheet";
@@ -58,6 +58,7 @@ export default function ImageStudio() {
   const [model, setModel] = useState<ImageModel | null>(null); // null = Auto
   const [ratio, setRatio] = useState("1:1");
   const [tier, setTier] = useState("1k");
+  const [clearBg, setClearBg] = useState(false); // Transparent background (models that can)
   const [seedOn, setSeedOn] = useState(false);
   const [seedText, setSeedText] = useState("");
   const [agentOn, setAgentOn] = useState(false);
@@ -153,7 +154,7 @@ export default function ImageStudio() {
         const lock = seedOn && !!sp?.supported;
         const lo = sp?.min ?? 1, hi = sp?.max ?? 1000000;
         const seed = lock && base != null ? lo + ((base - lo + i) % (hi - lo + 1)) : undefined;
-        return api.post<{ id: string; seed?: number }>("/api/generate", { prompt: prompt.trim(), aspectRatio: ratio, model: m.id, batchId, resolution: m.resolutions.length ? tierResolution(m.resolutions, tier) : undefined, projectId: current?.id, references: [...refs.map((r) => ({ type: r.type ?? "upload", id: r.id })), ...extra], ...(soul && soulVersion && /^soul/.test(m.id) ? { soulId: soul.id, soulStrength } : {}), ...(lock ? { lockSeed: true, ...(seed != null ? { seed } : {}) } : {}) }).then((x) => ({ ok: true as const, x })).catch((e) => ({ ok: false as const, e }));
+        return api.post<{ id: string; seed?: number }>("/api/generate", { prompt: prompt.trim(), aspectRatio: ratio, model: m.id, batchId, resolution: m.resolutions.length ? tierResolution(m.resolutions, tier) : undefined, projectId: current?.id, references: [...refs.map((r) => ({ type: r.type ?? "upload", id: r.id })), ...extra], ...(clearBg && m.transparent ? { transparent: true } : {}), ...(soul && soulVersion && /^soul/.test(m.id) ? { soulId: soul.id, soulStrength } : {}), ...(lock ? { lockSeed: true, ...(seed != null ? { seed } : {}) } : {}) }).then((x) => ({ ok: true as const, x })).catch((e) => ({ ok: false as const, e }));
       };
       let results: Awaited<ReturnType<typeof send>>[] = [];
       if (seedOn && seedNum == null && seedSupported) {
@@ -258,7 +259,7 @@ export default function ImageStudio() {
     dom: () => [
       { name: "Aspect ratio", kind: "select", value: ratio === "auto" ? "Auto" : ratio, options: ratios.map((r) => (r === "auto" ? "Auto" : r)), run: (v) => setRatio((v ?? "").toLowerCase() === "auto" ? "auto" : v ?? ratio) },
       { name: "Images", kind: "select", value: String(qty), options: ["1", "2", "3", "4"], run: (v) => setQty(Number(v) || 1) },
-      { name: "Quality", kind: "select", value: tier.toUpperCase(), options: TIERS.filter((x) => tierOk(x.id)).map((x) => x.label), run: (v) => setTier((v ?? "1k").toLowerCase()) },
+      { name: "Quality", kind: "select", value: tier.toUpperCase(), options: tiersFor(model).filter((x) => tierOk(x.id)).map((x) => x.id.toUpperCase()), run: (v) => setTier((v ?? "1k").toLowerCase()) },
       { name: "Model", kind: "select", value: model ? model.label : "Auto", options: ["Auto", ...models.map((m) => m.label)], run: (v) => setModel(models.find((m) => m.label === v) ?? null) },
       { name: "Ingredients", kind: "press", run: () => { setSheet("refs"); } },
       { name: "Canvas", kind: "press", run: () => void openCanvas() },
@@ -378,7 +379,7 @@ export default function ImageStudio() {
 
   const chip = (label: string, onPress?: () => void, extra?: { disabled?: boolean; h?: number; grow?: boolean; active?: boolean }, icon?: ReactNode) => (
     <Pressable key={label} onPress={onPress} disabled={extra?.disabled} style={{ flexDirection: "row", alignItems: "center", gap: 3, height: extra?.h ?? 36, paddingHorizontal: 6, justifyContent: "center", ...(extra?.grow ? { flexGrow: 1, flexShrink: 0 } : null), borderRadius: 18, borderWidth: 1, borderColor: extra?.active ? t.accent : t.line2, backgroundColor: t.card, opacity: extra?.disabled ? 0.55 : 1 }}>
-      <View style={{ flexShrink: 0 }}>{icon}</View>
+      {icon ? <View style={{ flexShrink: 0 }}>{icon}</View> : null}
       <Text numberOfLines={1} style={{ color: t.fg, fontSize: 14, fontWeight: "500", flexShrink: 1 }}>{label}</Text>
     </Pressable>
   );
@@ -436,9 +437,9 @@ export default function ImageStudio() {
             <Text style={{ color: t.fg, fontSize: 14, fontWeight: "500", minWidth: 14, textAlign: "center" }}>{qty}</Text>
             <Pressable hitSlop={6} onPress={() => setQty((q) => Math.min(4, q + 1))} style={{ width: 30, alignItems: "center" }}><Plus size={14} color={t.fg} /></Pressable>
           </View>
-          <MenuPick disabled={tierDisabled} options={TIERS.filter((x) => tierOk(x.id)).map((x) => ({ id: x.id, label: x.label }))} value={tier} onChange={setTier}>
+          <MenuPick disabled={tierDisabled} options={tiersFor(model).filter((x) => tierOk(x.id)).map((x) => ({ id: x.id, label: x.label }))} value={tier} onChange={setTier}>
           <View style={{ opacity: tierDisabled ? 0.55 : 1, flexDirection: "row", alignItems: "center", gap: 4, height: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
-            <Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{tier.toUpperCase()}</Text>
+            <Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{tiersFor(model).find((x) => x.id === tier)?.label ?? tier.toUpperCase()}</Text>
             <ChevronDown size={12} color={t.fg} />
           </View>
           </MenuPick>
@@ -447,15 +448,20 @@ export default function ImageStudio() {
             <ChevronDown size={12} color={t.fg} />
           </Pressable>
         </View>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ flexGrow: 1, alignItems: "center", gap: 6 }}>
           {chip(refs.length ? `Ingredients (${refs.length})` : "Ingredients", () => { setSheet("refs"); }, { grow: true }, <Layers size={14} color={t.fg} />)}
           {soulVersion ? chip(soul ? `Soul ID: ${soul.name}` : "Soul ID", () => setSoulOpen(true), { grow: true, active: !!soul }, <ScanFace size={14} color={t.fg} />) : null}
           {chip("Canvas", openCanvas, { grow: true }, <Workflow size={14} color={t.fg} />)}
+          {model?.transparent ? <>
+          {chip("Transparent background", () => setClearBg((v) => !v), { grow: true })}
+          <Pressable accessibilityRole="switch" accessibilityState={{ checked: clearBg }} accessibilityLabel="Transparent background" onPress={() => setClearBg((v) => !v)} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: clearBg ? t.accent : t.line2, padding: 2, alignItems: clearBg ? "flex-end" : "flex-start" }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>
+          </> : <>
           {chip("Fixed seed", seedSupported ? () => setSeedOn((v) => !v) : undefined, { grow: true, disabled: !seedSupported }, <Sprout size={14} color={t.fg} />)}
           <Pressable onPress={() => { if (seedSupported) setSeedOn((v) => !v); }} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: seedLive ? t.accent : t.line2, padding: 2, alignItems: seedLive ? "flex-end" : "flex-start", opacity: seedSupported ? 1 : 0.4 }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>
+          </>}
           {chip("Atlas", () => { setAgentOn(true); setAtlasOpen(true); }, { grow: true }, <AgentBall size={16} color={t.fg} />)}
           <Pressable onPress={() => { const on = !agentOn; setAgentOn(on); if (on) setAtlasOpen(true); }} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: agentOn ? t.accent : t.line2, padding: 2, alignItems: agentOn ? "flex-end" : "flex-start" }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>
-        </View>
+        </ScrollView>
         {seedLive ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
             <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8, height: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: seedBad ? t.danger : t.line2, backgroundColor: t.card }}>

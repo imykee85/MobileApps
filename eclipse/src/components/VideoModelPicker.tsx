@@ -7,13 +7,13 @@ import { Sheet } from "@/components/kit";
 import { PLAN_NAME, useAccess } from "@/lib/use-access";
 import { videoMinTier } from "@/lib/video-tier";
 import { creditsText } from "@/lib/credit-units";
-import { PICKER_MODELS as VIDEO_MODELS, isLive, routeIdOf, videoPrice, type VideoModel } from "@/lib/video-models";
+import { pickerModels, isLive, routeIdOf, videoPrice, type VideoModel } from "@/lib/video-models";
 import { useTheme } from "@/theme";
 
 // The video model sheet, copied from the website (VideoModelPicker.tsx): a search box, Popular, then All models by maker (each maker folds open to its models). Models not connected yet
 // carry a Soon tag; choosing one still selects it.
 const POPULAR = ["kling_4_0", "seedance_2_5", "seedance_2_5_draft", "wan3_0", "minimax_h3"];
-const range = (m: VideoModel) => `${m.durations[0]} to ${m.durations[m.durations.length - 1]} s${m.qualities.length ? ` · ${m.qualities[0]} to ${m.qualities[m.qualities.length - 1]}` : ""}${m.sound === "toggle" ? " · sound" : ""}`;
+const range = (m: VideoModel) => `${m.durations[0]} to ${m.durations[m.durations.length - 1]} s${m.qualities.length ? ` · ${m.qualities[0]} to ${m.qualities[m.qualities.length - 1]}` : ""}${m.live?.soundAlways ? " · sound included" : m.sound === "toggle" ? " · sound" : ""}`;
 
 // "from 18 credits": a 5 second clip (or the model's shortest) at its cheapest quality, sound off. Null while credits are off or the model is not connected.
 function fromPrice(m: VideoModel, direct: string[]): string | null {
@@ -29,7 +29,8 @@ export function VideoModelPicker({ open, onClose, value, onPick, creditsOn = fal
   const { below } = useAccess();
   const [q, setQ] = useState("");
   const [fold, setFold] = useState<string | null>(null);
-  const makers = useMemo(() => [...new Set(VIDEO_MODELS.map((m) => m.maker))], []);
+  const VIDEO_MODELS = useMemo(() => (open ? pickerModels() : []), [open]); // the switches are known by the time this sheet opens
+  const makers = useMemo(() => [...new Set(VIDEO_MODELS.map((m) => m.maker))], [VIDEO_MODELS]);
   const popular = POPULAR.map((id) => VIDEO_MODELS.find((m) => m.id === id)).filter((m): m is VideoModel => !!m);
   const term = q.trim().toLowerCase();
   const found = term ? VIDEO_MODELS.filter((m) => `${m.label} ${m.maker} ${m.blurb}`.toLowerCase().includes(term)) : [];

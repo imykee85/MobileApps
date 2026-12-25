@@ -6,7 +6,7 @@ import { fmtCredits } from "@/lib/credit-units";
 import { tierResolution } from "@/lib/image-start";
 import type { MotionDefaults } from "@/lib/motion-spec";
 import type { ImageModel } from "@/lib/types";
-import { capsFor, PICKER_MODELS, type VideoModel } from "@/lib/video-models";
+import { capsFor, pickerModels, type VideoModel } from "@/lib/video-models";
 
 type Api = { get: <T>(p: string) => Promise<T>; post: <T>(p: string, b?: unknown) => Promise<T> };
 export type MadeAsset = { kind: "image" | "video"; id: string; label: string; sec?: number | null };
@@ -18,7 +18,7 @@ export function nearestRatio(want: string, offered: string[]): string {
   const w = Math.log(ratioValue(want));
   return list.reduce((best, r) => (Math.abs(Math.log(ratioValue(r)) - w) < Math.abs(Math.log(ratioValue(best)) - w) ? r : best), list[0]);
 }
-const liveVideoModels = (): VideoModel[] => PICKER_MODELS.filter((m) => !!m.live && !m.draftOf);
+const liveVideoModels = (): VideoModel[] => pickerModels().filter((m) => !!m.live && !m.draftOf);
 function videoModelFor(d: MotionDefaults): VideoModel | null {
   const live = liveVideoModels();
   return live.find((m) => m.id === d.video) ?? live.find((m) => m.id === "seedance_2_5") ?? live[0] ?? null;

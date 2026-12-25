@@ -142,8 +142,8 @@ export function RenderDetails({ item, onClose, onChanged, collapsible = false }:
     if (item.kind !== "video" && !collapsible && item.status === "completed") add("editi", "Edit image", <Pencil size={15} color={t.fg} />, () => { onClose(); router.push({ pathname: "/image", params: { tool: item.id, panel: "edit" } }); });
     if (item.kind !== "video" && !collapsible && item.status === "completed") add("vars", "Variations", <Grid3x3 size={15} color={t.fg} />, () => { onClose(); router.push({ pathname: "/image", params: { tool: item.id, panel: "var" } }); });
     add("cert", cert.busy ? "Issuing…" : cert.code ? "Certificate ✓" : "Certificate", <Award size={15} color={t.fg} />, certify, cert.busy);
-    if (item.kind === "video" && item.draft && !item.finalMade) add("f1080", finalBusy ? "Starting…" : `1080p${item.finalCredits != null ? ` · ${fmtCredits(item.finalCredits)}` : ""}`, <Film size={15} color={t.fg} />, () => void makeFinal("1080p"), finalBusy);
-    if (item.kind === "video" && item.draft && !item.finalMade && item.final4k) add("f4k", finalBusy ? "Starting…" : `4K${item.final4kCredits != null ? ` · ${fmtCredits(item.final4kCredits)}` : ""}`, <Film size={15} color={t.fg} />, () => void makeFinal("4k"), finalBusy);
+    if (item.kind === "video" && item.draft && !item.draftOver && !item.finalMade) add("f1080", finalBusy ? "Starting…" : `1080p${item.finalCredits != null ? ` · ${fmtCredits(item.finalCredits)}` : ""}`, <Film size={15} color={t.fg} />, () => void makeFinal("1080p"), finalBusy);
+    if (item.kind === "video" && item.draft && !item.draftOver && !item.finalMade && item.final4k) add("f4k", finalBusy ? "Starting…" : `4K${item.final4kCredits != null ? ` · ${fmtCredits(item.final4kCredits)}` : ""}`, <Film size={15} color={t.fg} />, () => void makeFinal("4k"), finalBusy);
     add("del", "Delete", <Trash2 size={15} color={t.danger} />, del);
   }
   // equal rows: as few rows as fit four to a line, the chips shared out evenly and stretched to the full width

@@ -10,6 +10,7 @@ import { videoCreditsAtProviderRate, videoCreditsForUsd } from "./price-constant
 // Seedance models are sold at the provider's rate with no markup; the other video models keep their margin.
 const atProviderRate = (id: string) => id.startsWith("seedance");
 type Route = "higgsfield" | "direct";
+import { gateOpen, gatesVersion, modeOpen, type Mode } from "./model-gates";
 
 export type Workflow = "t2v" | "i2v" | "ref" | "motion"; // text, start frame(s), reference pictures/clips, or motion transfer (Motion chip)
 
@@ -52,6 +53,15 @@ export type VideoLive = {
   // resolution field), `usdAudio` where sound on costs more, `directUsd` for the cheaper direct route (routes.ts). A clip costs ceil(seconds x cost / $0.04) whole
   // credits, rounded ONCE for the whole clip. `estimate` lists the rows that are estimates in the owner's workbook ("audio" = the sound-on row, "direct" = the direct route).
   price: { usd: Record<string, number>; usdAudio?: Record<string, number>; directUsd?: Record<string, number>; directWithVideo?: DirectWithVideo; estimate?: string[] };
+  // The maker bills the seconds of the input clips as well as the seconds it makes, at the same rate (HappyWan, Muse Video).
+  billsInput?: boolean;
+  refSeconds?: { videos?: number; audio?: number };  // the most seconds of reference clips and of reference sounds in all
+  soundAlways?: boolean;                            // sound is part of every clip and cannot be switched off
+  provider?: "qwencloud" | "meta";                  // runs at this maker directly (video-submit.ts); absent = BytePlus or Higgsfield, see routes.ts
+  oneAtATime?: string;                              // the account runs ONE of these at a time: others wait in this queue (video-queue.ts)
+  // Edit and Extend on one of the person's own clips: how long the clip may be, how much may be added, and whether Extend returns only the new part.
+  edits?: { sourceMin: number; sourceMax: number; extMin: number; extMax: number; newPartOnly?: boolean };
+  draft?: { resolution: string; final: string; days: number }; // a render at `resolution` is a draft that can be finished at `final` for this many days
   timeoutMinutes: number;                           // give up and release the held price after this long without a result
   note?: string;
   directOnly?: boolean; // runs ONLY on the direct BytePlus route (no Higgsfield endpoint exists); refused when that route is unavailable
@@ -71,11 +81,14 @@ export type VideoModel = {
   refImages: number;           // reference pictures (0 = none); not connected yet for any model
   live?: VideoLive;            // present = connected to Higgsfield and generating
   hidden?: boolean;            // not in the model picker (the Motion chip's engines)
+  modes?: Mode[];              // ways of using a new model that have a switch of their own: `live` leaves out the ones that are off
+  gate?: true;                 // built, but OFF until the owner switches it on (model-gates.ts, /admin/models)
   draftOf?: string;            // a draft preview of this model (480p; its final 1080p video is made later from the draft)
 };
 
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 const R3 = ["16:9", "9:16", "1:1"];
+const RWIDE = ["auto", "16:9", "9:16", "4:3", "3:4", "1:1", "21:9"];
 const SLOW = 20; // minutes
 
 // --- Connected models (Phase 1) ---------------------------------------------------------------------------------------------------------------------------------
@@ -435,8 +448,135 @@ const genjutsuMotion: VideoLive = {
   timeoutMinutes: SLOW,
 };
 
+// --- The December 2026 models (docs/eclipse-seven-models-brief.md). All start switched off (`gate`). Lines marked NOT VERIFIED wait for the owner's paid test. -------
+const RSEVEN = ["16:9", "4:3", "1:1", "3:4", "9:16", "21:9"];
+// Seedance 2.6 and 2.6 Flash (BytePlus only): no draft, no 480p; 4K is an ordinary request on 2.6. Token rates from the brief; the minimum charge for a job with a clip is ASSUMED to be 2.5's.
+const seedance26 = (flash: boolean): VideoLive => ({
+  directOnly: true,
+  endpoints: { t2v: `byteplus/seedance-2.6${flash ? "-flash" : ""}/text-to-video`, i2v: `byteplus/seedance-2.6${flash ? "-flash" : ""}/image-to-video`, ref: `byteplus/seedance-2.6${flash ? "-flash" : ""}/reference-to-video` },
+  refs: flash ? { max: 10, videos: { max: 5 }, audio: { max: 5, alone: true }, total: 20 } : { max: 30, videos: { max: 10 }, audio: { max: 10, alone: true }, total: 50 },
+  refSeconds: { videos: 30, audio: 30 },
+  promptMax: 40000,
+  promptRequired: { t2v: true, i2v: false, ref: false },
+  durations: { t2v: { min: 4, max: 30 }, i2v: { min: 4, max: 30 }, ref: { min: 4, max: 30 } },
+  durationDefault: 5,
+  resolution: { values: flash ? ["720p", "1080p"] : ["720p", "1080p", "4k"], default: "720p" },
+  aspect: { values: RSEVEN, default: "16:9" },
+  audio: { field: "generate_audio", kind: "bool", default: true },
+  endFrameField: "end_image_url",
+  edits: { sourceMin: 4, sourceMax: 30, extMin: 4, extMax: 30 },
+  price: flash
+    ? { usd: { "720p": 0.102, "1080p": 0.204 }, directUsd: { "720p": 0.102, "1080p": 0.204 }, directWithVideo: { perMillion: { "720p": 2.8 }, px: { "720p": 1280 * 720 }, minExtraSec: 4 } } // 1080p with a clip: rate not known, so it is not offered
+    : { usd: { "720p": 0.253, "1080p": 0.622, "4k": 1.011 }, directUsd: { "720p": 0.253, "1080p": 0.622, "4k": 1.011 }, directWithVideo: { perMillion: { "720p": 7, "1080p": 7.7, "4k": 3.2 }, px: { "720p": 1280 * 720, "1080p": 1920 * 1080, "4k": 3840 * 2160 }, minExtraSec: 4 } },
+  timeoutMinutes: 30,
+});
+// Kling 4.5 Preview (Higgsfield): 480p drafts finished at 1080p, sound always on. REST paths and field names follow Kling 4.0 and are NOT VERIFIED; reference pictures are left out until proven.
+const kling45: VideoLive = {
+  endpoints: { t2v: "kling-video/v4.5-preview/text-to-video", i2v: "kling-video/v4.5-preview/image-to-video" },
+  promptMax: 40000,
+  promptRequired: { t2v: true, i2v: false },
+  durations: { t2v: { min: 3, max: 45 }, i2v: { min: 3, max: 45 } },
+  durationDefault: 10,
+  resolution: { values: ["480p", "1080p"], default: "480p" },
+  aspect: { values: ["auto", ...RSEVEN], default: "16:9" },
+  soundAlways: true,
+  endFrameField: "end_image_url",
+  draft: { resolution: "480p", final: "1080p", days: 14 },
+  price: { usd: { "480p": 0.049, "1080p": 0.197 }, estimate: ["480p", "1080p"] },
+  timeoutMinutes: 60,
+};
+// MAGI-2 (Higgsfield): 1080p text to video. Frames and references exist but their paths are NOT VERIFIED, so they are left out. One job at a time on the account.
+const magi2: VideoLive = {
+  endpoints: { t2v: "sand/magi-2/text-to-video" },
+  promptMax: 15000,
+  promptRequired: { t2v: true, i2v: true },
+  durations: { t2v: { min: 4, max: 30 }, i2v: { min: 4, max: 30 } },
+  durationDefault: 5,
+  resolution: { values: ["1080p"], default: "1080p" },
+  aspect: { values: RSEVEN, default: "16:9" },
+  audio: { field: "generate_audio", kind: "bool", default: true },
+  seed: { min: 0, max: 2147483647 }, // the model takes up to 4294967295; ours are kept in a 32-bit column
+  oneAtATime: "magi",
+  price: { usd: { "1080p": 0.08 } },
+  timeoutMinutes: 30,
+};
+// HappyWan (Alibaba, direct: src/lib/providers/qwen-video.ts). Resolution and length are always sent. Input clips are billed by the second too.
+const happyWan = (prime: boolean): VideoLive => ({
+  provider: "qwencloud",
+  directOnly: true,
+  endpoints: { t2v: "qwencloud/happywan", i2v: "qwencloud/happywan", ref: "qwencloud/happywan" },
+  refs: { max: 50, videos: { max: 10 }, audio: { max: 10, alone: true } },
+  refSeconds: { videos: 45, audio: 45 },
+  promptMax: 25000,
+  promptRequired: { t2v: true, i2v: false, ref: true },
+  durations: { t2v: { min: 2, max: 45 }, i2v: { min: 2, max: 45 }, ref: { min: 2, max: 45 } },
+  durationDefault: 5,
+  resolution: { values: ["480p", "720p", "1080p"], default: "720p" },
+  aspect: { values: RSEVEN, default: "16:9" },
+  audio: { field: "generate_audio", kind: "bool", default: true },
+  endFrameField: "end_image_url",
+  billsInput: true,
+  edits: { sourceMin: 2, sourceMax: 45, extMin: 2, extMax: 45 },
+  price: { usd: prime ? { "480p": 0.068, "720p": 0.14, "1080p": 0.28 } : { "480p": 0.05, "720p": 0.1, "1080p": 0.2 }, estimate: ["480p", "720p", "1080p"] },
+  timeoutMinutes: 30,
+});
+// Muse Video 2 (Meta, direct: src/lib/providers/muse-video.ts): 720p with sound, references, edit and extend. No frame fields: a first frame goes in as a reference picture.
+const museVideo2: VideoLive = {
+  provider: "meta",
+  directOnly: true,
+  endpoints: { t2v: "meta/muse-video-2", ref: "meta/muse-video-2" },
+  refs: { max: 20, videos: { max: 5 }, audio: { max: 5, alone: true } },
+  refSeconds: { videos: 30 },
+  promptMax: 40000,
+  promptRequired: { t2v: true, i2v: true, ref: true },
+  durations: { t2v: { min: 4, max: 30 }, i2v: { min: 4, max: 30 }, ref: { min: 4, max: 30 } },
+  durationDefault: 10,
+  resolution: { values: ["720p"], default: "720p" },
+  aspect: { values: RSEVEN, default: "16:9" },
+  soundAlways: true,
+  billsInput: true,
+  edits: { sourceMin: 4, sourceMax: 30, extMin: 4, extMax: 30, newPartOnly: true },
+  price: { usd: { "720p": 0.08 } },
+  timeoutMinutes: 30,
+};
+
+// A new model as it can be used today: the ways of using it that are still switched off are left out of `live`, so every screen, price and check sees the same limits.
+function gated(modes: Mode[], m: VideoModel): VideoModel {
+  const full = m.live as VideoLive, all = m;
+  let seen = -1, now = full;
+  const today = (): VideoLive => {
+    if (seen === gatesVersion()) return now;
+    seen = gatesVersion();
+    const open = (x: Mode) => !modes.includes(x) || modeOpen(m.id, x);
+    const { i2v, ref, ...rest } = full.endpoints;
+    const refs = full.refs && { ...full.refs, max: open("refs") ? full.refs.max : 0, videos: open("clips") ? full.refs.videos : undefined, audio: open("clips") ? full.refs.audio : undefined };
+    const anyRef = !!refs && (refs.max > 0 || !!refs.videos);
+    now = {
+      ...full,
+      endpoints: { ...rest, ...(open("frames") && i2v ? { i2v } : {}), ...(anyRef && ref ? { ref } : {}) },
+      endFrameField: open("frames") ? full.endFrameField : undefined,
+      refs: anyRef ? refs : undefined,
+      edits: open("edits") ? full.edits : undefined,
+      resolution: full.resolution && !open("large") ? { ...full.resolution, values: full.resolution.values.filter((r) => r !== "4k") } : full.resolution,
+    };
+    return now;
+  };
+  return Object.defineProperties({ ...m, modes }, {
+    live: { get: today, enumerable: true },
+    startFrame: { get: () => all.startFrame && !!today().endpoints.i2v, enumerable: true },
+    endFrame: { get: () => all.endFrame && !!today().endFrameField, enumerable: true },
+  });
+}
+
 // --- The list ---------------------------------------------------------------------------------------------------------------------------------------------------
 export const VIDEO_MODELS: VideoModel[] = [
+  gated(["frames", "refs", "clips", "edits", "large"], { id: "seedance_2_6", gate: true, label: "Seedance 2.6", maker: "Bytedance", blurb: "Up to 30 seconds, up to 4K, with sound.", ratios: RSEVEN, durations: range(4, 30), qualities: ["720p", "1080p", "4k"], sound: "toggle", startFrame: true, endFrame: true, refImages: 30, live: seedance26(false) }),
+  gated(["frames", "refs", "clips", "edits"], { id: "seedance_2_6_flash", gate: true, label: "Seedance 2.6 Flash", maker: "Bytedance", blurb: "Lower-cost Seedance 2.6, up to 1080p.", ratios: RSEVEN, durations: range(4, 30), qualities: ["720p", "1080p"], sound: "toggle", startFrame: true, endFrame: true, refImages: 10, live: seedance26(true) }),
+  gated(["frames"], { id: "kling_4_5_preview", gate: true, label: "Kling 4.5 Preview", maker: "Kling", blurb: "Up to 45 seconds. Draft in 480p, finish in 1080p.", ratios: ["auto", ...RSEVEN], durations: range(3, 45), qualities: ["480p", "1080p"], sound: "none", startFrame: true, endFrame: true, refImages: 0, live: kling45 }),
+  { id: "magi_2", gate: true, label: "MAGI-2", maker: "Sand AI", blurb: "1080p with sound, up to 30 seconds.", ratios: RSEVEN, durations: range(4, 30), qualities: ["1080p"], sound: "toggle", startFrame: false, endFrame: false, refImages: 0, live: magi2 },
+  gated(["frames", "refs", "clips", "edits"], { id: "happywan", gate: true, label: "HappyWan", maker: "Wan", blurb: "Up to 45 seconds, up to 50 reference images.", ratios: RSEVEN, durations: range(2, 45), qualities: ["480p", "720p", "1080p"], sound: "toggle", startFrame: true, endFrame: true, refImages: 50, live: happyWan(false) }),
+  gated(["frames", "refs", "clips", "edits"], { id: "happywan_prime", gate: true, label: "HappyWan Prime", maker: "Wan", blurb: "The faster HappyWan.", ratios: RSEVEN, durations: range(2, 45), qualities: ["480p", "720p", "1080p"], sound: "toggle", startFrame: true, endFrame: true, refImages: 50, live: happyWan(true) }),
+  gated(["refs", "clips", "edits"], { id: "muse_video_2", gate: true, label: "Muse Video 2", maker: "Meta", blurb: "720p with sound, up to 30 seconds. Edit and extend clips.", ratios: RSEVEN, durations: range(4, 30), qualities: ["720p"], sound: "none", startFrame: false, endFrame: false, refImages: 20, live: museVideo2 }),
   { id: "kling_4_0", label: "Kling 4.0", maker: "Kling", blurb: "The newest Kling: 3 to 30 seconds, 720p or 1080p, start and end frame.", ratios: ["16:9", "9:16", "1:1", "21:9"], durations: range(3, 30), qualities: ["720p", "1080p"], sound: "none", startFrame: true, endFrame: true, refImages: 0, live: kling4 },
   { id: "kling_3_pro", label: "Kling 3.0 Pro", maker: "Kling", blurb: "Multi-shot, sound and the best general motion. Pro tier.", ratios: R3, durations: range(3, 15), qualities: [], sound: "toggle", startFrame: true, endFrame: true, refImages: 0, live: kling3("pro") },
   { id: "kling_3_std", label: "Kling 3.0 Standard", maker: "Kling", blurb: "The same model at the lower, cheaper tier.", ratios: R3, durations: range(3, 15), qualities: [], sound: "toggle", startFrame: true, endFrame: true, refImages: 0, live: kling3("std") },
@@ -482,11 +622,15 @@ export const MOTION_MODEL_IDS = new Set(["kling_3_pro", "kling_3_std"]);
 export const hasMotion = (m: VideoModel) => MOTION_MODEL_IDS.has(m.id);
 
 // The longest model name: the model button is always as wide as this, so it keeps one size whichever model is chosen.
-export const LONGEST_MODEL_LABEL = VIDEO_MODELS.filter((m) => !m.hidden).reduce((a, m) => (m.label.length > a.length ? m.label : a), "");
+export const LONGEST_MODEL_LABEL = VIDEO_MODELS.filter((m) => !m.hidden && !m.gate).reduce((a, m) => (m.label.length > a.length ? m.label : a), "");
 
-export const videoModelById = (id: string | null | undefined): VideoModel => VIDEO_MODELS.find((m) => m.id === id) ?? VIDEO_MODELS[0];
-// What the model picker lists (the motion engines belong to the Motion chip).
-export const PICKER_MODELS = VIDEO_MODELS.filter((m) => !m.hidden);
+export const videoModelById = (id: string | null | undefined): VideoModel => VIDEO_MODELS.find((m) => m.id === id) ?? VIDEO_MODELS.find((m) => m.id === "kling_4_0")!;
+/** May this model be offered right now? A new model is off until the owner switches it on, and any model can be switched off (model-gates.ts). */
+export const offered = (m: VideoModel): boolean => gateOpen(m.draftOf ?? m.id, !!m.gate);
+/** What the model picker lists (the motion engines belong to the Motion chip). Asked each time: the switches can change. */
+export const pickerModels = (): VideoModel[] => VIDEO_MODELS.filter((m) => !m.hidden && offered(m));
+/** Models offered for Edit and Extend on a finished clip besides Seedance 2.5. */
+export const editModels = (): VideoModel[] => pickerModels().filter((m) => !!m.live?.edits);
 export const findVideoModel = (id: unknown): VideoModel | undefined => (typeof id === "string" ? VIDEO_MODELS.find((m) => m.id === id) : undefined);
 /** The id the routes and prices know the model by (a draft preview uses its model's route). */
 export const routeIdOf = (m: VideoModel): string => m.draftOf ?? m.id;
@@ -520,6 +664,7 @@ export type Caps = {
   defaultRatio: string;
   audio: boolean;
   audioDefault: boolean;
+  soundAlways: boolean;      // sound is part of every clip: shown as the speaker symbol, with no switch
   seed: { min: number; max: number } | null;
   negativePrompt: number | null; // max length, or null when the model has none
   cfgScale: boolean;
@@ -536,11 +681,11 @@ export type Caps = {
 export function capsFor(m: VideoModel, wf: Workflow): Caps {
   const l = m.live;
   if (!l) {
-    return { durations: m.durations, defaultDuration: m.durations.includes(5) ? 5 : m.durations[0], qualities: m.qualities, defaultQuality: m.qualities.length ? m.qualities[Math.min(1, m.qualities.length - 1)] : "", ratios: m.ratios, defaultRatio: m.ratios.includes("16:9") ? "16:9" : m.ratios[0], audio: m.sound === "toggle", audioDefault: true, seed: null, negativePrompt: null, cfgScale: false, endFrame: m.endFrame, refMax: 0, refVideoMax: 0, refAudioMax: 0, multiShot: null, promptRequired: true, promptMax: 40000 };
+    return { durations: m.durations, defaultDuration: m.durations.includes(5) ? 5 : m.durations[0], qualities: m.qualities, defaultQuality: m.qualities.length ? m.qualities[Math.min(1, m.qualities.length - 1)] : "", ratios: m.ratios, defaultRatio: m.ratios.includes("16:9") ? "16:9" : m.ratios[0], audio: m.sound === "toggle", audioDefault: true, soundAlways: false, seed: null, negativePrompt: null, cfgScale: false, endFrame: m.endFrame, refMax: 0, refVideoMax: 0, refAudioMax: 0, multiShot: null, promptRequired: true, promptMax: 40000 };
   }
   if (wf === "motion") {
     const e = eff(l, wf);
-    return { durations: [], defaultDuration: 5, qualities: e.resolution?.values ?? [], defaultQuality: e.resolution?.default ?? "", ratios: [], defaultRatio: "", audio: false, audioDefault: false, seed: null, negativePrompt: null, cfgScale: false, endFrame: false, refMax: 0, refVideoMax: l.refs?.videos?.max ?? 0, refAudioMax: 0, multiShot: null, promptRequired: false, promptMax: l.promptMax };
+    return { durations: [], defaultDuration: 5, qualities: e.resolution?.values ?? [], defaultQuality: e.resolution?.default ?? "", ratios: [], defaultRatio: "", audio: false, audioDefault: false, soundAlways: false, seed: null, negativePrompt: null, cfgScale: false, endFrame: false, refMax: 0, refVideoMax: l.refs?.videos?.max ?? 0, refAudioMax: 0, multiShot: null, promptRequired: false, promptMax: l.promptMax };
   }
   const d = (wf === "ref" ? l.durations.ref : undefined) ?? l.durations[wf === "i2v" ? "i2v" : "t2v"];
   const e = eff(l, wf);
@@ -553,6 +698,7 @@ export function capsFor(m: VideoModel, wf: Workflow): Caps {
     defaultRatio: e.aspect?.default ?? "",
     audio: !!e.audio,
     audioDefault: e.audio?.default ?? false,
+    soundAlways: !!l.soundAlways,
     seed: e.seed ?? null,
     negativePrompt: e.negativePrompt?.max ?? null,
     cfgScale: !!l.cfgScale,
@@ -583,6 +729,7 @@ export function videoCredits(m: VideoModel, resolution: string | undefined, dura
   return atProviderRate(m.id) ? videoCreditsAtProviderRate(duration * perSecond) : videoCreditsForUsd(duration * perSecond);
 }
 export function videoPrice(m: VideoModel, resolution: string | undefined, duration: number, audio: boolean, route: Route = "higgsfield", inputVideoSec?: number): number | null {
+  if (m.live?.billsInput && inputVideoSec) return toLedger(videoCredits(m, resolution, duration + inputVideoSec, audio, route) as number);
   const c = inputVideoSec != null && route === "direct" ? videoCreditsWithVideo(m, resolution, duration, inputVideoSec) ?? videoCredits(m, resolution, duration, audio, route) : videoCredits(m, resolution, duration, audio, route);
   return c == null ? null : toLedger(c);
 }

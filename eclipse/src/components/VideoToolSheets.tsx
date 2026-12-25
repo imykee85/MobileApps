@@ -3,7 +3,7 @@ import { save } from "@/lib/save";
 import { useAudioPlayer } from "expo-audio";
 import { useEvent } from "expo";
 import { useVideoPlayer, VideoView } from "expo-video";
-import { ChevronDown, Download, Film, X } from "lucide-react-native";
+import { ChevronDown, Download, Film, Volume2, X } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
@@ -14,7 +14,8 @@ import { Sheet } from "@/components/kit";
 import { errText, useApi } from "@/lib/api";
 import { fmtCredits } from "@/lib/credit-units";
 import type { AudioItem, Render } from "@/lib/types";
-import { findVideoModel, videoPrice } from "@/lib/video-models";
+import { setGates } from "@/lib/model-gates";
+import { editModels, findVideoModel, videoPrice } from "@/lib/video-models";
 import { useTheme } from "@/theme";
 
 function Pill({ label, on, onPress, select }: { label: string; on?: boolean; onPress?: () => void; select?: boolean }) {
@@ -37,7 +38,7 @@ function Go({ label, busy, disabled, price, onPress }: { label: string; busy?: b
 }
 const Field = ({ label, children }: { label: string; children: React.ReactNode }) => { const t = useTheme(); return <View style={{ gap: 6 }}><Text style={{ color: t.muted, fontSize: 15 }}>{label}</Text>{children}</View>; };
 
-// Seedance 2.5 changes what is in the clip as the prompt says (Edit), or continues it by 4 to 30 seconds (Extend). The new clip appears in the Gallery and Library.
+// The chosen model (Seedance 2.5, or a newer one that can edit once it is switched on) changes what is in the clip as the prompt says (Edit), or continues it by 4 to 30 seconds (Extend). The new clip appears in the Gallery and Library.
 export function EditVideoSheet({ video, onClose, onStarted }: { video: Render | null; onClose: () => void; onStarted?: () => void }) {
   const t = useTheme();
   const api = useApi();
@@ -49,17 +50,23 @@ export function EditVideoSheet({ video, onClose, onStarted }: { video: Render | 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [started, setStarted] = useState(false);
-  const [cfg, setCfg] = useState<{ creditsOn?: boolean; direct?: string[] }>({});
-  useEffect(() => { if (video) { setStarted(false); setError(""); setPrompt(""); api.get<{ creditsOn?: boolean; direct?: string[] }>("/api/video/config").then(setCfg).catch(() => {}); } }, [video?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const model = findVideoModel("seedance_2_5");
-  const seconds = mode === "edit" ? Math.max(1, Math.ceil(video?.durationSec ?? 5)) : ext;
-  const price = cfg.creditsOn && model ? videoPrice(model, res, seconds, audio, cfg.direct?.includes(model.id) ? "direct" : "higgsfield") : null;
+  const [cfg, setCfg] = useState<{ creditsOn?: boolean; direct?: string[]; on?: string[]; off?: string[] }>({});
+  useEffect(() => { if (video) { setStarted(false); setError(""); setPrompt(""); api.get<{ creditsOn?: boolean; direct?: string[]; on?: string[]; off?: string[] }>("/api/video/config").then((c) => { setGates(c); setCfg(c); }).catch(() => {}); } }, [video?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [modelId, setModelId] = useState("seedance_2_5");
+  const others = editModels(); // the newer models that can edit, when they are switched on
+  const model = others.find((x) => x.id === modelId) ?? findVideoModel("seedance_2_5"), limits = model?.live?.edits;
+  const qualities = limits ? model!.live!.resolution!.values.filter((r) => !(model!.id === "seedance_2_6_flash" && r === "1080p")) : ["480p", "720p", "1080p"];
+  const extMin = limits?.extMin ?? 4, extMax = limits?.extMax ?? 30, soundAlways = !!model?.live?.soundAlways;
+  const pickModel = (id: string) => { setModelId(id); setError(""); const e = others.find((x) => x.id === id)?.live; if (!(e?.resolution?.values ?? ["480p", "720p", "1080p"]).includes(res)) setRes("720p"); setExt((n) => Math.min(e?.edits?.extMax ?? 30, Math.max(e?.edits?.extMin ?? 4, n))); };
+  const source = Math.max(1, Math.ceil(video?.durationSec ?? 5)), onDirect = !!model && !!cfg.direct?.includes(model.id);
+  const seconds = mode === "edit" ? source : ext;
+  const price = cfg.creditsOn && model ? videoPrice(model, res, seconds, audio, onDirect ? "direct" : "higgsfield", onDirect ? source : undefined) : null;
 
   async function go(confirm = false): Promise<void> {
     if (!video || !prompt.trim() || busy) return;
     setBusy(true); setError("");
     try {
-      await api.post("/api/video/edit", { sourceId: video.id, mode, prompt: prompt.trim(), duration: mode === "extend" ? ext : undefined, resolution: res, audio, projectId: video.projectId ?? undefined, confirm: confirm || undefined });
+      await api.post("/api/video/edit", { sourceId: video.id, mode, prompt: prompt.trim(), duration: mode === "extend" ? ext : undefined, resolution: res, audio, model: limits ? model?.id : undefined, projectId: video.projectId ?? undefined, confirm: confirm || undefined });
       setStarted(true); onStarted?.();
     } catch (e) {
       const d = e as { status?: number; data?: { needsConfirm?: boolean; cost?: number } };
@@ -76,12 +83,14 @@ export function EditVideoSheet({ video, onClose, onStarted }: { video: Render | 
             <TextInput value={prompt} onChangeText={(v) => { setPrompt(v); setError(""); }} multiline maxLength={5000} placeholder={mode === "edit" ? "Make it night time with rain on the windows" : "The camera pulls back to reveal the whole city"} placeholderTextColor={t.placeholder} style={{ minHeight: 92, color: t.fg, fontSize: 17, lineHeight: 24, padding: 14, borderWidth: 1, borderColor: t.line2, borderRadius: 18, backgroundColor: t.input, textAlignVertical: "top" }} />
           </Field>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            {mode === "extend" ? <MenuPick options={Array.from({ length: 27 }, (_, i) => ({ id: String(i + 4), label: `+${i + 4} s` }))} value={String(ext)} onChange={(v) => setExt(Number(v))}><Pill select label={`+${ext} s`} /></MenuPick> : null}
-            <MenuPick options={["480p", "720p", "1080p"].map((r) => ({ id: r, label: r }))} value={res} onChange={setRes}><Pill select label={res} /></MenuPick>
-            <Pill label="Sound" on={audio} onPress={() => setAudio((v) => !v)} />
+            {others.length ? <MenuPick options={[{ id: "seedance_2_5", label: "Seedance 2.5" }, ...others.map((x) => ({ id: x.id, label: x.label }))]} value={model?.id ?? ""} onChange={pickModel}><Pill select label={model?.label ?? "Seedance 2.5"} /></MenuPick> : null}
+            {mode === "extend" ? <MenuPick options={Array.from({ length: extMax - extMin + 1 }, (_, i) => ({ id: String(i + extMin), label: `+${i + extMin} s` }))} value={String(ext)} onChange={(v) => setExt(Number(v))}><Pill select label={`+${ext} s`} /></MenuPick> : null}
+            <MenuPick options={qualities.map((r) => ({ id: r, label: r }))} value={res} onChange={setRes}><Pill select label={res} /></MenuPick>
+            {soundAlways ? <View accessible accessibilityLabel="Sound included" style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Volume2 size={16} color={t.fg} /></View> : <Pill label="Sound" on={audio} onPress={() => setAudio((v) => !v)} />}
           </View>
+          {limits?.newPartOnly && mode === "extend" ? <Text style={{ color: t.muted, fontSize: 15 }}>You get the new part as its own clip. Join them in the Editor.</Text> : null}
           {error ? <Text style={{ color: t.danger, fontSize: 15 }}>{error}</Text> : null}
-          <Go label={mode === "edit" ? "Edit with Seedance 2.5" : "Extend with Seedance 2.5"} busy={busy} disabled={!prompt.trim()} price={price} onPress={() => void go()} />
+          <Go label={`${mode === "edit" ? "Edit" : "Extend"} with ${model?.label ?? "Seedance 2.5"}`} busy={busy} disabled={!prompt.trim()} price={price} onPress={() => void go()} />
         </View>
       )}
     </Sheet>

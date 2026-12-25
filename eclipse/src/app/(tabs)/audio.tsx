@@ -23,22 +23,25 @@ import { errText, useApi } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import type { AudioItem } from "@/lib/types";
 import { useTheme } from "@/theme";
+import { SceneConsole } from "@/components/SceneConsole";
+import { SceneTake, hasSceneTake } from "@/components/SceneTake";
 import { PlusMenu } from "@/components/PlusMenu";
 import type { Source } from "@/lib/device-pick";
 
 // Audio Studio, copied from the web page at its phone layout: an orb on a ring, the voice strip, takes, then the mode switch and the console.
-type Model = { id: string; label: string; providerLabel: string; kind: string; maxChars: number; ready: boolean; supports: { speed?: boolean; emotionTags?: boolean }; tags?: string[]; options?: { diarize?: boolean; maxInputBytes?: number; maxVariants?: number; negativePrompt?: boolean; durationRequired?: boolean; formats?: string[]; loop?: boolean; instrumental?: boolean; minSeconds?: number; maxSeconds?: number }; drama?: { wordTags: string[]; multiSpeaker: boolean; maxSpeakers: number } | null } & CreatorModel;
+type Model = { id: string; label: string; providerLabel: string; kind: string; maxChars: number; ready: boolean; supports: { speed?: boolean; emotionTags?: boolean }; tags?: string[]; options?: { diarize?: boolean; maxInputBytes?: number; maxVariants?: number; negativePrompt?: boolean; durationRequired?: boolean; formats?: string[]; loop?: boolean; instrumental?: boolean; minSeconds?: number; maxSeconds?: number }; drama?: { wordTags: string[]; multiSpeaker: boolean; maxSpeakers: number } | null; scene?: string[] | null } & CreatorModel;
 type Voice = VoiceOpt;
-type Mode = "speak" | "transcribe" | "effects" | "music";
-const MODES: { id: Mode; label: string; kind: string }[] = [{ id: "speak", label: "Speak", kind: "tts" }, { id: "transcribe", label: "Transcribe", kind: "stt" }, { id: "effects", label: "Effects", kind: "sfx" }, { id: "music", label: "Music", kind: "music" }];
+type Mode = "speak" | "transcribe" | "effects" | "music" | "scene";
+const ALL_MODES: { id: Mode; label: string; kind: string }[] = [{ id: "speak", label: "Speak", kind: "tts" }, { id: "transcribe", label: "Transcribe", kind: "stt" }, { id: "effects", label: "Effects", kind: "sfx" }, { id: "music", label: "Music", kind: "music" }, { id: "scene", label: "Scenes", kind: "scene" }];
 const HEAD: Record<Mode, { title?: string; sub: string }> = {
   speak: { sub: "" },
   transcribe: { title: "Transcribe", sub: "Turn a recording into text with times and speakers" },
   effects: { title: "Sound effects", sub: "Describe a sound and get it" },
   music: { title: "Music", sub: "Describe a track and get it" },
+  scene: { title: "Scenes", sub: "Voices, effects and music from one script" },
 };
-const PLACEHOLDER: Record<Mode, string> = { speak: "Write the script...", transcribe: "", effects: "Rain on a tin roof with distant thunder", music: "Warm, slow piano with soft strings, for a quiet morning" };
-const GO: Record<Mode, string> = { speak: "Generate", transcribe: "Transcribe", effects: "Make sound", music: "Make music" };
+const PLACEHOLDER: Record<Mode, string> = { speak: "Write the script...", transcribe: "", effects: "Rain on a tin roof with distant thunder", music: "Warm, slow piano with soft strings, for a quiet morning", scene: "" };
+const GO: Record<Mode, string> = { speak: "Generate", transcribe: "Transcribe", effects: "Make sound", music: "Make music", scene: "Make scene" };
 // The same length lists as the website's Effects and Music consoles; a model's own minimum and maximum trim them.
 const SFX_LENGTHS = [1, 2, 3, 5, 8, 10, 15, 20, 30];
 const SFX_LONG_LENGTHS = [1, 2, 3, 5, 8, 10, 15, 20, 30, 60, 120, 300, 600];
@@ -83,7 +86,9 @@ export default function AudioStudio() {
   const [agentOn, setAgentOn] = useState(false);
   useFloatingAtlas(agentOn && !atlasOpen, () => setAtlasOpen(true));
   const makeRef = useRef<() => void>(() => {});
-  const kind = MODES.find((m) => m.id === mode)!.kind;
+  const sceneModel = models.find((m) => m.kind === "scene") ?? null;
+  const MODES = ALL_MODES.filter((m) => m.id !== "scene" || !!sceneModel); // Scenes is listed while it is switched on
+  const kind = ALL_MODES.find((m) => m.id === mode)!.kind;
 
   useEffect(() => { api.get<{ models: Model[]; voiceCosts?: { clone: number | null; design: number | null }; consentText?: string }>("/api/audio/models").then((r) => { setModels(r.models ?? []); if (r.voiceCosts) setCosts(r.voiceCosts); if (typeof r.consentText === "string") setConsentText(r.consentText); }).catch((e) => setError(errText(e))); }, [api]);
   const list = models.filter((m) => m.kind === kind);
@@ -188,6 +193,7 @@ export default function AudioStudio() {
   function addTag(tag: string) { setText((x) => (x && !/\s$/.test(x) ? `${x} ${tag} ` : `${x}${tag} `)); setSheet(""); }
 
   async function make() {
+    if (mode === "scene") return; // Scenes has its own button
     if (mode === "transcribe") { await transcribe(); return; }
     if (!model || !text.trim()) return;
     setBusy(true); setError("");
@@ -206,9 +212,9 @@ export default function AudioStudio() {
     context: () => ({
       prompt: text, model: model?.label ?? "", ingredients: 0,
       settings: [`Mode: ${MODES.find((x) => x.id === mode)?.label}`, mode === "speak" ? `Voice: ${voice?.name ?? "none chosen"}` : "", mode === "speak" && model?.supports.speed ? `Speed: ${speed}x` : "", `Agent: Atlas (${agentOn ? "on" : "off"})`].filter(Boolean),
-      screen: [busy ? "A take is being made." : "Nothing is being made.", `The ${MODES.find((x) => x.id === mode)?.label} tab is open.`],
+      screen: [busy ? "A take is being made." : "Nothing is being made.", `The ${MODES.find((x) => x.id === mode)?.label} tab is open.${mode === "scene" ? " Every spoken line must be written out." : ""}`],
       tools: toolLines([
-        { id: "set_mode", label: "Switch mode", params: "mode: speak, transcribe, effects or music", does: "Switches Audio Studio to Speak (script to voice), Transcribe (recording to text), Effects (sound effects) or Music.", ready: true },
+        { id: "set_mode", label: "Switch mode", params: `mode: ${MODES.map((x) => x.label.toLowerCase()).join(", ")}`, does: "Switches Audio Studio to Speak (script to voice), Transcribe (recording to text), Effects (sound effects) or Music.", ready: true },
         { id: "pick_voice", label: "Pick a voice", params: `voice: a voice name from the strip (${voices.slice(0, 8).map((v) => v.name).join(", ") || "none loaded"})`, does: "Chooses the voice for Speak. Free; the person still presses Generate.", ready: mode === "speak" && voices.length > 0, reason: mode === "speak" ? "no voices are loaded yet" : "this is only in Speak mode" },
         { id: "search_voices", label: "Search voices", does: "Opens the full voice list with search, to find the right voice.", ready: mode === "speak", reason: "this is only in Speak mode" },
         { id: "new_voice", label: "Make a new voice", params: "kind: clone (from a recording of the person's own voice) or design (from a description)", does: "Opens the New voice window on the chosen tab. The person adds the recording or description and presses its buttons (cloning asks for consent).", ready: mode === "speak" && models.length > 0, reason: mode === "speak" ? "voices are not available yet" : "this is only in Speak mode" },
@@ -219,7 +225,7 @@ export default function AudioStudio() {
       pictures: [],
     }),
     setPrompt: setText,
-    generate: async (o) => { if (o.prompt) setText(o.prompt); await new Promise((r) => setTimeout(r, 200)); makeRef.current(); return ""; },
+    generate: async (o) => { if (o.prompt) setText(o.prompt); if (mode === "scene") return "The script is in the box. Press the button when it looks right."; await new Promise((r) => setTimeout(r, 200)); makeRef.current(); return ""; },
     dom: () => [
       ...MODES.map((x) => ({ name: x.label, kind: "press" as const, state: mode === x.id, run: () => setMode(x.id) })),
       { name: "Model", kind: "select", value: model?.label ?? "", options: list.map((x) => x.label), run: (v) => { const hit = list.find((x) => x.label === v); if (hit) setMid((c) => ({ ...c, [mode]: hit.id })); } },
@@ -230,7 +236,7 @@ export default function AudioStudio() {
     ],
     runTool: (id, p) => {
       if (id === "set_speed") { if (!model?.supports.speed) return "This model has no speed setting."; const n = Number(p.speed ?? p.value); if (!Number.isFinite(n)) return "Give a speed between 0.7 and 1.2."; setSpeed(Math.min(1.2, Math.max(0.7, Math.round(n * 10) / 10))); return ""; }
-      if (id === "set_mode") { const w = String(p.mode ?? "").toLowerCase(); if (!(["speak", "transcribe", "effects", "music"] as string[]).includes(w)) return "Choose speak, transcribe, effects or music."; setMode(w as Mode); return ""; }
+      if (id === "set_mode") { const w = String(p.mode ?? "").toLowerCase(); const hit = MODES.find((x) => x.id === w || x.label.toLowerCase() === w); if (!hit) return `Choose ${MODES.map((x) => x.label).join(", ")}.`; setMode(hit.id); return ""; }
       if (id === "pick_voice") { const want = String(p.voice ?? p.name ?? "").trim().toLowerCase(); const v = voices.find((x) => x.name.toLowerCase() === want || String(x.voiceId ?? "").toLowerCase() === want) ?? voices.find((x) => x.name.toLowerCase().includes(want)); if (!v) return `I couldn't find a voice called "${String(p.voice ?? p.name ?? "")}".`; setVoice(v); return ""; }
       if (id === "search_voices") { setAtlasOpen(false); setSheet("voice"); return ""; }
       if (id === "new_voice") { setNewKind(String(p.kind) === "design" ? "design" : "clone"); setAtlasOpen(false); setSheet("new"); return ""; }
@@ -276,6 +282,7 @@ export default function AudioStudio() {
       <View style={{ marginHorizontal: 9 }}>
         {error ? <Text style={{ color: t.danger, fontSize: 14, marginBottom: 6 }}>{error}</Text> : null}
         <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.box, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10, gap: 10 }}>
+          {mode === "scene" ? (sceneModel ? <SceneConsole model={sceneModel} text={text} setText={setText} projectId={current?.id} atlas={atlas} setError={setError} onStarted={() => { pending.current = true; loadTakes(); }} /> : null) : <>
           {mode === "transcribe" ? (
             <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
               <PlusMenu onSelect={(src) => void pickRecording(src)}><Pressable disabled={recording || busy} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8, height: 46, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2 }}><Plus size={14} color={t.fg} /><Text numberOfLines={1} style={{ color: t.fg, fontSize: 15, flexShrink: 1 }}>{file ? (file.size ? `${file.name} · ${sizeOf(file.size)}` : file.name) : "Add a recording"}</Text></Pressable></PlusMenu>
@@ -315,6 +322,7 @@ export default function AudioStudio() {
             {atlas}
           </>)}
           {goBtn}
+          </>}
         </View>
       </View>
     </View>
@@ -345,7 +353,7 @@ export default function AudioStudio() {
           ))}
         </ScrollView>
       ) : null}
-      {takes === null ? <ActivityIndicator color={t.accent} style={{ marginTop: 30 }} /> : !takes.length ? <Text style={{ color: t.muted, fontSize: 14, textAlign: "center", marginTop: 40 }}>Your takes appear here.</Text> : <View style={{ marginTop: 16 }}>{takes.map((a) => <AudioRow key={a.id} item={a} onPlay={setNowPlaying} playReq={playReq} />)}</View>}
+      {takes === null ? <ActivityIndicator color={t.accent} style={{ marginTop: 30 }} /> : !takes.length ? <Text style={{ color: t.muted, fontSize: 14, textAlign: "center", marginTop: 40 }}>Your takes appear here.</Text> : <View style={{ marginTop: 16 }}>{takes.map((a) => <View key={a.id}><AudioRow item={a} onPlay={setNowPlaying} playReq={playReq} />{hasSceneTake(a) ? <SceneTake item={a} /> : null}</View>)}</View>}
       <Sheet open={sheet === "model"} onClose={() => setSheet("")} title="Model" tall>{list.map((m) => <Row key={m.id} label={m.label} sub={m.providerLabel} selected={m.id === model?.id} onPress={() => { setMid((x) => ({ ...x, [mode]: m.id })); setSheet(""); }} />)}</Sheet>
       <Sheet open={sheet === "words"} onClose={() => setSheet("")} title="Word tags">{(model?.drama?.wordTags ?? []).map((g) => <Row key={g} label={`<${g}>`} onPress={() => wrap(`<${g}>`, `</${g}>`)} />)}</Sheet>
       <Sheet open={sheet === "speakers"} onClose={() => setSheet("")} title="Speakers">
