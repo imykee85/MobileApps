@@ -18,13 +18,16 @@ import { sidePad, vw } from "@/lib/scale";
 import type { AudioItem, Render } from "@/lib/types";
 import { useTheme } from "@/theme";
 
-// The web Library (src/components/library/library.css): six pill tabs, a pill search box, and on phones tiles four to a line (small, 6 px apart) with the prompt and the model and time under each.
+// The web Library (src/components/library/library.css): six pill tabs, a pill search box, and on phones tiles four to a line (small, 6 px apart) with the file name and the model and time under each.
 const TABS = ["All", "Ingredients", "Images", "Videos", "Audio", "Design"] as const;
 type Tab = (typeof TABS)[number];
 const GAP = 6;
 const PAGE = 30; // the first screenful opens fast; more load as you scroll
 const ROLES = [["all", "All ingredients"], ["character", "Characters"], ["product", "Products"], ["scene", "Scenes"]] as const;
 const DESIGN = [["all", "All"], ["3d", "3D models"], ["motion", "Motions"]] as const;
+
+/** The file's name without its date and time, e.g. es_a1b2c3.png. */
+const shortName = (name: string | null | undefined) => (name ?? "").replace(/_\d{8}-\d{6}-/, "_");
 
 function stamp(iso: string) {
   return new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -116,7 +119,7 @@ export default function Library() {
         <View style={{ paddingHorizontal: sidePad(), gap: 10 }}>
           {audio === null ? <Spinner /> : !audioShown.length ? <Empty title="No audio yet" body="Voices, sound effects and music from Audio Studio appear here." /> : audioShown.map((a) => (
             <View key={a.id} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-              <View style={{ flex: 1 }}><AudioRow item={a} /></View>
+              <View style={{ flex: 1 }}><AudioRow item={a} title={shortName(a.fileName)} /></View>
               <Pressable accessibilityLabel="Download" onPress={() => a.url && void save(api, { url: a.url, name: a.fileName || `eclipse-${a.id}.mp3` })} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Download size={18} color={t.fg} /></Pressable>
             </View>
           ))}
@@ -160,7 +163,7 @@ export default function Library() {
   );
 }
 
-// One tile: a small square picture (the cached thumbnail, like the web) or, for a video, a muted looping clip that plays only while it is near the screen, with the prompt and the model and time under it.
+// One tile: a small square picture (the cached thumbnail, like the web) or, for a video, a muted looping clip that plays only while it is near the screen, with the short file name and the model and time under it.
 const Tile = memo(function Tile({ g, cell, near, headers, onOpen }: { g: Render; cell: number; near: boolean; headers?: Record<string, string>; onOpen: (g: Render) => void }) {
   const t = useTheme();
   const done = g.status === "completed" && !!g.imageUrl;
@@ -173,7 +176,7 @@ const Tile = memo(function Tile({ g, cell, near, headers, onOpen }: { g: Render;
           : <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 6 }}><Text style={{ color: t.muted, fontSize: 10, textAlign: "center" }} numberOfLines={4}>{g.status === "failed" ? (g.error ?? "This could not be made.") : "Making…"}</Text></View>}
         {done && g.kind === "video" && g.durationSec ? <View style={{ position: "absolute", right: 5, bottom: 5, paddingVertical: 1, paddingHorizontal: 5, borderRadius: 999, backgroundColor: "rgba(0,0,0,.55)" }}><Text style={{ color: "#fff", fontSize: 10 }}>{Math.round(g.durationSec)} s</Text></View> : null}
       </View>
-      <Text numberOfLines={1} style={{ color: t.muted, fontSize: 11 }}>{g.prompt}</Text>
+      <Text numberOfLines={1} ellipsizeMode="middle" style={{ color: t.muted, fontSize: 11 }}>{shortName(g.fileName)}</Text>
       <Text numberOfLines={1} style={{ color: t.muted2, fontSize: 10 }}>{[g.modelLabel, stamp(g.createdAt)].filter(Boolean).join(" · ")}</Text>
     </Pressable>
   );

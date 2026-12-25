@@ -7,7 +7,7 @@ import type { AudioItem } from "@/lib/types";
 import { useTheme } from "@/theme";
 
 // One voice, sound or music take with a play button.
-export function AudioRow({ item, onPlay, playReq }: { item: AudioItem; onPlay?: (s: { id: string; playing: boolean; progress: number }) => void; playReq?: { id: string; n: number } | null }) {
+export function AudioRow({ item, onPlay, playReq, title }: { /** Shown instead of the script (the Library shows the file name). */ title?: string; item: AudioItem; onPlay?: (s: { id: string; playing: boolean; progress: number }) => void; playReq?: { id: string; n: number } | null }) {
   const t = useTheme();
   const player = useAudioPlayer(item.status === "completed" && item.url ? { uri: item.url } : null);
   const status = useAudioPlayerStatus(player);
@@ -20,7 +20,7 @@ export function AudioRow({ item, onPlay, playReq }: { item: AudioItem; onPlay?: 
         {status.playing ? <Pause size={18} color={t.fg} /> : <Play size={18} color={t.fg} />}
       </Pressable>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ color: t.fg, fontSize: 16 }} numberOfLines={1}>{item.text || item.modelLabel}</Text>
+        <Text style={{ color: t.fg, fontSize: 16 }} numberOfLines={1}>{title || item.text || item.modelLabel}</Text>
         <Text style={{ color: item.status === "failed" ? t.danger : t.muted, fontSize: 13 }} numberOfLines={1}>{item.status === "pending" ? "Making it..." : item.status === "failed" ? item.error ?? "Did not finish" : [item.voiceName, item.modelLabel].filter(Boolean).join(" · ")}</Text>
       </View>
       {secs != null ? <Text style={{ color: t.muted }}>0:{String(secs).padStart(2, "0")}</Text> : null}
