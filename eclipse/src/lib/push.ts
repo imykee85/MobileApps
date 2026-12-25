@@ -19,7 +19,7 @@ export async function unregisterPush(api: Post) {
   current = null;
 }
 
-async function expoToken(): Promise<string | null> {
+async function expoToken(devicePushToken?: Notifications.DevicePushToken): Promise<string | null> {
   if (!Device.isDevice) return null; // simulators and the web preview get no push token
   // eslint-disable-next-line import/namespace -- the enum is exported for each platform, which the rule cannot see
   if (Platform.OS === "android") await Notifications.setNotificationChannelAsync("default", { name: "Eclipse", importance: Notifications.AndroidImportance.DEFAULT, lightColor: "#c00707" });
@@ -27,7 +27,7 @@ async function expoToken(): Promise<string | null> {
   if (status !== "granted") status = (await Notifications.requestPermissionsAsync()).status;
   if (status !== "granted") return null;
   const projectId = (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId ?? Constants.easConfig?.projectId;
-  return (await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined)).data;
+  return (await Notifications.getExpoPushTokenAsync({ ...(projectId ? { projectId } : {}), ...(devicePushToken ? { devicePushToken } : {}) })).data;
 }
 
 export function usePush() {
@@ -36,11 +36,11 @@ export function usePush() {
   useEffect(() => {
     let live = true;
     // The server sends through Expo, so it is always given the Expo token, also when Apple changes the phone's own one.
-    const register = async () => {
-      const token = await expoToken().catch(() => null);
-      if (!live || !token) return;
+    const register = async (device?: Notifications.DevicePushToken) => {
+      const token = await expoToken(device).catch(() => null);
+      if (!live || !token || token === current) return; // already on the server: nothing to send
       current = token;
-      await api.post("/api/push/register", { token, platform: Platform.OS }).catch(() => {});
+      await api.post("/api/push/register", { token, platform: Platform.OS }).catch(() => { current = null; });
     };
     const open = (r: Notifications.NotificationResponse | null) => {
       const href = (r?.notification.request.content.data as { href?: unknown } | undefined)?.href;
@@ -49,7 +49,10 @@ export function usePush() {
       router.push(appPath(href) as Href);
     };
     void register();
-    const changed = Notifications.addPushTokenListener(() => void register());
+    // Asking for a token makes the phone announce it to this listener again, so the announced token is handed on (never asked for afresh) and a repeat is ignored.
+    // Without both, registering and announcing call each other without end.
+    let announced = "";
+    const changed = Notifications.addPushTokenListener((d) => { const key = JSON.stringify(d.data); if (key === announced) return; announced = key; void register(d); });
     const tapped = Notifications.addNotificationResponseReceivedListener(open);
     open(Notifications.getLastNotificationResponse());
     return () => { live = false; changed.remove(); tapped.remove(); };
