@@ -124,7 +124,7 @@ export default function AudioStudio() {
     setVoices([]);
     if (mode !== "speak" || !model) return;
     let live = true; // a slow answer about the model that was chosen before is dropped
-    api.get<{ voices: Voice[] }>(`/api/audio/voices?model=${encodeURIComponent(model.id)}`).then((r) => { if (live) setVoices(r.voices ?? []); }).catch(() => {});
+    api.get<{ voices: Voice[] }>(`/api/audio/voices?model=${encodeURIComponent(model.id)}`).then((r) => { if (live) setVoices(r.voices ?? []); }).catch((e) => { if (live) setError(errText(e, "The voices could not be loaded.")); });
     return () => { live = false; };
   }, [mode, model?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // Leaving Transcribe stops a recording that is still running, so the microphone never stays on unseen.
