@@ -55,7 +55,7 @@ function SheetBody({ onClose, title, children, tall, open, lift }: { onClose: ()
   const kb = useKeyboard(); // a sheet with a text box rises above the keyboard instead of hiding behind it
   const [y] = useState(() => new Animated.Value(40));
   useEffect(() => { if (open) { y.setValue(40); Animated.timing(y, { toValue: 0, duration: 180, useNativeDriver: true }).start(); } }, [open, y]);
-  const swipe = useSwipeDown(onClose, y);
+  const swipe = useSwipeDown({ open, onClose, own: y });
   return (
     <>
       <Pressable style={s.scrim} onPress={onClose} />
@@ -128,6 +128,6 @@ const s = StyleSheet.create({
   label: { fontSize: 12, fontWeight: "600", letterSpacing: 1.1, textTransform: "uppercase" },
   empty: { borderWidth: 1, borderRadius: 20, padding: 26, alignItems: "center", gap: 10 },
   scrim: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)" },
-  sheet: { position: "absolute", left: 0, right: 0, bottom: 0, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, borderBottomWidth: 0, paddingTop: 0 },
+  sheet: { position: "absolute", left: 0, right: 0, bottom: 0, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, borderBottomWidth: 0 },
   row: { borderWidth: 1, borderRadius: 14, padding: 13, flexDirection: "row", alignItems: "center", gap: 12 },
 });

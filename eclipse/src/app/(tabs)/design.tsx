@@ -154,7 +154,7 @@ export default function DesignStudio() {
     try { const r = await api.post<{ id: string }>("/api/design/motion", { prompt, settings: { ...ms, refs: mpics.map((p) => ({ type: p.type, id: p.id, label: p.label })) }, projectId: current?.id ?? null }); setPrompt(""); setOpenMotion(r.id); }
     catch (e) { if (!(e instanceof ApiError && (e.code === "UPGRADE" || e.code === "SUBSCRIBE"))) setError(errText(e)); } finally { setBusy(false); }
   }
-  async function uploadVideoFile(uri: string, name: string, title: string) {
+  async function uploadVideoFile(uri: string, title: string) {
     if (!(await askRights())) throw new Error("the upload agreement was not accepted.");
     const blob = await (await fetch(uri)).blob();
     const st = await api.post<{ url?: string; key?: string }>("/api/uploads/direct/start", { fileKind: "video", contentType: "video/mp4", size: blob.size });
@@ -232,7 +232,7 @@ export default function DesignStudio() {
     setPrompt: (t) => { if (tab === "motion" && openMotion) editHost.current?.set(t); else setPrompt(t); },
     generate: async () => {
       if (tab === "motion" && openMotion) return (await editHost.current?.send()) ?? "Open the motion first.";
-      if (tab !== "3d") return "Motion graphics are made on the website for now.";
+      if (tab === "motion") { if (prompt.trim().length < 3) return "Describe the motion first."; await makeMotion(); return ""; }
       if (!canGo) return reason || "Describe the model first.";
       await go(); return "";
     },

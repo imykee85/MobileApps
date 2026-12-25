@@ -1,5 +1,6 @@
 // The phone's ShotMap page: the website's own ShotStudio, bundled for the app's web view (see scripts/build-shot.mjs). Same-origin requests carry the app's sign-in token.
 import { given, post } from "./web-boot";
+import "./web-swipe";
 import { createRoot } from "react-dom/client";
 import ShotStudio from "@/components/shot/studio/ShotStudio";
 import { putModel } from "@/lib/shot/world-store";
@@ -17,7 +18,12 @@ const signedFetch = window.fetch;
 window.fetch = (input: RequestInfo | URL, init?: RequestInit) => (String(input instanceof Request ? input.url : input).includes("/shot-models/camera.glb") ? signedFetch(CAMERA_GLB as string) : signedFetch(input, init));
 
 // "Image to 3D" and the "?" are links into the website; on the phone they open the app's own Design Studio and manual.
-document.addEventListener("click", (e) => { const a = (e.target as Element | null)?.closest?.('a[href="/design"],a[href="/manual/shotmap"]'); if (a) { e.preventDefault(); e.stopPropagation(); post({ k: a.getAttribute("href") === "/design" ? "design3d" : "manual" }); } }, true);
+document.addEventListener("click", (e) => {
+  const a = (e.target as Element | null)?.closest?.('a[href="/design"],a[href="/manual/shotmap"]');
+  if (!a) return;
+  e.preventDefault(); e.stopPropagation();
+  post({ k: a.getAttribute("href") === "/design" ? "design3d" : "manual" });
+}, true);
 
 async function boot() {
   let addModel: { key: string; name: string } | undefined;

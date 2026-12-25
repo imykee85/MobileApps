@@ -52,10 +52,10 @@ function RenderCard({ id }: { id: string }) {
   const ratio = (() => { const [a, b] = (r.aspectRatio ?? "1:1").split(":").map(Number); return a > 0 && b > 0 ? a / b : 1; })();
   return (
     <>
-    <AttachmentViewer item={full && r.imageUrl ? { kind: "picture", uri: r.imageUrl, name: r.prompt } : null} onClose={() => setFull(false)} />
-    <Pressable onPress={() => { if (r.imageUrl) setFull(true); }} style={{ width: 260, maxWidth: "100%", aspectRatio: ratio, borderRadius: 14, overflow: "hidden", backgroundColor: t.card, borderWidth: 1, borderColor: t.line }} accessibilityLabel={r.prompt}>
-      <Image source={{ uri: r.imageUrl ?? "" }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
-    </Pressable>
+      <AttachmentViewer item={full && r.imageUrl ? { kind: "picture", uri: r.imageUrl, name: r.prompt } : null} onClose={() => setFull(false)} />
+      <Pressable onPress={() => { if (r.imageUrl) setFull(true); }} style={{ width: 260, maxWidth: "100%", aspectRatio: ratio, borderRadius: 14, overflow: "hidden", backgroundColor: t.card, borderWidth: 1, borderColor: t.line }} accessibilityLabel={r.prompt}>
+        <Image source={{ uri: r.imageUrl ?? "" }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
+      </Pressable>
     </>
   );
 }

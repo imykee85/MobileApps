@@ -47,13 +47,12 @@ export function AvatarMenu({ open, onClose, go, onSignOut }: { open: boolean; on
   const insets = useSafeAreaInsets();
   const [shown, setShown] = useState(open);
   const [y] = useState(() => new Animated.Value(900));
-  const swipe = useSwipeDown(onClose, y);
+  const swipe = useSwipeDown({ open, onClose, own: y });
   const [fade] = useState(() => new Animated.Value(0));
   const [bal, setBal] = useState<number | null>(null);
   const [ws, setWs] = useState(false);
-  const [via, setVia] = useState<string | null>(null);
   useEffect(() => {
-    if (open) { setShown(true); api.get<{ balance: number }>("/api/credits").then((r) => setBal(r.balance)).catch(() => {}); api.get<{ plan?: { via?: string | null } }>("/api/billing").then((r) => setVia(r.plan?.via ?? null)).catch(() => {}); Animated.parallel([Animated.timing(y, { toValue: 0, duration: 300, useNativeDriver: true }), Animated.timing(fade, { toValue: 1, duration: 240, useNativeDriver: true })]).start(); }
+    if (open) { setShown(true); api.get<{ balance: number }>("/api/credits").then((r) => setBal(r.balance)).catch(() => {}); Animated.parallel([Animated.timing(y, { toValue: 0, duration: 300, useNativeDriver: true }), Animated.timing(fade, { toValue: 1, duration: 240, useNativeDriver: true })]).start(); }
     else Animated.parallel([Animated.timing(y, { toValue: 900, duration: 240, useNativeDriver: true }), Animated.timing(fade, { toValue: 0, duration: 200, useNativeDriver: true })]).start(() => setShown(false));
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const name = user?.fullName || user?.firstName || user?.primaryEmailAddress?.emailAddress?.split("@")[0] || "Eclipse";
@@ -66,10 +65,10 @@ export function AvatarMenu({ open, onClose, go, onSignOut }: { open: boolean; on
   // Where the plan was paid for decides where it is managed: Apple's own settings, or the website's billing page shown inside the app.
   async function manage() {
     const info = await api.get<{ plan?: { via?: string | null } }>("/api/billing").catch(() => null);
-    if (!info) { onClose(); Alert.alert("Manage subscription", "Could not reach Eclipse. Try again."); return; }
-    const paid = info.plan?.via ?? null;
     onClose();
     await new Promise((r) => setTimeout(r, 400)); // the menu finishes closing before anything opens over the screen
+    if (!info) { Alert.alert("Manage subscription", "Could not reach Eclipse. Try again."); return; }
+    const paid = info.plan?.via;
     if (!paid) { billing(); return; }
     if (paid.startsWith("revenuecat")) { void Linking.openURL("https://apps.apple.com/account/subscriptions"); return; }
     const host = API_URL.replace(/^https?:\/\//, "");
@@ -131,7 +130,7 @@ export function AvatarMenu({ open, onClose, go, onSignOut }: { open: boolean; on
               {row("Email", ic(Mail), { value: email })}
               {row("Name", ic(UserIcon), { value: name })}
               {row("Current plan", ic(Package), { value: plan ? PLAN_NAME[plan] : "Free" })}
-              {row("Manage subscription", ic(SlidersHorizontal), { onPress: () => void manage(), ext: !!via && !via.startsWith("revenuecat") })}
+              {row("Manage subscription", ic(SlidersHorizontal), { onPress: () => void manage(), chev: true })}
               {row("Settings", ic(Settings), { onPress: () => go("/settings"), chev: true })}
             </Group>
             <Group title="Your work">

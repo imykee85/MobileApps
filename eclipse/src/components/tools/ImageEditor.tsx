@@ -85,7 +85,7 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
   const [keeping, setKeeping] = useState(false);
   const [steps, setSteps] = useState<Step[]>(seed?.steps ?? []);
   const [showHistory, setShowHistory] = useState(false);
-  const swipe = useSwipeDown(onClose, undefined, open);
+  const swipe = useSwipeDown({ open, onClose });
   const [compare, setCompare] = useState(false);
   const [z, setZ] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });

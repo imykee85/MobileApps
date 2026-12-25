@@ -32,7 +32,7 @@ export function ManualSheet({ id, onClose }: { id: string | null; onClose: () =>
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={!!id} animationType="slide" onRequestClose={onClose}>
-      <ScaleView insets>
+      <ScaleView>
         <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>
           <Pressable accessibilityLabel="Close" hitSlop={10} onPress={onClose} style={{ alignSelf: "flex-start", width: 48, height: 48, alignItems: "center", justifyContent: "center", marginLeft: 8 }}><X size={24} color={t.fg} /></Pressable>
           <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 30, paddingTop: 10 }}>{id ? <ManualBody id={id} /> : null}</ScrollView>

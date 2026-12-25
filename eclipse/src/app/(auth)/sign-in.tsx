@@ -6,7 +6,7 @@ import { Pressable, View } from "react-native";
 import { Text } from "@/components/AppText";
 import { AuthShell, Divider } from "@/components/AuthShell";
 import { SocialButtons } from "@/components/SocialButtons";
-import { web, Body, Button, Field } from "@/components/ui";
+import { Body, Button, Field, web } from "@/components/ui";
 import { useTheme } from "@/theme";
 
 type Step = "form" | "code" | "forgot" | "reset-code" | "reset-new";

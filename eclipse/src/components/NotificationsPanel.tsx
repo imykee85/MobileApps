@@ -16,7 +16,7 @@ export function NotificationsPanel({ open, onClose, go, data }: { open: boolean;
   const insets = useSafeAreaInsets();
   const [shown, setShown] = useState(open);
   const [y] = useState(() => new Animated.Value(900));
-  const swipe = useSwipeDown(onClose, y);
+  const swipe = useSwipeDown({ open, onClose, own: y });
   const [fade] = useState(() => new Animated.Value(0));
   useEffect(() => {
     if (open) { setShown(true); data.markSeen(); Animated.parallel([Animated.timing(y, { toValue: 0, duration: 300, useNativeDriver: true }), Animated.timing(fade, { toValue: 1, duration: 240, useNativeDriver: true })]).start(); }

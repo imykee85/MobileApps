@@ -45,15 +45,15 @@ export function AuthShell({ title, subtitle, children, back, photo }: { title: s
         <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: 16, paddingTop: insets.top + 60, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
           {/* the website's card: 420 wide at most, 40 / 36 / 32 inside */}
           <AuthLook.Provider value>
-          <View style={{ width: "100%", maxWidth: 420, alignSelf: "center", backgroundColor: card, borderRadius: 18, paddingTop: 40, paddingHorizontal: 36, paddingBottom: 32, gap: 16, borderWidth: 1, borderColor: t.line, shadowColor: "#000", shadowOpacity: t.mode === "dark" ? 0 : 0.08, shadowRadius: 24, shadowOffset: { width: 0, height: 10 } }}>
-            <View style={{ alignItems: "center", gap: 8 }}>
-              <LogoMark size={56} />
-              {/* the same size as the web app's login heading (.auth-card h1); naming the font keeps AppText from snapping it */}
-              <Text style={{ color: t.fg, fontFamily: "Inter_700Bold", fontSize: 32, lineHeight: 39, letterSpacing: -0.64, textAlign: "center", textTransform: "lowercase" }}>{title}</Text>
-              <Text style={[web(14, 400, 21), { color: t.muted, textAlign: "center" }]}>{subtitle}</Text>
+            <View style={{ width: "100%", maxWidth: 420, alignSelf: "center", backgroundColor: card, borderRadius: 18, paddingTop: 40, paddingHorizontal: 36, paddingBottom: 32, gap: 16, borderWidth: 1, borderColor: t.line, shadowColor: "#000", shadowOpacity: t.mode === "dark" ? 0 : 0.08, shadowRadius: 24, shadowOffset: { width: 0, height: 10 } }}>
+              <View style={{ alignItems: "center", gap: 8 }}>
+                <LogoMark size={56} />
+                {/* the same size as the web app's login heading (.auth-card h1); naming the font keeps AppText from snapping it */}
+                <Text style={{ color: t.fg, fontFamily: "Inter_700Bold", fontSize: 32, lineHeight: 39, letterSpacing: -0.64, textAlign: "center", textTransform: "lowercase" }}>{title}</Text>
+                <Text style={[web(14, 400, 21), { color: t.muted, textAlign: "center" }]}>{subtitle}</Text>
+              </View>
+              {children}
             </View>
-            {children}
-          </View>
           </AuthLook.Provider>
         </ScrollView>
       </View>

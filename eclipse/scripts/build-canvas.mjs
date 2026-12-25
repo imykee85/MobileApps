@@ -62,7 +62,7 @@ const r = await build({
 });
 let js = "", css = "";
 for (const f of r.outputFiles) { if (f.path.endsWith(".js")) js = f.text; else if (f.path.endsWith(".css")) css = f.text; }
-// Text the same size as the app's dashboard (src/components/AppText.tsx): Apple's 11 and 12 pt, written as CSS of the 570 px page. Only the letters grow.
+// Text the same size as the app's dashboard (src/components/AppText.tsx): Apple's 11 and 12 pt, written as CSS of the 570 px page.
 const PT = 570 / 428;
 css = css.replace(/font-size:\s*([\d.]+)px/g, (m, n) => (Number(n) <= 12.5 ? `font-size:${(11 * PT).toFixed(2)}px` : Number(n) <= 14 ? `font-size:${(12 * PT).toFixed(2)}px` : m));
 css += `.cv-wrap .react-flow__node .cv-n{width:300px}`; // one width for every node, wide enough for the bigger text

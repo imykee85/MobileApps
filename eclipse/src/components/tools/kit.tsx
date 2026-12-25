@@ -19,7 +19,7 @@ export function ToolSheet({ open, onClose, title, subtitle, thumb, children }: {
   const t = useTheme();
   const [y] = useState(() => new Animated.Value(40));
   const [locked, setLocked] = useState(false);
-  const swipe = useSwipeDown(onClose, y);
+  const swipe = useSwipeDown({ open, onClose, own: y });
   useEffect(() => { if (open) { y.setValue(40); Animated.timing(y, { toValue: 0, duration: 180, useNativeDriver: true }).start(); } }, [open, y]);
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>

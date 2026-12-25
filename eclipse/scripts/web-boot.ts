@@ -1,6 +1,5 @@
 // First thing every bundled page of the app runs: the bridge to the app, the sign-in on calls to our own server, saving through the app, and a clean store for each person.
 import "./web-save";
-import "./web-swipe";
 
 type Boot = { token: string; user?: string };
 const boot = () => (window as unknown as { __ECL?: Boot }).__ECL;

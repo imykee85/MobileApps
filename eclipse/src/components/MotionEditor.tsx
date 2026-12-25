@@ -22,7 +22,7 @@ const STEPS = ["Plan", "Write", "Review", "Finish"];
 const STATUS_TEXT: Record<MotionStatus, string> = { planning: "Planning the motion", writing: "Writing the composition", reviewing: "Reviewing the motion", approval: "Waiting for your approval", finishing: "Adding the sound", ready: "Ready", failed: "Failed", stopped: "Stopped" };
 const fmt = (x: number) => `${Math.floor(x / 60)}:${(x % 60).toFixed(1).padStart(4, "0")}`;
 
-export function MotionEditor({ id, kits, onBack, onRecreate, projectId, uploadVideoFile, atlas, register }: { atlas?: React.ReactNode; register?: (h: { set: (t: string) => void; send: () => Promise<string>; tools: () => ToolDef[]; run: (id: string, p: Record<string, unknown>) => Promise<string> | string; make: (o: { kind: "image" | "video"; prompt: string; ratio?: string }) => Promise<string> } | null) => void; id: string; kits: BrandKitItem[]; onBack: () => void; onRecreate: (r: { prompt: string; settings: MotionSettings }) => void; projectId?: string | null; uploadVideoFile: (uri: string, name: string, title: string) => Promise<void> }) {
+export function MotionEditor({ id, kits, onBack, onRecreate, projectId, uploadVideoFile, atlas, register }: { atlas?: React.ReactNode; register?: (h: { set: (t: string) => void; send: () => Promise<string>; tools: () => ToolDef[]; run: (id: string, p: Record<string, unknown>) => Promise<string> | string; make: (o: { kind: "image" | "video"; prompt: string; ratio?: string }) => Promise<string> } | null) => void; id: string; kits: BrandKitItem[]; onBack: () => void; onRecreate: (r: { prompt: string; settings: MotionSettings }) => void; projectId?: string | null; uploadVideoFile: (uri: string, title: string) => Promise<void> }) {
   const t = useTheme();
   const api = useApi();
   const player = useRef<PlayerApi>(null);
@@ -76,7 +76,7 @@ export function MotionEditor({ id, kits, onBack, onRecreate, projectId, uploadVi
     if (!v) return;
     setDlErr(""); setDlDone(""); setProg(0);
     const name = `es_${(m?.title ?? "motion").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").slice(0, 50) || "motion"}-v${v.n}.mp4`;
-    player.current?.exportMp4({ short: dl.short, fps: dl.fps, blur: dl.blur, name, keep: dl.keep ? (uri, nm) => uploadVideoFile(uri, nm, `${m?.title ?? "Motion"} v${v.n}`) : undefined });
+    player.current?.exportMp4({ short: dl.short, fps: dl.fps, blur: dl.blur, name, keep: dl.keep ? (uri) => uploadVideoFile(uri, `${m?.title ?? "Motion"} v${v.n}`) : undefined });
   }
   const sendRef = useRef<() => Promise<string>>(async () => "");
   const makeRef = useRef<(o: { kind: "image" | "video"; prompt: string; ratio?: string }) => Promise<string>>(async () => "The motion is still loading.");
