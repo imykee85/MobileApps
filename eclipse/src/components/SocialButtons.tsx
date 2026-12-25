@@ -6,7 +6,7 @@ import * as WebBrowser from "expo-web-browser";
 import { useSSO } from "@clerk/expo/experimental";
 import { useSignInWithApple } from "@clerk/expo/apple";
 import { Image } from "expo-image";
-import { Body } from "@/components/ui";
+import { Body, useAuthLook, web } from "@/components/ui";
 import { useTheme } from "@/theme";
 import { pt, SCALE } from "@/lib/scale";
 
@@ -15,9 +15,10 @@ const APPLE = (c: string) => "data:image/svg+xml;utf8," + encodeURIComponent(`<s
 
 function Pill({ label, onPress, busy, disabled, icon }: { label: string; onPress: () => void; busy: boolean; disabled: boolean; icon: string }) {
   const t = useTheme();
+  const auth = useAuthLook();
   return (
-    <Pressable onPress={onPress} disabled={disabled} style={{ minHeight: 52, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.mode === "dark" ? "#1a1a1a" : "#ffffff", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, opacity: disabled && !busy ? 0.5 : 1 }}>
-      {busy ? <ActivityIndicator color={t.fg} /> : <><Image source={{ uri: icon }} style={{ width: 20, height: 20 }} contentFit="contain" /><Text style={{ color: t.fg, fontSize: pt(13), fontWeight: "500" }}>{label}</Text></>}
+    <Pressable onPress={onPress} disabled={disabled} style={{ minHeight: auth ? 46 : 52, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.mode === "dark" ? "#1a1a1a" : "#ffffff", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, opacity: disabled && !busy ? 0.5 : 1 }}>
+      {busy ? <ActivityIndicator color={t.fg} /> : <><Image source={{ uri: icon }} style={{ width: 20, height: 20 }} contentFit="contain" /><Text style={[{ color: t.fg }, auth ? web(15, 500) : { fontSize: pt(13), fontWeight: "500" }]}>{label}</Text></>}
     </Pressable>
   );
 }

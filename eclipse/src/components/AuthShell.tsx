@@ -1,4 +1,3 @@
-import { pt } from "@/lib/scale";
 // The sign-in / sign-up card, laid out like the web app's login: faint creative icons on the page, a centred card with the logo, a lower-case heading, Google first, then email.
 import { Image } from "expo-image";
 import { Camera, ChevronLeft, Moon, Palette, Satellite, Sun } from "lucide-react-native";
@@ -10,6 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { API_URL } from "@/lib/config";
 import { useKeyboard } from "@/components/ScaleView";
 import { useTheme, useThemePref } from "@/theme";
+import { AuthLook, web } from "@/components/ui";
 
 export function AuthShell({ title, subtitle, children, back, photo }: { title: string; subtitle: string; children: ReactNode; back?: boolean; photo?: number }) {
   const t = useTheme();
@@ -42,16 +42,19 @@ export function AuthShell({ title, subtitle, children, back, photo }: { title: s
       </View>
 
       <View style={{ flex: 1, paddingBottom: kb }}>
-        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: 22, paddingTop: insets.top + 60, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
-          <View style={{ backgroundColor: card, borderRadius: 28, padding: 22, gap: 14, borderWidth: 1, borderColor: t.line, shadowColor: "#000", shadowOpacity: t.mode === "dark" ? 0 : 0.08, shadowRadius: 24, shadowOffset: { width: 0, height: 10 } }}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: 16, paddingTop: insets.top + 60, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
+          {/* the website's card: 420 wide at most, 40 / 36 / 32 inside */}
+          <AuthLook.Provider value>
+          <View style={{ width: "100%", maxWidth: 420, alignSelf: "center", backgroundColor: card, borderRadius: 18, paddingTop: 40, paddingHorizontal: 36, paddingBottom: 32, gap: 16, borderWidth: 1, borderColor: t.line, shadowColor: "#000", shadowOpacity: t.mode === "dark" ? 0 : 0.08, shadowRadius: 24, shadowOffset: { width: 0, height: 10 } }}>
             <View style={{ alignItems: "center", gap: 8 }}>
               <Image source={{ uri: `${API_URL}/icon.svg` }} style={{ width: 56, height: 56, borderRadius: 14 }} contentFit="contain" />
               {/* the same size as the web app's login heading (.auth-card h1); naming the font keeps AppText from snapping it */}
               <Text style={{ color: t.fg, fontFamily: "Inter_700Bold", fontSize: 32, lineHeight: 39, letterSpacing: -0.64, textAlign: "center", textTransform: "lowercase" }}>{title}</Text>
-              <Text style={{ color: t.muted, fontSize: pt(13), textAlign: "center", lineHeight: pt(18) }}>{subtitle}</Text>
+              <Text style={[web(14, 400, 21), { color: t.muted, textAlign: "center" }]}>{subtitle}</Text>
             </View>
             {children}
           </View>
+          </AuthLook.Provider>
         </ScrollView>
       </View>
     </View>
@@ -60,5 +63,5 @@ export function AuthShell({ title, subtitle, children, back, photo }: { title: s
 
 export const Divider = ({ label }: { label: string }) => {
   const t = useTheme();
-  return <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ flex: 1, height: 1, backgroundColor: t.line }} /><Text style={{ color: t.muted, fontSize: pt(11) }}>{label}</Text><View style={{ flex: 1, height: 1, backgroundColor: t.line }} /></View>;
+  return <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginVertical: 6 }}><View style={{ flex: 1, height: 1, backgroundColor: t.line }} /><Text style={[web(12), { color: t.muted }]}>{label}</Text><View style={{ flex: 1, height: 1, backgroundColor: t.line }} /></View>;
 };
