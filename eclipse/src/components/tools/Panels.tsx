@@ -2,6 +2,8 @@ import { Images, Lock, Maximize2, Plus, RotateCcw, Unlock, X } from "lucide-reac
 import { useEffect, useRef, useState } from "react";
 import { PRESETS as UP_PRESETS, PRESET_HINT, PRESET_LABEL, type Preset } from "@/lib/tools/upscale-models";
 import { errText, useApi } from "@/lib/api";
+import { LAYER_COUNTS, taskPrice, UPSCALE_SIZES, upscalePlan } from "@/lib/nano3";
+import type { ImageModel } from "@/lib/types";
 import { Image } from "expo-image";
 import { Pressable, View } from "react-native";
 import { Text } from "@/components/AppText";
@@ -159,7 +161,37 @@ function CameraSheet({ open, uri, sourceId, tiers, unit, freeLeft, busy, error, 
 
 type Quote = { ok: true; outW: number; outH: number; credits: number | null } | { ok: false; error: string } | null;
 /** Upscale for a finished picture: the same panel shell as Relight and Change camera. The result is a new picture; the original stays. */
-export function UpscalePanel({ open, uri, source, onClose, onStarted }: { open: boolean; uri: string; source: { id: string; width: number | null; height: number | null; kind?: "image" | "video" }; onClose: () => void; onStarted: (id?: string) => void }) {
+/** Takes a finished picture apart (the website's LayersPanel): a clean background and each part on a see-through picture of the same size. */
+export function LayersPanel({ open, uri, model, sourceId, projectId, onClose, onStarted }: { open: boolean; uri: string; model: ImageModel; sourceId: string; projectId?: string; onClose: () => void; onStarted: (id: string) => void }) {
+  const api = useApi();
+  const [count, setCount] = useState(4);
+  const [parts, setParts] = useState("");
+  const [size, setSize] = useState("2k");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function run() {
+    if (busy) return;
+    setBusy(true); setError("");
+    try {
+      const d = await api.post<{ id: string }>("/api/generate", { model: model.id, task: "layers", layers: count, layerParts: parts.split(/[\n,]/).map((p) => p.trim()).filter(Boolean), resolution: size, aspectRatio: "auto", projectId, references: [{ type: "render", id: sourceId }] });
+      onStarted(d.id); onClose();
+    } catch (e) { setError(errText(e)); } finally { setBusy(false); }
+  }
+  return (
+    <ToolSheet open={open} onClose={onClose} title="Layers" subtitle="A clean background, and each part on its own see-through picture" thumb={uri || undefined}>
+      <Label>How many layers</Label>
+      <Pills cols={4} items={LAYER_COUNTS.map((n) => ({ id: String(n), label: String(n) }))} isOn={(id) => count === Number(id)} onPick={(id) => setCount(Number(id))} />
+      <Label>Parts to separate (optional)</Label>
+      <NoteField value={parts} onChange={setParts} placeholder="the bottle, the flowers, the title" />
+      <Label>Size</Label>
+      <Pills cols={2} items={[{ id: "1k", label: "1K" }, { id: "2k", label: "2K" }]} isOn={(id) => size === id} onPick={setSize} />
+      <ErrText>{error}</ErrText>
+      <GenBtn label="Split into layers" busyLabel="Starting" busy={busy} price={taskPrice("layers", model.prices, size, count)} onPress={() => void run()} />
+    </ToolSheet>
+  );
+}
+
+export function UpscalePanel({ open, uri, source, onClose, onStarted, nano, projectId }: { /** Nano Banana 3, while its Upscale is switched on: pictures up to 8K. */ nano?: ImageModel | null; projectId?: string; open: boolean; uri: string; source: { id: string; width: number | null; height: number | null; kind?: "image" | "video" }; onClose: () => void; onStarted: (id?: string) => void }) {
   const t = useTheme();
   const api = useApi();
   const video = source.kind === "video";
@@ -172,6 +204,11 @@ export function UpscalePanel({ open, uri, source, onClose, onStarted }: { open: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const seq = useRef(0);
+  const sizes = nano ? UPSCALE_SIZES.filter((s) => nano.resolutions.includes(s)) : [];
+  const [chosen, setNanoOn] = useState(false), [nSize, setNSize] = useState("4k");
+  const nanoOn = !!nano && (chosen || available === false); // the only one there is
+  const nanoSize = sizes.includes(nSize) ? nSize : sizes[sizes.length - 1] ?? "2k";
+  const plan = nanoOn ? upscalePlan(source.width, source.height, nanoSize) : null;
   useEffect(() => { if (open) api.get<{ available?: boolean }>("/api/upscale/quote").then((d) => setAvailable(!!d?.available)).catch(() => setAvailable(false)); }, [open, api]);
   const body = () => ({ sourceId: source.id, preset, ...(video ? { target } : { scale }), ...(preset === "creative" ? { creativity: video ? creativity / 10 : creativity } : {}) });
   useEffect(() => {
@@ -188,27 +225,30 @@ export function UpscalePanel({ open, uri, source, onClose, onStarted }: { open: 
   async function run() {
     if (busy) return;
     setBusy(true); setError("");
-    try { const d = await api.post<{ item?: { id: string } }>("/api/upscale", body()); onStarted(d?.item?.id); onClose(); } catch (e) { setError(errText(e)); } finally { setBusy(false); }
+    try {
+      const d = await api.post<{ item?: { id: string }; id?: string }>(nanoOn ? "/api/generate" : "/api/upscale", nanoOn ? { model: nano!.id, task: "upscale", resolution: nanoSize, aspectRatio: "auto", projectId, references: [{ type: "render", id: source.id }] } : body());
+      onStarted(d?.item?.id ?? d?.id); onClose(); } catch (e) { setError(errText(e)); } finally { setBusy(false); }
   }
   const ok = quote && quote.ok ? quote : null;
-  const note = available === false ? "Upscale isn't available yet." : quote && !quote.ok ? quote.error : "";
+  const note = plan ? (plan.ok ? "" : plan.error) : available === false ? "Upscale isn't available yet." : quote && !quote.ok ? quote.error : "";
   const size = source.width && source.height ? `${source.width} × ${source.height}` : "";
   return (
     <ToolSheet open={open} onClose={onClose} title="Upscale" subtitle={video ? "A sharper, higher-resolution copy of the clip" : "A sharper, higher-resolution copy of the picture"} thumb={uri || undefined}>
       <Label>Style</Label>
-      <Pills items={UP_PRESETS.map((p) => ({ id: p, label: PRESET_LABEL[p] }))} isOn={(id) => preset === id} onPick={(id) => setPreset(id as Preset)} />
-      <Text style={{ color: t.muted, fontSize: 13 }}>{PRESET_HINT[video ? "video" : "image"][preset]}</Text>
+      <Pills items={[...(available === false && nano ? [] : UP_PRESETS.map((p) => ({ id: p as string, label: PRESET_LABEL[p] }))), ...(nano ? [{ id: "nano", label: nano.label }] : [])]} isOn={(id) => (nanoOn ? id === "nano" : preset === id)} onPick={(id) => { setError(""); setNanoOn(id === "nano"); if (id !== "nano") setPreset(id as Preset); }} />
+      <Text style={{ color: t.muted, fontSize: 13 }}>{nanoOn ? `Keeps the composition and adds fine detail, up to ${sizes[sizes.length - 1]?.toUpperCase()}.` : PRESET_HINT[video ? "video" : "image"][preset]}</Text>
       <Label>{video ? "Output resolution" : "Size"}</Label>
       {video
         ? <Pills cols={2} items={[{ id: "1080p", label: "1080p" }, { id: "4k", label: "4K" }]} isOn={(id) => target === id} onPick={(id) => setTarget(id as "1080p" | "4k")} />
+        : nanoOn ? <Pills cols={sizes.length > 2 ? 3 : 2} items={sizes.map((s) => ({ id: s, label: s.toUpperCase() }))} isOn={(id) => nanoSize === id} onPick={setNSize} />
         : <Pills cols={2} items={[2, 4].map((n) => ({ id: String(n), label: `${n}x` }))} isOn={(id) => scale === Number(id)} onPick={(id) => setScale(Number(id))} />}
-      {preset === "creative" ? <Bar label="Creativity" min={1} max={9} value={creativity} onChange={setCreativity} /> : null}
+      {!nanoOn && preset === "creative" ? <Bar label="Creativity" min={1} max={9} value={creativity} onChange={setCreativity} /> : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16, minHeight: 18 }}>
         {size ? <Text style={{ color: t.fg, fontSize: 13, opacity: 0.75 }}>From {size}</Text> : null}
-        {ok ? <Text style={{ color: t.fg, fontSize: 13, opacity: 0.75 }}>To {ok.outW} × {ok.outH}</Text> : null}
+        {!nanoOn && ok ? <Text style={{ color: t.fg, fontSize: 13, opacity: 0.75 }}>To {ok.outW} × {ok.outH}</Text> : null}
       </View>
       <ErrText>{error || note}</ErrText>
-      <GenBtn label="Upscale" busyLabel="Starting" busy={busy} disabled={!ok || available !== true} price={ok ? ok.credits : null} onPress={() => void run()} />
+      <GenBtn label="Upscale" busyLabel="Starting" busy={busy} disabled={nanoOn ? !plan?.ok : !ok || available !== true} price={nanoOn ? (plan?.ok ? taskPrice("upscale", nano!.prices, plan.tier) : null) : ok ? ok.credits : null} onPress={() => void run()} />
     </ToolSheet>
   );
 }

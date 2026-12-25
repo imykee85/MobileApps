@@ -5,7 +5,7 @@ import { useEvent } from "expo";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
-import { Award, Check, Clapperboard, Copy, Download, Film, Grid3x3, Info, Link2Off, Pencil, RotateCcw, Scissors, Share2, Shuffle, Trash2, Volume2, Wrench } from "lucide-react-native";
+import { Award, Check, Clapperboard, Copy, Download, FileCode2, Film, Grid3x3, Info, Layers, Link2Off, Pencil, RotateCcw, Scissors, Share2, Shuffle, Trash2, Volume2, Wrench } from "lucide-react-native";
 import { useEffect, useState, type ReactNode } from "react";
 import { Linking, Pressable, Share, View } from "react-native";
 import { Text } from "@/components/AppText";
@@ -48,6 +48,7 @@ export function RenderDetails({ item, onClose, onChanged, collapsible = false }:
   const [linked, setLinked] = useState(false);
   const [cert, setCert] = useState<{ busy: boolean; code: string | null }>({ busy: false, code: null });
   const [finalBusy, setFinalBusy] = useState(false);
+  const [savingLayers, setSavingLayers] = useState(false);
   const [info, setInfo] = useState(false);
   const [editing, setEditing] = useState(false);
   const [sound, setSound] = useState(false);
@@ -126,6 +127,13 @@ export function RenderDetails({ item, onClose, onChanged, collapsible = false }:
     ["Model", item.modelLabel],
     ["Created", new Date(item.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "medium" })],
   ] : [];
+  async function saveLayers(ids: string[]) {
+    setSavingLayers(true);
+    let done = 0;
+    for (const [i, id] of ids.entries()) if (await save(api, { url: `/api/generations/${id}/file?download=1`, name: `layer-${i}${i === 0 ? "-background" : ""}.png` }, true)) done++; else break; // save() says itself why one could not be saved
+    setSavingLayers(false);
+    if (done === ids.length) Alert.alert("Saved to Photos");
+  }
   const chips: ReactNode[] = [];
   if (item) {
     const flex = { flex: 1, justifyContent: "center" as const, paddingHorizontal: 8 };
@@ -133,6 +141,8 @@ export function RenderDetails({ item, onClose, onChanged, collapsible = false }:
     if (collapsible) add("info", "Details", <Info size={15} color={t.fg} />, () => setInfo((v) => !v));
     add("copy", copied ? "Copied" : "Copy prompt", copied ? <Check size={15} color={t.fg} /> : <Copy size={15} color={t.fg} />, copyPrompt);
     if (item.imageUrl) add("dl", "Download", <Download size={15} color={t.fg} />, () => void save(api, { url: item.imageUrl!, name: item.fileName || `eclipse-${item.id}.${item.kind === "video" ? "mp4" : "png"}` }));
+    if (item.svg) add("svg", "Save SVG", <FileCode2 size={15} color={t.fg} />, () => void save(api, { url: `/api/generations/${item.id}/svg`, name: (item.fileName || "layers.png").replace(/\.\w+$/, ".svg") }));
+    if (item.layers?.length) add("layers", savingLayers ? "Saving…" : `Save ${item.layers.length} layers`, <Layers size={15} color={t.fg} />, () => void saveLayers(item.layers!), savingLayers);
     add("share", "Share", <Share2 size={15} color={t.fg} />, share);
     if (linked) add("stop", "Stop sharing", <Link2Off size={15} color={t.fg} />, stopSharing);
     if (!collapsible && item.status === "completed") add("tools", "Tools", <Wrench size={15} color={t.fg} />, () => { onClose(); router.push({ pathname: item.kind === "video" ? "/video" : "/image", params: { tool: item.id } }); });

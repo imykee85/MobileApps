@@ -89,4 +89,5 @@ Expo SDK 58 / React Native app for Eclipse (the webapp is `imykee85/CosmosLabs-E
 
 ## Seven new models (2026-12-25, not in build 46)
 - Same models and switches as the webapp (its `docs/seven-models-status.md`): `video-models.ts`, `model-gates.ts`, `scene-options.ts` are copies of the webapp's. `GET /api/video/config` says which are on (`setGates`); until then none is listed, so an app that has them is safe with a server that does not.
+- Nano Banana 3 extras (Upscale to 8K, Retouch mask, Layers, Layered SVG): `lib/nano3.ts` is a copy of the webapp's; `UpscalePanel` and `LayersPanel` in `tools/Panels.tsx`.
 - List models with `pickerModels()`. Sound that always comes with the clip is the speaker symbol only, no words (owner). Scenes tab of Audio Studio: `SceneConsole.tsx`, `SceneTake.tsx`.

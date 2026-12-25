@@ -24,7 +24,7 @@ import { reportEvent, useAtlasHost, type ControlPatch } from "@/lib/atlas/store"
 import { toolLines, type ToolDef } from "@/lib/atlas/tools";
 import { VariationsPanel } from "@/components/tools/Variations";
 import { ImageEditor } from "@/components/tools/ImageEditor";
-import { CameraPanel, RelightPanel, SkinPanel, UpscalePanel, type CameraRun, type RelightRun, type SkinRun } from "@/components/tools/Panels";
+import { CameraPanel, LayersPanel, RelightPanel, SkinPanel, UpscalePanel, type CameraRun, type RelightRun, type SkinRun } from "@/components/tools/Panels";
 import { CAMERA, RELIGHT, toolModel, toolPrompt, toolTier, type ToolId, type ToolOption } from "@/lib/tools/picture-tools";
 import { cameraPrompt } from "@/lib/tools/camera-prompt";
 import { relightPrompt } from "@/lib/tools/relight-prompt";
@@ -33,6 +33,8 @@ import { Chip, Muted, Sheet, Tile } from "@/components/kit";
 import { errText, useApi } from "@/lib/api";
 import { API_URL } from "@/lib/config";
 import { useRenders } from "@/lib/hooks";
+import { taskPrice, type PictureTask } from "@/lib/nano3";
+import { fmtCredits } from "@/lib/credit-units";
 import { RATIOS, TIERS, tiersFor, pickModel, price, tierResolution } from "@/lib/image-start";
 import { VideoRefsSheet } from "@/components/VideoRefsSheet";
 import { IngredientDialog } from "@/components/IngredientDialog";
@@ -66,8 +68,12 @@ export default function ImageStudio() {
   useFloatingAtlas(agentOn && !atlasOpen, () => setAtlasOpen(true));
   const [credits, setCredits] = useState<{ freeImages?: number } | null>(null);
   useEffect(() => { api.get<{ freeImages?: number }>("/api/credits").then(setCredits).catch(() => {}); }, [api]);
-  const [panel, setPanel] = useState<"" | "skin" | "light" | "cam" | "var" | "edit" | "up">(""); // not kept: the picture it worked on is not kept either, so an old panel would open by itself over the next picture
+  const [panel, setPanel] = useState<"" | "skin" | "light" | "cam" | "var" | "edit" | "up" | "layers">(""); // not kept: the picture it worked on is not kept either, so an old panel would open by itself over the next picture
   const [upAvailable, setUpAvailable] = useState(false);
+  const [asSvg, setAsSvg] = useState(false); // Layered SVG (Nano Banana 3)
+  const nanoFor = (task: PictureTask) => models.find((m) => m.tasks?.includes(task)) ?? null; // Nano Banana 3, for the tools that are switched on
+  const svgPrice = asSvg && model?.tasks?.includes("svg") ? taskPrice("svg", model.prices, tier) : null; // it costs more than a picture, so the button says so
+  const upNano = nanoFor("upscale"), layerModel = nanoFor("layers");
   useEffect(() => { api.get<{ available?: boolean }>("/api/upscale/quote").then((d) => setUpAvailable(!!d?.available)).catch(() => {}); }, [api]);
   const [submitting, setSubmitting] = useState(false);
   const [toolErr, setToolErr] = useState("");
@@ -154,7 +160,7 @@ export default function ImageStudio() {
         const lock = seedOn && !!sp?.supported;
         const lo = sp?.min ?? 1, hi = sp?.max ?? 1000000;
         const seed = lock && base != null ? lo + ((base - lo + i) % (hi - lo + 1)) : undefined;
-        return api.post<{ id: string; seed?: number }>("/api/generate", { prompt: prompt.trim(), aspectRatio: ratio, model: m.id, batchId, resolution: m.resolutions.length ? tierResolution(m.resolutions, tier) : undefined, projectId: current?.id, references: [...refs.map((r) => ({ type: r.type ?? "upload", id: r.id })), ...extra], ...(clearBg && m.transparent ? { transparent: true } : {}), ...(soul && soulVersion && /^soul/.test(m.id) ? { soulId: soul.id, soulStrength } : {}), ...(lock ? { lockSeed: true, ...(seed != null ? { seed } : {}) } : {}) }).then((x) => ({ ok: true as const, x })).catch((e) => ({ ok: false as const, e }));
+        return api.post<{ id: string; seed?: number }>("/api/generate", { prompt: prompt.trim(), aspectRatio: ratio, model: m.id, batchId, resolution: m.resolutions.length ? tierResolution(m.resolutions, tier) : undefined, projectId: current?.id, references: [...refs.map((r) => ({ type: r.type ?? "upload", id: r.id })), ...extra], ...(asSvg && m.tasks?.includes("svg") ? { task: "svg" } : clearBg && m.transparent ? { transparent: true } : {}), ...(soul && soulVersion && /^soul/.test(m.id) ? { soulId: soul.id, soulStrength } : {}), ...(lock ? { lockSeed: true, ...(seed != null ? { seed } : {}) } : {}) }).then((x) => ({ ok: true as const, x })).catch((e) => ({ ok: false as const, e }));
       };
       let results: Awaited<ReturnType<typeof send>>[] = [];
       if (seedOn && seedNum == null && seedSupported) {
@@ -224,7 +230,7 @@ export default function ImageStudio() {
       case "skin_enhancer": setAtlasOpen(false); setToolErr(""); setPanel("skin"); return "";
       case "relight": { const o = RELIGHT.find((x) => x.id === str("look")); if (o) return runTool("relight", o); setAtlasOpen(false); setToolErr(""); setPanel("light"); return ""; }
       case "change_camera": { const o = CAMERA.find((x) => x.id === str("angle")); if (o) return runTool("camera", o); setAtlasOpen(false); setToolErr(""); setPanel("cam"); return ""; }
-      case "upscale": if (upAvailable) { setAtlasOpen(false); setPanel("up"); return ""; } return runTool("upscale");
+      case "upscale": if (upAvailable || upNano) { setAtlasOpen(false); setPanel("up"); return ""; } return runTool("upscale");
       case "remove_background": return runTool("removebg");
       case "show_picture": { const hit = items.find((g) => g.id === (typeof p.id === "string" ? p.id : "") && g.status === "completed" && g.imageUrl); if (!hit) return "I couldn't find that picture."; setSelected(hit.id); return ""; }
       case "use_as_ingredient": if (!toolPic) return "There is no picture in the preview."; setRefs((l) => (l.some((r) => r.id === toolPic.id) ? l : [...l, { id: toolPic.id, imageUrl: toolPic.imageUrl ?? "", name: toolPic.prompt.slice(0, 40), type: "render" as const }])); return "";
@@ -394,8 +400,9 @@ export default function ImageStudio() {
             ["Relight", <Sun key="r" size={14} color={t.fg} />, () => { setToolErr(""); setPanel("light"); }, submitting],
             ["Change camera", <CameraIcon key="c" size={14} color={t.fg} />, () => { setToolErr(""); setPanel("cam"); }, submitting],
             ["Skin enhancer", <ScanFace key="s" size={14} color={t.fg} />, () => { setToolErr(""); setPanel("skin"); }, submitting],
-            ["Upscale", <ZoomIn key="u" size={14} color={t.fg} />, () => { if (upAvailable) setPanel("up"); else void runTool("upscale"); }, submitting],
+            ["Upscale", <ZoomIn key="u" size={14} color={t.fg} />, () => { if (upAvailable || upNano) setPanel("up"); else void runTool("upscale"); }, submitting],
             ["Remove background", <Eraser key="b" size={14} color={t.fg} />, () => void runTool("removebg"), submitting],
+            ...(layerModel ? [["Layers", <Layers key="l" size={14} color={t.fg} />, () => setPanel("layers"), submitting]] : []),
           ] as [string, ReactNode, () => void, boolean][]).map(([label, icon, fn, off]) => (
             <Pressable key={label} disabled={off} onPress={fn} style={{ flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, opacity: off ? 0.5 : 1 }}>
               {icon}<Text style={{ color: t.fg, fontSize: 15, fontWeight: "500" }}>{label}</Text>
@@ -452,9 +459,13 @@ export default function ImageStudio() {
           {chip(refs.length ? `Ingredients (${refs.length})` : "Ingredients", () => { setSheet("refs"); }, { grow: true }, <Layers size={14} color={t.fg} />)}
           {soulVersion ? chip(soul ? `Soul ID: ${soul.name}` : "Soul ID", () => setSoulOpen(true), { grow: true, active: !!soul }, <ScanFace size={14} color={t.fg} />) : null}
           {chip("Canvas", openCanvas, { grow: true }, <Workflow size={14} color={t.fg} />)}
+          {model?.tasks?.includes("svg") ? <>
+          {chip("Layered SVG", () => { setAsSvg((v) => !v); setClearBg(false); }, { grow: true })}
+          <Pressable accessibilityRole="switch" accessibilityState={{ checked: asSvg }} accessibilityLabel="Layered SVG" onPress={() => { setAsSvg((v) => !v); setClearBg(false); }} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: asSvg ? t.accent : t.line2, padding: 2, alignItems: asSvg ? "flex-end" : "flex-start" }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>
+          </> : null}
           {model?.transparent ? <>
-          {chip("Transparent background", () => setClearBg((v) => !v), { grow: true })}
-          <Pressable accessibilityRole="switch" accessibilityState={{ checked: clearBg }} accessibilityLabel="Transparent background" onPress={() => setClearBg((v) => !v)} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: clearBg ? t.accent : t.line2, padding: 2, alignItems: clearBg ? "flex-end" : "flex-start" }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>
+          {chip("Transparent background", () => { setClearBg((v) => !v); setAsSvg(false); }, { grow: true })}
+          <Pressable accessibilityRole="switch" accessibilityState={{ checked: clearBg }} accessibilityLabel="Transparent background" onPress={() => { setClearBg((v) => !v); setAsSvg(false); }} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: clearBg ? t.accent : t.line2, padding: 2, alignItems: clearBg ? "flex-end" : "flex-start" }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>
           </> : <>
           {chip("Fixed seed", seedSupported ? () => setSeedOn((v) => !v) : undefined, { grow: true, disabled: !seedSupported }, <Sprout size={14} color={t.fg} />)}
           <Pressable onPress={() => { if (seedSupported) setSeedOn((v) => !v); }} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: seedLive ? t.accent : t.line2, padding: 2, alignItems: seedLive ? "flex-end" : "flex-start", opacity: seedSupported ? 1 : 0.4 }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>
@@ -472,7 +483,7 @@ export default function ImageStudio() {
           </View>
         ) : null}
         <Pressable onPress={generate} disabled={!prompt.trim() || busy || needsPicture || seedBad} style={{ height: 42, borderRadius: 24, backgroundColor: prompt.trim() && !busy && !needsPicture ? t.accent : t.line2, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8 }}>
-          {busy ? <ActivityIndicator color={t.onAccent} /> : <><Text style={{ color: prompt.trim() && !needsPicture ? t.onAccent : t.muted, fontSize: 16, fontWeight: "600" }}>Generate</Text><ArrowUp size={16} color={prompt.trim() && !needsPicture ? t.onAccent : t.muted} /></>}
+          {busy ? <ActivityIndicator color={t.onAccent} /> : <><Text style={{ color: prompt.trim() && !needsPicture ? t.onAccent : t.muted, fontSize: 16, fontWeight: "600" }}>Generate</Text>{svgPrice != null ? <Text style={{ color: prompt.trim() ? t.onAccent : t.muted, fontSize: 14, fontWeight: "600" }}>◎ {fmtCredits(svgPrice * qty)}</Text> : <ArrowUp size={16} color={prompt.trim() && !needsPicture ? t.onAccent : t.muted} />}</>}
         </Pressable>
       </View>
     </View>
@@ -484,7 +495,8 @@ export default function ImageStudio() {
       {toolPic ? <>
         <SkinPanel open={panel === "skin"} uri={toolPic.imageUrl!} tiers={tiersOf(editModel)} unit={unitOf(editModel)} freeLeft={freeLeft} busy={submitting} error={toolErr} onClose={() => setPanel("")} onRun={(r: SkinRun) => void runPanel(editModel, [{ prompt: skinPrompt(r.settings, r.note) }], r.tier, 1)} />
         <RelightPanel open={panel === "light"} uri={toolPic.imageUrl!} sourceId={toolPic.id} tiers={tiersOf(editModel)} unit={unitOf(editModel)} freeLeft={freeLeft} busy={submitting} error={toolErr} onClose={() => setPanel("")} onRun={(r: RelightRun) => void runPanel(editModel, [{ prompt: relightPrompt(r.lights, r.note) }], r.tier, r.count)} />
-        <UpscalePanel open={panel === "up"} uri={toolPic.imageUrl!} source={{ id: toolPic.id, width: toolPic.width, height: toolPic.height }} onClose={() => setPanel("")} onStarted={(id) => { if (id) setSelected(id); reload(); }} />
+        {layerModel ? <LayersPanel open={panel === "layers"} uri={toolPic.imageUrl!} model={layerModel} sourceId={toolPic.id} projectId={current?.id} onClose={() => setPanel("")} onStarted={(id) => { setSelected(id); reload(); }} /> : null}
+        <UpscalePanel nano={upNano} projectId={current?.id} open={panel === "up"} uri={toolPic.imageUrl!} source={{ id: toolPic.id, width: toolPic.width, height: toolPic.height }} onClose={() => setPanel("")} onStarted={(id) => { if (id) setSelected(id); reload(); }} />
         <VariationsPanel open={panel === "var"} onClose={() => setPanel("")} source={toolPic} models={models} projectId={current?.id} freeLeft={freeLeft} onUseAsReference={(r) => setRefs([{ id: r.id, imageUrl: r.imageUrl, name: "Variation", type: "render" }])} onUpscale={(id) => { void upscaleId(id); }} />
         <ImageEditor open={panel === "edit"} onClose={() => { setPanel(""); reload(); }} source={toolPic} projectId={current?.id} recent={items} freeLeft={freeLeft} />
         <CameraPanel open={panel === "cam"} uri={toolPic.imageUrl!} sourceId={toolPic.id} tiers={tiersOf(camModel)} unit={unitOf(camModel)} freeLeft={freeLeft} busy={submitting} error={toolErr} onClose={() => setPanel("")} onRun={(r: CameraRun) => void runPanel(camModel, r.cams.map((c) => ({ prompt: cameraPrompt(c, r.note) })), r.tier, 1)} />
