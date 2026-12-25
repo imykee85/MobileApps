@@ -32,7 +32,7 @@ function TypedPrompt({ source }: { source: Source }) {
   return (
     <View style={{ borderRadius: 20, padding: 14, backgroundColor: t.card, borderWidth: 1, borderColor: t.line2, gap: 10, marginBottom: 14 }}>
       <Text style={{ color: t.muted, fontSize: 14, textAlign: "center" }}>What is on your mind?</Text>
-      <View style={{ borderRadius: 16, padding: 12, backgroundColor: t.bg, borderWidth: 1, borderColor: t.line2, minHeight: 96 }}>
+      <View style={{ borderRadius: 16, padding: 12, backgroundColor: t.card, borderWidth: 1, borderColor: t.line2, minHeight: 96 }}>
         <Text style={{ color: t.fg, fontSize: 13, lineHeight: 18 }}>{PROMPT.slice(0, n)}<Text style={{ color: source.accent }}>|</Text></Text>
       </View>
     </View>
@@ -93,7 +93,7 @@ export function ImportMemory({ open, onClose, onImported }: { open: boolean; onC
                   <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12 }}>
                     <BrandLogo brand={source.brand} size={46} />
                     <View style={{ width: 54, borderTopWidth: 2, borderStyle: "dashed", borderColor: t.line2 }} />
-                    <View style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: t.bg, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><LogoMark size={30} /></View>
+                    <View style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: t.card, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><LogoMark size={30} /></View>
                   </View>
                   <Text style={{ color: t.fg, fontSize: 21, fontWeight: "700", textAlign: "center" }}>{isNotes ? "Paste your notes" : `Import your ${source.name} memory`}</Text>
                   <Text style={{ color: t.muted, fontSize: 15, lineHeight: 22, textAlign: "center" }}>{isNotes ? "One fact per line. Start a line with Style:, Products: and so on to file it under that topic." : `Send the prompt below in ${source.name}, then paste its answer here.`}</Text>
