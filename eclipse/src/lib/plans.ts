@@ -1,4 +1,6 @@
+import { Platform } from "react-native";
 import { fmtCredits } from "./credit-units";
+
 // Plans, packs and the welcome grant. `credits` everywhere in this file is in LEDGER units (tenths of a credit, see credit-units.ts): Starter's 1,500 is
 // shown to people as 150 credits. One credit pays for $0.10 of the model maker's own cost (images and video are charged at cost, owner decision 2026-10-31):
 // the plan price keeps the studio fee (Starter $19 for $15 of credits, Growth $49 for $40, Scale $199 for $150).
@@ -6,8 +8,6 @@ import { fmtCredits } from "./credit-units";
 export const freePlan = { id: "free", name: "Free", price: 0 } as const;
 
 export type Plan = { id: string; name: string; price: number; credits: number; seats: number };
-
-import { Platform } from "react-native";
 
 // iPhone purchases go through Apple (30% fee), so the app shows App Store prices and credits sized to the same net revenue per credit as the website.
 const IOS = Platform.OS === "ios";

@@ -37,7 +37,6 @@ export default function Portfolio() {
   const t = useTheme();
   const api = useApi();
   const { projects } = useSession();
-  const apiRef = useRef(api); apiRef.current = api;
   const [d, setD] = useState<Draft>(EMPTY);
   const [slot, setSlot] = useState<(typeof SLOTS)[number]>("Cover");
   const [device, setDevice] = useState<"desktop" | "phone">("desktop");
@@ -53,21 +52,21 @@ export default function Portfolio() {
 
   useEffect(() => {
     let local: Draft | null = null;
-    apiRef.current.get<{ portfolio: (Draft & { published: boolean }) | null; media: Media[] }>("/api/portfolio").then((r) => {
+    api.get<{ portfolio: (Draft & { published: boolean }) | null; media: Media[] }>("/api/portfolio").then((r) => {
       setOnline(true); setMedia(r.media ?? []);
       if (r.portfolio) { const { published: pub, ...rest } = r.portfolio; setD({ ...EMPTY, ...rest }); setPublished(pub); }
       else if (local) dirty.current = true;
     }).catch(() => setOnline(false));
-  }, []);
+  }, [api]);
 
   // The finished pictures and videos of the chosen projects, with fresh links (a link made earlier expires).
   useEffect(() => {
     let live = true;
-    void Promise.all(media.slice(0, 12).map((m) => apiRef.current.get<{ imageUrl?: string | null }>(`/api/generations/${m.id}`)
+    void Promise.all(media.slice(0, 12).map((m) => api.get<{ imageUrl?: string | null }>(`/api/generations/${m.id}`)
       .then((r) => (r.imageUrl ? { id: m.id, kind: m.kind, url: r.imageUrl } : null)).catch(() => null)))
       .then((l) => { if (live) setWork(l.filter((x): x is Work => !!x)); });
     return () => { live = false; };
-  }, [media]);
+  }, [api, media]);
 
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => { dirty.current = true; setD((p) => ({ ...p, [k]: v })); setNote(""); setError(""); };
   const slug = d.slug || slugify(d.headline) || "your-name";
@@ -75,12 +74,12 @@ export default function Portfolio() {
     if (!online) return false;
     dirty.current = false;
     try {
-      const r = await apiRef.current.put<{ portfolio?: { slug?: string; published?: boolean }; media?: Media[] }>("/api/portfolio", { ...dRef.current, slug: dRef.current.slug || slugify(dRef.current.headline) });
+      const r = await api.put<{ portfolio?: { slug?: string; published?: boolean }; media?: Media[] }>("/api/portfolio", { ...dRef.current, slug: dRef.current.slug || slugify(dRef.current.headline) });
       setMedia(r.media ?? []); setPublished(Boolean(r.portfolio?.published));
       if (r.portfolio?.slug && r.portfolio.slug !== dRef.current.slug) setD((p) => ({ ...p, slug: r.portfolio!.slug! }));
       return true;
     } catch (e) { setError(errText(e)); dirty.current = true; return false; }
-  }, [online]);
+  }, [api, online]);
   // Autosave a moment after the last change.
   useEffect(() => {
     if (!online || !dirty.current) return;
@@ -91,11 +90,11 @@ export default function Portfolio() {
   async function publish() {
     if (!online) { setError("Publishing needs a signed-in account."); return; }
     setBusy(true); setError(""); setNote("");
-    try { if (!(await save())) return; await apiRef.current.post("/api/portfolio", { action: "publish" }); setPublished(true); setNote("Your page is live."); } catch (e) { setError(errText(e)); } finally { setBusy(false); }
+    try { if (!(await save())) return; await api.post("/api/portfolio", { action: "publish" }); setPublished(true); setNote("Your page is live."); } catch (e) { setError(errText(e)); } finally { setBusy(false); }
   }
   async function unpublish() {
     setBusy(true); setError(""); setNote("");
-    try { await apiRef.current.post("/api/portfolio", { action: "unpublish" }); setPublished(false); setNote("Your page is no longer public."); } catch { setError("Could not take the page down."); } finally { setBusy(false); }
+    try { await api.post("/api/portfolio", { action: "unpublish" }); setPublished(false); setNote("Your page is no longer public."); } catch { setError("Could not take the page down."); } finally { setBusy(false); }
   }
   async function pick(src?: Source) {
     try {

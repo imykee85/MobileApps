@@ -1,6 +1,5 @@
 import { PlusMenu } from "@/components/PlusMenu";
 import { RightsGateHost } from "@/components/RightsGate";
-import { AttachTile } from "@/components/AttachTile";
 import { reportTouch } from "@/lib/atlas/look";
 import * as Clipboard from "expo-clipboard";
 import * as Linking from "expo-linking";
@@ -23,7 +22,6 @@ import type { Source } from "@/lib/device-pick";
 import type { PlanState } from "@/lib/atlas/plan";
 import type { MissionSpec, MissionView } from "@/lib/atlas/mission-spec";
 import { creditsText } from "@/lib/image-start";
-import { usePickPicture } from "@/lib/pick-upload";
 import { AttachmentViewer, type Viewed } from "@/components/AttachmentViewer";
 import { useSession } from "@/lib/session";
 import { useTheme } from "@/theme";
@@ -102,17 +100,15 @@ function MissionCard({ spec, id, error, busy, onStart }: { spec: MissionSpec; id
   const [reply, setReply] = useState("");
   const [err, setErr] = useState("");
   const [working, setWorking] = useState(false);
-  const apiRef = useRef(api);
-  apiRef.current = api;
   const live = !view || view.status === "running" || view.status.startsWith("waiting");
   useEffect(() => {
     if (!id || !live) return;
     let stop = false;
-    const look = async () => { try { const v = await apiRef.current.get<MissionView>(`/api/agent/missions/${id}`); if (!stop && v?.id) setView(v); } catch (e) { if ((e as { status?: number }).status === 404 && !stop) setErr("This mission can no longer be found."); } };
+    const look = async () => { try { const v = await api.get<MissionView>(`/api/agent/missions/${id}`); if (!stop && v?.id) setView(v); } catch (e) { if ((e as { status?: number }).status === 404 && !stop) setErr("This mission can no longer be found."); } };
     void look();
     const tm = setInterval(() => void look(), 4000);
     return () => { stop = true; clearInterval(tm); };
-  }, [id, live]);
+  }, [api, id, live]);
   const act = async (b: { action: "approve" | "decline" | "cancel" } | { action: "reply"; text: string }) => {
     if (!id) return;
     setWorking(true); setErr("");
@@ -171,14 +167,12 @@ function Histories() {
   const [plans, setPlans] = useState<{ id: string; createdAt: string; plan: PlanState }[]>([]);
   const [missions, setMissions] = useState<MissionView[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
-  const apiRef = useRef(api);
-  apiRef.current = api;
   useEffect(() => {
     let live = true;
-    const load = () => { const api = apiRef.current; api.get<{ plans?: typeof plans }>("/api/plans").then((r) => live && setPlans(r.plans ?? [])).catch(() => {}); api.get<{ missions?: MissionView[] }>("/api/agent/missions").then((r) => live && setMissions(r.missions ?? [])).catch(() => {}); };
+    const load = () => { api.get<{ plans?: typeof plans }>("/api/plans").then((r) => live && setPlans(r.plans ?? [])).catch(() => {}); api.get<{ missions?: MissionView[] }>("/api/agent/missions").then((r) => live && setMissions(r.missions ?? [])).catch(() => {}); };
     load(); const tm = setInterval(load, 9000);
     return () => { live = false; clearInterval(tm); };
-  }, []);
+  }, [api]);
   const day = (d: string) => new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short" });
   return (
     <>
@@ -217,7 +211,6 @@ const Round = ({ label, onPress, children, on, off }: { label: string; onPress: 
 export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useTheme();
   const api = useApi();
-  const pick = usePickPicture();
   const { messages, past, busy, host, own } = useAtlas(api);
   const [big, setBig] = useState(false);
   const [showPast, setShowPast] = useState(false);
@@ -227,10 +220,8 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
   const [upPct, setUpPct] = useState<number | null>(null);
   const [attErr, setAttErr] = useState("");
   const [docs, setDocs] = useState<AttachedDoc[]>([]);
-  const [addMenu, setAddMenu] = useState(false);
   const { current } = useSession();
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
-  const [viewing, setViewing] = useState<Attach | null>(null);
   const [viewingItem, setViewingItem] = useState<Viewed | null>(null);
   // A document opens in full: text in full, PDFs in the phone's PDF view. A sent document keeps its text only (PDFs are not kept once sent).
   function openDoc(d: { name: string; text?: string; pdf?: string }) {
@@ -239,7 +230,6 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
   }
   // Opens a picture or video added in the chat at full size: pictures from their own address, videos through the signed-in file route.
   async function openAttach(a: Attach) {
-    setViewing(a);
     if (a.kind === "picture" && a.url) { setViewingItem({ kind: "picture", uri: a.url, name: a.name }); return; }
     const src = await api.authSource(`/api/generations/${a.id}/file`);
     setViewingItem({ kind: "video", uri: src.uri, headers: src.headers as Record<string, string>, name: a.name });
@@ -262,7 +252,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
   const room = atts.length + docs.length < MAX_ATTACH;
   async function addAny(src?: Source) {
     if (busy || !room) return;
-    setAddMenu(false); setAttErr(""); setUploading(true); setUpPct(null);
+    setAttErr(""); setUploading(true); setUpPct(null);
     try {
       const r = await attachFromDevice(api, current?.id ?? null, setUpPct, src);
       if (r?.att) setAtts((x) => [...x, r.att!].slice(-MAX_ATTACH));
@@ -427,7 +417,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
         </View>
         {open ? <RightsGateHost /> : null}{/* inside this window, so the agreement can show over the panel */}
       </Modal>
-      <AttachmentViewer item={viewingItem} onClose={() => { setViewing(null); setViewingItem(null); }} />
+      <AttachmentViewer item={viewingItem} onClose={() => setViewingItem(null)} />
     </>
   );
 }

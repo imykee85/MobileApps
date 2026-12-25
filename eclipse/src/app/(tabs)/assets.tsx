@@ -1,5 +1,4 @@
 import { pickDeviceDocs } from "@/lib/device-pick";
-import * as DocumentPicker from "expo-document-picker";
 import { Alert } from "@/components/AppAlert";
 import { AtSign, Music, Play, Plus, Trash2, X } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";

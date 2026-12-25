@@ -1,4 +1,6 @@
 // Previs, as the server hands it to the phone: words, pictures and videos. The same shapes as the website's, so a film started there carries on here.
+import { scriptJson } from "@/lib/web-page";
+
 export type PrevisAspect = "16:9" | "9:16" | "1:1";
 export const PREVIS_ASPECTS: PrevisAspect[] = ["16:9", "9:16", "1:1"];
 export type PrevisId = "" | "2pro" | "21pro" | "3" | "4";
@@ -31,7 +33,7 @@ export const fileName = (s: string): string => s.replace(/[^\w-]+/g, "-").slice(
 export function sheetPage(f: PrevisFilm, headers: Record<string, string>): string {
   const job = { headers, name: f.name, aspect: f.aspect, scenes: f.scenes.flatMap((s, i) => (shown(s) ? [{ title: `${i + 1}. ${s.title} (${s.seconds} s)`, camera: s.camera, pics: ([0, 1, 2] as const).map((k) => sceneFile(f.id, s.id, shown(s), k)) }] : [])) };
   return `<!doctype html><html><body><script>
-const J=${JSON.stringify(job).replace(/</g, "\\u003c")},post=(m)=>window.ReactNativeWebView.postMessage(JSON.stringify(m));
+const J=${scriptJson(job)},post=(m)=>window.ReactNativeWebView.postMessage(JSON.stringify(m));
 (async()=>{
   const [a,b]=J.aspect.split(":").map(Number),w=a>=b?480:300,h=Math.round(w*b/a),pad=32,gap=14,row=h+78;
   const c=document.createElement("canvas");c.width=pad*2+w*3+gap*2;c.height=96+row*J.scenes.length+16;

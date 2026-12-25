@@ -1,4 +1,4 @@
-import { Clapperboard, Sprout, X } from "lucide-react-native";
+import { Clapperboard, Sprout } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { Sheet } from "@/components/kit";

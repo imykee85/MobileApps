@@ -2,7 +2,7 @@
 // The server's routes are unchanged. A native request carries no browser Origin, so the cross-site write wall (src/lib/cross-site.ts on the web side) lets it through.
 import { useAuth } from "@clerk/expo";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { API_URL } from "@/lib/config";
+import { isServerUrl, serverUrl } from "@/lib/config";
 
 export class ApiError extends Error {
   status: number;
@@ -21,24 +21,18 @@ export function useApi() {
     const token = await getToken();
     return { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...extra };
   }, [getToken]);
-  const request = useCallback(async <T,>(method: string, path: string, body?: unknown): Promise<T> => {
-    const res = await fetch(`${API_URL}${path}`, {
-      method,
-      headers: await headers(body === undefined ? undefined : { "Content-Type": "application/json" }),
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+  const call = useCallback(async <T,>(path: string, init: { method: string; headers: Record<string, string>; body?: string | FormData }, failed: string): Promise<T> => {
+    const url = serverUrl(path);
+    const res = await fetch(url, init).catch(() => { throw new ApiError("Eclipse could not be reached. Check your connection and try again.", 0); });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new ApiError(typeof data?.error === "string" ? data.error : `Request failed (${res.status})`, res.status, typeof data?.code === "string" ? data.code : undefined, data);
+    if (!res.ok) throw new ApiError(typeof data?.error === "string" ? data.error : `${failed} (${res.status})`, res.status, typeof data?.code === "string" ? data.code : undefined, data);
     return data as T;
-  }, [headers]);
-  const upload = useCallback(async <T,>(path: string, form: FormData): Promise<T> => {
-    const res = await fetch(`${API_URL}${path}`, { method: "POST", headers: await headers(), body: form });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new ApiError(typeof data?.error === "string" ? data.error : `Upload failed (${res.status})`, res.status, typeof data?.code === "string" ? data.code : undefined, data);
-    return data as T;
-  }, [headers]);
+  }, []);
+  const request = useCallback(async <T,>(method: string, path: string, body?: unknown): Promise<T> =>
+    call<T>(path, { method, headers: await headers(body === undefined ? undefined : { "Content-Type": "application/json" }), body: body === undefined ? undefined : JSON.stringify(body) }, "Request failed"), [call, headers]);
+  const upload = useCallback(async <T,>(path: string, form: FormData): Promise<T> => call<T>(path, { method: "POST", headers: await headers(), body: form }, "Upload failed"), [call, headers]);
   // Pictures and files that need the sign-in header (thumbnails, file streams): hand this to <Image source={...}> or a player.
-  const authSource = useCallback(async (path: string) => ({ uri: `${API_URL}${path}`, headers: await headers() }), [headers]);
+  const authSource = useCallback(async (path: string) => ({ uri: serverUrl(path), headers: await headers() }), [headers]);
   return useMemo(() => ({
     get: <T,>(path: string) => request<T>("GET", path),
     post: <T,>(path: string, body?: unknown) => request<T>("POST", path, body ?? {}),
@@ -66,3 +60,5 @@ export function AuthHeadersProvider({ children }: { children: ReactNode }) {
   return <AuthHeadersCtx.Provider value={h}>{children}</AuthHeadersCtx.Provider>;
 }
 export const useAuthHeaders = () => useContext(AuthHeadersCtx);
+/** A picture's source. The sign-in is added for a file on our own server only: a storage link carries its own permission and must never be given the person's token. */
+export const pictureSource = (uri: string, headers: Record<string, string> | undefined) => (isServerUrl(uri) ? { uri, headers } : { uri });

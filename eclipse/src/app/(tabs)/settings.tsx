@@ -1,22 +1,22 @@
 import Svg, { Polygon } from "react-native-svg";
 import { iap } from "@/lib/purchases";
-import { useAuth, useOrganization, useOrganizationList, useUser } from "@clerk/expo";
+import { useOrganization, useOrganizationList, useUser } from "@clerk/expo";
 import * as Clipboard from "expo-clipboard";
 import * as ImageManipulator from "expo-image-manipulator";
 import { pickFromDevice } from "@/lib/device-pick";
-import * as Linking from "expo-linking";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Check, ChevronDown, Copy, CreditCard, Inbox, KeyRound, Lock, Plus, Trash2, TriangleAlert, Users, Zap } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
 import { Image as RNImage, Pressable, ScrollView, Switch, View } from "react-native";
 import * as SecureStore from "expo-secure-store";
-import { ListRow, Row, Sheet } from "@/components/kit";
+import { ListRow, Sheet } from "@/components/kit";
 import { MenuPick } from "@/components/MenuPick";
 import { LANGS } from "@/lib/languages";
 import { Text, TextInput } from "@/components/AppText";
 import { PaymentMethods, UpgradePlans } from "@/components/BillingSections";
 import { vw } from "@/lib/scale";
 import { Page } from "@/components/Shell";
+import { useSignOut } from "@/lib/account";
 import { errText, useApi } from "@/lib/api";
 import { ACCENTS, FOLDER_STYLES, setAccent, setFolderStyle, useAppearance } from "@/lib/appearance";
 import { API_URL } from "@/lib/config";
@@ -69,10 +69,10 @@ function useStyles() {
 }
 
 function Profile() {
-  const { t, h2, h3, sub, meta, label, input, ghost, save } = useStyles();
+  const { t, h2, h3, sub, label, input, ghost, save } = useStyles();
   const api = useApi();
   const { user } = useUser();
-  const { signOut } = useAuth();
+  const signOut = useSignOut();
   const name = user?.fullName ?? "";
   const [value, setValue] = useState(name);
   const [busy, setBusy] = useState(false);
@@ -107,7 +107,7 @@ function Profile() {
     setDelBusy(true); setDelErr("");
     try { const r = await api.post<{ notes?: string[] }>("/api/account/delete", { confirm: "DELETE" }); if (r.notes?.length) setNotes(r.notes); else await signOut(); } catch (e) { setDelErr(errText(e)); } finally { setDelBusy(false); }
   }
-  if (notes) return <View style={{ gap: 12 }}><Text style={h2}>Your account is deleted</Text>{notes.map((n) => <Text key={n} style={sub}>{`• ${n}`}</Text>)}<Pressable onPress={() => signOut()} style={save(false)}><Text style={{ color: t.onAccent, fontWeight: "500", fontSize: 15 }}>Continue</Text></Pressable></View>;
+  if (notes) return <View style={{ gap: 12 }}><Text style={h2}>Your account is deleted</Text>{notes.map((n) => <Text key={n} style={sub}>{`• ${n}`}</Text>)}<Pressable onPress={() => void signOut()} style={save(false)}><Text style={{ color: t.onAccent, fontWeight: "500", fontSize: 15 }}>Continue</Text></Pressable></View>;
   return (
     <>
       <View style={{ gap: 14 }}>
@@ -252,7 +252,7 @@ function CancelPlanWeb() {
 }
 
 function Billing() {
-  const { t, h2, h3, sub, meta, ghost } = useStyles();
+  const { t, h2, h3, sub, meta } = useStyles();
   const api = useApi();
   const { plan } = useAccess();
   const [c, setC] = useState<Cr | null>(null);

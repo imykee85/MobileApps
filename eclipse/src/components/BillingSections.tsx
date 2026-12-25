@@ -10,7 +10,7 @@ import { fmtCredits, toLedger } from "@/lib/credit-units";
 import { BEST_VALUE_PACK_ID, planSaving, planValue } from "@/lib/plan-copy";
 import { CUSTOM_PACK_ID, customPrice, creditPacks, plans } from "@/lib/plans";
 import { useAccess } from "@/lib/use-access";
-import { buy as iapBuy, iap, packagesOf, restore } from "@/lib/purchases";
+import { buy as iapBuy, iap, packagesOf } from "@/lib/purchases";
 import type { PurchasesPackage } from "react-native-purchases";
 import { useTheme } from "@/theme";
 import { useLocalPrice } from "@/lib/local-price";
@@ -307,12 +307,9 @@ export function Benefits({ planId }: { planId: PlanId }) {
 }
 
 export function UpgradePlans({ cardWidth }: { cardWidth: number }) {
-  const { t, h3, err: errStyle } = useStyles();
-  const api = useApi();
+  const { t, h3 } = useStyles();
   const { plan } = useAccess();
   const router = useRouter();
-  const [busy, setBusy] = useState("");
-  const [error, setError] = useState("");
   // iPhone: the plans, the Apple terms and Restore live on the paywall panel, opened from this button.
   if (iap) return (
     <View>

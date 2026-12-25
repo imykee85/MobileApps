@@ -10,6 +10,14 @@ Expo SDK 58 / React Native app for Eclipse (the webapp is `imykee85/CosmosLabs-E
 - Never list undone work of ours in status answers; answer with what is done and what needs the owner.
 - Run before every push: `npx tsc --noEmit -p .` and `npx eslint <changed files>` inside `eclipse/`.
 
+## Security rules (audit of 2026-12-25; keep them)
+- The sign-in token goes to our own server only. Check an address with `isServerUrl`, build one with `serverUrl` (`src/lib/config.ts`), show a picture with `pictureSource` (`src/lib/api.tsx`). Never `startsWith(API_URL)`: a look-alike host passes it.
+- Every web view is `WebPage` (`src/components/WebPage.tsx`): it never leaves its page. Pages are built with `bundledPage` / `scriptJson` (`src/lib/web-page.ts`), so a person's text cannot run as code, and signed in with `usePageSignIn` (a token lasts about a minute; never fetch one once and keep it).
+- Page code is bundled, never loaded from a CDN. The 3D viewer and the Motion player are `scripts/viewer-entry.ts` and `scripts/motion-entry.ts` (`node scripts/build-pages.mjs`). Every entry starts with `scripts/web-boot.ts`.
+- Anything kept on the phone for a person is listed in `src/lib/account.ts`, which removes it at sign-out and when another person signs in. Sign out only through `useSignOut`.
+- An address (deep link) may fill a box, never send or spend. A message for Core goes through `src/lib/handoff.ts`.
+- `npm test`, `npm run typecheck` and `npm run lint` (0 errors) before every push.
+
 ## Structure (key files)
 - `eclipse/src/components/PlusMenu.tsx`: every `+` upload button. A custom card (Photo Library, Take Photo or Video, Choose Files), opened above the button. Matches the webapp screenshot (commit 68b9600). Source type `Source` in `src/lib/device-pick.ts`.
 - `eclipse/src/components/AttachTile.tsx`: 80 px attachment tiles with a corner close button, no number tags. Used in every prompt box.
@@ -52,3 +60,4 @@ Expo SDK 58 / React Native app for Eclipse (the webapp is `imykee85/CosmosLabs-E
 
 - 2026-12-24: Previs 4 in the app, the same as the webapp: the model and its graphics card chip (L40S, RTX PRO 6000), three pictures with "Film it" and its price, "Film all", "Carry on" when a film stopped half-way, the storyboard's plan opens on tap and shows the person's own picture until a scene is built. The bell and phone alerts open the film (`/generate?previs=<id>` becomes `/video?previs=<id>` in `appPath`; `ShotMapSheet` takes `film`). SECRET as before; only the two card names may be shown. Not seen on a phone. Needs an iOS build ("Push build").
 - 2026-12-24: Previs writing costs 1.5x its cost (was 2.5x; owner). The price is worked out on the server (`PREVIS_MARGIN`), so the app has the same price with no new build. Never put a Previs price in the app.
+- 2026-12-25: security and clean-code audit. Fixed: token could go to a look-alike or storage host; a file or project name could run code in the editors; the 3D viewer and Motion loaded code from a CDN; web views could be led to other pages; the last person's drafts, chats, pictures and purchases link stayed after sign-out; Core sent its message again after a restart; a saved chat could be overwritten when it had not loaded; a treatment chat could be saved into another project; 3D, Motion and Canvas pictures stopped loading after a minute (old token); plan locks stayed after buying; downloads without "keep" showed an error; Apple token changes registered the wrong push token. Unused code removed, ESLint 35 errors to 0. Canvas and the video editor were bundled from the website as of `c6cd0b9d` and ShotMap from `92861e9d`, so nothing else changed. Needs an iOS build ("Push build").

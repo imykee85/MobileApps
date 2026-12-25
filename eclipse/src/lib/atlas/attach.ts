@@ -1,6 +1,5 @@
 import { pickDeviceDocs, pickDocsFromSource, type Source } from "@/lib/device-pick";
 import { kindOf, putWithProgress, uploadAsset, uploadPicture } from "@/lib/asset-upload";
-import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import type { Attach, AttachedDoc } from "./store";
 import { askRights } from "@/components/RightsGate";

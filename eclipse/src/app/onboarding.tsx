@@ -15,7 +15,6 @@ export const ONBOARDING_DONE = "eclipse-onboarding-done";
 export const ONBOARDING_PENDING = "eclipse-onboarding-pending";
 
 function Welcome({ onLeave }: { onLeave: () => void }) {
-  const t = useTheme();
   const player = useVideoPlayer(`${API_URL}/onboarding/welcome.mp4`, (p) => { p.muted = true; p.loop = false; p.play(); });
   const fade = useRef(new Animated.Value(0)).current;
   const rise = useRef(new Animated.Value(0)).current;

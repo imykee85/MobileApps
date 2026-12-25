@@ -4,14 +4,14 @@ import { useFreshKeptLinks } from "@/lib/pick-refresh";
 import { AgentBall } from "@/components/NavIcons";
 import { useFloatingAtlas } from "@/lib/atlas/float";
 import { Alert } from "@/components/AppAlert";
-import { ArrowRight, ChevronDown, Clapperboard, Film, Image as ImageIcon, Layers, Plus, Sun, Video, Volume2, VolumeX, X, ZoomIn } from "lucide-react-native";
+import { ArrowRight, ChevronDown, Clapperboard, Film, Image as ImageIcon, Layers, Plus, Sun, Video, Volume2, VolumeX, X, ZoomIn , Music, Settings } from "lucide-react-native";
 import * as VideoThumbnails from "expo-video-thumbnails";
 import { RelightPanel, UpscalePanel, type RelightRun } from "@/components/tools/Panels";
 import { VideoEditorView } from "@/components/VideoEditorView";
 import { relightVideoPrompt } from "@/lib/tools/relight-prompt";
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useRef, useState, useCallback } from "react";
-import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import { useEffect, useRef, useState, useCallback } from "react";
+import { ActivityIndicator, Pressable, ScrollView, View , Modal } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
 import { VideoModelPicker } from "@/components/VideoModelPicker";
@@ -22,7 +22,7 @@ import { getAgentChoice, useAtlasHost, type ControlPatch } from "@/lib/atlas/sto
 import { toolLines } from "@/lib/atlas/tools";
 import { Page } from "@/components/Shell";
 import { RenderDetails, ratioOf } from "@/components/RenderDetails";
-import { Chip, Muted, Row, Sheet, Tile } from "@/components/kit";
+import { Chip, Muted, Sheet, Tile } from "@/components/kit";
 import { ApiError, errText, useApi } from "@/lib/api";
 import { AttachmentViewer, type Viewed } from "@/components/AttachmentViewer";
 import { useRenders } from "@/lib/hooks";
@@ -36,13 +36,11 @@ import { AgentMenu } from "@/components/AgentMenu";
 import { PlusMenu } from "@/components/PlusMenu";
 import type { Source } from "@/lib/device-pick";
 import { VideoSettingsSheet } from "@/components/VideoSettingsSheet";
-import { Music, Settings } from "lucide-react-native";
 import { PLAN_NAME, useAccess } from "@/lib/use-access";
 import { videoTierFor } from "@/lib/video-tier";
 import { EcloneSheet } from "@/components/EcloneSheet";
 import { ShotMapSheet, type ShotUse } from "@/components/ShotMapSheet";
 import { fmtCredits } from "@/lib/credit-units";
-import { Modal } from "react-native";
 import { ScaleView } from "@/components/ScaleView";
 import { API_URL } from "@/lib/config";
 import { useTheme } from "@/theme";
@@ -126,7 +124,7 @@ export default function VideoStudio() {
   const [shotOpen, setShotOpen] = useState(false);
   const { shotmap: shotParam, name: shotName, prompt: carried, tool: toolParam, previs: filmParam } = useLocalSearchParams<{ shotmap?: string; name?: string; prompt?: string; tool?: string; previs?: string }>();
   useEffect(() => { if (toolParam) setSelected(toolParam); }, [toolParam]);
-  useEffect(() => { if (carried) setPrompt(carried); }, [carried]);
+  useEffect(() => { if (carried) setPrompt(carried); }, [carried, setPrompt]);
   useEffect(() => { if (shotParam) setShotOpen(true); }, [shotParam]);
   const [film, setFilm] = useState<string | null>(null); // the bell opens a Previs film
   useEffect(() => { if (!filmParam) return; setFilm(String(filmParam)); setShotOpen(true); router.setParams({ previs: undefined }); }, [filmParam, router]);
@@ -321,8 +319,8 @@ export default function VideoStudio() {
       ],
       apply: (p: ControlPatch) => {
         const set: string[] = [], refused: string[] = [];
-        let mm = m; let cc = caps;
-        if (p.model) { const hit = VIDEO_MODELS.find((x) => x.id === p.model!.trim().toLowerCase() || x.label.toLowerCase() === p.model!.trim().toLowerCase()); if (hit) { setMid(hit.id); mm = hit; cc = capsFor(hit, workflowFor(hit, !!start, refs.length > 0 || vrefs.length > 0 || arefs.length > 0)); set.push(`Model ${hit.label}`); } else refused.push(`The model "${p.model}" isn't in the list.`); }
+        let cc = caps;
+        if (p.model) { const hit = VIDEO_MODELS.find((x) => x.id === p.model!.trim().toLowerCase() || x.label.toLowerCase() === p.model!.trim().toLowerCase()); if (hit) { setMid(hit.id); cc = capsFor(hit, workflowFor(hit, !!start, refs.length > 0 || vrefs.length > 0 || arefs.length > 0)); set.push(`Model ${hit.label}`); } else refused.push(`The model "${p.model}" isn't in the list.`); }
         if (p.ratio) { if (cc.ratios.includes(p.ratio)) { setRatio(p.ratio); set.push(`Aspect ratio ${p.ratio}`); } else refused.push(`${p.ratio} isn't an aspect ratio this model makes.`); }
         if (p.duration != null) { const n = Math.round(p.duration); if (cc.durations.includes(n)) { setSecs(n); set.push(`Length ${n} s`); } else refused.push(`This model makes ${cc.durations[0]} to ${cc.durations[cc.durations.length - 1]} seconds.`); }
         if (p.quality) { if (cc.qualities.includes(p.quality)) { setQuality(p.quality); set.push(`Quality ${p.quality}`); } else refused.push(`${p.quality} quality isn't available for this model.`); }
@@ -340,7 +338,6 @@ export default function VideoStudio() {
       {opts.chevron ? <ChevronDown size={12} color={t.fg} /> : null}
     </Pressable>
   );
-  const sw = <View style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: t.line2, padding: 2 }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></View>;
 
   // The web's stage: a dashed card the size of the clip's shape, with the history row under it once there are clips.
   const PW: [number, number][] = [[1, 215], [9 / 16, 134], [16 / 9, 304]];

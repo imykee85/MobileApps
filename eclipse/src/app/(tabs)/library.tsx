@@ -3,7 +3,7 @@ import { useRouter } from "expo-router";
 import { Box, Clapperboard, Download, FolderOpen, Search } from "lucide-react-native";
 import { Image } from "expo-image";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Linking, Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { AudioRow } from "@/components/AudioRow";
 import { LoopClip } from "@/components/LoopClip";
@@ -30,7 +30,6 @@ function stamp(iso: string) {
   return new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
-type Up = { id: string; name: string; imageUrl: string; kind: string };
 type Design3D = { id: string; name: string; modelLabel: string; status: string; fileUrl?: string | null; createdAt: string; prompt?: string };
 type MotionRow = { id: string; title: string; aspect: string; versions: number; updatedAt: string; prompt?: string };
 

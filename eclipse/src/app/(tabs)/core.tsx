@@ -1,9 +1,9 @@
 import { useFloatingAtlas } from "@/lib/atlas/float";
 import { useFreshKeptLinks } from "@/lib/pick-refresh";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { Brain, Check, ChevronDown, Clock, Gauge, Layers, Mic, Plug, Plus, Puzzle, SquarePen, Trash2, Wrench, X } from "lucide-react-native";
-import { useEffect, useRef, useState } from "react";
-import { Image, Pressable, ScrollView, View, ActivityIndicator } from "react-native";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { Brain, Check, ChevronDown, Clock, Gauge, Layers, Mic, Plus, Puzzle, SquarePen, Trash2, Wrench, X } from "lucide-react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Pressable, ScrollView, View, ActivityIndicator } from "react-native";
 import { Text } from "@/components/AppText";
 import { AtlasPanel } from "@/components/AtlasPanel";
 import { BrandLogo } from "@/components/BrandLogo";
@@ -16,12 +16,12 @@ import { VideoRefsSheet, type PicPick } from "@/components/VideoRefsSheet";
 import { Muted, Row, Sheet } from "@/components/kit";
 import { errText, useApi } from "@/lib/api";
 import { API_URL } from "@/lib/config";
+import { takeForCore } from "@/lib/handoff";
 import type { ControlPatch } from "@/lib/atlas/store";
 import { useAtlasHost } from "@/lib/atlas/store";
 import { useCoreChat, type Att } from "@/lib/core-chat";
 import { connectModels, useConnectModel } from "@/lib/connect-models";
 import { Alert } from "@/components/AppAlert";
-import { usePickPicture } from "@/lib/pick-upload";
 import { attachFromDevice } from "@/lib/atlas/attach";
 import type { Source } from "@/lib/device-pick";
 import { useSession } from "@/lib/session";
@@ -36,7 +36,6 @@ export default function Core() {
   const t = useTheme();
   const api = useApi();
   const router = useRouter();
-  const pick = usePickPicture();
   const { current } = useSession();
   const chat = useCoreChat(current?.id);
   const [text, setText] = useDraftText("core");
@@ -60,16 +59,24 @@ export default function Core() {
   useFloatingAtlas(agentOn && !atlasOpen, () => setAtlasOpen(true));
   const mic = useDictation(text, setText, setNote);
   useEffect(() => { if (sheet === "history") api.get<{ chats: { id: string; title: string; updatedAt?: string }[] }>("/api/connect/chats").then((r) => setHistory(r.chats ?? [])).catch(() => {}); }, [sheet, api]);
-  const { start, chat: chatParam, attach } = useLocalSearchParams<{ start?: string; chat?: string; attach?: string }>();
-  // Open an earlier chat (?chat=), or send a message handed over by Skills or Tools (?start=, with pictures picked there in ?attach=), once.
+  // A message handed over by Skills or Tools (with pictures picked there) is sent at once.
+  useFocusEffect(useCallback(() => {
+    const m = takeForCore();
+    if (!m) return;
+    if (chat.busy) { setText(m.text); setNote("Core is still answering. Send this when it is done."); return; }
+    const atts = m.attach.filter((x) => /^[\w-]{1,64}$/.test(x)).slice(0, MAX_ATTACH).map((x) => (x.startsWith("up_") ? { type: "upload" as const, id: x.slice(3), label: "Picture" } : { type: "render" as const, id: x, label: "Picture" }));
+    void chat.send(m.text, model.id, atts.map((x) => (x.type === "upload" ? `up:${x.id}` : x.id)), null, atts);
+  }, [chat, model.id, setText]));
+  // An address can open an earlier chat (?chat=) or fill the message box (?start=). It never sends: anyone can make a link.
+  const { start, chat: chatParam } = useLocalSearchParams<{ start?: string; chat?: string }>();
   const handled = useRef("");
   useEffect(() => {
     const key = `${chatParam ?? ""}|${start ?? ""}`;
     if (key === "|" || handled.current === key) return;
     handled.current = key;
     if (chatParam) void chat.open(chatParam).catch(() => setNote("That chat could not be opened."));
-    else if (start && !chat.busy) { const ids = (attach ?? "").split(",").filter((x) => /^[\w-]{1,64}$/.test(x)).slice(0, MAX_ATTACH); chat.send(start, model.id, ids.map((x) => (x.startsWith("up_") ? `up:${x.slice(3)}` : x)), null, ids.map((x) => (x.startsWith("up_") ? { type: "upload" as const, id: x.slice(3), label: "Picture" } : { type: "render" as const, id: x, label: "Picture" }))); }
-  }, [start, chatParam]); // eslint-disable-line react-hooks/exhaustive-deps
+    else if (start) setText(start);
+  }, [start, chatParam, chat, setText]);
   // Pictures go to the assistant as ids: a finished render's id, or "up:<id>" for a picture added from the device.
   const ids = () => pics.map((p) => (p.type === "upload" ? `up:${p.id}` : p.id));
   const go = () => {
@@ -195,11 +202,3 @@ export default function Core() {
   );
 }
 
-function PicImg({ uri }: { uri: string }) {
-  const api = useApi();
-  const [headers, setHeaders] = useState<Record<string, string> | undefined>();
-  const mine = uri.startsWith(API_URL);
-  useEffect(() => { if (!mine) return; let live = true; api.getToken().then((tk) => { if (live && tk) setHeaders({ Authorization: `Bearer ${tk}` }); }).catch(() => {}); return () => { live = false; }; }, [api, mine]);
-  if (mine && !headers) return null;
-  return <Image source={mine ? { uri, headers } : { uri }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />;
-}

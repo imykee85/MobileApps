@@ -1,24 +1,18 @@
 import { ArrowRight, Box, Clapperboard, Plus, User } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
-import { Text, TextInput } from "@/components/AppText";
+import { Text } from "@/components/AppText";
 import { IngredientsPanel } from "@/components/IngredientsPanel";
 import { useRouter } from "expo-router";
 import { Page } from "@/components/Shell";
-import { vw } from "@/lib/scale";
 import { useTheme } from "@/theme";
 
-type Up = { id: string; name: string; imageUrl: string; kind: string; width?: number | null; height?: number | null; sizeBytes?: number | null };
 type Kind = "character" | "product" | "scene";
-const LABEL: Record<Kind, string> = { character: "Character", product: "Product", scene: "Scene" };
 const KINDS = [
   { id: "character", title: "Character", line: "A person or spokesperson to anchor your content.", icon: User },
   { id: "product", title: "Product", line: "Your product, locked in so it looks the same in every shot.", icon: Box },
   { id: "scene", title: "Scene", line: "The setting or environment your content takes place in.", icon: Clapperboard },
 ] as const;
-const size = (n: number) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
-const PAD = 16, GAP = 12;
-const cardWidth = () => (vw() - PAD * 2 - GAP) / 2;
 
 // Copied from the web's IngredientsView: three cards that open the add dialog, a Continue to Create button, Add ingredient and the list
 // (each picture with its name, its details and a delete button).

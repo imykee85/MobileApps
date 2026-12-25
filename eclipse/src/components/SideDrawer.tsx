@@ -15,7 +15,7 @@ import { useTheme } from "@/theme";
 type Item = { label: string; hint: string; href: Href; path: string; beta?: boolean; icon: (c: string) => ReactNode };
 
 // The same rows, hints and order as the web app's phone side menu (WorkspaceShell.tsx): UTILITIES first with no heading, then PLAN, CREATE, FILES.
-const ln = (C: typeof Box) => (c: string) => <C size={17} color={c} />;
+const ln = (C: typeof Box) => function icon(c: string) { return <C size={17} color={c} />; };
 const utilities: Item[] = [
   { label: "Core", hint: "Your creative computer", href: "/core", path: "/core", icon: (c) => <ConnectMark size={20} color={c} /> },
   { label: "Agents", hint: "Choose your agent", href: "/agents", path: "/agents", beta: true, icon: (c) => <AgentBall size={17} color={c} /> },

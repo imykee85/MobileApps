@@ -1,9 +1,8 @@
 // Bundles the website's the Canvas editor (src/components/shot/studio) into src/generated/canvas-page.ts, so the app can run the same code in a web view.
 // Needs the website's source: WEB_REPO=/path/to/CosmosLabs-Eclipse-Studio node scripts/build-shot.mjs (default below). Re-run it when the website's the Canvas changes.
-import { pathToFileURL } from "node:url";
 import { writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const WEB0 = process.env.WEB_REPO ?? "/home/user/CosmosLabs-Eclipse-Studio";
 const { build } = await import(pathToFileURL(resolve(WEB0, "node_modules/esbuild/lib/main.js")).href);

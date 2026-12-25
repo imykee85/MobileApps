@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Animated, Easing, Pressable, View } from "react-native";
+import { Animated, Easing, Pressable } from "react-native";
 import Svg, { Circle, Defs, Ellipse, RadialGradient, Stop } from "react-native-svg";
 import { useTheme } from "@/theme";
 import { lastTouchAt, onTouchPoint } from "@/lib/atlas/look";
@@ -15,7 +15,7 @@ export function AtlasBot({ size = 32, thinking = false, nod = 0, spinOnTap = tru
   const gx = useRef(new Animated.Value(0)).current;
   const gy = useRef(new Animated.Value(0)).current;
   const sway = useRef(new Animated.Value(0)).current;
-  const box = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const box = useRef<any>(null);  
   const dip = useRef(new Animated.Value(0)).current;
   const spin = useRef(new Animated.Value(0)).current;
   useEffect(() => {

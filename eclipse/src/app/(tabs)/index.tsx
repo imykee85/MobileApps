@@ -1,20 +1,16 @@
-import { Alert } from "@/components/AppAlert";
-import { pt, sidePad, vw } from "@/lib/scale";
+import { pt, sidePad, vw , SCALE } from "@/lib/scale";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ChevronLeft, ChevronRight, Clock, Crown, FolderOpen, Info, LayoutGrid, Pencil, Rows3, MoreHorizontal, MoreVertical, Plus, Search, Trash2 } from "lucide-react-native";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { ChevronLeft, ChevronRight, Clock, Crown, FolderOpen, Info, LayoutGrid, Pencil, Rows3, MoreHorizontal, MoreVertical, Plus, Search, Trash2 , ArrowRight } from "lucide-react-native";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text as RNText, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
-import * as Linking from "expo-linking";
-import { ArrowRight } from "lucide-react-native";
 import { LoopClip } from "@/components/LoopClip";
 import { Image } from "expo-image";
 import { Page } from "@/components/Shell";
 import { FirstRun } from "@/components/FirstRun";
 import { BinView } from "@/components/BinView";
-import { Empty, Muted, Row, Sheet, Spinner } from "@/components/kit";
+import { Empty, Muted, Sheet, Spinner } from "@/components/kit";
 import { ScaleView } from "@/components/ScaleView";
-import { SCALE } from "@/lib/scale";
 import { Button, Field } from "@/components/ui";
 import { errText, useApi } from "@/lib/api";
 import { API_URL } from "@/lib/config";
@@ -102,7 +98,6 @@ function detailRows(d: any): [string, string][] {
 const RAIL_GAP = 12;
 function FolderRail({ large, children }: { large: boolean; children: ReactNode }) {
   const t = useTheme();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const ref = useRef<any>(null); // the ScrollView instance; only scrollTo is used
   const [x, setX] = useState(0);
   const [view, setView] = useState(0);
@@ -142,7 +137,7 @@ export default function Dashboard() {
   const t = useTheme();
   const router = useRouter();
   const api = useApi();
-  const { projects, loading, error, current, select, refresh, create } = useSession();
+  const { projects, loading, error, select, refresh, create } = useSession();
   const { folder } = useAppearance();
   const params = useLocalSearchParams<{ bin?: string; project?: string }>();
   const [binProject, setBinProject] = useState<string | null>(null);
@@ -169,10 +164,8 @@ export default function Dashboard() {
     try { await create(name.trim()); setNaming(false); setName(""); } catch (e) { setMsg(errText(e)); } finally { setBusy(false); }
   }
   const list = projects.filter((p) => p.name.toLowerCase().includes(q.trim().toLowerCase()));
-  const dark = t.mode === "dark";
   const ink = "#0b3a5c";
   const fInk = folder === "default" ? ink : LIGHT_INK.includes(folder) ? "#ffffff" : "#14141a";
-  const crown = <View style={{ position: "absolute", top: 6, right: 6 }}><Crown size={20} color="#f5c542" fill="#f5c542" /></View>;
 
   return (
     <Page title="Dashboard">

@@ -117,7 +117,6 @@ export function EmptyCard({ icon, title, body }: { icon: ReactNode; title: strin
 
 // The centred dialog (.cn-modal): scrim, a 26-radius card, a heading and one line, then the fields. Rises above the keyboard.
 export function CnModal({ open, onClose, title, line, children }: { open: boolean; onClose: () => void; title: string; line?: string; children: ReactNode }) {
-  const t = useTheme();
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       <ScaleView>
@@ -125,7 +124,6 @@ export function CnModal({ open, onClose, title, line, children }: { open: boolea
       </ScaleView>
     </Modal>
   );
-  void t;
 }
 function ModalBody({ onClose, title, line, children }: { onClose: () => void; title: string; line?: string; children: ReactNode }) {
   const t = useTheme();

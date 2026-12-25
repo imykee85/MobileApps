@@ -16,6 +16,7 @@ import { errText, useApi } from "@/lib/api";
 import { creditsText, fmtCredits } from "@/lib/credit-units";
 import type { Render } from "@/lib/types";
 import { useTheme } from "@/theme";
+import { API_URL } from "@/lib/config";
 
 function Video({ uri, ratio }: { uri: string; ratio: number }) {
   const player = useVideoPlayer(uri, (p) => { p.loop = true; p.play(); });
@@ -69,7 +70,7 @@ export function RenderDetails({ item, onClose, onChanged, collapsible = false }:
   }
   async function certify() {
     if (!item) return;
-    if (cert.code) { Linking.openURL(`https://eclipse.cosmoslabsai.com/c/${cert.code}`); return; }
+    if (cert.code) { Linking.openURL(`${API_URL}/c/${cert.code}`); return; }
     setNote(""); setCert({ busy: true, code: null });
     try { const r = await api.post<{ certificate?: { code?: string } }>("/api/certificates", { source: "render", id: item.id }); const code = r.certificate?.code ?? null; setCert({ busy: false, code }); setNote("Certificate issued. Find it under Certificates in your avatar menu."); }
     catch (e) { setCert({ busy: false, code: null }); setNote(errText(e, "Could not issue the certificate.")); }

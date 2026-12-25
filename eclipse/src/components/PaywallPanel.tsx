@@ -6,11 +6,10 @@ import { Benefits, PACK_PKG } from "@/components/BillingSections";
 import { errText } from "@/lib/api";
 import { API_URL } from "@/lib/config";
 import { fmtCredits } from "@/lib/credit-units";
-import { planValue } from "@/lib/plan-copy";
+import { planValue , BEST_VALUE_PACK_ID } from "@/lib/plan-copy";
 import { creditPacks, plans } from "@/lib/plans";
 import { buy, packagesOf, restore } from "@/lib/purchases";
-import { BEST_VALUE_PACK_ID } from "@/lib/plan-copy";
-import { useAccess } from "@/lib/use-access";
+import { forgetAccess, useAccess } from "@/lib/use-access";
 import type { PlanId } from "@/lib/access-table";
 import { useTheme } from "@/theme";
 
@@ -33,7 +32,7 @@ export function PaywallPanel() {
     try {
       const pkg = store.find((p) => p.identifier === `$rc_custom_${planId}`);
       if (!pkg) { setError("This plan is not available right now. Try again in a moment."); return; }
-      if (await buy(pkg)) setNote("Thank you. Your credits arrive in a few seconds.");
+      if (await buy(pkg)) { setNote("Thank you. Your credits arrive in a few seconds."); for (const ms of [5_000, 20_000]) setTimeout(forgetAccess, ms); } // the plan's features open as soon as the store has told the server
     } catch (e) { setError(errText(e, "The purchase did not go through.")); }
     finally { setBusy(""); }
   }

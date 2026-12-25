@@ -1,13 +1,13 @@
-import { type ComponentType, type ReactNode, type Ref, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
-import { WebView } from "react-native-webview";
+import type { WebView } from "react-native-webview";
+import { WebPage } from "@/components/WebPage";
 import { SLIDES_CSS, SLIDES_JS } from "@/generated/slides-page";
 import { API_URL } from "@/lib/config";
 
 // The website's homepage sections under the "Why Eclipse?" film: One canvas, What would you like to make, Meet Atlas, Made to look like you meant it,
 // Your studio is waiting, Core. The website's own sections (scripts/build-slides.mjs) with their curves, no buttons, every text on Apple's standard sizes.
 // The page is as tall as its content; the screen around it scrolls.
-const WV = WebView as unknown as ComponentType<Record<string, unknown> & { ref?: Ref<WebView> }>;
 const PAGE_W = 856; // the width the site lays its landing page out at on a 428 pt phone; the web view fits it to the screen
 
 export function HomePage({ film, scrollY, viewH }: { film?: ReactNode; scrollY?: number; viewH?: number } = {}) {
@@ -25,20 +25,17 @@ export function HomePage({ film, scrollY, viewH }: { film?: ReactNode; scrollY?:
   }), []);
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width || PAGE_W)} style={{ width: "100%", height: h ? Math.round((h * width) / PAGE_W) : 1, overflow: "hidden", opacity: shown ? 1 : 0, backgroundColor: "#f0ede8" }}>
-      <WV
+      <WebPage
         ref={wv}
         source={source}
-        originWhitelist={["*"]}
         scrollEnabled={false}
         bounces={false}
-        javaScriptEnabled
         allowsInlineMediaPlayback
         mediaPlaybackRequiresUserAction={false}
         allowsFullscreenVideo={false}
         allowsPictureInPictureMediaPlayback={false}
         onMessage={(e: { nativeEvent: { data: string } }) => { try { const m = JSON.parse(e.nativeEvent.data) as { k: string; h?: number; l?: number; t?: number; w?: number }; if (m.k === "height" && m.h) setH(m.h); if (m.k === "film") setSlot({ l: m.l ?? 0, t: m.t ?? 0, w: m.w ?? 0 }); } catch { /* ignore */ } }}
         injectedJavaScript={`(function(){var st=document.createElement("style");st.textContent="video{pointer-events:none!important}video::-webkit-media-controls,video::-webkit-media-controls-panel,video::-webkit-media-controls-start-playback-button{display:none!important;-webkit-appearance:none}";document.head.appendChild(st);var fix=function(){document.querySelectorAll("video").forEach(function(v){v.controls=false;v.setAttribute("playsinline","");v.setAttribute("webkit-playsinline","");v.setAttribute("disablepictureinpicture","");v.setAttribute("controlslist","nodownload nofullscreen noremoteplayback");v.muted=true;});};fix();new MutationObserver(fix).observe(document.body,{childList:true,subtree:true});var n=0;var t=setInterval(function(){if(window.__page||n++>60){clearInterval(t);window.__page&&window.__page();setTimeout(function(){window.__page&&window.__page();},1500);}},100);})();true;`}
-        opaque={false}
         style={{ flex: 1, backgroundColor: "#f0ede8" }}
       />
       {/* covers the thin line under the last section with the page's own beige */}

@@ -4,7 +4,7 @@ import { Image } from "expo-image";
 import { Camera, ChevronLeft, Moon, Palette, Satellite, Sun } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { Text } from "@/components/AppText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { API_URL } from "@/lib/config";
@@ -13,7 +13,7 @@ import { useTheme, useThemePref } from "@/theme";
 
 export function AuthShell({ title, subtitle, children, back, photo }: { title: string; subtitle: string; children: ReactNode; back?: boolean; photo?: number }) {
   const t = useTheme();
-  const { pref, setPref } = useThemePref();
+  const { setPref } = useThemePref();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const kb = useKeyboard();

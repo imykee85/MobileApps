@@ -1,12 +1,13 @@
 import CoinIcon from "@/components/CoinIcon";
 import { Text, TextInput } from "@/components/AppText";
-import { Check, ChevronDown, Search, Shuffle } from "lucide-react-native";
+import { Check, ChevronDown, Search } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Sheet } from "@/components/kit";
 import { creditsText, price } from "@/lib/image-start";
 import type { ImageModel } from "@/lib/types";
 import { useTheme } from "@/theme";
+import { ModelIcon as Icon } from "@/components/ModelIcon";
 
 // The model list, laid out like the website's picker: Popular first (Auto, then the newest models; ones that are not connected yet carry a Soon tag), then All models grouped by
 // maker (each group folds open to its models), with a search field on top. Each model shows its price and a check next to the chosen one.
@@ -37,8 +38,7 @@ const GROUPS: { name: string; total: number; match?: (id: string) => boolean }[]
 ];
 const tile = (label: string) => (label.startsWith("Google") ? "Google" : label.startsWith("GPT") ? "GPT" : label.startsWith("Seedream") ? "Seedream" : label);
 
-export { ModelIcon as Icon } from "@/components/ModelIcon";
-import { ModelIcon as Icon } from "@/components/ModelIcon";
+export { Icon };
 
 export function ModelPicker({ open, onClose, models, value, tier, onPick }: { open: boolean; onClose: () => void; models: ImageModel[]; value: string | null; tier: string; onPick: (m: ImageModel | null) => void }) {
   const t = useTheme();

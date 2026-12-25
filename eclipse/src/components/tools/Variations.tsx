@@ -1,11 +1,10 @@
 import { save } from "@/lib/save";
 import * as Linking from "expo-linking";
-import { Columns2, Download, Grid3x3, Layers, Maximize2, RectangleHorizontal, Shapes, X, ZoomIn } from "lucide-react-native";
+import { Columns2, Download, Grid3x3, Layers, Maximize2, RectangleHorizontal, Shapes, X, ZoomIn , ArrowLeft } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Modal, Pressable, Share, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, View } from "react-native";
 import { Text } from "@/components/AppText";
 import { Image } from "expo-image";
-import { ArrowLeft } from "lucide-react-native";
 import { ErrText, GenBtn, Label, NoteField, SelectChip, ToolSheet } from "./kit";
 import { ScaleView } from "@/components/ScaleView";
 import { errText, useApi } from "@/lib/api";
@@ -15,6 +14,7 @@ import { toolModel } from "@/lib/tools/picture-tools";
 import { ETHNICITIES, FEATURE_NAME, GENDERS, GRIDS, MODES, PEOPLE, PERSPECTIVES, cellPrompts, defaultPerspectives, gridCount, initialState, parseScenes, problem, ratioChoices, type GenderId, type GridId, type ModeId, type PeopleId, type VarState } from "@/lib/tools/variations-prompt";
 import type { ImageModel, Render } from "@/lib/types";
 import { useTheme } from "@/theme";
+import { newId } from "@/lib/id";
 
 type Cell = { id: string | null; status: "pending" | "completed" | "failed"; error?: string; url?: string };
 const MODE_LABEL: Record<string, string> = { reframe: "Reframe", storyboard: "Storyboard", people: "People", custom: "Custom" };
@@ -102,7 +102,7 @@ export function VariationsPanel({ open, onClose, source, models, projectId, free
       const sp = model.seed as { supported: boolean; min?: number; max?: number };
       const lo = sp.min ?? 1, hi = sp.max ?? 1000000;
       const seed = sp.supported ? lo + Math.floor(Math.random() * Math.min(hi - lo, 999_999)) : undefined;
-      const batchId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const batchId = newId();
       const out = await Promise.all(prompts.map(async (prompt, i): Promise<Cell> => {
         try {
           const r = await api.post<{ id: string }>("/api/generate", { prompt, aspectRatio: state.ratio, model: model.id, batchId, resolution: model.resolutions.length ? tierResolution(model.resolutions, tier) : undefined, projectId, references: [{ type: "render", id: source.id }], ...(sp.supported ? { lockSeed: true, seed: lo + ((seed! - lo + i) % (hi - lo + 1)) } : {}) });
@@ -152,7 +152,7 @@ export function VariationsPanel({ open, onClose, source, models, projectId, free
     try { const r = await api.post<{ item: { id: string } }>("/api/canvases", { projectId, name: "Variations", data: { nodes, edges: [], viewport: null }, thumbId: null }); setNote(""); Linking.openURL(`${API_URL}/canvas?c=${r.item.id}`); } catch (e) { setNote(errText(e)); }
   }
 
-  const [rows, cols] = (made?.grid ?? s.grid).split("x").map(Number);
+  const cols = Number((made?.grid ?? s.grid).split("x")[1]);
   const tierOpts = tiers.map((x) => ({ id: x, label: x.toUpperCase() }));
   const unit = model ? (model.prices ? (model.prices as Record<string, number>)[tierResolution(model.resolutions, tier) ?? "default"] ?? Object.values(model.prices)[0] ?? null : null) : null;
   const act = (label: string, icon: React.ReactNode, fn: () => void, off?: boolean) => (

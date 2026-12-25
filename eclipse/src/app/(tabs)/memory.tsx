@@ -1,6 +1,5 @@
 import { pickDeviceDocs } from "@/lib/device-pick";
 import { ArrowUp, ChevronLeft, ChevronsUpDown, Folder, Heart, Package, Palette, Plus, Trash2, Upload, User as UserIcon } from "lucide-react-native";
-import * as DocumentPicker from "expo-document-picker";
 import { memoryFileToText } from "@/lib/memory-file";
 import { ImportMemory } from "@/components/ImportMemory";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -11,7 +10,6 @@ import { Text, TextInput } from "@/components/AppText";
 import { MenuPick } from "@/components/MenuPick";
 import { Page } from "@/components/Shell";
 import { Spinner } from "@/components/kit";
-import { CnBtn, CnModal } from "@/components/connect/kit";
 import { errText, useApi } from "@/lib/api";
 import { useTheme } from "@/theme";
 import { PlusMenu } from "@/components/PlusMenu";

@@ -1,5 +1,5 @@
 // The phone's Canvas editor: the website's own CanvasView, bundled for the app's web view (see scripts/build-canvas.mjs). Same-origin requests carry the app's sign-in token.
-import "./web-save";
+import { given, post } from "./web-boot";
 import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
 import CanvasView from "@/components/canvas/CanvasView";
@@ -9,27 +9,14 @@ import "@/components/app-theme.css";
 import interUrl from "@/app/fonts/Inter-latin.woff2";
 declare module "*.woff2";
 
-type Ecl = { token: string; theme: string; project: string; canvas: string; atlas?: boolean };
-const E = ((window as unknown as { __ECL?: Ecl }).__ECL ?? {}) as Ecl;
-const post = (m: unknown) => (window as unknown as { ReactNativeWebView?: { postMessage: (s: string) => void } }).ReactNativeWebView?.postMessage(JSON.stringify(m));
+type Ecl = { theme: string; project: string; canvas: string; atlas?: boolean };
+const E = given<Ecl>();
 document.documentElement.dataset.appTheme = E.theme === "light" ? "light" : "dark";
 // the web's preview-mode helpers read the open project from the browser
 try { localStorage.setItem("eclipse-project", JSON.stringify({ id: E.project, name: "" })); } catch {}
 
 // Full screen: the app covers the whole phone (its header and tab bar too) when the editor goes full screen, so tell the app when the editor's full-screen state changes.
 { let lastFull = false; const check = () => { const on = !!document.querySelector(".cv-wrap.is-full"); if (on !== lastFull) { lastFull = on; post({ k: "full", on }); } }; new MutationObserver(check).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class"], childList: true }); }
-const sameOrigin = (u: string) => u.startsWith("/") || u.startsWith(location.origin);
-const orig = window.fetch.bind(window);
-window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
-  const url = typeof input === "string" ? input : input instanceof Request ? input.url : String(input);
-  if (!sameOrigin(url)) return orig(input, init);
-  const h = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
-  h.set("Authorization", `Bearer ${(window as unknown as { __ECL: Ecl }).__ECL.token}`);
-  return orig(input, { ...init, headers: h });
-};
-const xo = XMLHttpRequest.prototype.open, xs = XMLHttpRequest.prototype.send;
-XMLHttpRequest.prototype.open = function (this: XMLHttpRequest & { __u?: string }, m: string, u: string | URL, ...r: unknown[]) { this.__u = String(u); return (xo as (...a: unknown[]) => void).call(this, m, u, ...r); } as typeof xo;
-XMLHttpRequest.prototype.send = function (this: XMLHttpRequest & { __u?: string }, b?: Document | XMLHttpRequestBodyInit | null) { if (this.__u && sameOrigin(this.__u)) this.setRequestHeader("Authorization", `Bearer ${(window as unknown as { __ECL: Ecl }).__ECL.token}`); return xs.call(this, b); };
 
 function Editor() {
   const [state, setState] = useState<{ meta: CanvasMeta; doc: CanvasDoc } | "missing" | null>(null);

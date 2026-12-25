@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Lock, Search, X } from "lucide-react-native";
+import { Check, ChevronDown, Lock, Search } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";

@@ -8,6 +8,7 @@ import { Text } from "@/components/AppText";
 import { Page } from "@/components/Shell";
 import { Spinner } from "@/components/kit";
 import { CnBtn, CnModal, ConnectHeader, ConnectNav, EmptyCard, Field, FindRow, H2, SquareBtn, UTabs } from "@/components/connect/kit";
+import { handToCore } from "@/lib/handoff";
 import { errText, useApi } from "@/lib/api";
 import { SKILLS, skillStart, type Skill } from "@/lib/catalog";
 import { API_URL } from "@/lib/config";
@@ -44,7 +45,7 @@ export default function Skills() {
     } catch (e) { setError(errText(e, "Could not save the skill.")); } finally { setSaving(false); }
   }
   async function remove(id: string) { setOwn((l) => l?.filter((s) => s.id !== id) ?? null); await api.del(`/api/user-skills/${id}`).catch(() => {}); }
-  const run = (text: string) => router.push({ pathname: "/core", params: { start: text } });
+  const run = (text: string) => { handToCore({ text, attach: [] }); router.push("/core"); };
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();

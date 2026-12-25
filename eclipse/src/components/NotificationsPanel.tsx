@@ -1,6 +1,6 @@
 import { X } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { Animated, Modal, Pressable, ScrollView, View } from "react-native";
+import { Animated, Modal, Pressable, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/AppText";
 import { NotificationsList } from "@/components/NotificationsList";
@@ -10,7 +10,7 @@ import { SCALE } from "@/lib/scale";
 import { useTheme } from "@/theme";
 
 // The notifications panel: rises from the bottom the same way the account panel does (rounded top, close button at the top left), with the list inside.
-export function NotificationsPanel({ open, onClose, go, data }: { open: boolean; onClose: () => void; go: (path: string) => void; data: { items: NotifItem[]; invites: Invite[]; seen: number; markSeen: () => void; reload: () => Promise<void> } }) {
+export function NotificationsPanel({ open, onClose, go, data }: { open: boolean; onClose: () => void; go: (path: string) => void; data: { items: NotifItem[]; invites: Invite[]; seen: number; markSeen: () => void; reload: () => void } }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const [shown, setShown] = useState(open);

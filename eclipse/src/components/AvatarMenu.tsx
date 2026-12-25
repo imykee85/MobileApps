@@ -1,6 +1,6 @@
 import { useOrganization, useOrganizationList, useUser } from "@clerk/expo";
 import { Image } from "expo-image";
-import { Award, Check, ChevronDown, ArrowUpRight, ChevronRight, FileText, GraduationCap, Headset, LayoutGrid, Lock, Mail, Package, Settings, SlidersHorizontal, User as UserIcon, X } from "lucide-react-native";
+import { Award, ChevronDown, ArrowUpRight, ChevronRight, FileText, GraduationCap, Headset, LayoutGrid, Lock, Mail, Package, Settings, SlidersHorizontal, User as UserIcon, X } from "lucide-react-native";
 import { type Href } from "expo-router";
 import { useEffect, useState } from "react";
 import { Animated, Linking, Modal, Pressable, ScrollView, View } from "react-native";
@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { Text } from "@/components/AppText";
 import { BrandLogo } from "@/components/BrandLogo";
-import { ListRow, Row, Sheet } from "@/components/kit";
+import { ListRow, Sheet } from "@/components/kit";
 import { ScaleView } from "@/components/ScaleView";
 import { useApi } from "@/lib/api";
 import { credits as toCredits } from "@/lib/hooks";
@@ -17,9 +17,22 @@ import { LogoMark } from "@/components/LogoMark";
 import Constants from "expo-constants";
 import { PLAN_NAME, useAccess } from "@/lib/use-access";
 import { useTheme } from "@/theme";
+import { API_URL } from "@/lib/config";
 
 // The account sheet: rises from the bottom with your avatar, workspace, credits, an upgrade card and your account details, then the account pages.
 const NEXT: Record<string, { name: string; credits: number } | undefined> = { free: { name: "Starter", credits: 150 }, starter: { name: "Growth", credits: 400 }, growth: { name: "Scale", credits: 1500 } };
+
+function Group({ title, children }: { title?: string; children: React.ReactNode[] }) {
+  const t = useTheme();
+  return (
+    <View style={{ marginTop: 22 }}>
+      {title ? <Text style={{ color: t.muted, fontSize: 15, marginLeft: 16, marginBottom: 8 }}>{title}</Text> : null}
+      <View style={{ borderRadius: 22, backgroundColor: t.card, borderWidth: 1, borderColor: t.line2, overflow: "hidden" }}>
+        {children.filter(Boolean).map((k, i) => <View key={i}>{i > 0 ? <View style={{ height: 1, backgroundColor: t.line2, marginLeft: 56 }} /> : null}{k}</View>)}
+      </View>
+    </View>
+  );
+}
 
 export function AvatarMenu({ open, onClose, go, onSignOut }: { open: boolean; onClose: () => void; go: (h: Href) => void; onSignOut: () => void }) {
   const t = useTheme();
@@ -56,17 +69,6 @@ export function AvatarMenu({ open, onClose, go, onSignOut }: { open: boolean; on
     </Pressable>
   );
   const ic = (C: typeof Mail) => <C size={22} color={t.muted} />;
-  const Group = ({ title, children }: { title?: string; children: React.ReactNode[] }) => {
-    const kids = (Array.isArray(children) ? children : [children]).filter(Boolean);
-    return (
-      <View style={{ marginTop: 22 }}>
-        {title ? <Text style={{ color: t.muted, fontSize: 15, marginLeft: 16, marginBottom: 8 }}>{title}</Text> : null}
-        <View style={{ borderRadius: 22, backgroundColor: t.card, borderWidth: 1, borderColor: t.line2, overflow: "hidden" }}>
-          {kids.map((k, i) => <View key={i}>{i > 0 ? <View style={{ height: 1, backgroundColor: t.line2, marginLeft: 56 }} /> : null}{k}</View>)}
-        </View>
-      </View>
-    );
-  };
   return (
     <Modal visible={shown} transparent animationType="none" onRequestClose={onClose}>
       <ScaleView insets>
@@ -108,7 +110,7 @@ export function AvatarMenu({ open, onClose, go, onSignOut }: { open: boolean; on
               {row("Email", ic(Mail), { value: email })}
               {row("Name", ic(UserIcon), { value: name })}
               {row("Current plan", ic(Package), { value: plan ? PLAN_NAME[plan] : "Free" })}
-              {row("Manage subscription", ic(SlidersHorizontal), { onPress: () => void Linking.openURL("https://eclipse.cosmoslabsai.com/settings?tab=billing"), ext: true })}
+              {row("Manage subscription", ic(SlidersHorizontal), { onPress: () => void Linking.openURL(`${API_URL}/settings?tab=billing`), ext: true })}
               {row("Settings", ic(Settings), { onPress: () => go("/settings"), chev: true })}
             </Group>
             <Group title="Your work">
@@ -118,8 +120,8 @@ export function AvatarMenu({ open, onClose, go, onSignOut }: { open: boolean; on
             </Group>
             <Group title="Help and legal">
               {row("Support", ic(Headset), { onPress: () => go("/support"), chev: true })}
-              {row("Terms of Service", ic(FileText), { onPress: () => void Linking.openURL("https://eclipse.cosmoslabsai.com/terms"), ext: true })}
-              {row("Privacy Policy", ic(Lock), { onPress: () => void Linking.openURL("https://eclipse.cosmoslabsai.com/privacy"), ext: true })}
+              {row("Terms of Service", ic(FileText), { onPress: () => void Linking.openURL(`${API_URL}/terms`), ext: true })}
+              {row("Privacy Policy", ic(Lock), { onPress: () => void Linking.openURL(`${API_URL}/privacy`), ext: true })}
             </Group>
             <Group title="Follow us">
               {row("Instagram", <BrandLogo brand="instagram" size={22} />, { onPress: () => void Linking.openURL("https://www.instagram.com/eclipsestudiosapp"), ext: true })}

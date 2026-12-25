@@ -5,7 +5,7 @@ import { freshRenderLink } from "@/lib/pick-refresh";
 import * as ImageManipulator from "expo-image-manipulator";
 import { Bandage, Brush, Check, ChevronDown, Columns2, Download, Hand, History, Lasso, Paperclip, Pencil, Redo2, Trash2, Undo2, X, ZoomIn, ZoomOut } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Modal, PanResponder, Pressable, ScrollView, Share, View } from "react-native";
+import { ActivityIndicator, Modal, PanResponder, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { Image } from "expo-image";
 import Svg, { Circle, Polygon, Polyline } from "react-native-svg";
@@ -23,6 +23,7 @@ import type { ImageModel, Render } from "@/lib/types";
 import { useTheme } from "@/theme";
 import { PlusMenu } from "@/components/PlusMenu";
 import type { Source } from "@/lib/device-pick";
+import { newId } from "@/lib/id";
 
 type Mode = "edit" | "retouch";
 type Tool = "brush" | "lasso";
@@ -206,7 +207,7 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
       const extra = userRefs.slice(0, Math.max(0, model.maxReferences - refs.length));
       refs.push(...extra.map((r) => ({ type: "upload", id: r.id })));
       const prompt = op === "prompt" ? promptEdit(text, extra.length) : op === "visual" ? visualEdit(pins, extra.length) : useMask ? retouchMasked(op as "replace" | "erase", text, extra.length) : retouchEdit(op as "replace" | "erase", text, extra.length);
-      const batchId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const batchId = newId();
       const rs = await Promise.all(Array.from({ length: qty }, () => api.post<{ id: string }>("/api/generate", { prompt, aspectRatio: "auto", model: model.id, batchId, resolution: model.resolutions.length ? tierResolution(model.resolutions, useTier) : undefined, projectId, references: refs, ...(maskId ? { maskId } : {}) }).then((x) => ({ ok: true as const, x })).catch((e) => ({ ok: false as const, e }))));
       const out: Cell[] = rs.map((r) => (r.ok ? { id: r.x.id, status: "pending" as const } : { id: null, status: "failed" as const, error: errText(r.e) }));
       if (!out.some((c) => c.id)) throw new Error(out.find((c) => c.error)?.error ?? "Something went wrong. Please try again.");

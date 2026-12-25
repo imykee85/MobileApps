@@ -4,7 +4,6 @@ import { useFreshKeptLinks } from "@/lib/pick-refresh";
 import { AttachmentViewer, type Viewed } from "@/components/AttachmentViewer";
 import { useFloatingAtlas } from "@/lib/atlas/float";
 import * as Clipboard from "expo-clipboard";
-import * as DocumentPicker from "expo-document-picker";
 import { File as FsFile, Paths } from "expo-file-system";
 import { ArrowRight, Copy, Mic, FileText, Lightbulb, Link2, MapPin, MessagesSquare, MoreHorizontal, Package, Palette, Plus, Trash2, User, X } from "lucide-react-native";
 import { useRouter } from "expo-router";
@@ -17,11 +16,10 @@ import { AttachTile } from "@/components/AttachTile";
 import { Page } from "@/components/Shell";
 import { Sheet, Row } from "@/components/kit";
 import { VideoRefsSheet } from "@/components/VideoRefsSheet";
-import { errText, useApi, useAuthHeaders } from "@/lib/api";
+import { errText, useApi, pictureSource, useAuthHeaders } from "@/lib/api";
 import { API_URL } from "@/lib/config";
 import { Image } from "expo-image";
 import { useAtlasHost } from "@/lib/atlas/store";
-import { usePickPicture } from "@/lib/pick-upload";
 import { useDictation } from "@/lib/use-dictation";
 import { readKey, writeKey } from "@/lib/chat-sync";
 import { useSession } from "@/lib/session";
@@ -49,7 +47,6 @@ export default function TreatmentScreen() {
   const api = useApi();
   const authHeaders = useAuthHeaders();
   const router = useRouter();
-  const pick = usePickPicture();
   const { current } = useSession();
   const [mode, setMode] = useState<Mode>("brief");
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -79,22 +76,26 @@ export default function TreatmentScreen() {
   useFloatingAtlas(agentOn && !atlasOpen, () => setAtlasOpen(true));
   const mic = useDictation(text, setText, setError);
   // The conversation and plan are kept per project in the account, like the web (eclipse-treatment-<project>).
-  const apiRef = useRef(api); apiRef.current = api;
   const projectId = current?.id;
   const ready = useRef<string | null>(null);
   useEffect(() => {
     if (!projectId) return;
     ready.current = null;
-    void readKey<{ mode?: Mode; msgs?: { id?: unknown; role: "user" | "assistant"; text: string; full?: string; error?: boolean }[]; plan?: unknown } | null>(apiRef.current, `eclipse-treatment-${projectId}`, null).then((d) => {
+    setMsgs([]); setPlan(EMPTY_TREATMENT); // another project's chat must never be shown, or saved, here
+    let live = true;
+    void readKey<{ mode?: Mode; msgs?: { id?: unknown; role: "user" | "assistant"; text: string; full?: string; error?: boolean }[]; plan?: unknown } | null>(api, `eclipse-treatment-${projectId}`, {}).then((d) => {
+      if (!live) return;
       if (d && Array.isArray(d.msgs)) {
-        setMsgs(d.msgs.filter((m) => m && typeof m.text === "string").slice(-60).map((m) => ({ id: seq++, role: m.role, text: m.text, full: m.full, error: m.error })));
+        const saved: typeof msgs = d.msgs.filter((m) => m && typeof m.text === "string").slice(-60).map((m) => ({ id: seq++, role: m.role, text: m.text, full: m.full, error: m.error }));
+        setMsgs((early) => [...saved, ...early]); // what was sent while the saved chat was on its way comes after it
         if (d.mode && MODES.some((x) => x.id === d.mode)) setMode(d.mode);
         if (d.plan) setPlan(cleanTreatment(d.plan));
       }
-      ready.current = projectId;
+      if (d) ready.current = projectId;
     });
-  }, [projectId]);
-  useEffect(() => { if (projectId && ready.current === projectId) writeKey(apiRef.current, `eclipse-treatment-${projectId}`, { mode, msgs: msgs.slice(-60).map((m) => ({ id: String(m.id), role: m.role, text: m.text, ...(m.full ? { full: m.full } : {}), ...(m.error ? { error: true } : {}) })), plan }); }, [mode, msgs, plan, projectId]);
+    return () => { live = false; };
+  }, [api, projectId]);
+  useEffect(() => { if (projectId && ready.current === projectId) writeKey(api, `eclipse-treatment-${projectId}`, { mode, msgs: msgs.slice(-60).map((m) => ({ id: String(m.id), role: m.role, text: m.text, ...(m.full ? { full: m.full } : {}), ...(m.error ? { error: true } : {}) })), plan }); }, [api, mode, msgs, plan, projectId]);
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const active = MODES.find((m) => m.id === mode)!;
 
@@ -130,10 +131,6 @@ export default function TreatmentScreen() {
       } catch { setError(`Could not read ${a.name}.`); }
     }
     setFiles(next.slice(0, 6)); setPlusBusy(false);
-  }
-  async function addPicture(role: string) {
-    setError("");
-    try { const u = await pick(current?.id, "asset"); if (u) setPics((p) => [...p, { type: "upload" as const, id: u.id, role, label: u.name }].slice(0, MAX_ATTACH)); } catch (e) { setError(errText(e)); }
   }
   const newPlan = () => { setMsgs([]); setPlan(EMPTY_TREATMENT); setError(""); };
   const toPrompts = () => router.push({ pathname: "/prompts", params: hasPlan(plan) ? { handoff: treatmentText(plan) } : {} });
@@ -217,7 +214,7 @@ export default function TreatmentScreen() {
           {active.media ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 }}>{MEDIA.map((x) => { const I = x.icon; return <Pressable key={x.label} onPress={() => setPickRole(x.label)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 14, borderWidth: 1, borderColor: t.line2, borderRadius: 999, backgroundColor: t.input }}><I size={14} color={t.fg2} /><Text style={{ color: t.fg2, fontSize: 13, fontWeight: "500" }}>{x.label}</Text></Pressable>; })}</View> : null}
         </Ai>
         {msgs.map((m) => m.role === "user" ? (
-          <View key={m.id} style={{ alignSelf: "flex-end", maxWidth: "86%", marginTop: 18, backgroundColor: t.card, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 16 }}><Text style={{ color: t.fg, fontSize: 17, lineHeight: 24 }} selectable>{m.text}</Text>{m.pics?.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 }}>{m.pics.map((p, k) => <Pressable key={p.id + k} accessibilityLabel={`Open ${p.label}`} onPress={() => void openPic({ ...p, role: "" })}><Image source={{ uri: p.url ?? `${API_URL}/api/${p.type === "upload" ? "uploads" : "generations"}/${p.id}/thumb`, headers: authHeaders }} style={{ width: 52, height: 52, borderRadius: 10 }} /></Pressable>)}</View> : null}{m.docs?.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 }}>{m.docs.map((d, k) => <Pressable key={d.name + k} accessibilityLabel={`Open ${d.name}`} onPress={() => openDoc(d)} style={{ height: 30, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: t.line2, justifyContent: "center" }}><Text style={{ color: t.fg2, fontSize: 13 }} numberOfLines={1}>{d.name}</Text></Pressable>)}</View> : null}</View>
+          <View key={m.id} style={{ alignSelf: "flex-end", maxWidth: "86%", marginTop: 18, backgroundColor: t.card, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 16 }}><Text style={{ color: t.fg, fontSize: 17, lineHeight: 24 }} selectable>{m.text}</Text>{m.pics?.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 }}>{m.pics.map((p, k) => <Pressable key={p.id + k} accessibilityLabel={`Open ${p.label}`} onPress={() => void openPic({ ...p, role: "" })}><Image source={pictureSource(p.url ?? `${API_URL}/api/${p.type === "upload" ? "uploads" : "generations"}/${p.id}/thumb`, authHeaders)} style={{ width: 52, height: 52, borderRadius: 10 }} /></Pressable>)}</View> : null}{m.docs?.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 }}>{m.docs.map((d, k) => <Pressable key={d.name + k} accessibilityLabel={`Open ${d.name}`} onPress={() => openDoc(d)} style={{ height: 30, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: t.line2, justifyContent: "center" }}><Text style={{ color: t.fg2, fontSize: 13 }} numberOfLines={1}>{d.name}</Text></Pressable>)}</View> : null}</View>
         ) : (
           <Ai key={m.id} t={t}><Text style={{ color: m.error ? t.danger : t.fg, fontSize: 17, lineHeight: 24 }} selectable>{m.text}</Text></Ai>
         ))}

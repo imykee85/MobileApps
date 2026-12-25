@@ -5,7 +5,7 @@ import type { ToolDef } from "@/lib/atlas/tools";
 import { makeAsset } from "@/lib/make-asset";
 import type { ImageModel } from "@/lib/types";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, Pressable, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { MotionPlayer, type PlayerApi, type PlayerSpec } from "@/components/MotionPlayer";
 import { Sheet } from "@/components/kit";
@@ -22,9 +22,9 @@ const STEPS = ["Plan", "Write", "Review", "Finish"];
 const STATUS_TEXT: Record<MotionStatus, string> = { planning: "Planning the motion", writing: "Writing the composition", reviewing: "Reviewing the motion", approval: "Waiting for your approval", finishing: "Adding the sound", ready: "Ready", failed: "Failed", stopped: "Stopped" };
 const fmt = (x: number) => `${Math.floor(x / 60)}:${(x % 60).toFixed(1).padStart(4, "0")}`;
 
-export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, uploadVideoFile, atlas, register }: { atlas?: React.ReactNode; register?: (h: { set: (t: string) => void; send: () => Promise<string>; tools: () => ToolDef[]; run: (id: string, p: Record<string, unknown>) => Promise<string> | string; make: (o: { kind: "image" | "video"; prompt: string; ratio?: string }) => Promise<string> } | null) => void; id: string; token: string; kits: BrandKitItem[]; onBack: () => void; onRecreate: (r: { prompt: string; settings: MotionSettings }) => void; projectId?: string | null; uploadVideoFile: (uri: string, name: string, title: string) => Promise<void> }) {
+export function MotionEditor({ id, kits, onBack, onRecreate, projectId, uploadVideoFile, atlas, register }: { atlas?: React.ReactNode; register?: (h: { set: (t: string) => void; send: () => Promise<string>; tools: () => ToolDef[]; run: (id: string, p: Record<string, unknown>) => Promise<string> | string; make: (o: { kind: "image" | "video"; prompt: string; ratio?: string }) => Promise<string> } | null) => void; id: string; kits: BrandKitItem[]; onBack: () => void; onRecreate: (r: { prompt: string; settings: MotionSettings }) => void; projectId?: string | null; uploadVideoFile: (uri: string, name: string, title: string) => Promise<void> }) {
   const t = useTheme();
-  const api = useApi(); const apiRef = useRef(api); apiRef.current = api;
+  const api = useApi();
   const player = useRef<PlayerApi>(null);
   const player2 = useRef<PlayerApi>(null);
   const [cmp, setCmp] = useState<string | null>(null); // a second version shown beside this one, on the same moment
@@ -49,7 +49,7 @@ export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, u
   const [dlErr, setDlErr] = useState(""); const [dlDone, setDlDone] = useState("");
   const [stageW, setStageW] = useState(0);
 
-  const load = useCallback(async () => { try { setM(await apiRef.current.get<MotionItem>(`/api/design/motion/${id}`)); } catch (e) { if (e instanceof ApiError && e.status === 404) setMissing(true); } }, [id]);
+  const load = useCallback(async () => { try { setM(await api.get<MotionItem>(`/api/design/motion/${id}`)); } catch (e) { if (e instanceof ApiError && e.status === 404) setMissing(true); } }, [api, id]);
   useEffect(() => { void load(); }, [load]);
   const running = (m?.versions ?? []).some((v) => RUNNING.has(v.status));
   useEffect(() => { if (!running) return; const x = setTimeout(() => void load(), 3000); return () => clearTimeout(x); }, [running, m, load]);
@@ -76,14 +76,14 @@ export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, u
     if (!v) return;
     setDlErr(""); setDlDone(""); setProg(0);
     const name = `es_${(m?.title ?? "motion").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").slice(0, 50) || "motion"}-v${v.n}.mp4`;
-    player.current?.exportMp4({ short: dl.short, fps: dl.fps, blur: dl.blur, name, keep: dl.keep ? (uri, nm) => uploadVideoFile(uri, nm, `${m?.title ?? "Motion"} v${v.n}`) : async () => { throw new Error("skip"); } });
+    player.current?.exportMp4({ short: dl.short, fps: dl.fps, blur: dl.blur, name, keep: dl.keep ? (uri, nm) => uploadVideoFile(uri, nm, `${m?.title ?? "Motion"} v${v.n}`) : undefined });
   }
   const sendRef = useRef<() => Promise<string>>(async () => "");
   const makeRef = useRef<(o: { kind: "image" | "video"; prompt: string; ratio?: string }) => Promise<string>>(async () => "The motion is still loading.");
   const hostRef = useRef<{ tools: () => ToolDef[]; run: (id: string, p: Record<string, unknown>) => Promise<string> | string }>({ tools: () => [], run: () => "Open the motion first." });
   const dockRef = useRef<React.ReactNode>(null);
   const nUnused = v?.comments.filter((c) => !c.used).length ?? 0;
-  useEffect(() => { setDock(dockRef.current); }, [text, busy, v?.id, v?.code, nUnused, t.bg, t.accent]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setDock(dockRef.current); }, [text, busy, v?.id, v?.code, nUnused, t.bg, t.accent]);  
   useEffect(() => () => setDock(null), []);
   useEffect(() => { register?.({ set: setText, send: () => sendRef.current(), tools: () => hostRef.current.tools(), run: (i, q) => hostRef.current.run(i, q), make: (o) => makeRef.current(o) }); return () => register?.(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (missing) return <View style={{ gap: 12 }}><Pressable onPress={onBack} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><ArrowLeft size={16} color={t.fg} /><Text style={{ color: t.fg, fontSize: 16 }}>Motion</Text></Pressable><Text style={{ color: t.muted, fontSize: 15 }}>This motion was deleted.</Text></View>;
@@ -186,7 +186,7 @@ export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, u
       <View style={{ flex: 1 }}>
       {other ? <Text style={{ color: t.fg, fontSize: 13, fontWeight: "600", marginBottom: 4 }}>v{v.n}</Text> : null}
       <View onLayout={(e) => setStageW(e.nativeEvent.layout.width)} style={{ width: "100%", aspectRatio: aw / ah, borderRadius: 16, overflow: "hidden", borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
-        <MotionPlayer ref={player} spec={spec} audio={v.audio} token={token} onTime={(x) => { setTime(x); if (other) player2.current?.seek(x); }} onPlaying={setPlaying} onError={setPerr} onProgress={setProg}
+        <MotionPlayer ref={player} spec={spec} audio={v.audio} onTime={(x) => { setTime(x); if (other) player2.current?.seek(x); }} onPlaying={setPlaying} onError={setPerr} onProgress={setProg}
           onExportDone={(msg, err) => { setProg(null); if (err) setDlErr(err === "Cancelled." ? "" : err); else setDlDone(msg ?? ""); }} />
         {commenting ? <Pressable accessibilityLabel="Tap to pin a comment here" onPress={(e) => { setPin({ t: time, x: e.nativeEvent.locationX / (stageW || 1), y: e.nativeEvent.locationY / ((stageW || 1) * ah / aw) }); setSheet("pin"); }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} /> : null}
         {unused.filter((c) => Math.abs(c.t - time) < 0.75).map((c) => <View key={c.id} style={{ position: "absolute", left: `${c.x * 100}%`, top: `${c.y * 100}%`, width: 22, height: 22, borderRadius: 11, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}><MessageSquarePlus size={12} color={t.onAccent} /></View>)}
@@ -200,7 +200,7 @@ export function MotionEditor({ id, token, kits, onBack, onRecreate, projectId, u
             <CloseButton label="Stop comparing" onPress={() => setCmp(null)} style={{ width: 30, height: 30, borderRadius: 15 }} />
           </View>
           <View style={{ width: "100%", aspectRatio: other.aspect.split(":").map(Number)[0] / other.aspect.split(":").map(Number)[1], borderRadius: 16, overflow: "hidden", borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
-            <MotionPlayer ref={player2} spec={spec2} audio={null} token={token} />
+            <MotionPlayer ref={player2} spec={spec2} audio={null} />
           </View>
         </View>
       ) : null}

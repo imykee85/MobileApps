@@ -8,8 +8,7 @@ import { SCALE } from "@/lib/scale";
 import { Text, TextInput } from "@/components/AppText";
 import { CanvasEditorView } from "@/components/CanvasEditorView";
 import { Page } from "@/components/Shell";
-import { Row, Sheet } from "@/components/kit";
-import { errText, useApi } from "@/lib/api";
+import { errText, useApi, useAuthHeaders } from "@/lib/api";
 import { API_URL } from "@/lib/config";
 import { useSession } from "@/lib/session";
 import { useTheme } from "@/theme";
@@ -29,10 +28,7 @@ function ago(v: string | number): string {
 // The canvases of the open project, copied from the web's CanvasLibrary: open one, start a new one, rename, duplicate, delete (to Recently deleted, where it can be restored).
 export default function CanvasLibrary() {
   const t = useTheme();
-  const api0 = useApi();
-  const apiRef = useRef(api0);
-  apiRef.current = api0;
-  const api = api0;
+  const api = useApi();
   const router = useRouter();
   const { current } = useSession();
   const { c: openId } = useLocalSearchParams<{ c?: string }>();
@@ -46,17 +42,15 @@ export default function CanvasLibrary() {
   const dotRefs = useRef<Record<string, { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void } | null>>({});
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   const projectId = current?.id;
-  const [headers, setHeaders] = useState<Record<string, string> | undefined>();
-  useEffect(() => { let live = true; api.getToken().then((tk) => { if (live && tk) setHeaders({ Authorization: `Bearer ${tk}` }); }).catch(() => {}); return () => { live = false; }; }, [api]);
+  const headers = useAuthHeaders();
   const load = useCallback(async () => {
     if (!projectId) return;
-    const api = apiRef.current;
     try {
       const live = await api.get<{ items: Meta[] }>(`/api/canvases?projectId=${encodeURIComponent(projectId)}&bin=0`);
       const bin = await api.get<{ items: Meta[] }>(`/api/canvases?projectId=${encodeURIComponent(projectId)}&bin=1`);
       setItems(tab === "bin" ? bin.items ?? [] : live.items ?? []); setBinCount((bin.items ?? []).length); setError("");
     } catch { setItems([]); setError("Could not load your canvases."); }
-  }, [projectId, tab]);
+  }, [api, projectId, tab]);
   useEffect(() => { setItems(null); void load(); }, [load]);
   async function run(id: string, f: () => Promise<unknown>) {
     setBusy(id); setError(""); setMenu(null);

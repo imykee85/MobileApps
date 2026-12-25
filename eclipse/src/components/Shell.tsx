@@ -1,27 +1,24 @@
 import { sidePad } from "@/lib/scale";
 // The top bar, side menu and avatar menu every screen shares, laid out like the web app's phone shell.
-import { useAuth, useUser } from "@clerk/expo";
+import { useUser } from "@clerk/expo";
 import { useRouter, usePathname, type Href } from "expo-router";
 import CoinIcon from "@/components/CoinIcon";
-import { Bell, ChevronLeft, CircleDollarSign, FolderOpen, Images, GraduationCap, Layers, LayoutDashboard, Library, LogOut, Menu, Moon, Mic, Image as ImageIcon, Clapperboard, Box, Workflow, Lightbulb, MessageSquare, Network, Settings, Sun, Users, Wrench, X, Award, Briefcase, Brain, Puzzle, Plug, Film } from "lucide-react-native";
+import { Bell, ChevronLeft, FolderOpen, Images, Layers, LayoutDashboard, Library, Menu, Moon, Mic, Clapperboard, Box, Workflow, Lightbulb, MessageSquare, Sun, Wrench, Brain, Puzzle, Plug } from "lucide-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ScrollTickCtx } from "@/lib/viewport";
-import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "@/components/AppText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "expo-image";
-import { IconButton, Row, Sheet } from "@/components/kit";
+import { IconButton } from "@/components/kit";
 import { SideDrawer } from "@/components/SideDrawer";
 import { AvatarMenu } from "@/components/AvatarMenu";
 import { AgentBall, ConnectMark, ImageStudioIcon } from "@/components/NavIcons";
 import { shortNumber, useCredits, credits } from "@/lib/hooks";
-import { unregisterPush } from "@/lib/push";
-import { useApi } from "@/lib/api";
+import { useSignOut } from "@/lib/account";
 import { LogoMark } from "@/components/LogoMark";
 import { useNotifications } from "@/lib/notifications";
 import { NotificationsPanel } from "@/components/NotificationsPanel";
-import { API_URL } from "@/lib/config";
-import { useSession } from "@/lib/session";
 import { useKeyboard } from "@/components/ScaleView";
 import { useTheme, useThemePref } from "@/theme";
 
@@ -53,9 +50,7 @@ export function Header({ title, back, account }: { title: string; back?: boolean
   useEffect(() => { if (bell) setEverBell(true); }, [bell]);
   useEffect(() => { if (me) setEverMe(true); }, [me]);
   const nt = useNotifications();
-  const api = useApi();
-  const { signOut } = useAuth();
-  const { current, projects, select } = useSession();
+  const signOut = useSignOut();
   const here = usePathname();
   // The web shows the "?" only on screens that have a manual page (src/lib/manual.ts sectionFor); Design Studio has one per tab.
   const manual = ({ "/image": "image", "/video": "video", "/audio": "voice", "/design": "design3d", "/canvas": "canvas", "/treatment": "treatment", "/prompts": "prompts", "/core": "core" } as Record<string, string>)[here] ?? "";
@@ -92,7 +87,7 @@ export function Header({ title, back, account }: { title: string; back?: boolean
       {/* the panels are built the first time they are opened, so a screen does not start three of them (and their network calls) just to show the header */}
       {everMenu ? <SideDrawer open={menu} onClose={() => setMenu(false)} /> : null}
       {everBell ? <NotificationsPanel open={bell} onClose={() => setBell(false)} go={(p) => go(p as Href)} data={nt} /> : null}
-      {everMe ? <AvatarMenu open={me} onClose={() => setMe(false)} go={go} onSignOut={async () => { setMe(false); await unregisterPush(api); signOut(); }} /> : null}
+      {everMe ? <AvatarMenu open={me} onClose={() => setMe(false)} go={go} onSignOut={() => { setMe(false); void signOut(); }} /> : null}
     </View>
   );
 }

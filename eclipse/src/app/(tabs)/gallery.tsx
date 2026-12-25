@@ -1,4 +1,4 @@
-import { AtSign, ImageIcon, Trash2, Play, X } from "lucide-react-native";
+import { ImageIcon, Trash2, Play, X } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";

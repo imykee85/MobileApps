@@ -3,13 +3,11 @@ import { pickDeviceDocs, pickDocsFromSource, type Source } from "@/lib/device-pi
 import { PlusMenu } from "@/components/PlusMenu";
 import { AgentBall } from "@/components/NavIcons";
 import { useFloatingAtlas } from "@/lib/atlas/float";
-import { ArrowRight, Camera, Check, Download, Loader2, Pencil, Rotate3d, Search, Trash2, X, Box, Clapperboard, ChevronDown, FolderOpen, Layers, Mic, MonitorPlay, Music, Palette, Plus, SlidersHorizontal, LayoutTemplate, Workflow } from "lucide-react-native";
+import { ArrowRight, Camera, Check, Download, Pencil, Rotate3d, Search, Trash2, X, Box, Clapperboard, ChevronDown, FolderOpen, Layers, MonitorPlay, Music, Palette, Plus, SlidersHorizontal, LayoutTemplate, Workflow } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, View } from "react-native";
-import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 import { kindOf, uploadAsset } from "@/lib/asset-upload";
 import { File as FsFile } from "expo-file-system";
-import * as Linking from "expo-linking";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Image } from "expo-image";
 import { useDock } from "@/lib/dock";
@@ -27,7 +25,6 @@ import { ApiError, errText, useApi } from "@/lib/api";
 import { askRights } from "@/components/RightsGate";
 import { MenuPick } from "@/components/MenuPick";
 import { API_URL } from "@/lib/config";
-import { usePickPicture } from "@/lib/pick-upload";
 import { useSession } from "@/lib/session";
 import { Text, TextInput } from "@/components/AppText";
 import { AtlasPanel } from "@/components/AtlasPanel";
@@ -37,6 +34,7 @@ import { makeAsset } from "@/lib/make-asset";
 import type { ImageModel } from "@/lib/types";
 import { Page } from "@/components/Shell";
 import { useTheme } from "@/theme";
+import { newId } from "@/lib/id";
 
 export type Model3DInfo = { id: string; label: string; maker: string; modes: ("image" | "multi" | "text")[]; minImages: number; maxImages: number; blurb: string; polyMin: number; polyMax: number; polyDefault: number; rig: boolean; credits: number | null };
 export type Item3D = { id: string; model: string; modelLabel: string; mode: string; name: string; prompt: string; status: string; error: string | null; sizeBytes: number | null; createdAt: string; fileUrl: string | null };
@@ -54,27 +52,24 @@ export default function DesignStudio() {
   const [atlasOpen, setAtlasOpen] = useState(false);
   const [agentOn, setAgentOn] = useState(false);
   useFloatingAtlas(agentOn && !atlasOpen, () => setAtlasOpen(true));
-  const api = useApi(); const apiRef = useRef(api); apiRef.current = api;
+  const api = useApi();
   const router = useRouter();
-  const pickPic = usePickPicture();
   const { current } = useSession();
   const [items, setItems] = useState<Item3D[] | null>(null);
   const [models, setModels] = useState<Model3DInfo[]>([]);
   const [modelId, setModelId] = useState("");
   const [picked, setPicked] = useState<Pic[]>([]);
-  const [uploads, setUploads] = useState<Pic[]>([]);
   const [pbr, setPbr] = useState(false), [poly, setPoly] = useState<number | null>(null), [detailed, setDetailed] = useState(false), [avoid, setAvoid] = useState(""), [rig, setRig] = useState(false);
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [open, setOpen] = useState<string | null>(null);
   const [sheet, setSheet] = useState<"" | "model" | "look" | "detail" | "refs" | "tools" | "views" | "m-audio" | "m-kit" | "m-templates" | "m-settings" | "m-refs">("");
   const [wire, setWire] = useState(false), [grid, setGrid] = useState(true), [bg, setBg] = useState<Bg>("dark"), [bright, setBright] = useState(false);
   const [info, setInfo] = useState<ModelInfo | null>(null), [note, setNote] = useState("");
-  const [token, setToken] = useState("");
   const [views, setViews] = useState<Record<string, string>>({});
   const viewer = useRef<ViewerApi>(null);
   const load = useCallback(async () => {
-    try { const j = await apiRef.current.get<{ items?: Item3D[]; models?: Model3DInfo[] }>("/api/design/3d?models=1"); setItems(j.items ?? []); if (j.models) setModels(j.models); } catch { setItems((c) => c ?? []); }
-  }, []);
-  useEffect(() => { void load(); void apiRef.current.getToken().then((x) => setToken(x ?? "")); }, [load]);
+    try { const j = await api.get<{ items?: Item3D[]; models?: Model3DInfo[] }>("/api/design/3d?models=1"); setItems(j.items ?? []); if (j.models) setModels(j.models); } catch { setItems((c) => c ?? []); }
+  }, [api]);
+  useEffect(() => { void load(); }, [load]);
   const making = (items ?? []).some((i) => i.status === "pending" || i.status === "saving");
   useEffect(() => { if (!making) return; const id = setTimeout(() => void load(), 5000); return () => clearTimeout(id); }, [making, items, load]);
   const [upBusy, setUpBusy] = useState(0);
@@ -89,7 +84,7 @@ export default function DesignStudio() {
     if (!kind) { setNote("That file type can't be used here. Add a picture, a video or a sound."); return; }
     setUpBusy((n) => n + 1);
     try {
-      const done = await uploadAsset(apiRef.current, { uri: a.uri, name: a.name, size: a.size ?? 0, mime: a.mimeType ?? "", kind }, a.name.replace(/\.[^.]+$/, "").slice(0, 80) || "File", current?.id ?? null, setUpProg);
+      const done = await uploadAsset(api, { uri: a.uri, name: a.name, size: a.size ?? 0, mime: a.mimeType ?? "", kind }, a.name.replace(/\.[^.]+$/, "").slice(0, 80) || "File", current?.id ?? null, setUpProg);
       if (kind !== "picture") { setNote(kind === "video" ? "Video added to Assets." : "Sound added to Assets."); return; }
       const id = (done as { id?: string } | void)?.id;
       if (!id) { setNote("Picture added to Assets."); return; }
@@ -97,7 +92,6 @@ export default function DesignStudio() {
       if (tab === "motion") setMpics((l) => [...l, pic as never].slice(0, 8)); else setPicked((l) => [...l, pic].slice(0, maxPics));
     } catch (e) { setError(errText(e)); } finally { setUpBusy((n) => n - 1); setUpProg(null); }
   }
-  const loadUploads = useCallback(() => apiRef.current.get<{ items: (Pic & { kind: string })[] }>("/api/uploads").then((r) => setUploads((r.items ?? []).map((u) => ({ ...u, type: "upload" as const })))).catch(() => {}), []);
   // The model list shows every model. Until one is chosen, the model follows what you add: nothing means words, one picture means one picture, more means several views.
   const want: Mode3 = picked.length === 0 ? "text" : picked.length === 1 ? "image" : "multi";
   const model = models.find((m) => m.id === modelId) ?? models.find((m) => m.modes.includes(want)) ?? models[0];
@@ -119,17 +113,13 @@ export default function DesignStudio() {
     const rank = (x: Pic) => { const i = VIEW_ORDER.indexOf(next[x.id] ?? ""); return i < 0 ? 9 : i; };
     setPicked([...picked].sort((a, b) => rank(a) - rank(b)));
   }
-  async function addFromPhone() {
-    setError("");
-    try { const u = await pickPic(current?.id); if (u) { setPicked((l) => [...l, { id: u.id, imageUrl: u.imageUrl, name: u.name, type: "upload" as const }].slice(0, maxPics)); setSheet(""); } } catch (e) { setError(errText(e)); }
-  }
   async function openCanvas() {
     const text = prompt.trim();
     if (!text || !current) { router.push("/canvas"); return; }
     try {
-      const textId = `n-${Date.now().toString(36)}a`, genId = `n-${Date.now().toString(36)}b`;
+      const textId = newId("n-"), genId = newId("n-");
       const data = { nodes: [{ id: textId, type: "text", position: { x: 0, y: 0 }, data: { text } }, { id: genId, type: "model3d", position: { x: 420, y: 0 }, data: {} }], edges: [{ id: `e-${textId}-${genId}-description`, source: textId, sourceHandle: "out", target: genId, targetHandle: "description" }], viewport: null };
-      const r = await apiRef.current.post<{ item: { id: string } }>("/api/canvases", { projectId: current.id, name: text.replace(/\s+/g, " ").slice(0, 40), data, thumbId: null });
+      const r = await api.post<{ item: { id: string } }>("/api/canvases", { projectId: current.id, name: text.replace(/\s+/g, " ").slice(0, 40), data, thumbId: null });
       router.push({ pathname: "/canvas", params: { c: r.item.id } });
     } catch { router.push("/canvas"); }
   }
@@ -137,7 +127,7 @@ export default function DesignStudio() {
     if (!model || !canGo) return;
     setBusy(true); setError("");
     try {
-      await apiRef.current.post("/api/design/3d", { model: model.id, mode, prompt: prompt.trim(), refs: needPics ? picked.slice(0, maxPics).map((p) => ({ type: p.type, id: p.id })) : [], options: { textured: colour, pbr, polycount: poly, detailed, avoid: model.id === "tripo_3d" ? avoid : "", rig: model.rig && rig }, projectId: current?.id ?? null });
+      await api.post("/api/design/3d", { model: model.id, mode, prompt: prompt.trim(), refs: needPics ? picked.slice(0, maxPics).map((p) => ({ type: p.type, id: p.id })) : [], options: { textured: colour, pbr, polycount: poly, detailed, avoid: model.id === "tripo_3d" ? avoid : "", rig: model.rig && rig }, projectId: current?.id ?? null });
       await load();
     } catch (e) { if (!(e instanceof ApiError && (e.code === "UPGRADE" || e.code === "SUBSCRIBE"))) setError(errText(e)); } finally { setBusy(false); }
   }
@@ -154,23 +144,23 @@ export default function DesignStudio() {
   const dock = useDock();
   const editHost = useRef<{ set: (t: string) => void; send: () => Promise<string>; tools: () => ToolDef[]; run: (id: string, p: Record<string, unknown>) => Promise<string> | string; make: (o: { kind: "image" | "video"; prompt: string; ratio?: string }) => Promise<string> } | null>(null);
   const [kitText, setKitText] = useState(""); const [kitUrl, setKitUrl] = useState(""); const [kitBusy, setKitBusy] = useState(false);
-  const loadMotions = useCallback(() => apiRef.current.get<{ items?: MotionSummary[] }>("/api/design/motion").then((r) => setMotions(r.items ?? [])).catch(() => setMotions([])), []);
-  const loadKits = useCallback(() => apiRef.current.get<{ items?: BrandKitItem[] }>("/api/design/brand-kits").then((r) => setKits(r.items ?? [])).catch(() => {}), []);
+  const loadMotions = useCallback(() => api.get<{ items?: MotionSummary[] }>("/api/design/motion").then((r) => setMotions(r.items ?? [])).catch(() => setMotions([])), [api]);
+  const loadKits = useCallback(() => api.get<{ items?: BrandKitItem[] }>("/api/design/brand-kits").then((r) => setKits(r.items ?? [])).catch(() => {}), [api]);
   useEffect(() => { if (tab === "motion") { void loadMotions(); void loadKits(); } }, [tab, openMotion]); // eslint-disable-line react-hooks/exhaustive-deps
   const kit = kits.find((k) => k.id === ms.brandKitId) ?? null;
   async function makeMotion() {
     if (prompt.trim().length < 3) { setError("Describe the motion first."); return; }
     setBusy(true); setError("");
-    try { const r = await apiRef.current.post<{ id: string }>("/api/design/motion", { prompt, settings: { ...ms, refs: mpics.map((p) => ({ type: p.type, id: p.id, label: p.label })) }, projectId: current?.id ?? null }); setPrompt(""); setOpenMotion(r.id); }
+    try { const r = await api.post<{ id: string }>("/api/design/motion", { prompt, settings: { ...ms, refs: mpics.map((p) => ({ type: p.type, id: p.id, label: p.label })) }, projectId: current?.id ?? null }); setPrompt(""); setOpenMotion(r.id); }
     catch (e) { if (!(e instanceof ApiError && (e.code === "UPGRADE" || e.code === "SUBSCRIBE"))) setError(errText(e)); } finally { setBusy(false); }
   }
   async function uploadVideoFile(uri: string, name: string, title: string) {
-    if (!(await askRights())) return;
+    if (!(await askRights())) throw new Error("the upload agreement was not accepted.");
     const blob = await (await fetch(uri)).blob();
-    const st = await apiRef.current.post<{ url?: string; key?: string }>("/api/uploads/direct/start", { fileKind: "video", contentType: "video/mp4", size: blob.size });
+    const st = await api.post<{ url?: string; key?: string }>("/api/uploads/direct/start", { fileKind: "video", contentType: "video/mp4", size: blob.size });
     if (!st.url || !st.key) throw new Error("Could not start the upload.");
     const put = await fetch(st.url, { method: "PUT", headers: { "Content-Type": "video/mp4" }, body: blob }); if (!put.ok) throw new Error("The upload was refused.");
-    await apiRef.current.post("/api/uploads/direct/finish", { fileKind: "video", key: st.key, name: title, projectId: current?.id ?? null, rights: true });
+    await api.post("/api/uploads/direct/finish", { fileKind: "video", key: st.key, name: title, projectId: current?.id ?? null, rights: true });
   }
   const [local, setLocal] = useState<{ b64: string; name: string; ext: string } | null>(null);
   async function openOwn() {
@@ -250,11 +240,11 @@ export default function DesignStudio() {
       if (tab !== "motion") return "Open the Motion tab and I can make it there.";
       if (openMotion) return (await editHost.current?.make(o)) ?? "Open the motion first.";
       if (o.kind === "image" ? mpics.length >= 8 : ms.clips.length >= 4) return o.kind === "image" ? "This motion already has 8 pictures. Remove one first." : "This motion already has 4 clips. Remove one first.";
-      const models = await apiRef.current.get<{ models?: ImageModel[] }>("/api/models").then((r) => r.models ?? []).catch(() => [] as ImageModel[]);
-      void makeAsset(apiRef.current, { kind: o.kind, prompt: o.prompt, ratio: o.ratio ?? ms.aspect, defaults: ms.defaults, models, projectId: current?.id ?? null }).then(async (r) => {
+      const models = await api.get<{ models?: ImageModel[] }>("/api/models").then((r) => r.models ?? []).catch(() => [] as ImageModel[]);
+      void makeAsset(api, { kind: o.kind, prompt: o.prompt, ratio: o.ratio ?? ms.aspect, defaults: ms.defaults, models, projectId: current?.id ?? null }).then(async (r) => {
         if (!r.ok) { setError(r.error); return; }
         if (r.asset.kind === "image") {
-          const g = await apiRef.current.get<{ imageUrl?: string | null }>(`/api/generations/${r.asset.id}`).catch(() => null);
+          const g = await api.get<{ imageUrl?: string | null }>(`/api/generations/${r.asset.id}`).catch(() => null);
           setMpics((l) => [...l, { type: "render" as const, id: r.asset.id, label: r.asset.label, url: g?.imageUrl ?? "" }].slice(0, 8));
         } else setMs((x) => ({ ...x, clips: [...x.clips, { id: r.asset.id, label: r.asset.label, duration: r.asset.sec ?? undefined }].slice(0, 4) }));
       });
@@ -357,7 +347,7 @@ export default function DesignStudio() {
   return (
     <Page title="Design Studio" footer={tab === "motion" && openMotion ? dock : footer}>
       <AtlasPanel open={atlasOpen} onClose={() => setAtlasOpen(false)} />
-      {tab === "motion" && openMotion ? <MotionEditor atlas={<>{atlas("motion")}</>} register={(h) => { editHost.current = h; }} id={openMotion} token={token} kits={kits} projectId={current?.id} uploadVideoFile={uploadVideoFile} onBack={() => setOpenMotion(null)} onRecreate={(r) => { setPrompt(r.prompt); setMs(cleanSettings(r.settings)); setMpics((r.settings.refs ?? []).map((x) => ({ type: x.type, id: x.id, label: x.label ?? "Picture", url: `${API_URL}/api/${x.type === "upload" ? "uploads" : "generations"}/${x.id}/thumb` }))); setOpenMotion(null); }} /> : <View style={{ alignItems: "center", gap: 16, marginTop: -4 }}>
+      {tab === "motion" && openMotion ? <MotionEditor atlas={<>{atlas("motion")}</>} register={(h) => { editHost.current = h; }} id={openMotion} kits={kits} projectId={current?.id} uploadVideoFile={uploadVideoFile} onBack={() => setOpenMotion(null)} onRecreate={(r) => { setPrompt(r.prompt); setMs(cleanSettings(r.settings)); setMpics((r.settings.refs ?? []).map((x) => ({ type: x.type, id: x.id, label: x.label ?? "Picture", url: `${API_URL}/api/${x.type === "upload" ? "uploads" : "generations"}/${x.id}/thumb` }))); setOpenMotion(null); }} /> : <View style={{ alignItems: "center", gap: 16, marginTop: -4 }}>
         <Text style={{ color: t.muted, fontSize: 15 }}>3D models and motion graphics</Text>
         <View style={{ flexDirection: "row", padding: 3, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input }}>
           {([["3d", "3D", Box], ["motion", "Motion", Clapperboard]] as const).map(([k, label, Icon]) => (
@@ -368,9 +358,9 @@ export default function DesignStudio() {
           ))}
         </View>
         <View style={{ width: "100%", aspectRatio: 16 / 9, borderRadius: 20, borderWidth: 1, borderStyle: tab === "3d" && !making && !shown?.fileUrl ? "dashed" : "solid", borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", gap: 10, marginTop: 18, overflow: "hidden", shadowColor: "#000", shadowOpacity: t.mode === "dark" ? 0.5 : 0.12, shadowRadius: 30, shadowOffset: { width: 0, height: 18 } }}>
-          {tab === "3d" && local && !making ? <Viewer3D ref={viewer} path="" b64={local.b64} ext={local.ext} label={local.name} wire={wire} grid={grid} bg={bg} bright={bright} token="" onInfo={setInfo} onNote={setNote} />
+          {tab === "3d" && local && !making ? <Viewer3D ref={viewer} path="" b64={local.b64} ext={local.ext} label={local.name} wire={wire} grid={grid} bg={bg} bright={bright} onInfo={setInfo} onNote={setNote} />
             : tab === "3d" && making ? <><ActivityIndicator color={t.accent} /><Text style={{ color: t.muted, fontSize: 13 }}>Making your model…</Text></>
-            : tab === "3d" && shown?.fileUrl ? <Viewer3D ref={viewer} path={shown.fileUrl.startsWith("/") ? shown.fileUrl : new URL(shown.fileUrl).pathname} label={shown.name} wire={wire} grid={grid} bg={bg} bright={bright} token={token} onInfo={setInfo} onNote={setNote} />
+            : tab === "3d" && shown?.fileUrl ? <Viewer3D ref={viewer} path={shown.fileUrl.startsWith("/") ? shown.fileUrl : new URL(shown.fileUrl).pathname} label={shown.name} wire={wire} grid={grid} bg={bg} bright={bright} onInfo={setInfo} onNote={setNote} />
             : <>{tab === "3d" ? <Box size={30} color={t.muted} strokeWidth={1.4} /> : <MonitorPlay size={30} color={t.muted} strokeWidth={1.4} />}<Text style={{ color: t.muted, fontSize: 13 }}>{tab === "3d" ? "Your model appears here" : "Your motion appears here"}</Text></>}
         </View>
         {tab === "3d" && local && !making ? (
@@ -456,7 +446,7 @@ export default function DesignStudio() {
         <TextInput value={kitUrl} onChangeText={setKitUrl} autoCapitalize="none" keyboardType="url" placeholder="https://yourbrand.com" placeholderTextColor={t.placeholder} style={{ color: t.fg, fontSize: 16, borderWidth: 1, borderColor: t.line, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 }} />
         <Text style={{ color: t.muted2, fontSize: 12, fontWeight: "700", letterSpacing: 1.1 }}>OR DESCRIBE IT</Text>
         <TextInput value={kitText} onChangeText={setKitText} multiline placeholder="Confident and minimal. Deep blue and white, fast cuts." placeholderTextColor={t.placeholder} style={{ color: t.fg, fontSize: 16, minHeight: 60, borderWidth: 1, borderColor: t.line, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, textAlignVertical: "top" }} />
-        <Pressable disabled={kitBusy || (!kitUrl.trim() && !kitText.trim())} onPress={async () => { setKitBusy(true); try { const r = await apiRef.current.post<{ id: string }>("/api/design/brand-kits", { name: "My brand", ...(kitUrl.trim() ? { fromUrl: kitUrl.trim() } : { fromText: kitText }) }); await loadKits(); setMs((x) => ({ ...x, brandKitId: r.id })); setKitUrl(""); setKitText(""); setSheet(""); } catch (e) { setError(errText(e)); } finally { setKitBusy(false); } }} style={{ height: 42, borderRadius: 21, backgroundColor: kitUrl.trim() || kitText.trim() ? t.accent : t.line2, alignItems: "center", justifyContent: "center" }}>{kitBusy ? <ActivityIndicator color={t.onAccent} /> : <Text style={{ color: kitUrl.trim() || kitText.trim() ? t.onAccent : t.muted, fontSize: 15, fontWeight: "600" }}>Create brand kit</Text>}</Pressable>
+        <Pressable disabled={kitBusy || (!kitUrl.trim() && !kitText.trim())} onPress={async () => { setKitBusy(true); try { const r = await api.post<{ id: string }>("/api/design/brand-kits", { name: "My brand", ...(kitUrl.trim() ? { fromUrl: kitUrl.trim() } : { fromText: kitText }) }); await loadKits(); setMs((x) => ({ ...x, brandKitId: r.id })); setKitUrl(""); setKitText(""); setSheet(""); } catch (e) { setError(errText(e)); } finally { setKitBusy(false); } }} style={{ height: 42, borderRadius: 21, backgroundColor: kitUrl.trim() || kitText.trim() ? t.accent : t.line2, alignItems: "center", justifyContent: "center" }}>{kitBusy ? <ActivityIndicator color={t.onAccent} /> : <Text style={{ color: kitUrl.trim() || kitText.trim() ? t.onAccent : t.muted, fontSize: 15, fontWeight: "600" }}>Create brand kit</Text>}</Pressable>
       </Sheet>
       <Sheet open={sheet === "model"} onClose={() => { setSheet(""); setMq(""); }} tall>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
@@ -509,7 +499,7 @@ export default function DesignStudio() {
         </> : null}
       </Sheet>
       <Sheet open={sheet === "views"} onClose={() => setSheet("")} title="Picture sides">
-        {picked.map((p, i) => (
+        {picked.map((p) => (
           <View key={p.id} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <Tile size={56} uri={p.imageUrl} />
             <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 6 }}>

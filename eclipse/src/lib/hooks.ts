@@ -22,18 +22,20 @@ export function useRenders(opts: { projectId?: string | null; kind?: "image" | "
   const [items, setItems] = useState<Render[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const enabled = opts.enabled !== false;
+  const { kind, limit = 40, enabled = true } = opts;
+  const want = kind ? 100 : limit; // the list holds both kinds, so a video or image screen reads the full page and filters
   const q = new URLSearchParams();
   if (opts.projectId) q.set("projectId", opts.projectId);
-  q.set("limit", String(opts.kind ? 100 : opts.limit ?? 40)); // the list holds both kinds, so a video or image screen reads the full page and filters
+  q.set("limit", String(want));
   if (opts.uploaded) q.set("uploaded", "1");
   const path = `/api/generations?${q.toString()}`;
   const pending = useRef(false);
+  const round = useRef(0); // only the newest question is shown: a slow answer about the project that was open before is dropped
   const load = useCallback(async () => {
     if (!enabled) return;
+    const mine = ++round.current;
     try {
       // The server sends at most 100 at a time; for more, keep asking for the page older than the last one (`before`) until the wanted count is reached.
-      const want = opts.kind ? 100 : opts.limit ?? 40;
       let list: Render[] = [];
       for (let guard = 0; guard < 8; guard++) {
         const r = await api.get<{ items?: Render[] } | Render[]>(guard === 0 ? path : `${path}&before=${encodeURIComponent(list[list.length - 1].createdAt)}`);
@@ -42,11 +44,12 @@ export function useRenders(opts: { projectId?: string | null; kind?: "image" | "
         if (page.length < 100 || list.length >= want) break;
       }
       list = list.slice(0, Math.max(want, 1));
-      const filtered = opts.kind ? list.filter((x) => x.kind === opts.kind) : list;
+      if (mine !== round.current) return;
+      const filtered = kind ? list.filter((x) => x.kind === kind) : list;
       setItems(filtered); pending.current = filtered.some((x) => x.status === "pending"); setError("");
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not load."); }
-    finally { setLoading(false); }
-  }, [api, path, opts.kind, opts.limit, enabled]);
+    } catch (e) { if (mine === round.current) setError(e instanceof Error ? e.message : "Could not load."); }
+    finally { if (mine === round.current) setLoading(false); }
+  }, [api, path, kind, want, enabled]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
     if (!enabled) return;

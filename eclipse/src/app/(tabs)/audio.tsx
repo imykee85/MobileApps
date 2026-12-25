@@ -2,15 +2,12 @@ import { useDraftText } from "@/lib/draft";
 import { pickDeviceDocs } from "@/lib/device-pick";
 import { AgentBall } from "@/components/NavIcons";
 import { useFloatingAtlas } from "@/lib/atlas/float";
-import * as DocumentPicker from "expo-document-picker";
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from "expo-audio";
-import { Square } from "lucide-react-native";
+import { Square , ChevronDown, Mic, Plus, Repeat, Search, Tag, Users } from "lucide-react-native";
 import { VoiceCreator, type CreatorModel } from "@/components/VoiceCreator";
-import { ChevronDown, Mic, Plus, Repeat, Search, Tag, Users } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
-import Svg, { Circle, Defs, Line, RadialGradient, Stop } from "react-native-svg";
 import { AudioRow } from "@/components/AudioRow";
 import { AudioStage } from "@/components/AudioStage";
 import { VoiceOrb, VoiceSheet, factsOf, type VoiceOpt } from "@/components/VoiceSheet";
@@ -38,7 +35,6 @@ const HEAD: Record<Mode, { title?: string; sub: string }> = {
   effects: { title: "Sound effects", sub: "Describe a sound and get it" },
   music: { title: "Music", sub: "Describe a track and get it" },
 };
-const ORB: Record<Mode, [string, string, string]> = { speak: ["#f58a8a", "#d02020", "#7a1630"], transcribe: ["#f5a58a", "#e0572a", "#8f2a1a"], effects: ["#f5a878", "#e06a1a", "#7a3a14"], music: ["#f58a9a", "#e0245e", "#8a1a3a"] };
 const PLACEHOLDER: Record<Mode, string> = { speak: "Write the script...", transcribe: "", effects: "Rain on a tin roof with distant thunder", music: "Warm, slow piano with soft strings, for a quiet morning" };
 const GO: Record<Mode, string> = { speak: "Generate", transcribe: "Transcribe", effects: "Make sound", music: "Make music" };
 // The same length lists as the website's Effects and Music consoles; a model's own minimum and maximum trim them.
@@ -47,19 +43,6 @@ const SFX_LONG_LENGTHS = [1, 2, 3, 5, 8, 10, 15, 20, 30, 60, 120, 300, 600];
 const MUSIC_LENGTHS = [15, 30, 60, 90, 120, 180, 240, 300, 420, 600];
 const lengthLabel = (n: number) => (n < 60 ? `${n} s` : n % 60 === 0 ? `${n / 60} min` : `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`);
 
-function Orb({ mode, size }: { mode: Mode; size: number }) {
-  const t = useTheme();
-  const c = size / 2, [a, b, d] = ORB[mode];
-  const ticks = Array.from({ length: 72 }, (_, i) => { const th = (i / 72) * Math.PI * 2; return [c + Math.cos(th) * (c - 22), c + Math.sin(th) * (c - 22), c + Math.cos(th) * (c - 14), c + Math.sin(th) * (c - 14)] as const; });
-  return (
-    <Svg width={size} height={size}>
-      <Defs><RadialGradient id={`orb-${mode}`} cx="35%" cy="30%" r="80%"><Stop offset="0" stopColor={a} /><Stop offset="0.5" stopColor={b} /><Stop offset="1" stopColor={d} /></RadialGradient></Defs>
-      <Circle cx={c} cy={c} r={c - 1} fill="none" stroke={t.line2} strokeWidth={1} />
-      {ticks.map((q, i) => <Line key={i} x1={q[0]} y1={q[1]} x2={q[2]} y2={q[3]} stroke={t.line2} strokeWidth={2} strokeLinecap="round" />)}
-      <Circle cx={c} cy={c} r={c - 50} fill={`url(#orb-${mode})`} />
-    </Svg>
-  );
-}
 
 export default function AudioStudio() {
   const t = useTheme();
@@ -88,12 +71,9 @@ export default function AudioStudio() {
   const [file, setFile] = useState<{ uri: string; name: string; size: number; type: string } | null>(null);
   const [diarize, setDiarize] = useState(false);
   const [nowPlaying, setNowPlaying] = useState<{ id: string; playing: boolean; progress: number } | null>(null);
-  const [progress, setProgress] = useState(0);
   const [recording, setRecording] = useState(false);
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const pending = useRef(false);
-  const apiRef = useRef(api);
-  apiRef.current = api;
   const [atlasOpen, setAtlasOpen] = useState(false);
   const [playReq, setPlayReq] = useState<{ id: string; n: number } | null>(null);
   const [newKind, setNewKind] = useState<"clone" | "design">("clone");
@@ -102,7 +82,7 @@ export default function AudioStudio() {
   const makeRef = useRef<() => void>(() => {});
   const kind = MODES.find((m) => m.id === mode)!.kind;
 
-  useEffect(() => { apiRef.current.get<{ models: Model[]; voiceCosts?: { clone: number | null; design: number | null }; consentText?: string }>("/api/audio/models").then((r) => { setModels(r.models ?? []); if (r.voiceCosts) setCosts(r.voiceCosts); if (typeof r.consentText === "string") setConsentText(r.consentText); }).catch((e) => setError(errText(e))); }, []);
+  useEffect(() => { api.get<{ models: Model[]; voiceCosts?: { clone: number | null; design: number | null }; consentText?: string }>("/api/audio/models").then((r) => { setModels(r.models ?? []); if (r.voiceCosts) setCosts(r.voiceCosts); if (typeof r.consentText === "string") setConsentText(r.consentText); }).catch((e) => setError(errText(e))); }, [api]);
   const list = models.filter((m) => m.kind === kind);
   const model = list.find((m) => m.id === mid[mode]) ?? list[0] ?? null;
   // Lengths and options follow the chosen model, like the website's Effects and Music consoles.
@@ -126,7 +106,7 @@ export default function AudioStudio() {
   useEffect(() => {
     setVoice(null); setVoices([]);
     if (mode !== "speak" || !model) return;
-    apiRef.current.get<{ voices: Voice[] }>(`/api/audio/voices?model=${encodeURIComponent(model.id)}`).then((r) => { setVoices(r.voices ?? []); }).catch(() => {});
+    api.get<{ voices: Voice[] }>(`/api/audio/voices?model=${encodeURIComponent(model.id)}`).then((r) => { setVoices(r.voices ?? []); }).catch(() => {});
   }, [mode, model?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const TYPES: Record<string, string> = { mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4", aac: "audio/aac", ogg: "audio/ogg", opus: "audio/opus", flac: "audio/flac", webm: "audio/webm", mp4: "video/mp4", mov: "video/quicktime" };
@@ -163,13 +143,11 @@ export default function AudioStudio() {
     const type = typeOf(file);
     const blob = await (await fetch(file.uri)).blob();
     if (model.options?.maxInputBytes && blob.size > model.options.maxInputBytes) { setError(`${model.label} takes recordings up to ${Math.round(model.options.maxInputBytes / 1048576)} MB (this one is ${sizeOf(blob.size)}).`); return; }
-    setBusy(true); setError(""); setProgress(0);
+    setBusy(true); setError("");
     try {
       const slot = await api.post<{ key: string; url: string }>("/api/audio/input", { contentType: type, size: blob.size });
-      setProgress(0.3);
       const put = await fetch(slot.url, { method: "PUT", headers: { "Content-Type": type }, body: blob });
       if (!put.ok) throw new Error("The recording could not be uploaded. Please try again.");
-      setProgress(1);
       await api.post("/api/audio/generate", { kind: "stt", model: model.id, inputKey: slot.key, inputName: file.name, diarize, projectId: current?.id });
       setFile(null); pending.current = true; loadTakes();
     } catch (e) { setError(errText(e)); } finally { setBusy(false); }
@@ -235,7 +213,7 @@ export default function AudioStudio() {
       if (id === "search_voices") { setAtlasOpen(false); setSheet("voice"); return ""; }
       if (id === "new_voice") { setNewKind(String(p.kind) === "design" ? "design" : "clone"); setAtlasOpen(false); setSheet("new"); return ""; }
       if (id === "add_tag") { const g = String(p.tag ?? "").trim(); if (!g) return "Say which tag."; if (!(model?.tags ?? []).includes(g)) return `${model?.label ?? "This model"} doesn't read that tag.`; addTag(g); return ""; }
-      if (id === "play_take") { const hit = (takes ?? []).find((x) => x.id === String(p.id ?? "") && x.status === "completed" && x.url); if (!hit) return "I couldn't find that take."; setPlayReq({ id: hit.id, n: Date.now() }); return ""; }
+      if (id === "play_take") { const hit = (takes ?? []).find((x) => x.id === String(p.id ?? "") && x.status === "completed" && x.url); if (!hit) return "I couldn't find that take."; setPlayReq({ id: hit.id, n: (playReq?.n ?? 0) + 1 }); return ""; }
       return "That tool isn't on this screen.";
     },
     controls: {

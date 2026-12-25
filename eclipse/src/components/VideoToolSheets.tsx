@@ -3,8 +3,7 @@ import { save } from "@/lib/save";
 import { useAudioPlayer } from "expo-audio";
 import { useEvent } from "expo";
 import { useVideoPlayer, VideoView } from "expo-video";
-import { ChevronDown, Download, Film, Scissors, Volume2, X } from "lucide-react-native";
-import { Linking } from "react-native";
+import { ChevronDown, Download, Film, X } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
@@ -202,7 +201,6 @@ export function AddSoundSheet({ video, onClose }: { video: Render | null; onClos
   }
   const max = model?.options.maxVariants ?? 4;
   const list = item?.variants?.length ? item.variants : item?.url ? [{ url: item.url, durationMs: item.durationMs, fileName: "" }] : [];
-  const chosen = list[Math.min(pick, Math.max(0, list.length - 1))];
   return (
     <Sheet open={!!video} onClose={onClose} title="Add sound" tall>
       {!item ? (

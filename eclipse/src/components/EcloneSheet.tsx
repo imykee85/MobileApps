@@ -18,7 +18,6 @@ const WORKING = ["prep", "draft", "check", "final", "finish"];
 export function EcloneSheet({ open, onClose, sourceId, sourceLabel, pictureIds, onStarted }: { open: boolean; onClose: () => void; sourceId: string; sourceLabel: string; pictureIds: string[]; onStarted: (id: string) => void }) {
   const t = useTheme();
   const api = useApi();
-  const apiRef = useRef(api); apiRef.current = api;
   const groups = useMemo(() => { const map = new Map<string, typeof PRESETS>(); for (const p of PRESETS) map.set(p.group, [...(map.get(p.group) ?? []), p]); return [...map.entries()]; }, []);
   const [preset, setPreset] = useState(PRESETS[0].name);
   const [who, setWho] = useState(""); const [values, setValues] = useState<Record<string, string>>({}); const [extra, setExtra] = useState("");
@@ -29,9 +28,9 @@ export function EcloneSheet({ open, onClose, sourceId, sourceLabel, pictureIds, 
   useEffect(() => {
     if (!run || !WORKING.includes(run.step)) return;
     let stop = false;
-    const id = setInterval(async () => { const r = await apiRef.current.get<Run>(`/api/eclone/${run.id}`).catch(() => null); if (!stop && r) setRun(r); }, 4000);
+    const id = setInterval(async () => { const r = await api.get<Run>(`/api/eclone/${run.id}`).catch(() => null); if (!stop && r) setRun(r); }, 4000);
     return () => { stop = true; clearInterval(id); };
-  }, [run]);
+  }, [api, run]);
   useEffect(() => { if (run?.step === "done" && run.outputId && told.current !== run.outputId) { told.current = run.outputId; onStarted(run.outputId); } }, [run, onStarted]);
 
   async function start() {

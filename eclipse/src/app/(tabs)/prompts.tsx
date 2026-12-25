@@ -1,7 +1,6 @@
 import { pickDocsFromSource, type Source } from "@/lib/device-pick";
 import { useFreshKeptLinks } from "@/lib/pick-refresh";
 import * as Clipboard from "expo-clipboard";
-import * as DocumentPicker from "expo-document-picker";
 import { File as FsFile } from "expo-file-system";
 import { Check, Clapperboard, Mic, Clock, Copy, Layers, Pencil, Play, Plus, RotateCcw, SquarePen, Trash2, X } from "lucide-react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -15,7 +14,7 @@ import { AttachmentViewer, type Viewed } from "@/components/AttachmentViewer";
 import { Page } from "@/components/Shell";
 import { VideoRefsSheet, type PicPick } from "@/components/VideoRefsSheet";
 import { API_URL } from "@/lib/config";
-import { errText, useApi, useAuthHeaders } from "@/lib/api";
+import { errText, useApi, pictureSource, useAuthHeaders } from "@/lib/api";
 import { askRights } from "@/components/RightsGate";
 import { readKey, writeKey } from "@/lib/chat-sync";
 import { kindOf, uploadAsset, uploadPicture } from "@/lib/asset-upload";
@@ -23,6 +22,7 @@ import { useSession } from "@/lib/session";
 import { useDictation } from "@/lib/use-dictation";
 import { useDraftList, useDraftOne, useDraftText } from "@/lib/draft";
 import { useTheme } from "@/theme";
+import { newId } from "@/lib/id";
 
 type Engine = { id: "master" | "kling" | "seedance"; name: string; blurb: string; forModel: "image" | "video" };
 // The engine names and blurbs are the web's (src/lib/prompt-engines.ts); the instructions themselves live on the server.
@@ -33,7 +33,6 @@ const ENGINES: Engine[] = [
 ];
 type Msg = { id: string; role: "user" | "assistant"; text: string; pics?: { type: "upload" | "render"; id: string; label: string; url?: string }[]; clip?: { id: string; label: string }; docs?: { name: string; text?: string }[]; error?: boolean };
 type Past = { id: string; at: number; title: string; messages: Msg[] };
-const uid = () => Math.random().toString(36).slice(2, 10);
 const MAX_PICS = 50; // the web's limit (MAX_ATTACH)
 
 // An answer is split into the prompts to copy (fenced code blocks; for a one-prompt engine the whole answer) and the words around them.
@@ -54,6 +53,10 @@ function parts(engine: Engine, text: string): { kind: "prompt" | "text"; text: s
   }
   return [{ kind: engine.id === "kling" ? "prompt" : "text", text: text.trim() }];
 }
+
+const titleOf = (l: Msg[]) => (l.find((m) => m.role === "user")?.text ?? "Chat").replace(/\s+/g, " ").trim().slice(0, 60) || "Chat";
+/** The chat on the screen, put at the top of the earlier ones. */
+const filed = (cur: Msg[], list: Past[]): Past[] => (cur.length ? [{ id: newId(), at: Date.now(), title: titleOf(cur), messages: cur }, ...list].slice(0, 30) : list);
 
 export default function Prompts() {
   const t = useTheme();
@@ -93,33 +96,34 @@ export default function Prompts() {
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
   const mic = useDictation(text, setText, setNote);
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  useEffect(() => { if (handoff) setText(`Write the video prompt for this treatment:\n${handoff}`.slice(0, 4000)); }, [handoff]);
-  const apiRef = useRef(api); apiRef.current = api;
+  useEffect(() => { if (handoff) setText(`Write the video prompt for this treatment:\n${handoff}`.slice(0, 4000)); }, [handoff, setText]);
   const loaded = useRef(new Set<string>());
   // The chat and the earlier chats of an engine come back from the account the first time the engine is opened.
   useEffect(() => {
     if (loaded.current.has(engineId)) return;
     loaded.current.add(engineId);
     const id = engineId;
-    void readKey<Msg[]>(apiRef.current, `eclipse-prompts-${id}`, []).then((m) => { if (Array.isArray(m) && m.length) setChats((c) => (c[id]?.length ? c : { ...c, [id]: m.filter((x) => x && typeof x.text === "string").slice(-40) })); });
-    void readKey<Past[]>(apiRef.current, `eclipse-prompts-history-${id}`, []).then((p) => { if (Array.isArray(p) && p.length) setPastBy((c) => (c[id]?.length ? c : { ...c, [id]: p.slice(0, 30) })); });
-  }, [engineId]);
-  const commit = (list: Msg[]) => { setChats((c) => ({ ...c, [engineId]: list })); writeKey(apiRef.current, `eclipse-prompts-${engineId}`, list.slice(-40)); };
-  const savePast = (list: Past[]) => { setPastBy((p) => ({ ...p, [engineId]: list })); writeKey(apiRef.current, `eclipse-prompts-history-${engineId}`, list.slice(0, 30)); };
+    // What was sent while the saved chat was still on its way comes after it.
+    const clean = (l: Msg[] | null) => (Array.isArray(l) ? l.filter((x) => x && typeof x.text === "string") : []);
+    void readKey<Msg[]>(api, `eclipse-prompts-${id}`, []).then((m) => { if (!m) { loaded.current.delete(id); return; } setChats((c) => ({ ...c, [id]: [...clean(m), ...(c[id] ?? [])].slice(-40) })); });
+    void readKey<Past[]>(api, `eclipse-prompts-history-${id}`, []).then((p) => { if (Array.isArray(p) && p.length) setPastBy((c) => ({ ...c, [id]: [...(c[id] ?? []), ...p].slice(0, 30) })); });
+  }, [api, engineId]);
+  const commit = (list: Msg[]) => { setChats((c) => ({ ...c, [engineId]: list })); writeKey(api, `eclipse-prompts-${engineId}`, list.slice(-40)); };
+  const savePast = (list: Past[]) => { setPastBy((p) => ({ ...p, [engineId]: list })); writeKey(api, `eclipse-prompts-history-${engineId}`, list.slice(0, 30)); };
 
   async function ask(history: Msg[], pdfs: { name: string; pdf?: string }[] = [], video?: { id: string }) {
     commit(history); setBusy(true);
     try {
       const r = await api.post<{ text?: string }>("/api/prompts/chat", { engine: engineId, documents: pdfs, messages: history.map((m) => ({ role: m.role, text: m.text })), images: history[history.length - 1]?.pics?.map((p) => ({ type: p.type, id: p.id })), video });
-      commit([...history, { id: uid(), role: "assistant", text: String(r.text ?? "") }]);
-    } catch (e) { commit([...history, { id: uid(), role: "assistant", text: errText(e), error: true }]); } finally { setBusy(false); }
+      commit([...history, { id: newId(), role: "assistant", text: String(r.text ?? "") }]);
+    } catch (e) { commit([...history, { id: newId(), role: "assistant", text: errText(e), error: true }]); } finally { setBusy(false); }
   }
   async function send() {
     const v = text.trim();
     if (!v || busy) return;
     setNote("");
     const docText = docs.filter((d) => d.text).map((d) => `\n\n--- ${d.name} ---\n${d.text?.slice(0, 8000)}`).join("");
-    const sent: Msg = { id: uid(), role: "user", text: v + docText, pics: pics.map((p) => ({ type: p.type, id: p.id, label: p.label, url: p.url })), clip: clip ? { id: clip.id, label: clip.label } : undefined, docs: docs.map((d) => ({ name: d.name, text: d.text })) };
+    const sent: Msg = { id: newId(), role: "user", text: v + docText, pics: pics.map((p) => ({ type: p.type, id: p.id, label: p.label, url: p.url })), clip: clip ? { id: clip.id, label: clip.label } : undefined, docs: docs.map((d) => ({ name: d.name, text: d.text })) };
     const pdfs = docs.filter((d) => d.pdf).map((d) => ({ name: d.name, pdf: d.pdf }));
     const sentClip = clip;
     setText(""); setPics([]); setDocs([]); setClip(null);
@@ -158,8 +162,6 @@ export default function Prompts() {
     if (at < 0 || !v) return;
     void ask([...msgs.slice(0, at), { ...msgs[at], text: v }]);
   };
-  const titleOf = (l: Msg[]) => (l.find((m) => m.role === "user")?.text ?? "Chat").replace(/\s+/g, " ").trim().slice(0, 60) || "Chat";
-  const filed = (cur: Msg[], list: Past[]): Past[] => (cur.length ? [{ id: uid(), at: Date.now(), title: titleOf(cur), messages: cur }, ...list].slice(0, 30) : list);
   const newChat = () => { if (busy) return; savePast(filed(msgs, past)); commit([]); setNote(""); setEditing(null); setShowPast(false); };
   const openPast = (id: string) => { if (busy) return; const hit = past.find((c) => c.id === id); if (!hit) return; savePast(filed(msgs, past.filter((c) => c.id !== id))); commit(hit.messages); setShowPast(false); };
   const copy = (id: string, v: string) => { Clipboard.setStringAsync(v); setCopied(id); setTimeout(() => setCopied(""), 1400); };
@@ -232,7 +234,7 @@ export default function Prompts() {
                 </View>
               ) : (
                 <View style={{ maxWidth: "88%", backgroundColor: t.card, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 16, gap: 8 }}>
-                  {m.pics?.length ? <View style={{ flexDirection: "row", gap: 6 }}>{m.pics.map((p, i) => <Pressable key={p.id + i} accessibilityLabel={`Open ${p.label}`} onPress={() => void openSentPic(p)}><Image source={{ uri: p.url ?? `${API_URL}/api/${p.type === "upload" ? "uploads" : "generations"}/${p.id}/thumb`, headers: authHeaders }} style={{ width: 52, height: 52, borderRadius: 10 }} /></Pressable>)}</View> : null}
+                  {m.pics?.length ? <View style={{ flexDirection: "row", gap: 6 }}>{m.pics.map((p, i) => <Pressable key={p.id + i} accessibilityLabel={`Open ${p.label}`} onPress={() => void openSentPic(p)}><Image source={pictureSource(p.url ?? `${API_URL}/api/${p.type === "upload" ? "uploads" : "generations"}/${p.id}/thumb`, authHeaders)} style={{ width: 52, height: 52, borderRadius: 10 }} /></Pressable>)}</View> : null}
                   {m.clip ? <Pressable accessibilityLabel={`Open video ${m.clip.label}`} onPress={() => void openSentClip(m.clip!)} style={{ width: 52, height: 52, borderRadius: 10, backgroundColor: t.input, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Play size={18} color={t.fg} /></Pressable> : null}
                   {m.docs?.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{m.docs.map((d, i) => <Pressable key={d.name + i} accessibilityLabel={`Open ${d.name}`} onPress={() => setViewing({ kind: "text", uri: "", name: d.name, text: d.text ?? "This document was attached by name only. Its text was not kept." })} style={{ height: 30, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: t.line2, justifyContent: "center" }}><Text style={{ color: t.fg2, fontSize: 13 }} numberOfLines={1}>{d.name}</Text></Pressable>)}</View> : null}
                   <Text style={{ color: t.fg, fontSize: 17, lineHeight: 24 }} selectable>{m.text}</Text>

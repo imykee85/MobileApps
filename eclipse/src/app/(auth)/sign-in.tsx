@@ -4,7 +4,7 @@ import { Link, useRouter } from "expo-router";
 import { Eye, EyeOff } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { Text, TextInput } from "@/components/AppText";
+import { Text } from "@/components/AppText";
 import { AuthShell, Divider } from "@/components/AuthShell";
 import { SocialButtons } from "@/components/SocialButtons";
 import { Body, Button, Field } from "@/components/ui";

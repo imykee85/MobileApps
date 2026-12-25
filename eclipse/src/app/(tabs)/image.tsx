@@ -5,10 +5,9 @@ import { pickFromSource, type Source } from "@/lib/device-pick";
 import { PlusMenu } from "@/components/PlusMenu";
 import { useSendPicture } from "@/lib/pick-upload";
 import * as SecureStore from "expo-secure-store";
-import * as Linking from "expo-linking";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import type { ReactNode } from "react";
-import { ArrowRight, ArrowUp, Camera as CameraIcon, Eraser, Pencil, ScanFace, Sun, ZoomIn, ChevronDown, ChevronLeft, ChevronRight, Shuffle, Image as ImageIcon, Layers, Minus, Plus, Sprout, Workflow, X, Check } from "lucide-react-native";
+import { ArrowRight, ArrowUp, Camera as CameraIcon, Eraser, Pencil, ScanFace, Sun, ZoomIn, ChevronDown, ChevronLeft, ChevronRight, Shuffle, Image as ImageIcon, Layers, Minus, Plus, Sprout, Workflow } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
@@ -29,18 +28,18 @@ import { CAMERA, RELIGHT, toolModel, toolPrompt, toolTier, type ToolId, type Too
 import { cameraPrompt } from "@/lib/tools/camera-prompt";
 import { relightPrompt } from "@/lib/tools/relight-prompt";
 import { skinPrompt } from "@/lib/tools/skin-prompt";
-import { Chip, Muted, Row, Sheet, Tile } from "@/components/kit";
+import { Chip, Muted, Sheet, Tile } from "@/components/kit";
 import { errText, useApi } from "@/lib/api";
 import { useRenders } from "@/lib/hooks";
-import { RATIOS, TIERS, creditsText, pickModel, price, tierResolution } from "@/lib/image-start";
+import { RATIOS, TIERS, pickModel, price, tierResolution } from "@/lib/image-start";
 import { VideoRefsSheet } from "@/components/VideoRefsSheet";
 import { IngredientDialog } from "@/components/IngredientDialog";
 import { SoulIdSheet, type SoulVersion } from "@/components/SoulIdSheet";
 import { resolveMentions } from "@/lib/mentions";
 import { useSession } from "@/lib/session";
 import type { ImageModel, Render } from "@/lib/types";
-import { API_URL } from "@/lib/config";
 import { useTheme } from "@/theme";
+import { newId, randomInt } from "@/lib/id";
 
 type Ref = { id: string; imageUrl: string; name: string; type?: "render" };
 
@@ -65,7 +64,7 @@ export default function ImageStudio() {
   useEffect(() => { api.get<{ freeImages?: number }>("/api/credits").then(setCredits).catch(() => {}); }, [api]);
   const [panelKeep, setPanelKeep] = useDraftText("image-panel");
   const panel = panelKeep as "" | "skin" | "light" | "cam" | "var" | "edit" | "up";
-  const setPanel = (v: "" | "skin" | "light" | "cam" | "var" | "edit" | "up") => setPanelKeep(v);
+  const setPanel = useCallback((v: "" | "skin" | "light" | "cam" | "var" | "edit" | "up") => setPanelKeep(v), [setPanelKeep]);
   const [upAvailable, setUpAvailable] = useState(false);
   useEffect(() => { api.get<{ available?: boolean }>("/api/upscale/quote").then((d) => setUpAvailable(!!d?.available)).catch(() => {}); }, [api]);
   const [submitting, setSubmitting] = useState(false);
@@ -74,7 +73,7 @@ export default function ImageStudio() {
   const [qty, setQty] = useState(1);
   const { prompt: carried, tool: toolParam, panel: panelParam } = useLocalSearchParams<{ prompt?: string; tool?: string; panel?: string }>();
   const [prompt, setPrompt] = useDraftText("image");
-  useEffect(() => { if (carried) setPrompt(carried); }, [carried]);
+  useEffect(() => { if (carried) setPrompt(carried); }, [carried, setPrompt]);
   const [refs, setRefs] = useDraftList<Ref>("image-refs");
   const [viewing, setViewing] = useState<Viewed | null>(null);
   const [busy, setBusy] = useState(false);
@@ -85,7 +84,6 @@ export default function ImageStudio() {
   const [selected, setSelected] = useState<string | null>(null);
   useEffect(() => { if (toolParam) setSelected(toolParam); }, [toolParam]);
   const [open, setOpen] = useState<Render | null>(null);
-  const [uploads, setUploads] = useState<(Ref & { kind: string })[]>([]);
   // Soul ID (Soul models only): the trained character and how closely to follow it, kept per Soul version like the website's localStorage.
   const soulVersion: SoulVersion | null = model?.id === "soul" ? "v1" : model?.id === "soul_v2" ? "v2" : model?.id === "soul_cinema" ? "cinema" : null;
   const [soul, setSoul] = useState<{ id: string; name: string } | null>(null);
@@ -100,31 +98,26 @@ export default function ImageStudio() {
     setSoul(v);
     if (soulVersion) (v ? SecureStore.setItemAsync(`eclipse-soul-id-${soulVersion}`, JSON.stringify(v)) : SecureStore.deleteItemAsync(`eclipse-soul-id-${soulVersion}`)).catch(() => {});
   };
-  const [refTab, setRefTab] = useState<"ingredients" | "assets" | "images">("ingredients");
-  const toggleRef = (u: Ref) => setRefs((r) => (r.some((x) => x.id === u.id) ? r.filter((x) => x.id !== u.id) : r.length >= Math.max(1, model?.maxReferences ?? 8) ? r : [...r, u]));
 
   useEffect(() => { api.get<{ models: ImageModel[] }>("/api/models").then((r) => setModels(r.models ?? [])).catch(() => {}); }, [api]);
-  const loadUploads = useCallback(() => api.get<{ items: (Ref & { kind: string })[] }>("/api/uploads").then((r) => setUploads(r.items ?? [])).catch(() => {}), [api]);
 
   const shown = items.find((r) => r.id === selected) ?? null; // empty until a picture is made or one is tapped in the history row, like the website
   const ratios = useMemo(() => (model ? RATIOS.filter((r) => r === "auto" || model.ratios.includes(r)) : RATIOS), [model]);
   useEffect(() => { if (!ratios.includes(ratio)) setRatio(ratios[0] ?? "1:1"); }, [ratios, ratio]);
-  const eachCost = price(model ?? pickModel(models, null, ratio, tier, refs.length), tier);
   const needsPicture = !!model?.requiresReference && refs.length === 0;
   const seedSpec = model?.seed as { supported: boolean; min?: number; max?: number } | undefined;
   const seedSupported = model ? !!seedSpec?.supported : true; // with Auto, models that take a seed are preferred while the switch is on
   const seedLive = seedOn && seedSupported;
   const seedNum = /^\d+$/.test(seedText) ? Number(seedText) : null;
   const seedBad = seedLive && !!seedSpec && seedText !== "" && (seedNum == null || (seedSpec.min != null && seedNum < seedSpec.min) || (seedSpec.max != null && seedNum > seedSpec.max));
-  const randomizeSeed = () => { const lo = seedSpec?.min ?? 1, hi = seedSpec?.max ?? 1000000; setSeedText(String(lo + Math.floor(Math.random() * (hi - lo + 1)))); };
+  const randomizeSeed = () => setSeedText(String(randomInt(seedSpec?.min ?? 1, seedSpec?.max ?? 1_000_000)));
   const tierOk = (id: string) => !model || !!tierResolution(model.resolutions, id);
-  const nextTier = () => { const i = TIERS.findIndex((x) => x.id === tier); for (let k = 1; k <= TIERS.length; k++) { const c = TIERS[(i + k) % TIERS.length]; if (tierOk(c.id)) { setTier(c.id); return; } } };
   const tierDisabled = !!model && !model.resolutions.length;
   async function openCanvas() {
     const text = prompt.trim();
     if (!text || !current) { router.push("/canvas"); return; }
     try {
-      const textId = `n-${Date.now().toString(36)}a`, genId = `n-${Date.now().toString(36)}b`;
+      const textId = newId("n-"), genId = newId("n-");
       const data = { nodes: [{ id: textId, type: "text", position: { x: 0, y: 0 }, data: { text } }, { id: genId, type: "generator", position: { x: 420, y: 0 }, data: { ratio } }], edges: [{ id: `e-${textId}-${genId}-description`, source: textId, sourceHandle: "out", target: genId, targetHandle: "description" }], viewport: null };
       const r = await api.post<{ item: { id: string } }>("/api/canvases", { projectId: current.id, name: text.replace(/\s+/g, " ").slice(0, 40), data, thumbId: null });
       router.push({ pathname: "/canvas", params: { c: r.item.id } });
@@ -139,7 +132,7 @@ export default function ImageStudio() {
       const named = await resolveMentions(api, prompt);
       if (named.error) { setError(named.error); return; }
       const extra = named.pics.filter((n) => !refs.some((r) => r.id === n.id));
-      const batchId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const batchId = newId();
       const send = async (i: number, base: number | null) => {
         const m = pickModel(models, model, ratio, tier, refs.length);
         if (!m) throw new Error("No image model is available right now.");
@@ -254,7 +247,7 @@ export default function ImageStudio() {
       { name: "Images", kind: "select", value: String(qty), options: ["1", "2", "3", "4"], run: (v) => setQty(Number(v) || 1) },
       { name: "Quality", kind: "select", value: tier.toUpperCase(), options: TIERS.filter((x) => tierOk(x.id)).map((x) => x.label), run: (v) => setTier((v ?? "1k").toLowerCase()) },
       { name: "Model", kind: "select", value: model ? model.label : "Auto", options: ["Auto", ...models.map((m) => m.label)], run: (v) => setModel(models.find((m) => m.label === v) ?? null) },
-      { name: "Ingredients", kind: "press", run: () => { loadUploads(); setSheet("refs"); } },
+      { name: "Ingredients", kind: "press", run: () => { setSheet("refs"); } },
       { name: "Canvas", kind: "press", run: () => void openCanvas() },
       ...(seedSupported ? [{ name: "Fixed seed", kind: "press" as const, state: seedLive, run: () => setSeedOn((v) => !v) }] : []),
       ...(seedLive ? [{ name: "Seed", kind: "field" as const, value: seedText, run: (v?: string) => setSeedText((v ?? "").replace(/\D/g, "").slice(0, 10)) }] : []),
@@ -285,21 +278,18 @@ export default function ImageStudio() {
       if (r.kind !== "picture") { setToolNote("Add a picture here."); return; }
       const u = await sendPicture(r.uri, r.name.replace(/\.[^.]+$/, "").slice(0, 80), "asset", current?.id ?? null, r.width, r.height);
       setRefs((x) => [...x, { id: u.id, imageUrl: u.imageUrl, name: u.name }].slice(0, Math.max(1, model?.maxReferences ?? 8)));
-      loadUploads();
     } catch (e) { setToolNote(errText(e)); } finally { setPlusBusy(false); }
   }
   // The web's "Upload a new picture" opens the Add dialog (Character / Product / Scene, Name, Upload). The sheet closes first; the new picture joins the prompt box when it is added.
-  function addFromPhone() { setSheet(""); setAddingPic(true); }
   function pictureAdded(u: { id: string; name: string; imageUrl: string } | null) {
     if (!u) return;
     setRefs((r) => [...r, { id: u.id, imageUrl: u.imageUrl, name: u.name }].slice(0, Math.max(1, model?.maxReferences ?? 8)));
-    loadUploads();
   }
 
   const toolPic = shown && shown.status === "completed" && shown.imageUrl ? shown : null;
   // The details sheet's Edit image and Variations land here with ?tool=<id>&panel=edit|var and open that panel once the picture is shown.
   const openedFor = useRef("");
-  useEffect(() => { if (toolParam && (panelParam === "edit" || panelParam === "var") && toolPic?.id === toolParam && openedFor.current !== `${toolParam}:${panelParam}`) { openedFor.current = `${toolParam}:${panelParam}`; setPanel(panelParam); } }, [toolParam, panelParam, toolPic?.id]);
+  useEffect(() => { if (toolParam && (panelParam === "edit" || panelParam === "var") && toolPic?.id === toolParam && openedFor.current !== `${toolParam}:${panelParam}`) { openedFor.current = `${toolParam}:${panelParam}`; setPanel(panelParam); } }, [toolParam, panelParam, toolPic?.id, setPanel]);
   // A picture that finishes while Atlas is on is reported once: he offers a suggestion, and only a press on his button spends credits.
   useEffect(() => {
     if (!toolPic || !agentOn || REPORTED.has(toolPic.id)) return;
@@ -314,7 +304,7 @@ export default function ImageStudio() {
   // One picture tool run: the picture goes in as the only ingredient with a fixed instruction; the result is a NEW picture and the original stays.
   async function startTool(m: ImageModel, prompt2: string, tier2: string, qty2: number): Promise<{ first?: string; failed: number; why: string }> {
     let first: string | undefined, failed = 0, why = "";
-    const batchId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const batchId = newId();
     const one = () => api.post<{ id: string }>("/api/generate", { prompt: prompt2, aspectRatio: "auto", model: m.id, batchId, resolution: m.resolutions.length ? tierResolution(m.resolutions, tier2) : undefined, projectId: current?.id, references: [{ type: "render", id: toolPic!.id }] });
     const rs = await Promise.all(Array.from({ length: qty2 }, () => one().then((x) => ({ ok: true as const, x })).catch((e) => ({ ok: false as const, e }))));
     for (const r of rs) { if (r.ok) first = first ?? r.x.id; else { failed++; why = errText(r.e); } }
@@ -443,7 +433,7 @@ export default function ImageStudio() {
           </Pressable>
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          {chip(refs.length ? `Ingredients (${refs.length})` : "Ingredients", () => { loadUploads(); setSheet("refs"); }, { grow: true }, <Layers size={14} color={t.fg} />)}
+          {chip(refs.length ? `Ingredients (${refs.length})` : "Ingredients", () => { setSheet("refs"); }, { grow: true }, <Layers size={14} color={t.fg} />)}
           {soulVersion ? chip(soul ? `Soul ID: ${soul.name}` : "Soul ID", () => setSoulOpen(true), { grow: true, active: !!soul }, <ScanFace size={14} color={t.fg} />) : null}
           {chip("Canvas", openCanvas, { grow: true }, <Workflow size={14} color={t.fg} />)}
           {chip("Fixed seed", seedSupported ? () => setSeedOn((v) => !v) : undefined, { grow: true, disabled: !seedSupported }, <Sprout size={14} color={t.fg} />)}

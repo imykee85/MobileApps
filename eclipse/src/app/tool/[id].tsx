@@ -1,9 +1,9 @@
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
-import { WebView } from "react-native-webview";
 import { Text } from "@/components/AppText";
 import { Page } from "@/components/Shell";
+import { WebPage } from "@/components/WebPage";
 import { Spinner } from "@/components/kit";
 import { errText, useApi } from "@/lib/api";
 import { useTheme } from "@/theme";
@@ -24,11 +24,11 @@ export default function MiniTool() {
     let live = true;
     (async () => {
       try {
-        const r = await api.get<{ tool: Tool }>(`/api/core/tools/${id}`);
+        const r = await api.get<{ tool: Tool }>(`/api/core/tools/${encodeURIComponent(id)}`);
         if (!live) return;
         setTool(r.tool);
         if (r.tool.kind !== "browser") return;
-        const src = await api.authSource(`/api/core/tools/${id}/frame`);
+        const src = await api.authSource(`/api/core/tools/${encodeURIComponent(id)}/frame`);
         const res = await fetch(src.uri, { headers: src.headers as Record<string, string> });
         if (!res.ok) throw new Error("This tool could not be opened.");
         const page = await res.text();
@@ -51,7 +51,7 @@ export default function MiniTool() {
       ) : null}
       {html !== null ? (
         <View style={{ flex: 1, backgroundColor: t.bg }}>
-          <WebView source={{ html, baseUrl: "about:blank" }} originWhitelist={["about:*"]} javaScriptEnabled style={{ flex: 1, backgroundColor: t.bg }} />
+          <WebPage source={{ html, baseUrl: "about:blank" }} incognito style={{ flex: 1, backgroundColor: t.bg }} />
         </View>
       ) : null}
     </Page>

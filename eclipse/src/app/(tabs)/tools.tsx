@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import { Image } from "expo-image";
 import * as SecureStore from "expo-secure-store";
-import { ArrowDownAZ, ArrowUp, ChevronRight, Film, Image as ImageIcon, Inbox, LayoutGrid, List, Palette, Plus, Shapes, Type, Wrench } from "lucide-react-native";
+import { ArrowDownAZ, ArrowUp, ChevronRight, Film, Image as ImageIcon, Inbox, LayoutGrid, List, Plus, Shapes, Type, Wrench } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { MenuPick } from "@/components/MenuPick";
@@ -10,6 +10,7 @@ import { useSession } from "@/lib/session";
 import { Text } from "@/components/AppText";
 import { Page } from "@/components/Shell";
 import { ConnectHeader, ConnectNav, EmptyCard, FindRow, H2, SquareBtn, UTabs } from "@/components/connect/kit";
+import { handToCore } from "@/lib/handoff";
 import { useApi } from "@/lib/api";
 import { TOOLS, type Tool } from "@/lib/catalog";
 import { API_URL } from "@/lib/config";
@@ -21,7 +22,6 @@ const VIEW_KEY = "eclipse-tools-view";
 const RECENT_KEY = "eclipse-tools-recent";
 const KINDS = ["Auto", "Page in the browser", "Runs on a computer"];
 const INPUTS = ["Any input", "Pictures", "Text", "Videos", "Numbers or tables"];
-const LOOKS = ["Any look", "Minimal", "Bold", "Playful", "Editorial"];
 const MAX_ATTACH = 50;
 type Tab = "explore" | "eclipse" | "mine";
 type Built = { id: string; name: string; description: string; kind: string };
@@ -33,7 +33,6 @@ export default function Tools() {
   const [idea, setIdea] = useState("");
   const [kind, setKind] = useState(KINDS[0]);
   const [input, setInput] = useState(INPUTS[0]);
-  const [look, setLook] = useState(LOOKS[0]);
   const { current } = useSession();
   // The + attaches pictures; they go with the first message of the Core chat.
   const [attachOpen, setAttachOpen] = useState(false);
@@ -51,8 +50,8 @@ export default function Tools() {
     api.get<{ tools: Built[] }>("/api/core/tools").then((d) => { if (Array.isArray(d?.tools)) setBuilt(d.tools); }).catch(() => {});
   }, [api]);
   const flip = () => { const n = view === "cards" ? "list" : "cards"; setView(n); SecureStore.setItemAsync(VIEW_KEY, n).catch(() => {}); };
-  const start = (message: string, attach: string[] = []) => router.push({ pathname: "/core", params: { start: message, ...(attach.length ? { attach: attach.join(",") } : {}) } });
-  const brief = (text: string) => `Build me a mini tool that does this: ${text}${kind !== KINDS[0] ? `\nKind: ${kind.toLowerCase()}.` : ""}${input !== INPUTS[0] ? `\nIt works on: ${input.toLowerCase()}.` : ""}${look !== LOOKS[0] ? `\nLook: ${look.toLowerCase()}.` : ""}`;
+  const start = (message: string, attach: string[] = []) => { handToCore({ text: message, attach }); router.push("/core"); };
+  const brief = (text: string) => `Build me a mini tool that does this: ${text}${kind !== KINDS[0] ? `\nKind: ${kind.toLowerCase()}.` : ""}${input !== INPUTS[0] ? `\nIt works on: ${input.toLowerCase()}.` : ""}`;
   function open(x: Tool) {
     const next = [x.id, ...recent.filter((r) => r !== x.id)].slice(0, 12);
     setRecent(next); SecureStore.setItemAsync(RECENT_KEY, JSON.stringify(next)).catch(() => {});
@@ -67,7 +66,6 @@ export default function Tools() {
   const hot = tab === "mine" ? recent.map((id) => TOOLS.find((x) => x.id === id)).filter((x): x is Tool => Boolean(x)) : tab === "explore" && !query ? shown.slice(0, 4) : shown;
   const ico = (x: Tool) => <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: t.active, alignItems: "center", justifyContent: "center" }}>{x.kind === "Video" ? <Film size={18} color={t.fg} /> : <ImageIcon size={18} color={t.fg} />}</View>;
   const openBtn = (x: Tool) => <Pressable onPress={() => open(x)} style={{ paddingVertical: 9, paddingHorizontal: 20, borderRadius: 999, backgroundColor: t.accent }}><Text style={{ color: t.onAccent, fontSize: 15, fontWeight: "500" }}>Open</Text></Pressable>;
-  const opt = (icon: React.ReactNode, label: string, onPress: () => void) => <Pressable onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 12, height: 40 }}>{icon}<Text numberOfLines={1} style={{ color: t.muted, fontSize: 15, fontWeight: "500", maxWidth: 150 }}>{label}</Text></Pressable>;
 
   return (
     <Page title="Tools">

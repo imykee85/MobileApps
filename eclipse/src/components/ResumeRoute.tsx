@@ -1,7 +1,7 @@
 import { useGlobalSearchParams, usePathname, useRouter } from "expo-router";
 import { useEffect, useRef } from "react";
 import { useAuth } from "@clerk/expo";
-import { readRoute, resumable, savable, saveRoute } from "@/lib/resume";
+import { readRoute, resumable, routeOf, savable, saveRoute } from "@/lib/resume";
 
 // Keeps the current screen in the phone's storage, and on a fresh start opens it again (once), so the app resumes where the person was.
 export function ResumeRoute() {
@@ -29,8 +29,7 @@ export function ResumeRoute() {
   // Save every screen change.
   useEffect(() => {
     if (!isLoaded || !isSignedIn || !savable(pathname) || holding.current) return;
-    const q = Object.entries(params).filter(([, v]) => typeof v === "string").map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v as string)}`).join("&");
-    void saveRoute(q ? `${pathname}?${q}` : pathname);
+    void saveRoute(routeOf(pathname, params));
   }, [pathname, params, isLoaded, isSignedIn]);
 
   return null;

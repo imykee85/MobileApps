@@ -4,7 +4,6 @@ import { useRouter, type Href } from "expo-router";
 import { Pressable, View } from "react-native";
 import { Text } from "@/components/AppText";
 import { Page } from "@/components/Shell";
-import { API_URL } from "@/lib/config";
 import { useTheme } from "@/theme";
 
 // Support, copied from the web's SupportView. The address is the website's contact email (a Config value there); it is read from the site.

@@ -13,7 +13,7 @@ type Props = { hold?: boolean; src?: string; poster?: string; local?: number; lo
 // A page of clips only plays the ones near the screen: the others are not even loaded, so a dashboard full of cards stays smooth.
 export function LoopClip(props: Props) {
   const tick = useContext(ScrollTickCtx);
-  const ref = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const ref = useRef<any>(null);  
   const [near, setNear] = useState(tick === null);
   useEffect(() => {
     if (tick === null) { setNear(true); return; }

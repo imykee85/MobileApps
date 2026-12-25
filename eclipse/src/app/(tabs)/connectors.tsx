@@ -3,6 +3,7 @@ import { BadgeCheck, Check, Code, FileText, Inbox, LayoutGrid, List, ListChecks,
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
+import { Alert } from "@/components/AppAlert";
 import { Text } from "@/components/AppText";
 import { BrandLogo } from "@/components/BrandLogo";
 import { Page } from "@/components/Shell";
@@ -77,8 +78,9 @@ export default function Connectors() {
   }
   async function disconnect(c: Connector) {
     const id = connectorId(c);
-    setLinked((l) => { const n = { ...l }; delete n[id]; return n; });
-    await api.del(`/api/connectors/${id}`).catch(() => {});
+    // Shown as disconnected only once the server has really forgotten the app's key.
+    try { await api.del(`/api/connectors/${id}`); setLinked((l) => { const n = { ...l }; delete n[id]; return n; }); }
+    catch (e) { Alert.alert(`${c.name} is still connected`, errText(e, "It could not be disconnected. Please try again.")); }
   }
   const spec = target ? directConnectors[connectorId(target)] : undefined;
   const mine = connectorGroups.flatMap((g) => g.items).filter((c) => linked[connectorId(c)] !== undefined);

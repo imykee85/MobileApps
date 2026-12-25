@@ -1,9 +1,11 @@
 import * as ImageManipulator from "expo-image-manipulator";
 import { Directory, File as FsFile, Paths } from "expo-file-system";
-import { type ComponentType, type Ref, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
-import { WebView, type WebViewMessageEvent } from "react-native-webview";
+import type { WebView, WebViewMessageEvent } from "react-native-webview";
 import { Text } from "@/components/AppText";
+import { WebPage } from "@/components/WebPage";
+import { bundledPage } from "@/lib/web-page";
 import { STAGE_JS } from "@/generated/stage-page";
 import { useApi } from "@/lib/api";
 import { API_URL } from "@/lib/config";
@@ -12,7 +14,6 @@ import { ScrollLock } from "./kit";
 
 // The 3D stage of Relight and Change Camera. It is the website's own three.js scene (ThreeLight / ThreeCamera, bundled by scripts/build-stage.mjs) running in a web view:
 // the picture stands on a floor and lamps or real camera equipment stand round it. The app keeps the state and sends it in; drags come back as messages.
-const WV = WebView as unknown as ComponentType<Record<string, unknown> & { ref?: Ref<WebView> }>;
 const MAX_SIDE = 1280; // plenty for the stage; a 4K original would be a very large message to the web view
 
 /** Runs `read` on a downloaded copy. Every download has its own file name: the phone refuses to download over a file that is already there, and the same picture always comes with the same name. */
@@ -44,10 +45,7 @@ export function Stage<T extends { rotate: number }>({ uri, sourceId, items, sel,
   const lock = useContext(ScrollLock);
   const live = useRef({ onSelect, onMove });
   live.current = { onSelect, onMove };
-  const source = useMemo(() => ({
-    html: `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%}*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:${t.input};--a-input:${t.input}}#root{position:fixed;inset:0}.cr-cam-3d{position:relative;width:100%;height:100%}</style></head><body><div id="root"></div><script>${STAGE_JS}</script></body></html>`,
-    baseUrl: API_URL,
-  }), [t.input]);
+  const source = useMemo(() => bundledPage({ js: STAGE_JS, css: `html{-webkit-text-size-adjust:100%;text-size-adjust:100%}*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:${t.input};--a-input:${t.input}}#root{position:fixed;inset:0}.cr-cam-3d{position:relative;width:100%;height:100%}` }), [t.input]);
   // The web view cannot read the storage address itself (another site), so the app hands it the picture as a data address. The picture's own link lasts ten minutes, so an
   // old one falls back to the signed-in address; a still taken from a clip is already a file on the phone. Without any picture the scene still runs, as it does on the website.
   const [pic, setPic] = useState<string | null>(null);
@@ -85,7 +83,7 @@ export function Stage<T extends { rotate: number }>({ uri, sourceId, items, sel,
     <View onStartShouldSetResponderCapture={() => { lock(true); return false; }} onResponderRelease={() => lock(false)} onResponderTerminate={() => lock(false)} onTouchStart={() => lock(true)} onTouchEnd={() => lock(false)} onTouchCancel={() => lock(false)} style={{ width: "100%", aspectRatio: 300 / 240, borderRadius: 16, overflow: "hidden", backgroundColor: t.input }}>
       {failed
         ? <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 20 }}><Text style={{ color: "#bbb", fontSize: 14, textAlign: "center" }}>The 3D preview isn&apos;t available on this device. Use the controls below.</Text></View>
-        : <WV key={page} ref={web} onContentProcessDidTerminate={() => setPage((n) => n + 1)} source={source} originWhitelist={["*"]} onMessage={onMessage} javaScriptEnabled domStorageEnabled style={{ flex: 1, backgroundColor: "transparent" }} bounces={false} scrollEnabled={false} />}
+        : <WebPage key={page} ref={web} onContentProcessDidTerminate={() => setPage((n) => n + 1)} source={source} onMessage={onMessage} domStorageEnabled style={{ flex: 1, backgroundColor: "transparent" }} bounces={false} scrollEnabled={false} />}
     </View>
   );
 }
@@ -98,7 +96,7 @@ export function CustomColor({ value, on, onChange }: { value: string; on: boolea
   useEffect(() => { web.current?.injectJavaScript(set); }, [set]);
   return (
     <View style={{ width: 30, height: 30, borderRadius: 15, overflow: "hidden", borderWidth: 2, borderColor: on ? "#fff" : "transparent", backgroundColor: on ? value : "#b15ad8" }}>
-      <WV ref={web} source={html} originWhitelist={["*"]} onLoadEnd={() => web.current?.injectJavaScript(set)} onMessage={(e: WebViewMessageEvent) => { if (/^#[0-9a-f]{6}$/i.test(e.nativeEvent.data)) onChange(e.nativeEvent.data); }} scrollEnabled={false} bounces={false} style={{ flex: 1, backgroundColor: "transparent" }} />
+      <WebPage ref={web} source={html} onLoadEnd={() => web.current?.injectJavaScript(set)} onMessage={(e: WebViewMessageEvent) => { if (/^#[0-9a-f]{6}$/i.test(e.nativeEvent.data)) onChange(e.nativeEvent.data); }} scrollEnabled={false} bounces={false} style={{ flex: 1, backgroundColor: "transparent" }} />
     </View>
   );
 }

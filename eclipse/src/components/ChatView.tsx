@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, ScrollView, View } from "react-native";
 import { Text } from "@/components/AppText";
 import { Muted } from "@/components/kit";
-import { useApi } from "@/lib/api";
+import { useApi, useAuthHeaders } from "@/lib/api";
 import { API_URL } from "@/lib/config";
 import type { Att, Line, Part } from "@/lib/core-chat";
 import type { Render } from "@/lib/types";
@@ -23,14 +23,6 @@ const TOOL_LABEL: Record<string, string> = {
 const toolIcon = (name: string, c: string) => (name.includes("render") || name === "generate_image" || name === "search_library" || name === "list_image_models" ? <ImageIcon size={14} color={c} />
   : name === "list_projects" ? <Folder size={14} color={c} /> : name === "remember" || name === "recall" || name === "forget" ? <Brain size={14} color={c} />
   : name === "list_skills" || name === "use_skill" ? <Puzzle size={14} color={c} /> : name === "list_connected_apps" || name === "send_to_app" ? <Send size={14} color={c} /> : <Wrench size={14} color={c} />);
-
-// Pictures behind the signed-in session: sent with the bearer token, like every other call.
-function useAuthHeaders() {
-  const api = useApi();
-  const [h, setH] = useState<Record<string, string> | undefined>();
-  useEffect(() => { let live = true; api.getToken().then((tk) => { if (live && tk) setH({ Authorization: `Bearer ${tk}` }); }).catch(() => {}); return () => { live = false; }; }, [api]);
-  return h;
-}
 
 function RenderCard({ id }: { id: string }) {
   const api = useApi();

@@ -1,4 +1,4 @@
-import { Play, X } from "lucide-react-native";
+import { Play } from "lucide-react-native";
 import { useEvent } from "expo";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useState } from "react";

@@ -4,7 +4,7 @@ import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { Pause, Play, X } from "lucide-react-native";
 import { Modal, Pressable, ScrollView, View } from "react-native";
-import { WebView } from "react-native-webview";
+import { WebPage } from "@/components/WebPage";
 import { Text } from "@/components/AppText";
 import { ScaleView } from "@/components/ScaleView";
 import { useTheme } from "@/theme";
@@ -30,7 +30,7 @@ function Body({ item }: { item: Viewed }) {
   if (item.kind === "video") return <VideoBody item={item} />;
   if (item.kind === "audio") return <AudioBody item={item} />;
   if (item.kind === "text") return <TextBody item={item} />;
-  if (item.kind === "pdf") return <WebView source={{ uri: item.uri }} style={{ flex: 1, backgroundColor: "transparent" }} originWhitelist={["*"]} />;
+  if (item.kind === "pdf") return <WebPage source={{ uri: item.uri }} style={{ flex: 1, backgroundColor: "transparent" }} />;
   return <Image source={{ uri: item.uri, headers: item.headers }} style={{ flex: 1 }} contentFit="contain" />;
 }
 

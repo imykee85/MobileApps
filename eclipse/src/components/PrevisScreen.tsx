@@ -11,7 +11,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
-import { WebView } from "react-native-webview";
 import { Alert, AlertHost } from "@/components/AppAlert";
 import { Text, TextInput } from "@/components/AppText";
 import { AtlasPanel } from "@/components/AtlasPanel";
@@ -25,6 +24,7 @@ import { RightsGateHost } from "@/components/RightsGate";
 import { ScaleView, useKeyboard } from "@/components/ScaleView";
 import type { ShotUse } from "@/components/ShotMapSheet";
 import { VideoRefsSheet, type PicPick } from "@/components/VideoRefsSheet";
+import { WebPage } from "@/components/WebPage";
 import { errText, useApi, useAuthHeaders } from "@/lib/api";
 import { attachFromDevice } from "@/lib/atlas/attach";
 import { getAgentChoice, getHost, ownChatChanged, setHost, type Attach, type AttachedDoc, type Host, type Msg } from "@/lib/atlas/store";
@@ -422,7 +422,7 @@ function Chat({ projectId, openFilm, onUse, onBack, atlasOn, setAtlas }: { openF
       <AttachmentViewer item={viewing} onClose={() => setViewing(null)} />
       {sheetSource ? (
         <View pointerEvents="none" style={{ position: "absolute", width: 1, height: 1, opacity: 0 }}>
-          <WebView source={sheetSource} originWhitelist={["*"]} onMessage={(e) => { setSheet(null); try { const m = JSON.parse(e.nativeEvent.data) as { data?: string }; if (m.data) { void save(api, { data: m.data, name: `${fileName(film?.name ?? "film")}-storyboard.jpg` }); return; } } catch { /* reported below */ } setError("The storyboard could not be saved. Please try again."); }} />
+          <WebPage source={sheetSource} onMessage={(e) => { setSheet(null); try { const m = JSON.parse(e.nativeEvent.data) as { data?: string }; if (m.data) { void save(api, { data: m.data, name: `${fileName(film?.name ?? "film")}-storyboard.jpg` }); return; } } catch { /* reported below */ } setError("The storyboard could not be saved. Please try again."); }} />
         </View>
       ) : null}
     </View>

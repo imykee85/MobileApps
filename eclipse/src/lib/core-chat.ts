@@ -19,7 +19,7 @@ export function useCoreChat(projectId?: string | null) {
 
   const reset = useCallback(() => { setLines([]); setChatId(null); chat.current = null; setError(""); }, []);
   const open = useCallback(async (id: string) => {
-    const r = await api.get<{ id: string; lines: Line[] }>(`/api/connect/chats/${id}`);
+    const r = await api.get<{ id: string; lines: Line[] }>(`/api/connect/chats/${encodeURIComponent(id)}`);
     setLines(r.lines ?? []); setChatId(r.id); chat.current = r.id; setError("");
   }, [api]);
 

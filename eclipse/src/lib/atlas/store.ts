@@ -1,9 +1,11 @@
 import * as SecureStore from "expo-secure-store";
 import { useEffect, useRef, useState } from "react";
 import { buildProposal, type Proposal } from "./proposal";
+import { readKey, writeKey } from "@/lib/chat-sync";
 import { newPlan, type PlanSpec, type PlanState } from "./plan";
 import type { MissionSpec, MissionView } from "./mission-spec";
 import { toolLines, type ToolDef } from "./tools";
+import { newId } from "@/lib/id";
 
 // The Atlas chat, copied from the web store: one conversation kept in memory and saved to the account (the same /api/chat-state keys the website uses, so a chat started
 // on the site continues here), a history of earlier chats, and the buttons Atlas offers. Atlas only PROPOSES; the screen (the host) does the work when one is pressed.
@@ -84,37 +86,40 @@ let messages: Msg[] = [];
 let past: Past[] = [];
 let busy = false;
 let loaded = false;
-let stopFlag = false;
+let turn = 0; // goes up with every question and every Stop: a reply that belongs to an earlier turn is dropped
 let runId: string | null = null;
-let seq = 1;
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
-const uid = () => `m${Date.now().toString(36)}${seq++}`;
+const uid = () => newId("m");
 
-let saveTimer: ReturnType<typeof setTimeout> | null = null;
-const dirty = new Set<string>();
-function save(key: string) {
-  dirty.add(key);
-  if (saveTimer) clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    for (const k of dirty) { const value = JSON.stringify(k === chatKey() ? messages.slice(-120) : past.slice(0, 30)); api?.put("/api/chat-state", { key: k, value, clientAt: Date.now() }).catch(() => {}); }
-    dirty.clear();
-  }, 1200);
-}
-const setMsgs = (m: Msg[]) => { messages = m; save(chatKey()); emit(); };
-const setPast = (p: Past[]) => { past = p; save(pastKey()); emit(); };
+/** Saves the chat, or the list of earlier chats, under the agent it belongs to. */
+const saveChat = () => { if (api) writeKey(api, chatKey(), messages.slice(-120)); };
+const savePast = () => { if (api) writeKey(api, pastKey(), past.slice(0, 30)); };
+const setMsgs = (m: Msg[]) => { messages = m; saveChat(); emit(); };
+const setPast = (p: Past[]) => { past = p; savePast(); emit(); };
 const add = (m: Omit<Msg, "id">) => setMsgs([...messages, { ...m, id: uid() }]);
 
 async function load() {
   if (loaded || !api) return;
   loaded = true;
   await choiceReady;
-  const read = async (key: string) => { try { const r = await api!.get<{ value?: string }>(`/api/chat-state?key=${encodeURIComponent(key)}`); const v = JSON.parse(r.value ?? "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
-  const [m, p] = await Promise.all([read(chatKey()), read(pastKey())]);
-  if (!messages.length) messages = m.filter((x: Msg) => x && typeof x.id === "string");
-  past = p.filter((c: Past) => c && Array.isArray(c.messages));
+  const key = chatKey(), from = api;
+  const [m, p] = await Promise.all([readKey<Msg[]>(from, key, []), readKey<Past[]>(from, pastKey(), [])]);
+  if (key !== chatKey()) return; // another agent was chosen meanwhile
+  if (!m || !p) { loaded = false; return; } // read again the next time the chat is opened
+  // What was said here while the saved chat was still on its way comes after it.
+  const early = messages;
+  messages = [...(Array.isArray(m) ? m : []).filter((x) => x && typeof x.id === "string" && !early.some((y) => y.id === x.id)), ...early];
+  past = [...past, ...(Array.isArray(p) ? p : []).filter((c) => c && Array.isArray(c.messages) && !past.some((y) => y.id === c.id))];
+  if (early.length) saveChat();
   emit();
   void resumeRun();
+}
+/** Another person is signed in (or nobody): nothing of the last person's conversation stays in the app. */
+export function forgetAtlas() {
+  turn++; loaded = false; busy = false; runId = null; messages = []; past = []; api = null;
+  choice = { ...choice, agent: "Atlas" };
+  emit();
 }
 
 export function setHost(h: Host | null) { host = h; emit(); }
@@ -159,7 +164,8 @@ async function followPlan(msgId: string, planId: string) {
 
 async function ask(atts: Attach[], docs: AttachedDoc[] = []) {
   if (!api) return;
-  busy = true; stopFlag = false; emit();
+  const mine = ++turn, stopped = () => mine !== turn;
+  busy = true; emit();
   try {
     const base = host?.context() ?? { prompt: "" };
     const pictures = [...atts.filter((a) => a.kind === "picture").map((a) => ({ type: "upload" as const, id: a.id, role: "added in the chat" })), ...(base.pictures ?? []).map((p) => ({ type: p.type, id: p.id, role: p.role }))];
@@ -172,44 +178,47 @@ async function ask(atts: Attach[], docs: AttachedDoc[] = []) {
     const dom = (host?.dom?.() ?? []);
     const start = await api.post<{ runId?: string; error?: string }>("/api/agent/chat", { agent: choice.agent, effort: choice.effort, background: true, messages: history, documents: pdfs, context: { page: host?.page ?? "studio", ...base, dom: dom.map((c) => domLine(c)).slice(0, 90), tools: [...(base.tools ?? []), ...toolLines(domTools(dom.length > 0))], pictures, videos, options: host?.controls?.options(), make: !!host?.make } });
     if (!start.runId) throw new Error(start.error ?? "The agent couldn't answer. Please try again.");
+    if (stopped()) { await api?.post(`/api/agent/runs/${start.runId}`, { action: "stop" }).catch(() => {}); return; }
     runId = start.runId;
     SecureStore.setItemAsync(RUN_KEY, JSON.stringify({ runId: start.runId, at: Date.now() })).catch(() => {});
-    if (stopFlag) { await api.post(`/api/agent/runs/${start.runId}`, { action: "stop" }).catch(() => {}); add({ role: "agent", text: "Stopped.", note: true }); return; }
-    for (let i = 0; i < 110 && !stopFlag; i++) {
-      await new Promise((r) => setTimeout(r, i < 10 ? 1500 : 3000));
-      const d = await api.get<{ status?: string; result?: { status: number; body: Record<string, unknown> } }>(`/api/agent/runs/${start.runId}`).catch(() => null);
-      if (!d) continue;
-      if (d.status === "canceled") return;
-      if (d.status === "pending" || !d.result) continue;
-      showReply(d.result.status, d.result.body);
-      api.del(`/api/agent/runs/${start.runId}`).catch(() => {});
-      return;
-    }
-    if (!stopFlag) add({ role: "agent", text: "That reply took too long and was stopped. Please send your message again.", error: true });
+    if ((await collect(start.runId, stopped)) !== "late") return;
+    add({ role: "agent", text: "That reply took too long and was stopped. Please send your message again.", error: true });
   } catch (e) {
-    add({ role: "agent", text: e instanceof Error ? e.message : "I couldn't reach the server. Check your connection and try again.", error: true });
-  } finally { busy = false; runId = null; SecureStore.deleteItemAsync(RUN_KEY).catch(() => {}); emit(); doneSubs.forEach((f) => f()); }
+    if (!stopped()) add({ role: "agent", text: e instanceof Error ? e.message : "I couldn't reach the server. Check your connection and try again.", error: true });
+  } finally { if (!stopped()) finished(); }
 }
+
+type Run = { status?: string; result?: { status: number; body: Record<string, unknown> } };
+/** Waits for the reply the server is writing and shows it. "late" when it has not come after about five minutes, or can no longer be found. */
+async function collect(id: string, stopped: () => boolean): Promise<"done" | "late"> {
+  for (let i = 0; i < 110; i++) {
+    await new Promise((r) => setTimeout(r, i < 10 ? 1500 : 3000));
+    if (stopped() || !api) return "done";
+    const d = await api.get<Run>(`/api/agent/runs/${id}`).catch((e: { status?: number }) => (e?.status === 404 ? "gone" as const : null));
+    if (stopped() || !api) return "done";
+    if (d === "gone") return "late";
+    if (d?.status === "canceled") return "done";
+    if (!d || d.status === "pending" || !d.result) continue;
+    showReply(d.result.status, d.result.body);
+    api.del(`/api/agent/runs/${id}`).catch(() => {});
+    return "done";
+  }
+  return "late";
+}
+function finished() { busy = false; runId = null; SecureStore.deleteItemAsync(RUN_KEY).catch(() => {}); emit(); doneSubs.forEach((f) => f()); }
 
 // A reply still being written when the app was closed is collected when it opens again (the server keeps writing it).
 async function resumeRun() {
-  try {
-    const raw = await SecureStore.getItemAsync(RUN_KEY);
-    const r = raw ? (JSON.parse(raw) as { runId?: string; at?: number }) : null;
-    if (!r?.runId || !r.at || Date.now() - r.at > 6 * 60_000 || busy || !api) { if (raw) SecureStore.deleteItemAsync(RUN_KEY).catch(() => {}); return; }
-    busy = true; stopFlag = false; runId = r.runId; emit();
-    for (let i = 0; i < 110 && !stopFlag; i++) {
-      await new Promise((res) => setTimeout(res, i < 10 ? 1500 : 3000));
-      const d = await api.get<{ status?: string; result?: { status: number; body: Record<string, unknown> } }>(`/api/agent/runs/${r.runId}`).catch((e: { status?: number }) => (e?.status === 404 ? "gone" : null));
-      if (d === "gone") break;
-      if (!d) continue;
-      if (d.status === "canceled") break;
-      if (d.status === "pending" || !d.result) continue;
-      showReply(d.result.status, d.result.body);
-      api.del(`/api/agent/runs/${r.runId}`).catch(() => {});
-      break;
-    }
-  } catch { /* nothing to resume */ } finally { busy = false; runId = null; SecureStore.deleteItemAsync(RUN_KEY).catch(() => {}); emit(); doneSubs.forEach((f) => f()); }
+  if (busy) return;
+  const mine = turn, stopped = () => mine !== turn;
+  const raw = await SecureStore.getItemAsync(RUN_KEY).catch(() => null);
+  let saved: { runId?: string; at?: number } | null = null;
+  try { saved = raw ? JSON.parse(raw) : null; } catch { /* not ours */ }
+  if (busy || stopped() || !raw) return;
+  if (!saved?.runId || !saved.at || Date.now() - saved.at > 6 * 60_000) { SecureStore.deleteItemAsync(RUN_KEY).catch(() => {}); return; }
+  busy = true; runId = saved.runId; emit();
+  await collect(saved.runId, stopped);
+  if (!stopped()) finished();
 }
 /** A studio reports something that happened (a picture finished). The note waits in the chat: Atlas only spends credits if the person presses its button. */
 export function reportEvent(text: string, follow: { label: string; text: string }) { add({ role: "agent", text, note: true, follow }); }
@@ -231,7 +240,7 @@ export const atlas: Record<string, any> & { send: (raw: string, atts?: Attach[],
     add({ role: "user", text, ...(atts.length ? { attach: atts } : {}), ...(docs.length ? { docs: docs.map((d) => ({ name: d.name, text: d.text })) } : {}) });
     void ask(atts, docs);
   },
-  stop() { const own = ownChat(); if (own) { own.stop(); return; } stopFlag = true; busy = false; SecureStore.deleteItemAsync(RUN_KEY).catch(() => {}); if (runId && api) void api.post(`/api/agent/runs/${runId}`, { action: "stop" }).catch(() => {}); add({ role: "agent", text: "Stopped.", note: true }); },
+  stop() { const own = ownChat(); if (own) { own.stop(); return; } turn++; const id = runId; finished(); if (id && api) void api.post(`/api/agent/runs/${id}`, { action: "stop" }).catch(() => {}); add({ role: "agent", text: "Stopped.", note: true }); },
   retry(msgId: string) {
     if (busy) return;
     const at = messages.findIndex((m) => m.id === msgId);
@@ -325,9 +334,10 @@ atlas.useFrame = async (msgId: string, frameId: string, as: "start" | "ingredien
 };
 export const canUseFrame = () => !!host?.useFrame;
 
+const connect = (a: Api) => { api = a; };
 export function useAtlas(a: Api) {
-  api = a;
   const [, tick] = useState(0);
+  useEffect(() => { connect(a); }, [a]);
   useEffect(() => { const f = () => tick((n) => n + 1); subs.add(f); void load(); return () => { subs.delete(f); }; }, []);
   const own = ownChat();
   return { messages: own?.messages ?? messages, past, busy: own?.busy ?? busy, host, own: !!own };

@@ -1,7 +1,7 @@
 import CoinIcon from "@/components/CoinIcon";
 import { pickDeviceDocs } from "@/lib/device-pick";
 import { useAudioPlayer } from "expo-audio";
-import { Check, ChevronDown, Pause, Play, Plus, X } from "lucide-react-native";
+import { Check, ChevronDown, Pause, Play, Plus } from "lucide-react-native";
 import { MenuPick } from "@/components/MenuPick";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
