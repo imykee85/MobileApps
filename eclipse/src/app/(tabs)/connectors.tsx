@@ -99,7 +99,7 @@ export default function Connectors() {
           <Text numberOfLines={2} style={{ color: t.muted, fontSize: 14, lineHeight: 19 }}>{c.blurb}</Text>
         </View>
         {on ? <Pressable accessibilityLabel={`${c.name} is connected. Disconnect`} onPress={() => void disconnect(c)} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: "rgba(63,138,31,.18)", alignItems: "center", justifyContent: "center" }}><Check size={20} color="#3f8a1f" /></Pressable>
-        : direct ? <Pressable accessibilityLabel={`Connect ${c.name}`} onPress={() => begin(c)} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: t.active, alignItems: "center", justifyContent: "center" }}><Plus size={20} color={t.fg} /></Pressable>
+        : direct ? <Pressable accessibilityLabel={`Connect ${c.name}`} onPress={() => begin(c)} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: t.card, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Plus size={20} color={t.fg} /></Pressable>
           : <SoonTag />}
       </View>
     );

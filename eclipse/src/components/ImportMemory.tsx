@@ -30,7 +30,7 @@ function TypedPrompt({ source }: { source: Source }) {
   const [n, setN] = useState(0);
   useEffect(() => { const id = setInterval(() => setN((v) => (v >= PROMPT.length ? v : v + 3)), 16); return () => clearInterval(id); }, []);
   return (
-    <View style={{ borderRadius: 20, padding: 14, backgroundColor: `${source.accent}22`, borderWidth: 1, borderColor: `${source.accent}55`, gap: 10, marginBottom: 14 }}>
+    <View style={{ borderRadius: 20, padding: 14, backgroundColor: t.card, borderWidth: 1, borderColor: t.line2, gap: 10, marginBottom: 14 }}>
       <Text style={{ color: t.muted, fontSize: 14, textAlign: "center" }}>What is on your mind?</Text>
       <View style={{ borderRadius: 16, padding: 12, backgroundColor: t.bg, borderWidth: 1, borderColor: t.line2, minHeight: 96 }}>
         <Text style={{ color: t.fg, fontSize: 13, lineHeight: 18 }}>{PROMPT.slice(0, n)}<Text style={{ color: source.accent }}>|</Text></Text>
@@ -59,7 +59,7 @@ export function ImportMemory({ open, onClose, onImported }: { open: boolean; onC
     } catch (e) { setError(errText(e, "Could not import.")); } finally { setBusy(false); }
   }
   const isNotes = source?.id === "notes";
-  const round = (label: string, icon: React.ReactNode, onPress: () => void) => <Pressable accessibilityLabel={label} onPress={onPress} disabled={busy} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: t.active, alignItems: "center", justifyContent: "center" }}>{icon}</Pressable>;
+  const round = (label: string, icon: React.ReactNode, onPress: () => void) => <Pressable accessibilityLabel={label} onPress={onPress} disabled={busy} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: t.card, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}>{icon}</Pressable>;
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={() => { if (!busy) onClose(); }}>
       <ScaleView>

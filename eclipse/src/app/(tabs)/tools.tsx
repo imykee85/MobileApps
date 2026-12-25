@@ -64,7 +64,7 @@ export default function Tools() {
     return [...list].sort((a, b) => (sort === "name" ? a.name.localeCompare(b.name) : a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name)));
   }, [query, sort]);
   const hot = tab === "mine" ? recent.map((id) => TOOLS.find((x) => x.id === id)).filter((x): x is Tool => Boolean(x)) : tab === "explore" && !query ? shown.slice(0, 4) : shown;
-  const ico = (x: Tool) => <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: t.active, alignItems: "center", justifyContent: "center" }}>{x.kind === "Video" ? <Film size={18} color={t.fg} /> : <ImageIcon size={18} color={t.fg} />}</View>;
+  const ico = (x: Tool) => <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: t.card, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}>{x.kind === "Video" ? <Film size={18} color={t.fg} /> : <ImageIcon size={18} color={t.fg} />}</View>;
   const openBtn = (x: Tool) => <Pressable onPress={() => open(x)} style={{ paddingVertical: 9, paddingHorizontal: 20, borderRadius: 999, backgroundColor: t.accent }}><Text style={{ color: t.onAccent, fontSize: 15, fontWeight: "500" }}>Open</Text></Pressable>;
 
   return (
@@ -109,7 +109,7 @@ export default function Tools() {
           <View style={{ gap: 8, marginBottom: 22 }}>
             {built.map((b) => (
               <View key={b.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, paddingHorizontal: 14, borderWidth: 1, borderColor: t.line, borderRadius: 16, backgroundColor: t.card }}>
-                <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: t.active, alignItems: "center", justifyContent: "center" }}>{b.kind === "browser" ? <LayoutGrid size={18} color={t.fg} /> : <Wrench size={18} color={t.fg} />}</View>
+                <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: t.card, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}>{b.kind === "browser" ? <LayoutGrid size={18} color={t.fg} /> : <Wrench size={18} color={t.fg} />}</View>
                 <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={{ color: t.fg, fontSize: 17, fontWeight: "500" }}>{b.name}</Text><Text numberOfLines={1} style={{ color: t.muted, fontSize: 14 }}>{b.description}</Text></View>
                 <Pressable onPress={() => router.push(`/tool/${b.id}` as never)} style={{ paddingVertical: 9, paddingHorizontal: 20, borderRadius: 999, backgroundColor: t.accent }}><Text style={{ color: t.onAccent, fontSize: 15, fontWeight: "500" }}>Open</Text></Pressable>
               </View>

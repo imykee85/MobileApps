@@ -53,7 +53,7 @@ export default function Skills() {
     return [...list].sort((a, b) => (sort === "name" ? a.name.localeCompare(b.name) : a.minutes - b.minutes));
   }, [query, sort]);
 
-  const ico = <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: t.active, alignItems: "center", justifyContent: "center" }}><Puzzle size={18} color={t.fg} /></View>;
+  const ico = <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: t.card, borderWidth: 1, borderColor: t.line2, alignItems: "center", justifyContent: "center" }}><Puzzle size={18} color={t.fg} /></View>;
   const runBtn = (s: Skill) => <Pressable onPress={() => run(skillStart(s))} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 9, paddingHorizontal: 20, borderRadius: 999, backgroundColor: t.accent }}><Play size={14} color={t.onAccent} fill={t.onAccent} /><Text style={{ color: t.onAccent, fontSize: 15, fontWeight: "500" }}>Run</Text></Pressable>;
   const tags = (s: Skill) => (
     <View style={{ flexDirection: "row", gap: 12 }}>
