@@ -19,3 +19,9 @@
 ## Build 44 (2026-12-25)
 - Started 2026-12-25 05:58 UTC from commit 2ccc629, EAS build `d434de9a-6c43-4a83-b143-7835219f0dee`, set to go to TestFlight by itself (submission `e76dfb84-4bd9-4029-a2b2-24856c9353df`).
 - Build 44 must NOT be submitted: push registration looped without end (asking for the Expo token fires the push-token listener, which asked again), tripping the server firewall (429 everywhere). Fixed after 44 in `src/lib/push.ts`: the listener hands its device token on and ignores repeats. Build 43 does not have the bug. `src/lib/call-guard.ts` now holds back any request repeated more than 60 times a minute; `tests/requests.test.ts` checks both. Run `npm test` before every build.
+
+## Build 45 (2026-12-25)
+- Started 2026-12-25 11:51 UTC from commit 706d93b, EAS build `df144699-24cf-4277-8cf7-09b2d8d691cf`, set to go to TestFlight by itself (submission `1f335b9d-0c04-4a06-916d-c5dd881abda9`).
+- First build with: Apple's glass tab bar, `GlassTabs`, the hold on Create with our own haptic module (`modules/tap`), the studio fixes and the push loop fix.
+- OPEN: the owner's phone showed TestFlight's "app crashed" pop-up on build 44. No crash report had reached Apple, cause unknown, not knowingly fixed here.
+- After its first opening, check that the server's request counts stay low.
