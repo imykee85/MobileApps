@@ -12,7 +12,8 @@ import { Image } from "expo-image";
 import Svg, { Circle, Polygon, Polyline } from "react-native-svg";
 import { ErrText, GenBtn, Label, NoteField } from "./kit";
 import { ScaleView } from "@/components/ScaleView";
-import { errText, useApi } from "@/lib/api";
+import { errText, useApi, useAuthHeaders } from "@/lib/api";
+import { API_URL } from "@/lib/config";
 import { askRights } from "@/components/RightsGate";
 import { tierResolution } from "@/lib/image-start";
 import { maskPng, rasterize, toBase64, type Pt, type Shape } from "@/lib/tools/edit-mask";
@@ -54,6 +55,7 @@ const MASK_W = 384;
 /** The image editor: Edit (Prompt, Visual) changes a picture with words; Retouch (Replace, Erase) changes only a selected area. Every edit makes variations to choose from. */
 export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft }: { open: boolean; onClose: () => void; source: Render; projectId?: string; recent: Render[]; freeLeft: number }) {
   const t = useTheme();
+  const headers = useAuthHeaders();
   const api = useApi();
   const pick = usePickPictureFrom();
   // The editing session (picture, mode, pins, shapes, history) is kept on the phone and comes back on the same picture.
@@ -271,7 +273,7 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
 
             {seg([{ id: "edit", label: EDIT_NAME, icon: <Pencil size={15} color={mode === "edit" ? t.bg : t.fg} /> }, { id: "retouch", label: RETOUCH_NAME, icon: <Bandage size={15} color={mode === "retouch" ? t.bg : t.fg} /> }], (id) => mode === id, (id) => setMode(id as Mode), true)}
 
-            <View style={{ alignSelf: "center", width: "100%", maxWidth: 300 * Math.max(0.6, Math.min(1.4, ratio)), aspectRatio: ratio, borderRadius: 16, overflow: "hidden", backgroundColor: t.stage }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width || 300, h: e.nativeEvent.layout.height || 300 })} {...responder.panHandlers}>
+            <View style={{ alignSelf: "center", width: 300 * Math.max(0.6, Math.min(1.4, ratio)), height: (300 * Math.max(0.6, Math.min(1.4, ratio))) / ratio, borderRadius: 16, overflow: "hidden", backgroundColor: t.stage }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width || 300, h: e.nativeEvent.layout.height || 300 })} {...responder.panHandlers}>
               <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: W, height: H, transform: [{ translateX: pan.x }, { translateY: pan.y }, { scale: z }] }}>
                 {stageUri ? <Image source={{ uri: stageUri }} style={{ width: W, height: H }} contentFit="fill" onLoad={(e) => { const w = e.source?.width, h = e.source?.height; if (w && h) setLoadedRatio({ id: cur.id, r: w / h }); }} /> : null}
                 {overUri ? <Image source={{ uri: overUri }} style={{ position: "absolute", left: 0, top: 0, width: W, height: H }} contentFit="fill" /> : null}
@@ -314,7 +316,7 @@ export function ImageEditor({ open, onClose, source, projectId, recent, freeLeft
 
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }} style={{ flexGrow: 0 }}>
               {recent.filter((r) => r.kind !== "video" && r.status === "completed" && r.imageUrl).slice(0, 12).map((r) => (
-                <Pressable key={r.id} accessibilityLabel="Edit this picture" onPress={() => switchTo(r)} style={{ width: 40, height: 40, borderRadius: 8, overflow: "hidden", borderWidth: r.id === cur.id ? 2 : 1, borderColor: r.id === cur.id ? t.accent : t.line }}><Image source={{ uri: r.imageUrl! }} style={{ width: "100%", height: "100%" }} contentFit="cover" /></Pressable>
+                <Pressable key={r.id} accessibilityLabel="Edit this picture" onPress={() => switchTo(r)} style={{ width: 40, height: 40, borderRadius: 8, overflow: "hidden", borderWidth: r.id === cur.id ? 2 : 1, borderColor: r.id === cur.id ? t.accent : t.line }}><Image source={{ uri: `${API_URL}/api/generations/${r.id}/thumb`, headers }} cachePolicy="disk" style={{ width: "100%", height: "100%" }} contentFit="cover" /></Pressable>
               ))}
             </ScrollView>
 

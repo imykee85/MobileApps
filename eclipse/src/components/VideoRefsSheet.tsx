@@ -1,3 +1,4 @@
+import { tileName } from "@/lib/file-name";
 // The picker behind Start frame, End frame and Ingredients, like the website's ReferencePicker: tabs Ingredients, Assets, My images, My videos and My audio
 // (only the ones the chosen model takes), tap to pick up to the model's limit, and Upload a new picture.
 import { Check, Music, X, Upload } from "lucide-react-native";
@@ -49,14 +50,14 @@ export function VideoRefsSheet({ open, onClose, title, projectId, pics, onPics, 
   useEffect(() => {
     if (!open) return;
     api.get<{ items: { id: string; imageUrl: string; name: string; kind: string }[] }>("/api/uploads").then((r) => setUploads((r.items ?? []).filter((u) => u.imageUrl).map((u) => ({ type: "upload" as const, id: u.id, label: u.name, url: u.imageUrl, kind: u.kind })))).catch(() => {});
-    api.get<{ items?: { id: string; kind: string; status: string; imageUrl: string | null; prompt: string; modelLabel?: string | null; durationSec: number | null; deletedAt: string | null }[] }>(`/api/generations?limit=100${projectId ? `&projectId=${projectId}` : ""}`).then((r) => {
+    api.get<{ items?: { id: string; kind: string; status: string; imageUrl: string | null; fileName: string | null; durationSec: number | null; deletedAt: string | null }[] }>(`/api/generations?limit=100${projectId ? `&projectId=${projectId}` : ""}`).then((r) => {
       const l = (r.items ?? []).filter((g) => g.status === "completed" && !g.deletedAt);
-      setImages(l.filter((g) => g.kind !== "video" && g.imageUrl).map((g) => ({ type: "render" as const, id: g.id, label: g.prompt.slice(0, 40), sub: g.modelLabel ?? "", url: g.imageUrl as string })));
-      setVideos(l.filter((g) => g.kind === "video").map((g) => ({ type: "render" as const, id: g.id, label: g.prompt.slice(0, 40) || "Video", url: g.imageUrl ?? "", sec: g.durationSec })));
+      setImages(l.filter((g) => g.kind !== "video" && g.imageUrl).map((g) => ({ type: "render" as const, id: g.id, label: tileName(g), url: g.imageUrl as string })));
+      setVideos(l.filter((g) => g.kind === "video").map((g) => ({ type: "render" as const, id: g.id, label: tileName(g), url: g.imageUrl ?? "", sec: g.durationSec })));
     }).catch(() => {});
     // Library: the pictures of every project, not only the one that is open.
-    if (picMax > 0) api.get<{ items?: { id: string; kind: string; status: string; imageUrl: string | null; prompt: string; modelLabel?: string | null; deletedAt: string | null }[] }>("/api/generations?limit=60").then((r) => {
-      setLibraryImages((r.items ?? []).filter((g) => g.status === "completed" && !g.deletedAt && g.kind !== "video" && g.imageUrl).map((g) => ({ type: "render" as const, id: g.id, label: g.prompt.slice(0, 40), sub: g.modelLabel ?? "", url: g.imageUrl as string })));
+    if (picMax > 0) api.get<{ items?: { id: string; kind: string; status: string; imageUrl: string | null; fileName: string | null; deletedAt: string | null }[] }>("/api/generations?limit=60").then((r) => {
+      setLibraryImages((r.items ?? []).filter((g) => g.status === "completed" && !g.deletedAt && g.kind !== "video" && g.imageUrl).map((g) => ({ type: "render" as const, id: g.id, label: tileName(g), url: g.imageUrl as string })));
     }).catch(() => {});
     if (soundMax > 0) api.get<{ items?: { id: string; kind: string; status: string; text: string; modelLabel: string }[] }>("/api/audio").then((r) => setAudio((r.items ?? []).filter((a) => a.status === "completed" && a.kind !== "stt").map((a) => ({ id: a.id, label: a.text?.slice(0, 40) || a.modelLabel })))).catch(() => {});
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps

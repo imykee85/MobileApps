@@ -27,6 +27,7 @@ import { ApiError, errText, useApi } from "@/lib/api";
 import { AttachmentViewer, type Viewed } from "@/components/AttachmentViewer";
 import { useRenders } from "@/lib/hooks";
 import { usePickPictureFrom } from "@/lib/pick-upload";
+import { MentionMenu } from "@/components/MentionMenu";
 import { resolveMentions } from "@/lib/mentions";
 import { useSession } from "@/lib/session";
 import type { Render } from "@/lib/types";
@@ -93,6 +94,7 @@ export default function VideoStudio() {
   const [sound, setSound] = useState(true);
   const soundFor = useRef(""), soundSet = useRef(false);
   const [prompt, setPrompt] = useDraftText("video");
+  const [caret, setCaret] = useState(1e6); // where the text cursor is, for the @names
   // Pictures, clips and sounds in the box are kept on the phone, so they are there after the app closes
   const [start, setStart] = useDraftOne<Pic>("video-start");
   const [end, setEnd] = useDraftOne<Pic>("video-end");
@@ -439,9 +441,10 @@ export default function VideoStudio() {
             ) : null}
           </View>
         ) : null}
+        <MentionMenu text={prompt} caret={caret} onText={setPrompt} />
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, marginBottom: 5 }}>
           <PlusMenu onSelect={(src) => void addFromDevicePlus(src)}><View accessibilityLabel="Add a picture" style={{ width: 30, height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", marginTop: 2 }}>{plusBusy ? <ActivityIndicator size="small" color={t.fg} /> : <Plus size={16} color={t.fg} />}</View></PlusMenu>
-          <TextInput value={prompt} onChangeText={setPrompt} multiline placeholder="Describe the clip you imagine..." placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, lineHeight: 24, minHeight: 48, paddingTop: 4 }} />
+          <TextInput value={prompt} onChangeText={setPrompt} onSelectionChange={(e) => setCaret(e.nativeEvent.selection.end)} multiline placeholder="Describe the clip you imagine..." placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, lineHeight: 24, minHeight: 48, paddingTop: 4 }} />
         </View>
         {!mc ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           {caps.audio ? <Pressable onPress={() => setSound((x) => !x)} style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}>{sound ? <Volume2 size={14} color={t.fg} /> : <VolumeX size={14} color={t.muted} />}</Pressable> : null}

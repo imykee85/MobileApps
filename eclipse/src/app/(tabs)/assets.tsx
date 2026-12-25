@@ -123,15 +123,14 @@ export default function Assets() {
   const grow = useCallback((_t: number, bottom: number, contentH: number) => { if (contentH > 0 && bottom > contentH - 600 && Date.now() - lastGrow.current > 800) { lastGrow.current = Date.now(); setMany((n) => n + 24); } }, []);
   const [W, setW] = useState(0);
   const GAP = 6, cw = W ? Math.floor((W - GAP * 3) / 4) : 90;
-  // One cell like the web's tile: the picture with a delete button on it, its name, "Picture · size · weight", and its @names.
-  const cell = (id: string, kind: Target["kind"], label: string, meta: (string | null)[], tile: ReactNode) => (
+  // One cell like the web's tile: the picture with a delete button on it, its file name, and its @names.
+  const cell = (id: string, kind: Target["kind"], label: string, tile: ReactNode) => (
     <View key={id} style={{ width: cw }}>
       <View>
         {tile}
         <Pressable accessibilityLabel={`Delete ${label}`} onPress={() => removeAsset({ kind, id, label })} hitSlop={8} style={{ position: "absolute", top: 4, right: 4, width: 26, height: 26, borderRadius: 13, borderWidth: 1, borderColor: t.line2, backgroundColor: t.bg, alignItems: "center", justifyContent: "center" }}><Trash2 size={13} color={t.fg} /></Pressable>
       </View>
-      <Text numberOfLines={1} style={{ color: t.fg, fontSize: 13, fontWeight: "600", marginTop: 6 }}>{label}</Text>
-      <Text numberOfLines={1} style={{ color: t.muted, fontSize: 12, marginTop: 2 }}>{meta.filter(Boolean).join(" · ")}</Text>
+      <Text numberOfLines={1} ellipsizeMode="middle" style={{ color: t.muted, fontSize: 11, marginTop: 6 }}>{label}</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: 6 }}>
         {namesOf(kind, id).map((x) => <Text key={x.id} style={{ color: t.fg, fontSize: 12, borderWidth: 1, borderColor: t.line2, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }}>@{x.name}</Text>)}
         <Pressable hitSlop={8} onPress={() => { setNameErr(""); setNameDraft(""); setNaming({ kind, id, label }); }} style={{ borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }}><Text style={{ color: t.muted, fontSize: 12 }}>+ @name</Text></Pressable>
@@ -162,8 +161,8 @@ export default function Assets() {
         </View>
       ) : (
         <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ gap: 16 }}>
-          {showPics && pl.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: GAP, rowGap: 14 }}>{pl.slice(0, many).map((u) => cell(u.id, "upload", u.name, ["Picture", u.width && u.height ? `${u.width}×${u.height}` : null, fmtSize(u.sizeBytes)], <Tile size={cw} thumb={{ type: "upload", id: u.id }} uri={u.imageUrl} />))}</View> : null}
-          {showVids && vl.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: GAP, rowGap: 14 }}>{vl.slice(0, many).map((v) => cell(v.id, "render", v.prompt || "Video", ["Video", fmtSecs(v.durationSec), fmtSize(v.sizeBytes)], <Tile size={cw} uri={null} onPress={() => setOpenVideo(v)}><Play size={20} color={t.muted} /></Tile>))}</View> : null}
+          {showPics && pl.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: GAP, rowGap: 14 }}>{pl.slice(0, many).map((u) => cell(u.id, "upload", u.name, <Tile size={cw} thumb={{ type: "upload", id: u.id }} uri={u.imageUrl} />))}</View> : null}
+          {showVids && vl.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: GAP, rowGap: 14 }}>{vl.slice(0, many).map((v) => cell(v.id, "render", v.prompt || "Video", <Tile size={cw} uri={null} onPress={() => setOpenVideo(v)}><Play size={20} color={t.muted} /></Tile>))}</View> : null}
           {showAud && al.length ? <View>{al.map((a) => <View key={a.id}><AudioRow item={a} /><Pressable onPress={() => { setNameErr(""); setNameDraft(""); setNaming({ kind: "audio", id: a.id, label: a.text ?? "Sound" }); }} style={{ flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", paddingVertical: 4 }}><AtSign size={13} color={t.muted} /><Text style={{ color: t.muted, fontSize: 13 }}>{namesOf("audio", a.id).map((x) => `@${x.name}`).join(" ") || "Add a name"}</Text></Pressable></View>)}</View> : null}
         </View>
       )}

@@ -11,15 +11,14 @@ import { Sheet, Spinner, Tile } from "@/components/kit";
 import { errText, useApi } from "@/lib/api";
 import { useRenders } from "@/lib/hooks";
 import { useSession } from "@/lib/session";
+import { tileName } from "@/lib/file-name";
 import type { Render } from "@/lib/types";
 import { useTheme } from "@/theme";
 
 type Tag = { id: string; name: string; kind: string; targetId: string };
-const fmtSize = (b?: number | null) => (!b ? null : b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
-const fmtSecs = (n?: number | null) => (n ? `${Math.round(n)}s` : null);
 const TABS = ["All", "Pictures", "Videos"] as const;
 
-// Laid out like the Assets screen: a row with the find box, the All / Pictures / Videos filters, then four to a line, each tile with its delete button, its name, its facts and its @names.
+// Laid out like the Assets screen: a row with the find box, the All / Pictures / Videos filters, then four to a line, each tile with its delete button, its file name and its @names.
 // This project's renders only, newest first (the Library shows renders from every project).
 export default function Gallery() {
   const t = useTheme();
@@ -51,9 +50,9 @@ export default function Gallery() {
     try { await api.post("/api/tags", { name: nameDraft.trim().replace(/^@/, "").toLowerCase(), kind: "render", targetId: naming.id }); setNameDraft(""); await loadTags(); } catch (e) { setNameErr(errText(e)); }
   }
   async function removeName(id: string) { try { await api.del(`/api/tags/${id}`); await loadTags(); } catch (e) { setNameErr(errText(e)); } }
-  const toBin = (r: Render) => Alert.alert(`Move "${r.prompt || "this"}" to the Bin?`, undefined, [{ text: "Cancel", style: "cancel" }, { text: "Move to Bin", style: "destructive", onPress: async () => { try { await api.patch(`/api/generations/${r.id}`, { action: "trash" }); setNaming(null); reload(); } catch { /* stays */ } } }]);
+  const toBin = (r: Render) => Alert.alert(`Move "${tileName(r)}" to the Bin?`, undefined, [{ text: "Cancel", style: "cancel" }, { text: "Move to Bin", style: "destructive", onPress: async () => { try { await api.patch(`/api/generations/${r.id}`, { action: "trash" }); setNaming(null); reload(); } catch { /* stays */ } } }]);
   const q = find.trim().toLowerCase().replace(/^@/, "");
-  const shown = items.filter((r) => (tab === "All" || (tab === "Videos" ? r.kind === "video" : r.kind !== "video")) && (!q || (r.prompt ?? "").toLowerCase().includes(q) || namesOf(r.id).some((x) => x.name.includes(q))));
+  const shown = items.filter((r) => (tab === "All" || (tab === "Videos" ? r.kind === "video" : r.kind !== "video")) && (!q || tileName(r).toLowerCase().includes(q) || (r.prompt ?? "").toLowerCase().includes(q) || namesOf(r.id).some((x) => x.name.includes(q))));
   return (
     <Page title="Gallery" onScrollWindow={onWindow}>
       <Text style={{ color: t.muted, fontSize: 16, lineHeight: 24, marginTop: -4 }}>Everything you have generated in this project, newest first.</Text>
@@ -80,10 +79,9 @@ export default function Gallery() {
                 <Tile size={cw} thumb={r.kind === "image" ? { type: "render", id: r.id } : undefined} uri={r.kind === "image" && r.status === "completed" ? r.imageUrl : null} onPress={() => setOpen(r)}>
                   {r.kind === "video" ? <Play size={20} color={t.muted} /> : null}
                 </Tile>
-                <Pressable accessibilityLabel={`Move ${r.prompt || "this"} to the Bin`} onPress={() => toBin(r)} hitSlop={8} style={{ position: "absolute", top: 4, right: 4, width: 26, height: 26, borderRadius: 13, borderWidth: 1, borderColor: t.line2, backgroundColor: t.bg, alignItems: "center", justifyContent: "center" }}><Trash2 size={13} color={t.fg} /></Pressable>
+                <Pressable accessibilityLabel={`Move ${tileName(r)} to the Bin`} onPress={() => toBin(r)} hitSlop={8} style={{ position: "absolute", top: 4, right: 4, width: 26, height: 26, borderRadius: 13, borderWidth: 1, borderColor: t.line2, backgroundColor: t.bg, alignItems: "center", justifyContent: "center" }}><Trash2 size={13} color={t.fg} /></Pressable>
               </View>
-              <Text numberOfLines={1} style={{ color: t.fg, fontSize: 13, fontWeight: "600", marginTop: 6 }}>{r.prompt || (r.kind === "video" ? "Video" : "Picture")}</Text>
-              <Text numberOfLines={1} style={{ color: t.muted, fontSize: 12, marginTop: 2 }}>{[r.kind === "video" ? "Video" : "Picture", r.kind === "video" ? fmtSecs(r.durationSec) : r.width && r.height ? `${r.width}×${r.height}` : null, fmtSize(r.sizeBytes)].filter(Boolean).join(" · ")}</Text>
+              <Text numberOfLines={1} ellipsizeMode="middle" style={{ color: t.muted, fontSize: 11, marginTop: 6 }}>{tileName(r)}</Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: 6 }}>
                 {namesOf(r.id).map((x) => <Text key={x.id} style={{ color: t.fg, fontSize: 12, borderWidth: 1, borderColor: t.line2, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }}>@{x.name}</Text>)}
                 <Pressable hitSlop={8} onPress={() => { setNameErr(""); setNameDraft(""); setNaming(r); }} style={{ borderWidth: 1, borderStyle: "dashed", borderColor: t.line2, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }}><Text style={{ color: t.muted, fontSize: 12 }}>+ @name</Text></Pressable>
@@ -93,7 +91,7 @@ export default function Gallery() {
         </View>
       )}
       <RenderDetails item={open} onClose={() => setOpen(null)} onChanged={reload} />
-      <Sheet open={!!naming} onClose={() => setNaming(null)} title={naming?.prompt || "Name this item"}>
+      <Sheet open={!!naming} onClose={() => setNaming(null)} title={naming ? tileName(naming) : "Name this item"}>
         <Text style={{ color: t.muted, fontSize: 13, lineHeight: 19 }}>Type @name in a prompt box to use it. Letters, numbers, _ and -, up to 32 characters.</Text>
         {naming ? namesOf(naming.id).map((x) => <View key={x.id} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 8, paddingHorizontal: 12, borderWidth: 1, borderColor: t.line2, borderRadius: 12 }}><Text style={{ color: t.fg, fontSize: 15 }}>@{x.name}</Text><Pressable accessibilityLabel={`Remove @${x.name}`} onPress={() => removeName(x.id)} hitSlop={8}><X size={16} color={t.muted} /></Pressable></View>) : null}
         <TextInput value={nameDraft} onChangeText={setNameDraft} maxLength={40} autoCapitalize="none" placeholder="sophie" placeholderTextColor={t.placeholder} style={{ height: 46, paddingHorizontal: 16, borderWidth: 1, borderColor: t.line2, borderRadius: 14, backgroundColor: t.input, color: t.fg, fontSize: 16 }} />

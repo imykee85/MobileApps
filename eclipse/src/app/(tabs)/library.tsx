@@ -1,3 +1,4 @@
+import { shortName, tileName } from "@/lib/file-name";
 import { GlassTabs } from "@/components/GlassTabs";
 import { save } from "@/lib/save";
 import { useRouter } from "expo-router";
@@ -27,12 +28,6 @@ const PAGE = 30; // the first screenful opens fast; more load as you scroll
 const ROLES = [["all", "All ingredients"], ["character", "Characters"], ["product", "Products"], ["scene", "Scenes"]] as const;
 const DESIGN = [["all", "All"], ["3d", "3D models"], ["motion", "Motions"]] as const;
 
-/** The file's name without its date and time, e.g. es_a1b2c3.png. */
-const shortName = (name: string | null | undefined) => (name ?? "").replace(/_\d{8}-\d{6}-/, "_");
-
-function stamp(iso: string) {
-  return new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-}
 
 type Design3D = { id: string; name: string; modelLabel: string; status: string; fileUrl?: string | null; createdAt: string; prompt?: string };
 type MotionRow = { id: string; title: string; aspect: string; versions: number; updatedAt: string; prompt?: string };
@@ -82,7 +77,7 @@ export default function Library() {
 
   const W = vw() - sidePad() * 2;
   const cell = Math.floor((W - GAP * 3) / 4);
-  const rowH = cell + 4 + 15 + 4 + 13 + GAP;
+  const rowH = cell + 4 + 15 + GAP;
 
   const audioShown = (audio ?? []).filter((a) => a.status === "completed" && a.url && a.kind !== "stt" && (!search || (a.text ?? "").toLowerCase().includes(search) || (a.voiceName ?? "").toLowerCase().includes(search)));
   const dRows = [
@@ -151,7 +146,7 @@ export default function Library() {
   );
 }
 
-// One tile: a small square picture (the cached thumbnail, like the web) or, for a video, a muted looping clip that plays only while it is near the screen, with the short file name and the model and time under it.
+// One tile: a small square picture (the cached thumbnail, like the web) or, for a video, a muted looping clip that plays only while it is near the screen, with only its file name under it.
 const Tile = memo(function Tile({ g, cell, near, headers, onOpen }: { g: Render; cell: number; near: boolean; headers?: Record<string, string>; onOpen: (g: Render) => void }) {
   const t = useTheme();
   const done = g.status === "completed" && !!g.imageUrl;
@@ -164,8 +159,7 @@ const Tile = memo(function Tile({ g, cell, near, headers, onOpen }: { g: Render;
           : <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 6 }}><Text style={{ color: t.muted, fontSize: 10, textAlign: "center" }} numberOfLines={4}>{g.status === "failed" ? (g.error ?? "This could not be made.") : "Making…"}</Text></View>}
         {done && g.kind === "video" && g.durationSec ? <View style={{ position: "absolute", right: 5, bottom: 5, paddingVertical: 1, paddingHorizontal: 5, borderRadius: 999, backgroundColor: "rgba(0,0,0,.55)" }}><Text style={{ color: "#fff", fontSize: 10 }}>{Math.round(g.durationSec)} s</Text></View> : null}
       </View>
-      <Text numberOfLines={1} ellipsizeMode="middle" style={{ color: t.muted, fontSize: 11 }}>{shortName(g.fileName)}</Text>
-      <Text numberOfLines={1} style={{ color: t.muted2, fontSize: 10 }}>{[g.modelLabel, stamp(g.createdAt)].filter(Boolean).join(" · ")}</Text>
+      <Text numberOfLines={1} ellipsizeMode="middle" style={{ color: t.muted, fontSize: 11 }}>{tileName(g)}</Text>
     </Pressable>
   );
 });

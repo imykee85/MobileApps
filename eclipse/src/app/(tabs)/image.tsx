@@ -36,6 +36,7 @@ import { RATIOS, TIERS, pickModel, price, tierResolution } from "@/lib/image-sta
 import { VideoRefsSheet } from "@/components/VideoRefsSheet";
 import { IngredientDialog } from "@/components/IngredientDialog";
 import { SoulIdSheet, type SoulVersion } from "@/components/SoulIdSheet";
+import { MentionMenu } from "@/components/MentionMenu";
 import { resolveMentions } from "@/lib/mentions";
 import { useSession } from "@/lib/session";
 import type { ImageModel, Render } from "@/lib/types";
@@ -72,6 +73,7 @@ export default function ImageStudio() {
   const [qty, setQty] = useState(1);
   const { prompt: carried, tool: toolParam, panel: panelParam } = useLocalSearchParams<{ prompt?: string; tool?: string; panel?: string }>();
   const [prompt, setPrompt] = useDraftText("image");
+  const [caret, setCaret] = useState(1e6); // where the text cursor is, for the @names
   useEffect(() => { if (carried) setPrompt(carried); }, [carried, setPrompt]);
   const [refs, setRefs] = useDraftList<Ref>("image-refs");
   const [viewing, setViewing] = useState<Viewed | null>(null);
@@ -409,9 +411,10 @@ export default function ImageStudio() {
             ))}
           </ScrollView>
         ) : null}
+        <MentionMenu text={prompt} caret={caret} onText={setPrompt} />
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, marginBottom: 5 }}>
           <PlusMenu onSelect={(src) => void addFromDevicePlus(src)}><View accessibilityLabel="Add a picture" style={{ width: 30, height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", marginTop: 2 }}>{plusBusy ? <ActivityIndicator size="small" color={t.fg} /> : <Plus size={16} color={t.fg} />}</View></PlusMenu>
-          <TextInput value={prompt} onChangeText={setPrompt} multiline placeholder="Describe the shot you imagine..." placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, lineHeight: 24, minHeight: 48, paddingTop: 4 }} />
+          <TextInput value={prompt} onChangeText={setPrompt} onSelectionChange={(e) => setCaret(e.nativeEvent.selection.end)} multiline placeholder="Describe the shot you imagine..." placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, lineHeight: 24, minHeight: 48, paddingTop: 4 }} />
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           <MenuPick options={ratios.map((r) => ({ id: r, label: r === "auto" ? "Auto" : r }))} value={ratio} onChange={setRatio}>

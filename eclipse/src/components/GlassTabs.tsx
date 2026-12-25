@@ -95,6 +95,12 @@ export function GlassTabs<T extends string>({ items, value, onChange, equal = fa
           <ScrollView ref={scroller} horizontal scrollEnabled={over} showsHorizontalScrollIndicator={false} style={{ overflow: over ? "hidden" : "visible", flexGrow: 0 }} contentContainerStyle={equal || grow ? { flexGrow: 1 } : null}>
             <View accessibilityRole="tablist" onLayout={(e) => setRow(e.nativeEvent.layout.width)} style={{ flexDirection: "row", padding: 4, gap: 2, flexGrow: 1 }}>
               {ready ? <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 4, bottom: 4, borderRadius: 999, backgroundColor: t.active }, pill]} /> : null}
+              {/* The glass lies under the words. Over them it blurred them away and looked like a grey patch (seen on the owner's phone, build 45). */}
+              {glass && ready ? (
+                <Animated.View pointerEvents="none" style={[{ position: "absolute" }, lens]}>
+                  <GlassView colorScheme={t.mode} glassEffectStyle={{ style: up ? "clear" : "none", animate: true, animationDuration: up ? 0.12 : 0.25 }} style={{ flex: 1, borderRadius: height / 2 + LIFT }} />
+                </Animated.View>
+              ) : null}
               {items.map((i) => {
                 const on = i.id === value;
                 const color = on ? t.fg : t.muted;
@@ -109,11 +115,6 @@ export function GlassTabs<T extends string>({ items, value, onChange, equal = fa
                   </Pressable>
                 );
               })}
-              {glass && ready ? (
-                <Animated.View pointerEvents="none" style={[{ position: "absolute" }, lens]}>
-                  <GlassView colorScheme={t.mode} glassEffectStyle={{ style: up ? "clear" : "none", animate: true, animationDuration: up ? 0.12 : 0.25 }} style={{ flex: 1, borderRadius: height / 2 + LIFT }} />
-                </Animated.View>
-              ) : null}
             </View>
           </ScrollView>
         </View>
