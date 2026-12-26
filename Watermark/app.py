@@ -1,8 +1,10 @@
 """Watermark remover: a small web app that runs on your own computer.
 
 Videos and the queue are kept on disk, so work goes on with the page closed and
-is picked up again if the app is stopped half way.
+is picked up again if the app is stopped half way. online.py runs the same app
+on a server by setting `cloud`.
 """
+import contextlib
 import json
 import os
 import queue
@@ -36,6 +38,8 @@ app = Flask(__name__, static_folder="static")
 videos, jobs = {}, {}
 todo = queue.Queue()
 saving = threading.Lock()
+incoming = {}       # uploads still arriving: id -> (name, path)
+cloud = None        # set by online.py; None means running on your own computer
 
 
 def save():
@@ -46,6 +50,8 @@ def save():
         fresh = STATE.with_suffix(".new")
         fresh.write_text(text, "utf8")
         fresh.replace(STATE)
+        if cloud:
+            cloud.commit()
 
 
 def load():
@@ -61,19 +67,21 @@ def load():
         if j["state"] in ("waiting", "working"):
             if j["video"] not in videos:
                 continue
-            j.update(state="waiting", progress=0)     # start again from the beginning
-            todo.put(j["id"])
-        elif j["state"] == "done" and not j["path"].exists():
+            if not cloud:       # online, the worker is still busy with it
+                j.update(state="waiting", progress=0)     # start again from the beginning
+                todo.put(j["id"])
+        elif j["state"] == "done" and not cloud and not j["path"].exists():
             continue
         jobs[j["id"]] = j
 
 
 @app.before_request
-def local_only():
-    # Stops other websites from driving the app through the browser.
+def guard():
+    if request.method != "GET" and request.headers.get("X-Watermark") != "1" and request.endpoint != "login":
+        abort(403)      # stops other websites from driving the app through the browser
+    if cloud:
+        return cloud.guard()
     if request.host.split(":")[0] not in ("127.0.0.1", "localhost"):
-        abort(403)
-    if request.method != "GET" and request.headers.get("X-Watermark") != "1":
         abort(403)
 
 
@@ -91,16 +99,36 @@ def home():
     return app.send_static_file("index.html")
 
 
-@app.post("/api/videos")
-def upload():
+@app.post("/api/uploads")
+def upload_start():
+    """Videos arrive in pieces, so a dropped connection only costs one piece."""
     name = Path(request.args.get("name", "video").replace("\\", "/")).name
     vid = uuid.uuid4().hex
-    path = UPLOADS / (vid + re.sub(r"[^.\w]", "", Path(name).suffix)[:8])
+    folder = cloud.incoming if cloud else UPLOADS
+    path = folder / (vid + re.sub(r"[^.\w]", "", Path(name).suffix)[:8])
+    path.touch()
+    incoming[vid] = (name, path)
+    return jsonify(id=vid)
+
+
+@app.put("/api/uploads/<vid>")
+def upload_piece(vid):
+    _, path = get(incoming, vid)
+    data = request.get_data()
+    if request.args.get("at", type=int) == path.stat().st_size:
+        with open(path, "ab") as f:
+            f.write(data)
+    return jsonify(size=path.stat().st_size)    # where the next piece belongs
+
+
+@app.post("/api/uploads/<vid>/done")
+def upload_done(vid):
+    name, path = get(incoming, vid)
+    del incoming[vid]
     try:
-        with open(path, "wb") as f:
-            while chunk := request.stream.read(1 << 20):
-                f.write(chunk)
         info = engine.probe(path)
+        if cloud:
+            path = cloud.store(path, UPLOADS / path.name)
     except Exception:
         path.unlink(missing_ok=True)
         raise
@@ -116,14 +144,14 @@ def public_video(v):
 
 @app.get("/api/state")
 def state():
-    return jsonify(videos=[public_video(v) for v in videos.values()],
+    return jsonify(online=bool(cloud), videos=[public_video(v) for v in videos.values()],
                    jobs=[public(j) for j in jobs.values() if not j["preview"]])
 
 
 @app.delete("/api/videos/<vid>")
 def forget(vid):
     v = get(videos, vid)
-    if any(j["video"] == vid and j["state"] in ("waiting", "working") for j in jobs.values()):
+    if any(j["video"] == vid and public(j)["state"] in ("waiting", "working") for j in jobs.values()):
         raise ValueError("This video is still being cleaned. Cancel it first.")
     del videos[vid]
     v["path"].unlink(missing_ok=True)
@@ -133,7 +161,9 @@ def forget(vid):
 
 @app.get("/api/videos/<vid>/frame")
 def frame(vid):
-    img = engine.frame_at(get(videos, vid)["path"], max(0, request.args.get("t", 0, type=float)))
+    path, t = get(videos, vid)["path"], max(0, request.args.get("t", 0, type=float))
+    with cloud.lock if cloud else contextlib.nullcontext():
+        img = engine.frame_at(path, t)
     h, w = img.shape[:2]
     s = min(1, 1600 / max(h, w))
     img = cv2.resize(img, (round(w * s), round(h * s)), interpolation=cv2.INTER_AREA)
@@ -165,13 +195,18 @@ def start():
                          boxes=body["boxes"], output=output, preview=preview,
                          start=max(0.0, float(body.get("start") or 0)) if preview else 0.0,
                          length=3.0 if preview else None))
+    if cloud:
+        cloud.start(jobs[jid], v["path"])
+    else:
+        todo.put(jid)
     if not preview:
         save()
-    todo.put(jid)
     return jsonify(public(jobs[jid]))
 
 
 def public(j):
+    if cloud and j["state"] in ("waiting", "working") and cloud.refresh(j) and not j["preview"]:
+        save()
     return {k: j[k] for k in ("id", "video", "name", "file", "preview", "state", "progress", "error")}
 
 
@@ -182,18 +217,31 @@ def status(jid):
 
 @app.delete("/api/jobs/<jid>")
 def cancel(jid):
+    """Cancels work in progress; removes a finished job and, online, its file."""
     j = get(jobs, jid)
-    j["cancel"] = True
-    if j["state"] == "waiting":
-        j["state"] = "cancelled"
-        save()
+    if public(j)["state"] in ("waiting", "working"):
+        j["cancel"] = True
+        if cloud:
+            cloud.cancel(j)
+        if cloud or j["state"] == "waiting":
+            j["state"] = "cancelled"
+    else:
+        del jobs[jid]
+        if cloud:
+            with cloud.lock:
+                j["path"].unlink(missing_ok=True)
+    save()
     return jsonify(ok=True)
 
 
 @app.get("/api/jobs/<jid>/file")
 def result(jid):
     j = get(jobs, jid)
-    if j["state"] != "done" or not j["path"].exists():
+    if public(j)["state"] != "done":
+        abort(404)
+    if cloud:
+        return cloud.send(j["path"], None if j["preview"] else j["file"])
+    if not j["path"].exists():
         abort(404)
     return send_file(j["path"], as_attachment=not j["preview"], download_name=j["file"], conditional=True)
 

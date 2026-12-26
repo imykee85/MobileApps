@@ -38,7 +38,7 @@ video{width:100%;max-height:60vh;border-radius:6px;background:#000}
 </style>
 <main>
 <h1>Watermark remover</h1>
-<label id="drop"><input type="file" id="files" accept="video/*,.mkv,.avi,.wmv,.flv,.mts,.m2ts,.mpg,.vob" multiple><strong>Choose videos</strong> or drop them here<br><span class="soft">They stay on this computer.</span></label>
+<label id="drop"><input type="file" id="files" accept="video/*,.mkv,.avi,.wmv,.flv,.mts,.m2ts,.mpg,.vob" multiple><strong>Choose videos</strong> or drop them here<br><span class="soft"><span id="where">They stay on this computer.</span></span></label>
 <p id="msg" role="status" class="soft" style="margin:10px 0 0"></p>
 <ul id="list"></ul>
 <div id="work" hidden>
@@ -63,6 +63,7 @@ video{width:100%;max-height:60vh;border-radius:6px;background:#000}
 </div>
 </main>
 <script>
+let online=false;
 const $=id=>document.getElementById(id),videos=[];let cur=null;
 const remember=()=>localStorage.setItem('boxes',JSON.stringify(Object.fromEntries(videos.map(v=>[v.id,v.boxes]))));
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
@@ -70,14 +71,18 @@ const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'bad':'soft'};
 const clock=t=>`${Math.floor(t/60)}:${(t%60).toFixed(1).padStart(4,'0')}`;
 async function api(url,method='GET',body){
   const r=await fetch(url,{method,headers:{'X-Watermark':'1',...(body?{'Content-Type':'application/json'}:{})},body:body&&JSON.stringify(body)});
-  const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Something went wrong. Check the terminal window.');return d}
-const send=(file,tick)=>new Promise((ok,no)=>{const x=new XMLHttpRequest;x.open('POST','/api/videos?name='+encodeURIComponent(file.name));
-  x.setRequestHeader('X-Watermark','1');x.upload.onprogress=e=>tick(e.loaded/e.total);x.onerror=()=>no(Error('the app is not running'));
-  x.onload=()=>{let d={};try{d=JSON.parse(x.response)}catch{}x.status==200?ok(d):no(Error(d.error||'could not be opened'))};x.send(file)});
-async function add(files){const errors=[];
-  for(const f of files){try{const v=await send(f,p=>say(p<1?`Loading ${f.name}: ${Math.round(p*100)}%`:`Opening ${f.name}`));
+  if(r.status==401){location.reload();throw Error('Please sign in again.')}const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Something went wrong. Please try again.');return d}
+const piece=(url,blob,tick)=>new Promise((ok,no)=>{const x=new XMLHttpRequest;x.open('PUT',url);x.setRequestHeader('X-Watermark','1');x.timeout=140000;
+  x.upload.onprogress=e=>tick(e.loaded);x.onerror=x.ontimeout=()=>no(Error('the connection was lost'));
+  x.onload=()=>{if(x.status==200)ok(JSON.parse(x.response).size);else no(Object.assign(Error('the upload was interrupted. Please add it again'),{stop:x.status==404||x.status==401}))};x.send(blob)});
+async function send(file,tick){const {id}=await api('/api/uploads?name='+encodeURIComponent(file.name),'POST');
+  for(let at=0,fails=0;at<file.size;){try{at=await piece(`/api/uploads/${id}?at=${at}`,file.slice(at,at+8e6),n=>tick(Math.min(1,(at+n)/file.size)));fails=0}
+    catch(e){if(e.stop||++fails>8)throw e;await new Promise(r=>setTimeout(r,1000*fails))}}
+  tick(1);return api(`/api/uploads/${id}/done`,'POST')}
+async function add(files){const errors=[];let wake;try{wake=await navigator.wakeLock?.request('screen')}catch{}
+  for(const f of files){try{const v=await send(f,p=>say(p<1?`Loading ${f.name}: ${Math.round(p*100)}%. Keep this page open until it is loaded.`:`Opening ${f.name}`));
     v.boxes=[];v.t=0;videos.push(v);if(!cur)pick(v);else drawList()}catch(e){errors.push(`${f.name}: ${e.message}`)}}
-  say(errors.join(' '),errors.length)}
+  wake?.release();say(errors.join(' '),errors.length)}
 $('files').onchange=e=>{add([...e.target.files]);e.target.value=''};
 $('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('over')};
 $('drop').ondragleave=()=>$('drop').classList.remove('over');
@@ -117,19 +122,20 @@ function follow(j,v){const preview=j.preview;
   const bar=el('progress',{max:1,value:0}),text=el('span',{className:'soft',textContent:'Waiting'}),stop=el('button',{textContent:'Cancel',onclick:()=>api('/api/jobs/'+j.id,'DELETE').catch(e=>say(e.message,1))});
   const box=el('div',{className:'item'},el('div',{className:'row'},el('span',{className:'name',textContent:(preview?'Preview: ':'')+j.name}),stop),bar,text);
   $('jobs').prepend(box);$('jobsec').hidden=false;
-  (async()=>{for(let n=0;;n++){if(n)await new Promise(r=>setTimeout(r,700));let s;try{s=await api('/api/jobs/'+j.id)}catch(e){text.textContent='The app is not answering. Is it still running?';continue}
+  (async()=>{for(let n=0;;n++){if(n)await new Promise(r=>setTimeout(r,online?2000:700));let s;try{s=await api('/api/jobs/'+j.id)}catch(e){text.textContent='The app is not answering. Is it still running?';continue}
     if(s.state=='waiting'){text.textContent='Waiting';continue}
     if(s.state=='working'){bar.value=s.progress;text.textContent=s.progress?Math.round(s.progress*100)+'%':'Finding what to remove';continue}
     stop.remove();bar.remove();
     if(s.state=='done'){if(preview){box.remove();$('jobsec').hidden=!$('jobs').children.length;if(cur==v){$('pv').hidden=false;$('player').src=`/api/jobs/${j.id}/file`;$('player').play().catch(()=>{});$('pv').scrollIntoView({behavior:'smooth',block:'nearest'})}}
-      else text.replaceChildren(el('a',{href:`/api/jobs/${j.id}/file`,textContent:'Download'}),` or find ${s.file} in the cleaned folder`)}
+      else text.replaceChildren(el('a',{href:`/api/jobs/${j.id}/file`,textContent:'Download'}),online?' ':` or find ${s.file} in the cleaned folder `,
+        ...(online?[el('button',{textContent:'Delete',onclick:async()=>{if(!confirm(`Delete ${s.file}? This cannot be undone.`))return;try{await api('/api/jobs/'+j.id,'DELETE');box.remove()}catch(e){say(e.message,1)}}})]:[]))}
     else{text.textContent=s.state=='cancelled'?'Cancelled':s.error;text.className=s.state=='failed'?'bad':'soft'}
     return}})()}
 const go=(list,preview)=>async()=>{const vs=list(),none=vs.filter(v=>!v.boxes.length);
   if(none.length)return say('Choose what to remove first: '+none.map(v=>v.name).join(', '),1);
   say('');try{for(const v of vs)await run(v,preview)}catch(e){say(e.message,1)}};
 $('preview').onclick=go(()=>[cur],true);$('one').onclick=go(()=>[cur],false);$('all').onclick=go(()=>videos,false);
-(async()=>{try{const s=await api('/api/state'),boxes=JSON.parse(localStorage.getItem('boxes')||'{}');
+(async()=>{try{const s=await api('/api/state');online=s.online;if(online)$('where').textContent='They go to your private server.';const boxes=JSON.parse(localStorage.getItem('boxes')||'{}');
   for(const v of s.videos)videos.push({...v,boxes:boxes[v.id]||[],t:0});
   if(videos.length)pick(videos[0]);for(const j of s.jobs)follow(j,videos.find(v=>v.id==j.video))}catch(e){say(e.message,1)}})();
 </script>
