@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Watermark remover</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f3,#161918);--card:light-dark(#fff,#1f2422);--ink:light-dark(#1b211e,#e8ece9);--soft:light-dark(#5c6661,#9aa5a0);--line:light-dark(#d5dad7,#353c39);--go:light-dark(#0b6b4f,#5fd3ab);--on:light-dark(#fff,#0c1a15);--bad:light-dark(#a82a1e,#ff9384)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:16px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:1180px;margin:auto;padding:24px 16px 60px}
+h1{font-size:1.5rem;margin:0 0 16px}h2{font-size:1rem;margin:0 0 8px}
+p{margin:0 0 10px}.soft{color:var(--soft);font-size:.9rem}
+button,select,input[type=number]{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-height:42px}
+button{cursor:pointer}button:hover{border-color:var(--go)}button:disabled{opacity:.5;cursor:default}
+.go{background:var(--go);color:var(--on);border-color:var(--go);font-weight:600}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+#drop{display:block;border:2px dashed var(--line);border-radius:12px;padding:26px;text-align:center;cursor:pointer;background:var(--card)}
+#drop.over,#drop:focus-within{border-color:var(--go)}#files{position:absolute;opacity:0;width:1px;height:1px}
+#work{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:24px;margin-top:20px}
+@media(max-width:860px){#work{grid-template-columns:minmax(0,1fr)}}
+#list{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 0;padding:0;list-style:none}
+#list button[aria-pressed=true]{border-color:var(--go);box-shadow:inset 0 0 0 1px var(--go)}
+#list button{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stage{position:relative;width:fit-content;max-width:100%;margin:auto;touch-action:none;cursor:crosshair;user-select:none}
+#stage img{display:block;max-width:100%;max-height:66vh;border-radius:6px}
+.box{position:absolute;border:2px solid #fff;outline:2px solid #0b6b4f;background:#0b6b4f33;pointer-events:none}
+.box b{position:absolute;left:0;top:0;background:#0b6b4f;color:#fff;font-size:12px;padding:0 6px}
+.time{display:flex;gap:12px;align-items:center;margin-top:10px}.time input{flex:1;min-width:0;accent-color:var(--go)}
+.time output{font-variant-numeric:tabular-nums}
+section{margin-bottom:26px}
+.item{border-top:1px solid var(--line);padding:10px 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>:first-child{margin-right:auto}
+.item input[type=number]{width:86px;padding:4px 8px;min-height:36px}.item button{padding:4px 10px;min-height:36px}
+label{display:block}select{width:100%;margin-bottom:10px}
+progress{width:100%;height:8px;accent-color:var(--go)}
+video{width:100%;max-height:60vh;border-radius:6px;background:#000}
+.bad{color:var(--bad)}.name{overflow-wrap:anywhere}a{color:var(--go);font-weight:600}
+</style>
+<main>
+<h1>Watermark remover</h1>
+<label id="drop"><input type="file" id="files" accept="video/*,.mkv,.avi,.wmv,.flv,.mts,.m2ts,.mpg,.vob" multiple><strong>Choose videos</strong> or drop them here<br><span class="soft">They stay on this computer.</span></label>
+<p id="msg" role="status" class="soft" style="margin:10px 0 0"></p>
+<ul id="list"></ul>
+<div id="work" hidden>
+  <div>
+    <div id="stage"><img id="shot" alt="Frame from the video" draggable="false"><div id="layer"></div></div>
+    <div class="time"><input type="range" id="seek" min="0" step="0.05" value="0" aria-label="Position in the video"><output id="clock"></output></div>
+    <p class="soft" style="margin-top:8px">Drag a box around a watermark or any text, with a little space on each side.</p>
+    <div id="pv" hidden><h2>Preview</h2><video id="player" controls loop muted playsinline></video></div>
+  </div>
+  <div>
+    <section><h2>What to remove</h2><div id="boxes"></div><p><button id="everything">Select all text in the picture</button></p><button id="copy">Use these boxes on all videos</button></section>
+    <section><h2>Save as</h2>
+      <label><span class="soft">Same size and frame rate as the original</span>
+      <select id="output"><option value="mp4">MP4, near-lossless</option><option value="prores">ProRes 422 HQ, for editing</option><option value="lossless">Lossless MKV, very large</option></select></label>
+      <p><button id="preview">Preview 3 seconds from here</button></p>
+      <p><button id="one" class="go">Remove from this video</button></p>
+      <p><button id="all">Remove from all videos</button></p>
+    </section>
+    <section id="jobsec" hidden><h2>Progress</h2><div id="jobs"></div><p class="soft">You can close this page. The work goes on, and the list is here when you come back.</p></section>
+    <button id="forget">Take this video off the list</button>
+  </div>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id),videos=[];let cur=null;
+const remember=()=>localStorage.setItem('boxes',JSON.stringify(Object.fromEntries(videos.map(v=>[v.id,v.boxes]))));
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'bad':'soft'};
+const clock=t=>`${Math.floor(t/60)}:${(t%60).toFixed(1).padStart(4,'0')}`;
+async function api(url,method='GET',body){
+  const r=await fetch(url,{method,headers:{'X-Watermark':'1',...(body?{'Content-Type':'application/json'}:{})},body:body&&JSON.stringify(body)});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Something went wrong. Check the terminal window.');return d}
+const send=(file,tick)=>new Promise((ok,no)=>{const x=new XMLHttpRequest;x.open('POST','/api/videos?name='+encodeURIComponent(file.name));
+  x.setRequestHeader('X-Watermark','1');x.upload.onprogress=e=>tick(e.loaded/e.total);x.onerror=()=>no(Error('the app is not running'));
+  x.onload=()=>{let d={};try{d=JSON.parse(x.response)}catch{}x.status==200?ok(d):no(Error(d.error||'could not be opened'))};x.send(file)});
+async function add(files){const errors=[];
+  for(const f of files){try{const v=await send(f,p=>say(p<1?`Loading ${f.name}: ${Math.round(p*100)}%`:`Opening ${f.name}`));
+    v.boxes=[];v.t=0;videos.push(v);if(!cur)pick(v);else drawList()}catch(e){errors.push(`${f.name}: ${e.message}`)}}
+  say(errors.join(' '),errors.length)}
+$('files').onchange=e=>{add([...e.target.files]);e.target.value=''};
+$('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('over')};
+$('drop').ondragleave=()=>$('drop').classList.remove('over');
+$('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');add([...e.dataTransfer.files])};
+function drawList(){$('list').replaceChildren(...videos.map(v=>{const b=el('button',{textContent:v.name,title:v.name,onclick:()=>pick(v)});b.setAttribute('aria-pressed',v==cur);return el('li',{},b)}));
+  $('all').hidden=$('copy').hidden=videos.length<2}
+function pick(v){cur=v;$('work').hidden=!v;$('pv').hidden=true;$('player').removeAttribute('src');drawList();if(!v)return;
+  $('seek').max=Math.max(0,v.duration-.1);$('seek').value=v.t;show();drawBoxes()}
+let timer;function show(){$('clock').textContent=`${clock(cur.t)} / ${clock(cur.duration)}`;$('shot').src=`/api/videos/${cur.id}/frame?t=${cur.t}`}
+$('seek').oninput=()=>{cur.t=+$('seek').value;$('clock').textContent=`${clock(cur.t)} / ${clock(cur.duration)}`;clearTimeout(timer);timer=setTimeout(show,150);drawLayer()};
+const place=(d,b)=>Object.assign(d.style,{left:b.x*100+'%',top:b.y*100+'%',width:b.w*100+'%',height:b.h*100+'%'});
+function drawLayer(){$('layer').replaceChildren(...cur.boxes.flatMap((b,i)=>{
+  if(cur.t<(b.start||0)||(b.end!=null&&cur.t>b.end))return[];const d=el('div',{className:'box'},el('b',{textContent:i+1}));place(d,b);return[d]}))}
+function drawBoxes(){drawLayer();remember();
+  $('boxes').replaceChildren(...(cur.boxes.length?cur.boxes.map((b,i)=>{
+    const num=(key,ph)=>{const n=el('input',{type:'number',min:0,step:.1,placeholder:ph,value:b[key]??'',onchange:()=>{b[key]=n.value===''?null:+n.value;drawLayer();remember()}});n.setAttribute('aria-label',`Mark ${i+1} ${key} in seconds`);return n};
+    const whole=el('input',{type:'checkbox',checked:!!b.whole,onchange:()=>{b.whole=whole.checked;remember()}});
+    const kind=el('select',{onchange:()=>{b.kind=kind.value;remember()}},el('option',{value:'mark',textContent:'Logo or mark that stays the same'}),el('option',{value:'text',textContent:'Any text here, even if it changes'}));kind.value=b.kind||'mark';kind.setAttribute('aria-label',`Mark ${i+1} type`);
+    return el('div',{className:'item'},
+      el('div',{className:'row'},el('strong',{textContent:`Mark ${i+1}`}),el('button',{textContent:'Delete',onclick:()=>{cur.boxes.splice(i,1);drawBoxes()}})),
+      el('div',{style:'margin-top:8px'},kind),
+      el('div',{className:'row',style:'margin:0 0 8px'},el('span',{textContent:'Seconds'}),num('start','start'),'to',num('end','end')),
+      el('label',{className:'soft'},whole,' Fill the whole box (if traces are left)'))})
+    :[el('p',{className:'soft',textContent:'None yet. If the mark moves around, draw one box for each place and set its seconds.'})]))}
+let drag;const at=e=>{const r=$('shot').getBoundingClientRect(),c=v=>Math.min(1,Math.max(0,v));return[c((e.clientX-r.left)/r.width),c((e.clientY-r.top)/r.height)]};
+const rect=([a,b],[c,d])=>({x:Math.min(a,c),y:Math.min(b,d),w:Math.abs(a-c),h:Math.abs(b-d)});
+$('stage').onpointerdown=e=>{if(e.button)return;$('stage').setPointerCapture(e.pointerId);drag={from:at(e),d:el('div',{className:'box'})};$('layer').append(drag.d)};
+$('stage').onpointermove=e=>{if(drag)place(drag.d,rect(drag.from,at(e)))};
+$('stage').onpointerup=e=>{if(!drag)return;const b=rect(drag.from,at(e));drag=null;if(b.w*cur.width>8&&b.h*cur.height>8)cur.boxes.push({...b,start:null,end:null,whole:false,kind:'mark'});drawBoxes()};
+$('stage').onpointercancel=()=>{drag=null;drawLayer()};
+$('everything').onclick=()=>{cur.boxes=cur.boxes.filter(b=>b.kind!='text');cur.boxes.push({x:0,y:0,w:1,h:1,start:null,end:null,whole:false,kind:'text'});drawBoxes();say('This also removes signs and labels inside the scene. To keep those, draw a box around the captions only.')};
+$('copy').onclick=()=>{for(const v of videos)if(v!=cur)v.boxes=structuredClone(cur.boxes);remember();say('Boxes copied to all videos. Check each one before you start.')};
+$('forget').onclick=async()=>{try{await api('/api/videos/'+cur.id,'DELETE');videos.splice(videos.indexOf(cur),1);pick(videos[0]||null)}catch(e){say(e.message,1)}};
+async function run(v,preview){
+  const j=await api('/api/jobs','POST',{video:v.id,boxes:v.boxes,output:$('output').value,preview,start:v.t});follow(j,v)}
+function follow(j,v){const preview=j.preview;
+  const bar=el('progress',{max:1,value:0}),text=el('span',{className:'soft',textContent:'Waiting'}),stop=el('button',{textContent:'Cancel',onclick:()=>api('/api/jobs/'+j.id,'DELETE').catch(e=>say(e.message,1))});
+  const box=el('div',{className:'item'},el('div',{className:'row'},el('span',{className:'name',textContent:(preview?'Preview: ':'')+j.name}),stop),bar,text);
+  $('jobs').prepend(box);$('jobsec').hidden=false;
+  (async()=>{for(let n=0;;n++){if(n)await new Promise(r=>setTimeout(r,700));let s;try{s=await api('/api/jobs/'+j.id)}catch(e){text.textContent='The app is not answering. Is it still running?';continue}
+    if(s.state=='waiting'){text.textContent='Waiting';continue}
+    if(s.state=='working'){bar.value=s.progress;text.textContent=s.progress?Math.round(s.progress*100)+'%':'Finding what to remove';continue}
+    stop.remove();bar.remove();
+    if(s.state=='done'){if(preview){box.remove();$('jobsec').hidden=!$('jobs').children.length;if(cur==v){$('pv').hidden=false;$('player').src=`/api/jobs/${j.id}/file`;$('player').play().catch(()=>{});$('pv').scrollIntoView({behavior:'smooth',block:'nearest'})}}
+      else text.replaceChildren(el('a',{href:`/api/jobs/${j.id}/file`,textContent:'Download'}),` or find ${s.file} in the cleaned folder`)}
+    else{text.textContent=s.state=='cancelled'?'Cancelled':s.error;text.className=s.state=='failed'?'bad':'soft'}
+    return}})()}
+const go=(list,preview)=>async()=>{const vs=list(),none=vs.filter(v=>!v.boxes.length);
+  if(none.length)return say('Choose what to remove first: '+none.map(v=>v.name).join(', '),1);
+  say('');try{for(const v of vs)await run(v,preview)}catch(e){say(e.message,1)}};
+$('preview').onclick=go(()=>[cur],true);$('one').onclick=go(()=>[cur],false);$('all').onclick=go(()=>videos,false);
+(async()=>{try{const s=await api('/api/state'),boxes=JSON.parse(localStorage.getItem('boxes')||'{}');
+  for(const v of s.videos)videos.push({...v,boxes:boxes[v.id]||[],t:0});
+  if(videos.length)pick(videos[0]);for(const j of s.jobs)follow(j,videos.find(v=>v.id==j.video))}catch(e){say(e.message,1)}})();
+</script>
+</html>
