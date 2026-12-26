@@ -25,10 +25,8 @@ import { toolLines, type ToolDef } from "@/lib/atlas/tools";
 import { VariationsPanel } from "@/components/tools/Variations";
 import { ImageEditor } from "@/components/tools/ImageEditor";
 import { CameraPanel, LayersPanel, RelightPanel, SkinPanel, UpscalePanel, type CameraRun, type RelightRun, type SkinRun } from "@/components/tools/Panels";
-import { CAMERA, RELIGHT, toolModel, toolPrompt, toolTier, type ToolId, type ToolOption } from "@/lib/tools/picture-tools";
-import { cameraPrompt } from "@/lib/tools/camera-prompt";
-import { relightPrompt } from "@/lib/tools/relight-prompt";
-import { skinPrompt } from "@/lib/tools/skin-prompt";
+import { CAMERA, RELIGHT, toolModel, toolTier, type ToolId, type ToolOption } from "@/lib/tools/picture-tools";
+import type { Recipe } from "@/lib/tools/recipe";
 import { Chip, Muted, Sheet, Tile } from "@/components/kit";
 import { errText, useApi } from "@/lib/api";
 import { API_URL } from "@/lib/config";
@@ -322,10 +320,10 @@ export default function ImageStudio() {
   const unitOf = (m: ImageModel | null) => (tier2: string) => (m ? price(m, tier2) : null);
   const freeLeft = credits?.freeImages ?? 0;
   // One picture tool run: the picture goes in as the only ingredient with a fixed instruction; the result is a NEW picture and the original stays.
-  async function startTool(m: ImageModel, prompt2: string, tier2: string, qty2: number): Promise<{ first?: string; failed: number; why: string }> {
+  async function startTool(m: ImageModel, recipe: Recipe, tier2: string, qty2: number): Promise<{ first?: string; failed: number; why: string }> {
     let first: string | undefined, failed = 0, why = "";
     const batchId = newId();
-    const one = () => api.post<{ id: string }>("/api/generate", { prompt: prompt2, aspectRatio: "auto", model: m.id, batchId, resolution: m.resolutions.length ? tierResolution(m.resolutions, tier2) : undefined, projectId: current?.id, references: [{ type: "render", id: toolPic!.id }] });
+    const one = () => api.post<{ id: string }>("/api/generate", { recipe, aspectRatio: "auto", model: m.id, batchId, resolution: m.resolutions.length ? tierResolution(m.resolutions, tier2) : undefined, projectId: current?.id, references: [{ type: "render", id: toolPic!.id }] });
     const rs = await Promise.all(Array.from({ length: qty2 }, () => one().then((x) => ({ ok: true as const, x })).catch((e) => ({ ok: false as const, e }))));
     for (const r of rs) { if (r.ok) first = first ?? r.x.id; else { failed++; why = errText(r.e); } }
     return { first, failed, why };
@@ -336,7 +334,7 @@ export default function ImageStudio() {
     if (!m) { const why = "This needs a model that edits pictures, and none is connected yet."; setToolNote(why); return why; }
     setToolErr(""); setToolNote(""); setError(""); setSubmitting(true);
     try {
-      const r = await startTool(m, toolPrompt(tool, option), toolTier(m, tool), 1);
+      const r = await startTool(m, { tool: "quick", id: tool, option: option?.id }, toolTier(m, tool), 1);
       if (!r.first) throw new Error(r.why || "Something went wrong. Please try again.");
       setSelected(r.first); reload();
       return "";
@@ -346,15 +344,15 @@ export default function ImageStudio() {
     const m = toolModel(models, "upscale");
     if (!m || submitting) { setToolNote("Upscale needs a model that edits pictures, and none is connected yet."); return; }
     setSubmitting(true);
-    try { const r = await api.post<{ id: string }>("/api/generate", { prompt: toolPrompt("upscale"), aspectRatio: "auto", model: m.id, batchId: `${Date.now()}`, resolution: m.resolutions.length ? tierResolution(m.resolutions, toolTier(m, "upscale")) : undefined, projectId: current?.id, references: [{ type: "render", id }] }); setSelected(r.id); reload(); } catch (e) { setError(errText(e)); } finally { setSubmitting(false); }
+    try { const r = await api.post<{ id: string }>("/api/generate", { recipe: { tool: "quick", id: "upscale" } satisfies Recipe, aspectRatio: "auto", model: m.id, batchId: `${Date.now()}`, resolution: m.resolutions.length ? tierResolution(m.resolutions, toolTier(m, "upscale")) : undefined, projectId: current?.id, references: [{ type: "render", id }] }); setSelected(r.id); reload(); } catch (e) { setError(errText(e)); } finally { setSubmitting(false); }
   }
-  async function runPanel(m: ImageModel | null, jobs: { prompt: string }[], tier2: string, qty2: number) {
+  async function runPanel(m: ImageModel | null, jobs: Recipe[], tier2: string, qty2: number) {
     if (!toolPic || submitting) return;
     if (!m) { setToolErr("This needs a model that edits pictures, and none is connected yet."); return; }
     setToolErr(""); setSubmitting(true);
     try {
       let first: string | undefined, failed = 0, why = "";
-      for (const j of jobs) { const r = await startTool(m, j.prompt, tier2, qty2); first = first ?? r.first; failed += r.failed; why = r.why || why; }
+      for (const j of jobs) { const r = await startTool(m, j, tier2, qty2); first = first ?? r.first; failed += r.failed; why = r.why || why; }
       if (!first) throw new Error(why || "Something went wrong. Please try again.");
       setPanel(""); setSelected(first); reload();
       if (failed) setError(`${failed} could not be started: ${why}`);
@@ -493,13 +491,13 @@ export default function ImageStudio() {
     <Page title="Image Studio" footer={footer}>
       {!current ? <Muted>Create a project on the Dashboard first.</Muted> : preview}
       {toolPic ? <>
-        <SkinPanel open={panel === "skin"} uri={toolPic.imageUrl!} tiers={tiersOf(editModel)} unit={unitOf(editModel)} freeLeft={freeLeft} busy={submitting} error={toolErr} onClose={() => setPanel("")} onRun={(r: SkinRun) => void runPanel(editModel, [{ prompt: skinPrompt(r.settings, r.note) }], r.tier, 1)} />
-        <RelightPanel open={panel === "light"} uri={toolPic.imageUrl!} sourceId={toolPic.id} tiers={tiersOf(editModel)} unit={unitOf(editModel)} freeLeft={freeLeft} busy={submitting} error={toolErr} onClose={() => setPanel("")} onRun={(r: RelightRun) => void runPanel(editModel, [{ prompt: relightPrompt(r.lights, r.note) }], r.tier, r.count)} />
+        <SkinPanel open={panel === "skin"} uri={toolPic.imageUrl!} tiers={tiersOf(editModel)} unit={unitOf(editModel)} freeLeft={freeLeft} busy={submitting} error={toolErr} onClose={() => setPanel("")} onRun={(r: SkinRun) => void runPanel(editModel, [{ tool: "skin", settings: r.settings, note: r.note }], r.tier, 1)} />
+        <RelightPanel open={panel === "light"} uri={toolPic.imageUrl!} sourceId={toolPic.id} tiers={tiersOf(editModel)} unit={unitOf(editModel)} freeLeft={freeLeft} busy={submitting} error={toolErr} onClose={() => setPanel("")} onRun={(r: RelightRun) => void runPanel(editModel, [{ tool: "light", lights: r.lights, note: r.note }], r.tier, r.count)} />
         {layerModel ? <LayersPanel open={panel === "layers"} uri={toolPic.imageUrl!} model={layerModel} sourceId={toolPic.id} projectId={current?.id} onClose={() => setPanel("")} onStarted={(id) => { setSelected(id); reload(); }} /> : null}
         <UpscalePanel nano={upNano} projectId={current?.id} open={panel === "up"} uri={toolPic.imageUrl!} source={{ id: toolPic.id, width: toolPic.width, height: toolPic.height }} onClose={() => setPanel("")} onStarted={(id) => { if (id) setSelected(id); reload(); }} />
         <VariationsPanel open={panel === "var"} onClose={() => setPanel("")} source={toolPic} models={models} projectId={current?.id} freeLeft={freeLeft} onUseAsReference={(r) => setRefs([{ id: r.id, imageUrl: r.imageUrl, name: "Variation", type: "render" }])} onUpscale={(id) => { void upscaleId(id); }} />
         <ImageEditor open={panel === "edit"} onClose={() => { setPanel(""); reload(); }} source={toolPic} projectId={current?.id} recent={items} freeLeft={freeLeft} />
-        <CameraPanel open={panel === "cam"} uri={toolPic.imageUrl!} sourceId={toolPic.id} tiers={tiersOf(camModel)} unit={unitOf(camModel)} freeLeft={freeLeft} busy={submitting} error={toolErr} onClose={() => setPanel("")} onRun={(r: CameraRun) => void runPanel(camModel, r.cams.map((c) => ({ prompt: cameraPrompt(c, r.note) })), r.tier, 1)} />
+        <CameraPanel open={panel === "cam"} uri={toolPic.imageUrl!} sourceId={toolPic.id} tiers={tiersOf(camModel)} unit={unitOf(camModel)} freeLeft={freeLeft} busy={submitting} error={toolErr} onClose={() => setPanel("")} onRun={(r: CameraRun) => void runPanel(camModel, r.cams.map((c) => ({ tool: "camera", cam: c, note: r.note })), r.tier, 1)} />
       </> : null}
       <AtlasPanel open={atlasOpen} onClose={() => setAtlasOpen(false)} />
 

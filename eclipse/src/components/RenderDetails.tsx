@@ -98,7 +98,7 @@ export function RenderDetails({ item, onClose, onChanged, collapsible = false }:
       const video = item.kind === "video";
       const body = video
         ? { prompt: item.prompt, model: item.model, duration: item.durationSec ?? undefined, aspectRatio: item.aspectRatio ?? undefined, resolution: item.resolution ?? undefined, audio: item.hasAudio ?? undefined, projectId: item.projectId ?? undefined, start: item.references?.[0], end: item.references?.[1], ...(sameSeed ? { seed: item.seed, lockSeed: true } : {}) }
-        : { prompt: item.prompt, model: item.model, aspectRatio: item.aspectRatio ?? undefined, resolution: item.resolution ?? undefined, projectId: item.projectId ?? undefined, references: item.references ?? [], ...(sameSeed ? { seed: item.seed, lockSeed: true } : {}) };
+        : { againOf: item.id, model: item.model, aspectRatio: item.aspectRatio ?? undefined, resolution: item.resolution ?? undefined, projectId: item.projectId ?? undefined, references: item.references ?? [], ...(sameSeed ? { seed: item.seed, lockSeed: true } : {}) };
       try { await api.post(video ? "/api/video" : "/api/generate", body); }
       catch (e) {
         const d = e as { status?: number; data?: { needsConfirm?: boolean; cost?: number } };

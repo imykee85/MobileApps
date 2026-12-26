@@ -9,7 +9,7 @@ import { ArrowRight, ChevronDown, Clapperboard, Film, Image as ImageIcon, Layers
 import * as VideoThumbnails from "expo-video-thumbnails";
 import { RelightPanel, UpscalePanel, type RelightRun } from "@/components/tools/Panels";
 import { VideoEditorView } from "@/components/VideoEditorView";
-import { relightVideoPrompt } from "@/lib/tools/relight-prompt";
+import type { Recipe } from "@/lib/tools/recipe";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View , Modal } from "react-native";
@@ -214,7 +214,7 @@ export default function VideoStudio() {
     if (!toolVid || toolBusy) return;
     setToolBusy(true); setToolErr("");
     try {
-      const d = await api.post<{ id?: string }>("/api/video/edit", { sourceId: toolVid.id, mode: "edit", prompt: relightVideoPrompt(r.lights, r.note), resolution: r.tier, audio: true, confirm: confirm || undefined });
+      const d = await api.post<{ id?: string }>("/api/video/edit", { sourceId: toolVid.id, mode: "edit", recipe: { tool: "light", lights: r.lights, note: r.note } satisfies Recipe, resolution: r.tier, audio: true, confirm: confirm || undefined });
       if (d?.id) setSelected(d.id);
       setPanel(""); reload();
     } catch (e) {

@@ -10,7 +10,8 @@ import { ScaleView } from "@/components/ScaleView";
 import { errText, useApi } from "@/lib/api";
 import { tierResolution } from "@/lib/image-start";
 import { toolModel } from "@/lib/tools/picture-tools";
-import { ETHNICITIES, FEATURE_NAME, GENDERS, GRIDS, MODES, PEOPLE, PERSPECTIVES, cellPrompts, defaultPerspectives, gridCount, initialState, parseScenes, problem, ratioChoices, type GenderId, type GridId, type ModeId, type PeopleId, type VarState } from "@/lib/tools/variations-prompt";
+import { ETHNICITIES, FEATURE_NAME, GENDERS, GRIDS, MODES, PEOPLE, PERSPECTIVES, defaultPerspectives, gridCount, initialState, parseScenes, problem, ratioChoices, type GenderId, type GridId, type ModeId, type PeopleId, type VarState } from "@/lib/tools/variations-prompt";
+import type { Recipe } from "@/lib/tools/recipe";
 import type { ImageModel, Render } from "@/lib/types";
 import { useTheme } from "@/theme";
 import { newId } from "@/lib/id";
@@ -98,14 +99,13 @@ export function VariationsPanel({ open, onClose, source, models, projectId, free
         const scenes = await writeStory(true);
         if (scenes) state = { ...state, narrative: scenes.map((tx, i) => `Scene ${i + 1}: ${tx}`).join("\n") };
       }
-      const prompts = cellPrompts(state);
       const sp = model.seed as { supported: boolean; min?: number; max?: number };
       const lo = sp.min ?? 1, hi = sp.max ?? 1000000;
       const seed = sp.supported ? lo + Math.floor(Math.random() * Math.min(hi - lo, 999_999)) : undefined;
       const batchId = newId();
-      const out = await Promise.all(prompts.map(async (prompt, i): Promise<Cell> => {
+      const out = await Promise.all(Array.from({ length: n }, async (_, i): Promise<Cell> => {
         try {
-          const r = await api.post<{ id: string }>("/api/generate", { prompt, aspectRatio: state.ratio, model: model.id, batchId, resolution: model.resolutions.length ? tierResolution(model.resolutions, tier) : undefined, projectId, references: [{ type: "render", id: source.id }], ...(sp.supported ? { lockSeed: true, seed: lo + ((seed! - lo + i) % (hi - lo + 1)) } : {}) });
+          const r = await api.post<{ id: string }>("/api/generate", { recipe: { tool: "variation", state, index: i } satisfies Recipe, aspectRatio: state.ratio, model: model.id, batchId, resolution: model.resolutions.length ? tierResolution(model.resolutions, tier) : undefined, projectId, references: [{ type: "render", id: source.id }], ...(sp.supported ? { lockSeed: true, seed: lo + ((seed! - lo + i) % (hi - lo + 1)) } : {}) });
           return { id: r.id, status: "pending" };
         } catch (e) { return { id: null, status: "failed", error: errText(e) }; }
       }));

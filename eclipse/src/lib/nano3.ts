@@ -24,13 +24,6 @@ export function upscalePlan(w: number | null | undefined, h: number | null | und
 }
 
 export const LAYER_COUNTS = [3, 4, 5, 6];
-/** Names each part, as the maker advises: "split into layers" alone gives ragged edges. */
-export function layerPrompt(count: number, parts: string[]): string {
-  const named = parts.map((p) => p.replace(/\s+/g, " ").trim().slice(0, 120)).filter(Boolean).slice(0, count - 1);
-  const each = Array.from({ length: count - 1 }, (_, i) => `(${i + 2}) ${named[i] ?? (i >= named.length && named.length ? "the next most important remaining foreground element" : i === 0 ? "the main subject" : i === count - 2 ? "any lettering, or the last remaining foreground element" : "the next foreground element")}, isolated at its exact original position and size on a transparent background`);
-  return `Decompose this image into ${count} separate full-canvas registered layers, keeping every element at its EXACT original pixel coordinates and scale (do not re-center, enlarge, or crop any layer): (1) the clean, fully inpainted background with all foreground subjects and text removed, ${each.join(", ")}.`;
-}
-
 // The most a task can cost, held while it runs; what is charged is worked out from the maker's own count afterwards and is never more. In ledger units (tenths of a credit).
 // Planning the layers and writing the SVG are billed as text on top of the pictures.
 const EXTRA_USD = { layers: 0.04, svg: 0.2 };

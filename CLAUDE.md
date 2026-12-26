@@ -92,3 +92,8 @@ Expo SDK 58 / React Native app for Eclipse (the webapp is `imykee85/CosmosLabs-E
 - Same models and switches as the webapp (its `docs/seven-models-status.md`): `video-models.ts`, `model-gates.ts`, `scene-options.ts` are copies of the webapp's. `GET /api/video/config` says which are on (`setGates`); until then none is listed, so an app that has them is safe with a server that does not.
 - Nano Banana 3 extras (Upscale to 8K, Retouch mask, Layers, Layered SVG): `lib/nano3.ts` is a copy of the webapp's; `UpscalePanel` and `LayersPanel` in `tools/Panels.tsx`.
 - List models with `pickerModels()`. Sound that always comes with the clip is the speaker symbol only, no words (owner). Scenes tab of Audio Studio: `SceneConsole.tsx`, `SceneTake.tsx`.
+
+## Nothing worth copying is in the app (2026-12-26)
+- Anyone who has the app can read what is in it. The picture tools and Eclone carried Eclipse's own wording; it is gone. A tool sends the person's choices as `recipe` (`src/lib/tools/recipe.ts`, a copy of the website's); the server words them and gives back a plain label. Re-run sends `againOf: <id>`.
+- `src/lib/tools/*-prompt.ts`, `picture-tools.ts`, `nano3.ts` and `video-edit/presets.ts` are copies of the website's screen halves. Never copy anything from the website's `src/lib/instructions/`.
+- `tests/no-secrets.test.ts` fails if that wording comes back, also through a rebuilt page. Canvas, ShotMap and the editor were rebuilt from the website on this date. Not in build 46: it still works, and what it sends is put away by the server. Needs an iOS build ("Push build").
