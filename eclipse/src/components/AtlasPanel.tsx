@@ -1,4 +1,6 @@
 import { Grab, SwipeArea, SwipeRoot, SwipeScroll, useSwipeDown } from "@/components/SwipeDown";
+import { AlertHost } from "@/components/AppAlert";
+import { ReportLink } from "@/components/ReportLink";
 import { PlusMenu } from "@/components/PlusMenu";
 import { RightsGateHost } from "@/components/RightsGate";
 import { reportTouch } from "@/lib/atlas/look";
@@ -384,6 +386,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
                         {!own && !busy && !editing && !m.note ? (
                           <View style={{ flexDirection: "row", gap: 14, justifyContent: m.role === "user" ? "flex-end" : "flex-start" }}>
                             {act("Copy", <Copy size={14} color={t.muted} />, () => void Clipboard.setStringAsync(m.text))}
+                            {m.role !== "user" ? <ReportLink kind="reply" targetId={`atlas:${m.id}`} note={m.text} size={14} box={24} /> : null}
                             {m.role === "user" ? act("Edit and resend", <Pencil size={14} color={t.muted} />, () => setEditing({ id: m.id, text: m.text })) : (m.error || at === lastAgent) ? act("Try again", <RotateCcw size={14} color={t.muted} />, () => atlas.retry(m.id)) : null}
                           </View>
                         ) : null}
@@ -421,7 +424,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
         </ScaleView></SwipeRoot>
         </View>
         <ManualSheet id={help ? "atlas" : null} onClose={() => setHelp(false)} />
-        {open ? <RightsGateHost /> : null}{/* inside this window, so the agreement can show over the panel */}
+        {open ? <RightsGateHost /> : null}{open ? <AlertHost /> : null}{/* inside this window, so the agreement can show over the panel */}
       </Modal>
       <AttachmentViewer item={viewingItem} onClose={() => setViewingItem(null)} />
     </>

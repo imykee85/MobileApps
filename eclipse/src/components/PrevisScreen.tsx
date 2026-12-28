@@ -1,6 +1,7 @@
 // Previs on the phone: the website's Previs chat (src/components/shot/code/CodeStudio.tsx) as the app's own screen. A conversation with Atlas about a film: he plans the storyboard,
 // each scene arrives as a video in the message it belongs to, and saying what to change brings a new version. All the work happens on the server; the phone only ever gets words, pictures and videos.
 // It is drawn over ShotMap, inside ShotMap's window, so it brings its own hosts for the pop-ups the app normally shows from the root.
+import { ReportLink } from "@/components/ReportLink";
 import { CreditPill } from "@/components/CreditPill";
 import { Directory, File as FsFile, Paths } from "expo-file-system";
 import { Image } from "expo-image";
@@ -98,6 +99,7 @@ function SceneClip({ film, scene, take, ratio, locked, onSave, onSend }: { film:
       {state === "failed" ? <Text style={{ color: t.danger, fontSize: 14 }}>That video could not be loaded. Tap to try again.</Text> : null}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <Text numberOfLines={1} style={{ flex: 1, color: t.fg, fontSize: 16, fontWeight: "600" }}>{scene.title}</Text>
+        <ReportLink kind="previs" targetId={`${film}:${scene.id}`} note={scene.title} size={18} />
         <Pressable accessibilityLabel="Save this scene as a video" disabled={locked} onPress={onSave} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", opacity: locked ? 0.4 : 1 }}><Download size={19} color={t.fg} /></Pressable>
         <Pressable accessibilityLabel="Use in Video Studio" disabled={locked} onPress={onSend} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", opacity: locked ? 0.4 : 1 }}><Video size={20} color={t.fg} /></Pressable>
       </View>

@@ -1,4 +1,5 @@
 import * as Clipboard from "expo-clipboard";
+import { ReportLink } from "@/components/ReportLink";
 import { ArrowUp } from "lucide-react-native";
 import { useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
@@ -38,7 +39,7 @@ export function ChatBody({ msgs, busy, empty, greeting }: { msgs: Msg[]; busy: b
       {!msgs.length ? empty : msgs.map((m, i) => m.role === "user" ? (
         <View key={i} style={{ alignSelf: "flex-end", maxWidth: "86%", backgroundColor: t.card, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 16 }}><Text style={{ color: t.fg, fontSize: 15, lineHeight: 22 }} selectable>{m.text}</Text></View>
       ) : (
-        <View key={i}>{ai(<><Text style={{ color: t.fg, fontSize: 15, lineHeight: 22 }} selectable>{m.text}</Text><Pressable onPress={() => Clipboard.setStringAsync(m.text)}><Text style={{ color: t.muted2, fontSize: 13 }}>Copy</Text></Pressable></>)}</View>
+        <View key={i}>{ai(<><Text style={{ color: t.fg, fontSize: 15, lineHeight: 22 }} selectable>{m.text}</Text><Pressable onPress={() => Clipboard.setStringAsync(m.text)}><Text style={{ color: t.muted2, fontSize: 13 }}>Copy</Text></Pressable><ReportLink kind="reply" targetId={`chat:${i}`} note={m.text} box={28} /></>)}</View>
       ))}
       {busy ? <ActivityIndicator color={t.accent} style={{ alignSelf: "flex-start" }} /> : null}
     </ScrollView>

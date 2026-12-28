@@ -1,4 +1,5 @@
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
+import { ReportLink } from "@/components/ReportLink";
 import { Pause, Play } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import { Text } from "@/components/AppText";
@@ -23,6 +24,7 @@ export function AudioRow({ item, onPlay, playReq, title }: { /** Shown instead o
         <Text style={{ color: t.fg, fontSize: 16 }} numberOfLines={1}>{title || item.text || item.modelLabel}</Text>
         <Text style={{ color: item.status === "failed" ? t.danger : t.muted, fontSize: 13 }} numberOfLines={1}>{item.status === "pending" ? "Making it..." : item.status === "failed" ? item.error ?? "Did not finish" : [item.voiceName, item.modelLabel].filter(Boolean).join(" · ")}</Text>
       </View>
+      {item.status === "completed" ? <ReportLink kind="audio" targetId={item.id} note={item.text ?? undefined} box={36} /> : null}
       {secs != null ? <Text style={{ color: t.muted }}>0:{String(secs).padStart(2, "0")}</Text> : null}
     </View>
   );

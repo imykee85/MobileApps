@@ -1,4 +1,5 @@
 import { GlassTabs } from "@/components/GlassTabs";
+import { ReportLink } from "@/components/ReportLink";
 import { CloseButton } from "@/components/CloseButton";
 import { pickDeviceDocs, pickDocsFromSource, type Source } from "@/lib/device-pick";
 import { PlusMenu } from "@/components/PlusMenu";
@@ -388,6 +389,7 @@ export default function DesignStudio() {
               {rename === null ? <Text numberOfLines={1} style={{ color: t.fg, fontSize: 16, fontWeight: "600", flex: 1 }}>{shown.name}</Text>
                 : <TextInput value={rename} autoFocus onChangeText={setRename} onSubmitEditing={async () => { const n = rename.trim(); setRename(null); if (n && n !== shown.name) { try { await api.patch(`/api/design/3d/${shown.id}`, { name: n }); await load(); } catch (e) { setNote(errText(e)); } } }} style={{ flex: 1, color: t.fg, fontSize: 16, borderBottomWidth: 1, borderBottomColor: t.line2, paddingVertical: 2 }} />}
               <Pressable accessibilityLabel="Rename" onPress={() => setRename(shown.name)} style={{ padding: 6 }}><Pencil size={16} color={t.fg} /></Pressable>
+              <ReportLink kind="model3d" targetId={shown.id} size={16} box={28} />
               <Pressable accessibilityLabel="Download .glb" onPress={() => viewer.current?.download("glb")} style={{ padding: 6 }}><Download size={16} color={t.fg} /></Pressable>
               <Pressable accessibilityLabel={sure ? "Confirm delete" : "Delete"} onPress={async () => { if (!sure) { setSure(true); setTimeout(() => setSure(false), 3000); return; } setSure(false); try { await api.del(`/api/design/3d/${shown.id}`); setOpen(null); await load(); } catch (e) { setNote(errText(e)); } }} style={{ padding: 6 }}><Trash2 size={16} color={sure ? t.danger : t.fg} /></Pressable>
             </View>

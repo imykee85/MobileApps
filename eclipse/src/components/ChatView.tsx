@@ -1,4 +1,5 @@
 import { AttachmentViewer, type Viewed } from "@/components/AttachmentViewer";
+import { ReportLink } from "@/components/ReportLink";
 import { Image } from "expo-image";
 import * as Clipboard from "expo-clipboard";
 import * as Speech from "expo-speech";
@@ -214,6 +215,7 @@ export function ChatView({ lines, busy, empty, onEdit }: { lines: Line[]; busy: 
             <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
               <ReadAloud text={l.parts.map((p) => (p.kind === "text" ? p.text : "")).join(" ")} />
               <Pressable accessibilityLabel="Copy" onPress={() => Clipboard.setStringAsync(l.parts.map((p) => (p.kind === "text" ? p.text : "")).join("\n"))} hitSlop={10} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Copy size={16} color={t.muted2} /></Pressable>
+              <ReportLink kind="reply" targetId={`core:${i}`} note={l.parts.map((p) => (p.kind === "text" ? p.text : "")).join(" ")} />
             </View>
           ) : null}
         </View>

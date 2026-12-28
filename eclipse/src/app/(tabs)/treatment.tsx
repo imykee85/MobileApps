@@ -1,4 +1,5 @@
 import { kindOf, uploadPicture } from "@/lib/asset-upload";
+import { ReportLink } from "@/components/ReportLink";
 import { askRights } from "@/components/RightsGate";
 import { GlassTabs } from "@/components/GlassTabs";
 import { save } from "@/lib/save";
@@ -229,7 +230,7 @@ export default function TreatmentScreen() {
         {msgs.map((m) => m.role === "user" ? (
           <View key={m.id} style={{ alignSelf: "flex-end", maxWidth: "86%", marginTop: 18, backgroundColor: t.card, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 16 }}><Text style={{ color: t.fg, fontSize: 17, lineHeight: 24 }} selectable>{m.text}</Text>{m.pics?.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 }}>{m.pics.map((p, k) => <Pressable key={p.id + k} accessibilityLabel={`Open ${p.label}`} onPress={() => void openPic({ ...p, role: "" })}><Image source={pictureSource(p.url ?? `${API_URL}/api/${p.type === "upload" ? "uploads" : "generations"}/${p.id}/thumb`, authHeaders)} style={{ width: 52, height: 52, borderRadius: 10 }} /></Pressable>)}</View> : null}{m.docs?.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 }}>{m.docs.map((d, k) => <Pressable key={d.name + k} accessibilityLabel={`Open ${d.name}`} onPress={() => openDoc(d)} style={{ height: 30, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: t.line2, justifyContent: "center" }}><Text style={{ color: t.fg2, fontSize: 13 }} numberOfLines={1}>{d.name}</Text></Pressable>)}</View> : null}</View>
         ) : (
-          <Ai key={m.id} t={t}><Text style={{ color: m.error ? t.danger : t.fg, fontSize: 17, lineHeight: 24 }} selectable>{m.text}</Text></Ai>
+          <Ai key={m.id} t={t}><Text style={{ color: m.error ? t.danger : t.fg, fontSize: 17, lineHeight: 24 }} selectable>{m.text}</Text>{m.error ? null : <ReportLink kind="reply" targetId={`treatment:${m.id}`} note={m.text} box={28} />}</Ai>
         ))}
         {busy ? <Ai t={t}><View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><ActivityIndicator size="small" color={t.muted} /><Text style={{ color: t.muted, fontSize: 15 }}>Thinking…</Text></View></Ai> : null}
         {hasPlan(plan) ? (

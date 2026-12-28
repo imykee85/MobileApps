@@ -1,4 +1,5 @@
 import { CloseButton } from "@/components/CloseButton";
+import { ReportLink } from "@/components/ReportLink";
 import { Alert } from "@/components/AppAlert";
 import { ArrowLeft, Download, MessageSquarePlus, Pause, Pencil, Play, Repeat, Send, Shuffle, Square, Star, Trash2, X } from "lucide-react-native";
 import type { ToolDef } from "@/lib/atlas/tools";
@@ -181,6 +182,7 @@ export function MotionEditor({ id, kits, onBack, onRecreate, projectId, uploadVi
         {chip("Details", () => setSheet("details"))}
         {chip("Download", () => { player.current?.pause(); setSheet("download"); }, { icon: <Download size={14} color={t.fg} />, off: !v.code })}
         {chip("Comment", () => { player.current?.pause(); setCommenting((c) => !c); }, { icon: <MessageSquarePlus size={14} color={t.fg} />, on: commenting, off: !v.code })}
+        <ReportLink kind="motion" targetId={id} box={32} />
         {atlas ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>{atlas}</View> : null}
       </View>
 
