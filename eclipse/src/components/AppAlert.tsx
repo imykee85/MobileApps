@@ -8,15 +8,15 @@ import { useTheme } from "@/theme";
 // Same call as the system one: Alert.alert(title, message?, [{ text, style, onPress }]).
 type Button = { text: string; style?: "default" | "cancel" | "destructive"; onPress?: () => void };
 type Req = { title: string; message?: string; buttons: Button[] };
-let show: ((r: Req) => void) | null = null;
+const hosts: ((r: Req) => void)[] = []; // newest last
 export const Alert = {
-  alert(title: string, message?: string, buttons?: Button[]) { show?.({ title, message, buttons: buttons?.length ? buttons : [{ text: "OK" }] }); },
+  alert(title: string, message?: string, buttons?: Button[]) { hosts.at(-1)?.({ title, message, buttons: buttons?.length ? buttons : [{ text: "OK" }] }); },
 };
 
 export function AlertHost() {
   const t = useTheme();
   const [req, setReq] = useState<Req | null>(null);
-  useEffect(() => { const before = show; show = setReq; return () => { show = before; }; }, []); // the newest host answers, like RightsGate
+  useEffect(() => { hosts.push(setReq); return () => { const i = hosts.indexOf(setReq); if (i >= 0) hosts.splice(i, 1); }; }, []); // the newest host answers, like RightsGate
   // The button's action waits for the pop-up to be gone: an iPhone silently drops a screen (browser, share, picker) opened while another is still closing.
   const close = (b?: Button) => { setReq(null); if (b?.onPress) setTimeout(b.onPress, 450); };
   const cancel = req?.buttons.find((b) => b.style === "cancel");

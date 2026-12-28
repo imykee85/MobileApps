@@ -8,7 +8,7 @@ import { ScaleView } from "@/components/ScaleView";
 import { useTheme } from "@/theme";
 
 type Ask = (answer: boolean) => void;
-let open: ((resolve: Ask) => void) | null = null;
+const hosts: ((resolve: Ask) => void)[] = []; // newest last
 // Once the person has agreed on this phone, the agreement is not shown again for any upload.
 const KEY = "eclipse-rights-agreed";
 
@@ -16,6 +16,7 @@ const KEY = "eclipse-rights-agreed";
 export async function askRights(): Promise<boolean> {
   if (await SecureStore.getItemAsync(KEY).catch(() => null)) return true;
   return new Promise((resolve) => {
+    const open = hosts.at(-1);
     if (!open) { resolve(false); return; }
     open((agreed) => {
       if (agreed) SecureStore.setItemAsync(KEY, "1").catch(() => {});
@@ -29,9 +30,9 @@ export function RightsGateHost() {
   const [pending, setPending] = useState<Ask | null>(null);
   useEffect(() => {
     // A screen shown in its own window (Previs) carries a second host, because the phone cannot open this one behind that window. The newest one answers; the earlier one comes back after it.
-    const before = open;
-    open = (resolve) => setPending(() => resolve);
-    return () => { open = before; };
+    const ask = (resolve: Ask) => setPending(() => resolve);
+    hosts.push(ask);
+    return () => { const i = hosts.indexOf(ask); if (i >= 0) hosts.splice(i, 1); };
   }, []);
   function answer(agreed: boolean) {
     const r = pending;
