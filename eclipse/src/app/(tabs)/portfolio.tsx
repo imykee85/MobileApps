@@ -44,6 +44,7 @@ export default function Portfolio() {
   const [note, setNote] = useState(""), [error, setError] = useState("");
   const [media, setMedia] = useState<Media[]>([]);
   const [work, setWork] = useState<Work[]>([]);
+  const [gridW, setGridW] = useState(0); // three to a row in any box: percentages plus gaps overflow a narrow one
   const [published, setPublished] = useState(false);
   const [online, setOnline] = useState<boolean | null>(null); // null while checking; false without sign-in: the draft stays on this phone
   const [busy, setBusy] = useState(false), [copied, setCopied] = useState(false);
@@ -228,8 +229,8 @@ export default function Portfolio() {
               {media.length > 0 ? (
                 <>
                   <Text style={h4}>WORK</Text>
-                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}>
-                    {work.map((w) => <WorkTile key={w.id} item={w} width="32.6%" />)}
+                  <View onLayout={(e) => setGridW(e.nativeEvent.layout.width)} style={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}>
+                    {gridW ? work.map((w) => <WorkTile key={w.id} item={w} size={Math.floor((gridW - 8) / 3)} />) : null}
                   </View>
                 </>
               ) : chosen.length > 0 ? <><Text style={h4}>PROJECTS</Text>{chosen.map((p) => <Text key={p.id} style={body}>{p.name}</Text>)}</> : null}
@@ -246,10 +247,10 @@ export default function Portfolio() {
 }
 
 // One finished picture or video of the page: a square, cropped to fill, like the website's work grid.
-function WorkTile({ item, width }: { item: Work; width: `${number}%` }) {
+function WorkTile({ item, size }: { item: Work; size: number }) {
   const player = useVideoPlayer(item.kind === "video" ? item.url : null, (p) => { p.loop = true; p.muted = true; p.play(); });
   return (
-    <View style={{ width, aspectRatio: 1, borderRadius: 4, overflow: "hidden", backgroundColor: "#222" }}>
+    <View style={{ width: size, height: size, borderRadius: 4, overflow: "hidden", backgroundColor: "#222" }}>
       {item.kind === "video"
         ? <VideoView player={player} style={{ width: "100%", height: "100%" }} contentFit="cover" nativeControls={false} />
         : <Image source={{ uri: item.url }} style={{ width: "100%", height: "100%" }} />}
