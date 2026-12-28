@@ -1,3 +1,4 @@
+import { folderArt } from "@/lib/folder-art";
 import { tileName } from "@/lib/file-name";
 import { Image } from "expo-image";
 import { Clock, RotateCcw, Trash2, X } from "lucide-react-native";
@@ -117,7 +118,7 @@ export function BinView({ query, projects, onChanged, initialSection, projectFil
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16 }}>
             {shownProjects.map((p) => (
               <View key={p.id} style={{ width: (vw() - sidePad() * 2 - 16) / 2, aspectRatio: 1.155 }}>
-                <Image source={{ uri: site(folder === "default" ? (p.hasWork ? "/dashboard/folder-paper.webp" : "/dashboard/folder.webp") : `/dashboard/folders/${folder}${p.hasWork || folder === "collage" ? "" : "-empty"}.webp`) }} style={{ width: "100%", height: "100%" }} contentFit="contain" />
+                <Image source={folderArt(folder, p.hasWork)} style={{ width: "100%", height: "100%" }} contentFit="contain" />
                 <View style={{ position: "absolute", left: "6%", right: "6%", top: "34%", bottom: "8%", justifyContent: "center", gap: 6 }}>
                   <Text style={{ color: fInk, fontWeight: "700", fontSize: 14, textTransform: "uppercase" }} numberOfLines={1}>{p.name}</Text>
                   <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>

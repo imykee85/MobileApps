@@ -1,3 +1,4 @@
+import { folderArt } from "@/lib/folder-art";
 import { Alert } from "@/components/AppAlert";
 import Svg, { Polygon } from "react-native-svg";
 import { GlassTabs } from "@/components/GlassTabs";
@@ -178,7 +179,7 @@ function Appearance() {
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
           {FOLDER_STYLES.map((f) => (
             <Pressable key={f.id} onPress={() => setFolderStyle(f.id)} style={{ width: "30.5%", gap: 6, padding: 8, borderWidth: 1, borderColor: folder === f.id ? t.accent : t.line2, borderRadius: 16 }}>
-              <RNImage source={{ uri: site(f.id === "default" ? "/dashboard/folder.webp" : `/dashboard/folders/${f.id}-empty.webp`) }} style={{ width: "100%", aspectRatio: 1.155 }} resizeMode="contain" />
+              <RNImage source={folderArt(f.id)} style={{ width: "100%", aspectRatio: 1.155 }} resizeMode="contain" />
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{f.name}</Text>{folder === f.id ? <Check size={14} color={t.fg} /> : null}</View>
             </Pressable>
           ))}

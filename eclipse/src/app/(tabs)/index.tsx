@@ -1,3 +1,4 @@
+import { folderArt } from "@/lib/folder-art";
 import { GlassTabs } from "@/components/GlassTabs";
 import { pt, sidePad, vw , SCALE } from "@/lib/scale";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -191,7 +192,7 @@ export default function Dashboard() {
           <FolderRail large={large}>
             {list.map((p) => (
               <Pressable key={p.id} onPress={() => { select(p.id); router.navigate("/create"); }} style={{ width: large ? vw() - sidePad() * 2 : (vw() - sidePad() * 2 - RAIL_GAP) / 2, aspectRatio: 1.155 }}>
-                <Image source={{ uri: site(folder === "default" ? (p.hasWork ? "/dashboard/folder-paper.webp" : "/dashboard/folder.webp") : `/dashboard/folders/${folder}${p.hasWork || folder === "collage" ? "" : "-empty"}.webp`) }} style={{ width: "100%", height: "100%" }} contentFit="contain" />
+                <Image source={folderArt(folder, p.hasWork)} style={{ width: "100%", height: "100%" }} contentFit="contain" />
                 <View style={{ position: "absolute", left: "6%", right: "6%", top: "34%", bottom: "8%", justifyContent: "center", gap: 6 }}>
                   <View style={{ flexDirection: "row", alignItems: "center" }}>
                     <Text style={{ flex: 1, color: fInk, fontWeight: "600", fontSize: 17, textTransform: "uppercase" }} numberOfLines={1}>{p.name}</Text>
