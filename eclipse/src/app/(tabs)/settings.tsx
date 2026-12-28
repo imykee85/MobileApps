@@ -1,3 +1,4 @@
+import { Alert } from "@/components/AppAlert";
 import Svg, { Polygon } from "react-native-svg";
 import { GlassTabs } from "@/components/GlassTabs";
 import { iap } from "@/lib/purchases";
@@ -286,6 +287,7 @@ function Billing() {
 }
 
 function Team() {
+  const api = useApi();
   const { t, h2, h3, sub, meta, label, input, ghost, save } = useStyles();
   const { organization, membership, isLoaded } = useOrganization();
   const { userMemberships, setActive, createOrganization } = useOrganizationList({ userMemberships: { infinite: false } });
@@ -320,6 +322,11 @@ function Team() {
   async function act(fn: () => Promise<unknown>, done?: () => void) {
     setBusy(true); setErr(""); setNote("");
     try { await fn(); setSure(""); done?.(); loadMembers(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
+  }
+  /** Blocking: nothing is shared between you any more (an admin removes them; anyone else leaves the team), and we are told. */
+  async function block(m: Mem) {
+    void api.post("/api/public/report", { kind: "member", targetId: `${organization?.id}:${m.id}`, reason: "Bullying or harassment", note: `Blocked ${m.name}` }).catch(() => {});
+    await act(() => (isAdmin ? m.m.destroy() : membership!.destroy()), () => { if (!isAdmin) void setActive?.({ organization: null }); Alert.alert("Blocked", isAdmin ? `${m.name} was removed and can no longer see anything in this team. We received your report.` : `You left the team, so you and ${m.name} no longer see each other's work. We received your report.`); });
   }
   if (plan === "free" && isLoaded && !inATeam) {
     return (
@@ -363,6 +370,7 @@ function Team() {
                   <Pressable accessibilityLabel={`Remove ${m.name}`} disabled={busy} onPress={() => (sure === m.id ? void act(() => m.m.destroy()) : setSure(m.id))} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 6 }}><Text style={{ color: t.danger, fontSize: 15 }}>{sure === m.id ? "Tap again" : "Remove"}</Text></Pressable>
                 </>
               ) : <Text style={{ color: t.muted, fontSize: 15 }}>{m.role === "org:admin" ? "Admin" : "Member"}</Text>}
+              {!m.me ? <Pressable accessibilityLabel={`Block ${m.name}`} disabled={busy} onPress={() => (sure === `block-${m.id}` ? void block(m) : setSure(`block-${m.id}`))} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 6 }}><Text style={{ color: t.danger, fontSize: 15 }}>{sure === `block-${m.id}` ? "Tap again" : "Block"}</Text></Pressable> : null}
             </View>
           ))}
           {isAdmin && invites.length ? (

@@ -5,7 +5,7 @@ import { useEvent } from "expo";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
-import { Award, Check, Clapperboard, Copy, Download, FileCode2, Film, Grid3x3, Info, Layers, Link2Off, Pencil, RotateCcw, Scissors, Share2, Shuffle, Trash2, Volume2, Wrench } from "lucide-react-native";
+import { Award, Check, Clapperboard, Copy, Download, FileCode2, Film, Flag, Grid3x3, Info, Layers, Link2Off, Pencil, RotateCcw, Scissors, Share2, Shuffle, Trash2, Volume2, Wrench } from "lucide-react-native";
 import { useEffect, useState, type ReactNode } from "react";
 import { Linking, Pressable, Share, View } from "react-native";
 import { Text } from "@/components/AppText";
@@ -13,6 +13,7 @@ import { Alert } from "@/components/AppAlert";
 import { Chip, Muted, Sheet } from "@/components/kit";
 import { AddSoundSheet, EditVideoSheet } from "@/components/VideoToolSheets";
 import { errText, useApi } from "@/lib/api";
+import { REPORT_REASONS, REPORT_THANKS } from "@/lib/report";
 import { creditsText, fmtCredits } from "@/lib/credit-units";
 import type { Render } from "@/lib/types";
 import { useTheme } from "@/theme";
@@ -50,11 +51,12 @@ export function RenderDetails({ item, onClose, onChanged, collapsible = false }:
   const [finalBusy, setFinalBusy] = useState(false);
   const [savingLayers, setSavingLayers] = useState(false);
   const [info, setInfo] = useState(false);
+  const [reporting, setReporting] = useState(false);
   const [editing, setEditing] = useState(false);
   const [sound, setSound] = useState(false);
   const [seedCopied, setSeedCopied] = useState(false);
   async function copySeed() { if (item?.seed == null) return; await Clipboard.setStringAsync(String(item.seed)); setSeedCopied(true); setTimeout(() => setSeedCopied(false), 1800); }
-  useEffect(() => { setInfo(false); setNote(""); setLinked(false); setCert({ busy: false, code: null }); }, [item?.id]);
+  useEffect(() => { setReporting(false); setInfo(false); setNote(""); setLinked(false); setCert({ busy: false, code: null }); }, [item?.id]);
 
   async function copyPrompt() {
     if (!item) return;
@@ -69,6 +71,11 @@ export function RenderDetails({ item, onClose, onChanged, collapsible = false }:
     if (!item) return;
     setNote("");
     try { await api.del(`/api/generations/${item.id}/share`); setLinked(false); setNote("Sharing stopped. Links you made before no longer open."); } catch { setNote("Could not stop sharing. Please try again."); }
+  }
+  async function report(reason: string) {
+    if (!item) return;
+    setReporting(false);
+    try { await api.post("/api/public/report", { kind: "render", targetId: item.id, reason }); setNote(REPORT_THANKS); Alert.alert("Report sent", REPORT_THANKS); } catch (e) { setNote(errText(e, "Could not send the report.")); }
   }
   async function certify() {
     if (!item) return;
@@ -154,6 +161,7 @@ export function RenderDetails({ item, onClose, onChanged, collapsible = false }:
     add("cert", cert.busy ? "Issuing…" : cert.code ? "Certificate ✓" : "Certificate", <Award size={15} color={t.fg} />, certify, cert.busy);
     if (item.kind === "video" && item.draft && !item.draftOver && !item.finalMade) add("f1080", finalBusy ? "Starting…" : `1080p${item.finalCredits != null ? ` · ${fmtCredits(item.finalCredits)}` : ""}`, <Film size={15} color={t.fg} />, () => void makeFinal("1080p"), finalBusy);
     if (item.kind === "video" && item.draft && !item.draftOver && !item.finalMade && item.final4k) add("f4k", finalBusy ? "Starting…" : `4K${item.final4kCredits != null ? ` · ${fmtCredits(item.final4kCredits)}` : ""}`, <Film size={15} color={t.fg} />, () => void makeFinal("4k"), finalBusy);
+    add("report", "Report", <Flag size={15} color={t.fg} />, () => { setNote(""); setReporting((v) => !v); });
     add("del", "Delete", <Trash2 size={15} color={t.danger} />, del);
   }
   // equal rows: as few rows as fit four to a line, the chips shared out evenly and stretched to the full width
@@ -166,6 +174,7 @@ export function RenderDetails({ item, onClose, onChanged, collapsible = false }:
       {item ? (
         <View style={{ gap: 14 }}>
           <View style={{ gap: 8 }}>{rows.map((r, i) => <View key={i} style={{ flexDirection: "row", gap: 8 }}>{r}</View>)}</View>
+          {reporting ? <View style={{ gap: 8 }}><Text style={{ color: t.muted }}>What is wrong?</Text>{REPORT_REASONS.map((x) => <Chip key={x} label={x} onPress={() => void report(x)} />)}</View> : null}
           {item.status === "failed" ? <Muted>{item.error ?? "This one did not finish."}</Muted> :
             item.imageUrl ? (item.kind === "video" ? <Video uri={item.imageUrl} ratio={ratioOf(item)} /> : <Image source={{ uri: item.imageUrl }} style={{ width: "100%", aspectRatio: ratioOf(item), borderRadius: 14 }} contentFit="contain" />) : <Muted>Still being made...</Muted>}
           {note ? <Text style={{ color: t.muted }}>{note}</Text> : null}
