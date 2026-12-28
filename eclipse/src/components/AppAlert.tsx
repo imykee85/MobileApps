@@ -17,7 +17,8 @@ export function AlertHost() {
   const t = useTheme();
   const [req, setReq] = useState<Req | null>(null);
   useEffect(() => { const before = show; show = setReq; return () => { show = before; }; }, []); // the newest host answers, like RightsGate
-  const close = (b?: Button) => { setReq(null); b?.onPress?.(); };
+  // The button's action waits for the pop-up to be gone: an iPhone silently drops a screen (browser, share, picker) opened while another is still closing.
+  const close = (b?: Button) => { setReq(null); if (b?.onPress) setTimeout(b.onPress, 450); };
   const cancel = req?.buttons.find((b) => b.style === "cancel");
   return (
     <Modal visible={!!req} transparent animationType="fade" onRequestClose={() => close(cancel)}>
