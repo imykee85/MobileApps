@@ -7,6 +7,7 @@ import { Modal, Pressable, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { AudioRow } from "@/components/AudioRow";
 import { RenderDetails } from "@/components/RenderDetails";
+import { ReportLink } from "@/components/ReportLink";
 import { ScaleView } from "@/components/ScaleView";
 import { Page } from "@/components/Shell";
 import { Sheet, Spinner, Tile } from "@/components/kit";
@@ -128,6 +129,7 @@ export default function Assets() {
     <View key={id} style={{ width: cw }}>
       <View>
         {tile}
+        {kind === "upload" ? <View style={{ position: "absolute", top: 4, left: 4, width: 26, height: 26, borderRadius: 13, borderWidth: 1, borderColor: t.line2, backgroundColor: t.bg, alignItems: "center", justifyContent: "center" }}><ReportLink kind="upload" targetId={id} note={label} size={13} box={24} /></View> : null}
         <Pressable accessibilityLabel={`Delete ${label}`} onPress={() => removeAsset({ kind, id, label })} hitSlop={8} style={{ position: "absolute", top: 4, right: 4, width: 26, height: 26, borderRadius: 13, borderWidth: 1, borderColor: t.line2, backgroundColor: t.bg, alignItems: "center", justifyContent: "center" }}><Trash2 size={13} color={t.fg} /></Pressable>
       </View>
       <Text numberOfLines={1} ellipsizeMode="middle" style={{ color: t.muted, fontSize: 11, marginTop: 6 }}>{label}</Text>

@@ -83,7 +83,7 @@ function Profile() {
     const clean = value.trim();
     if (!clean || clean === name || !user) return;
     setBusy(true); setNote(null);
-    try { const [first, ...rest] = clean.split(/\s+/); await user.update({ firstName: first, lastName: rest.join(" ") }); setNote({ ok: true, text: "Saved." }); } catch (e) { setNote({ ok: false, text: errText(e) }); } finally { setBusy(false); }
+    try { await api.post("/api/safety/check", { text: clean }); const [first, ...rest] = clean.split(/\s+/); await user.update({ firstName: first, lastName: rest.join(" ") }); setNote({ ok: true, text: "Saved." }); } catch (e) { setNote({ ok: false, text: errText(e) }); } finally { setBusy(false); }
   }
   async function avatar(src?: Source) {
     if (!user) return;
@@ -95,6 +95,7 @@ function Profile() {
       if (a.kind !== "picture") { setNote({ ok: false, text: "Add a picture for your avatar." }); return; }
       setBusy(true);
       const out = await ImageManipulator.manipulateAsync(a.uri, [{ resize: { width: 512 } }], { compress: 0.85, format: ImageManipulator.SaveFormat.JPEG, base64: true });
+      await api.post("/api/safety/check", { picture: `data:image/jpeg;base64,${out.base64}` });
       await user.setProfileImage({ file: `data:image/jpeg;base64,${out.base64}` });
       setNote({ ok: true, text: "Avatar updated." });
     } catch (e) { setNote({ ok: false, text: errText(e) }); } finally { setBusy(false); }
@@ -312,7 +313,7 @@ function Team() {
   async function create() {
     if (!createOrganization || name.trim().length < 2) return;
     setBusy(true); setErr("");
-    try { const o = await createOrganization({ name: name.trim() }); await setActive?.({ organization: o.id }); setName(""); } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
+    try { await api.post("/api/safety/check", { text: name.trim() }); const o = await createOrganization({ name: name.trim() }); await setActive?.({ organization: o.id }); setName(""); } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
   }
   async function invite() {
     if (!organization || !email.trim()) return;

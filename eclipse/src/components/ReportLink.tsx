@@ -6,7 +6,7 @@ import { REPORT_REASONS, REPORT_THANKS } from "@/lib/report";
 import { useTheme } from "@/theme";
 
 // The Report flag beside anything the app made: pick what is wrong, send, and see that it arrived.
-export function ReportLink({ kind, targetId, note, size = 15, box = 44 }: { kind: "reply" | "audio" | "model3d" | "motion" | "previs"; targetId: string; /** The words being reported, so we can read them. */ note?: string; size?: number; box?: number }) {
+export function ReportLink({ kind, targetId, note, size = 15, box = 44 }: { kind: "reply" | "audio" | "model3d" | "motion" | "previs" | "upload"; targetId: string; /** The words being reported, so we can read them. */ note?: string; size?: number; box?: number }) {
   const t = useTheme();
   const api = useApi();
   async function send(reason: string) {
