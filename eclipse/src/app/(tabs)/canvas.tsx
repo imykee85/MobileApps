@@ -77,7 +77,7 @@ export default function CanvasLibrary() {
   const patch = (id: string, body: object) => api.patch(`/api/canvases/${id}`, body);
   if (openId) return <CanvasEditor id={String(openId)} onBack={() => router.replace("/canvas")} />;
   return (
-    <Page title="Canvas">
+    <Page onRefresh={load} title="Canvas">
       <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={{ color: t.muted, fontSize: 15, lineHeight: 22, marginTop: -4 }}>{current ? <>Everything you built in <Text style={{ color: t.fg, fontWeight: "700" }}>{current.name}</Text>. Open one to carry on exactly where you left off.</> : "Open one to carry on exactly where you left off."}</Text>

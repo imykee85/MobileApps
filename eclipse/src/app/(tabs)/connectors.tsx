@@ -106,7 +106,7 @@ export default function Connectors() {
   };
 
   return (
-    <Page title="Connectors">
+    <Page onRefresh={() => api.get<{ items: { id: string; label: string }[] }>("/api/connectors").then((d) => setLinked(Object.fromEntries((d.items ?? []).map((i) => [i.id, i.label]))))} title="Connectors">
       <ConnectHeader title="Connectors" badge={<SoonTag />} line="Link the apps where you publish, store files and chat." />
       <ConnectNav current="/connectors" />
       <View style={{ marginTop: 6 }}>

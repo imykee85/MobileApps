@@ -22,8 +22,9 @@ export default function Ingredients() {
   const [dialog, setDialog] = useState<Kind | null>(null);
   const opened = useCallback(() => setDialog(null), []);
 
+  const [round, setRound] = useState(0); // goes up when the screen is pulled down, so the lists inside are read again
   return (
-    <Page title="Ingredients">
+    <Page onRefresh={() => setRound((n) => n + 1)} title="Ingredients">
       <Text style={{ color: t.muted, fontSize: 15, lineHeight: 22, marginTop: -4 }}>The building blocks of your project. Set them once and reuse them in every generation so your content stays consistent.</Text>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
         <Pressable onPress={() => setDialog("character")} style={{ minHeight: 46, borderRadius: 999, backgroundColor: t.accent, paddingHorizontal: 24, flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -45,7 +46,7 @@ export default function Ingredients() {
           );
         })}
       </View>
-      <IngredientsPanel openWith={dialog} onOpened={opened} replaceAdd={null} empty={{ title: "No ingredients yet", copy: "Add a character, product or scene picture above and it will show up here." }} />
+      <IngredientsPanel round={round} openWith={dialog} onOpened={opened} replaceAdd={null} empty={{ title: "No ingredients yet", copy: "Add a character, product or scene picture above and it will show up here." }} />
     </Page>
   );
 }

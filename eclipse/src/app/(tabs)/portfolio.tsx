@@ -135,7 +135,7 @@ export default function Portfolio() {
   const body = { color: site.fg, fontSize: 14, lineHeight: 22, opacity: 0.9 } as const;
 
   return (
-    <Page title="Portfolio" account>
+    <Page onRefresh={() => api.get<{ portfolio: { published: boolean } | null; media: Media[] }>("/api/portfolio").then((r) => { setMedia(r.media ?? []); if (r.portfolio) setPublished(r.portfolio.published); })} title="Portfolio" account>
       <Text style={{ color: t.muted, fontSize: 16, lineHeight: 24, marginTop: -4 }}>Pick your projects. The page builds itself from your finished media and lives at a link you can send anyone.</Text>
 
       <View style={card}>

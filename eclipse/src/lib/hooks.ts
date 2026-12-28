@@ -8,11 +8,15 @@ import type { Credits, Render } from "@/lib/types";
 export const credits = (ledger: number) => Math.round(ledger / 10);
 export const shortNumber = (n: number) => (n >= 1_000_000 ? `${Math.floor(n / 100_000) / 10}M` : n >= 1000 ? `${Math.floor(n / 100) / 10}k` : String(n));
 
+const creditReaders = new Set<() => unknown>();
+/** Every balance on screen is read again (pull to refresh). */
+export const pingCredits = () => creditReaders.forEach((f) => f());
+
 export function useCredits() {
   const api = useApi();
   const [data, setData] = useState<Credits | null>(null);
   const load = useCallback(() => api.get<Credits>("/api/credits").then(setData).catch(() => {}), [api]);
-  useEffect(() => { load(); const id = setInterval(load, 60_000); const off = onAtlasDone(load); return () => { clearInterval(id); off(); }; }, [load]);
+  useEffect(() => { load(); const id = setInterval(load, 60_000); const off = onAtlasDone(load); creditReaders.add(load); return () => { creditReaders.delete(load); clearInterval(id); off(); }; }, [load]);
   return { credits: data, reload: load };
 }
 

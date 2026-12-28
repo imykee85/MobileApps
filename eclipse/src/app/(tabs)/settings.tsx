@@ -39,12 +39,13 @@ export default function Settings() {
   const { tab: p } = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<Tab>(fromParam(p));
   useEffect(() => { if (p) setTab(fromParam(p)); }, [p]);
+  const [round, setRound] = useState(0); // goes up when the screen is pulled down, so the lists inside are read again
   return (
-    <Page title="Settings" account>
+    <Page onRefresh={() => setRound((n) => n + 1)} title="Settings" account>
       <Text style={{ color: t.muted, fontSize: 16, lineHeight: 24, marginTop: 0 }}>Manage your profile, billing and team.</Text>
       <GlassTabs grow padX={12} height={40} size={15} value={tab} onChange={setTab} items={TABS.map((x) => ({ id: x, label: x }))} style={{ marginTop: 11 }} />
       <View style={{ gap: 44, marginTop: 12, paddingVertical: 24, paddingHorizontal: 20, borderWidth: 1, borderColor: t.line, borderRadius: 24, backgroundColor: t.card }}>
-        {tab === "Profile" ? <Profile /> : tab === "Appearance" ? <Appearance /> : tab === "Billing" ? <Billing /> : tab === "Team" ? <Team /> : <ApiKeys />}
+        {tab === "Profile" ? <Profile /> : tab === "Appearance" ? <Appearance /> : tab === "Billing" ? <Billing key={round} /> : tab === "Team" ? <Team key={round} /> : <ApiKeys />}
       </View>
     </Page>
   );

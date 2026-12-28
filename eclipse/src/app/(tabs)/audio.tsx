@@ -334,7 +334,7 @@ export default function AudioStudio() {
   const sub = head.title ? head.sub : voice ? factsOf(voice) : model && !model.ready ? "Not available yet" : (noVoice ? "Pick one below, then write the script." : (model ? "Describe the voice and the scene in the script, or pick a voice below." : ""));
   const orbSize = 245;
   return (
-    <Page title="Audio Studio" footer={footer}>
+    <Page onRefresh={loadTakes} title="Audio Studio" footer={footer}>
       <AtlasPanel open={atlasOpen} onClose={() => setAtlasOpen(false)} />
       <View style={{ alignItems: "center", marginTop: 0 }}>
         <AudioStage seed={nowPlaying?.playing ? (takes?.find((x) => x.id === nowPlaying.id) as { voiceId?: string } | undefined)?.voiceId ?? "eclipse" : mode === "speak" ? (voice?.voiceId ?? "eclipse") : mode} mode={nowPlaying?.playing ? "playing" : (takes ?? []).some((x) => x.status === "pending") ? "making" : "idle"} progress={nowPlaying?.progress ?? 0} size={orbSize} />

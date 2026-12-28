@@ -47,6 +47,7 @@ export default function Library() {
   const [limit, setLimit] = useState(PAGE);
   const search = q.trim().toLowerCase();
   const { items, loading, error, reload } = useRenders({ limit: search ? 500 : limit });
+  const [round, setRound] = useState(0); // goes up when the screen is pulled down, so the Ingredients tab is read again
   const [audio, setAudio] = useState<AudioItem[] | null>(null);
   const [role, setRole] = useState<string>("all");
   const [design, setDesign] = useState<string>("all");
@@ -86,7 +87,7 @@ export default function Library() {
   ].filter((r) => !search || (r.kind === "3d" ? `${r.i.name} ${r.i.prompt ?? ""}` : `${r.i.title} ${r.i.prompt ?? ""}`).toLowerCase().includes(search)).sort((a, b) => b.at.localeCompare(a.at));
 
   return (
-    <Page title="Library" pad={false} onScrollWindow={onWindow}>
+    <Page onRefresh={() => { setAudio(null); setRound((n) => n + 1); return reload(); }} title="Library" pad={false} onScrollWindow={onWindow}>
       <View style={{ paddingHorizontal: sidePad(), gap: 14 }}>
         <Text style={{ color: t.muted, fontSize: 16, lineHeight: 24 }}>Everything you save from your projects lives here, ready to reuse in the next one.</Text>
         <GlassTabs grow padX={8} height={40} value={tab} onChange={setTab} items={TABS.map((x) => ({ id: x, label: x }))} />
@@ -109,7 +110,7 @@ export default function Library() {
         </View>
       ) : tab === "Ingredients" ? (
         <View style={{ paddingHorizontal: sidePad() }}>
-          <IngredientsPanel role={role as "all" | "character" | "product" | "scene"} sidePadding={sidePad()} empty={{ title: "No ingredients yet", copy: "Characters, products and scenes you add appear here, ready to reuse in any project." }} />
+          <IngredientsPanel round={round} role={role as "all" | "character" | "product" | "scene"} sidePadding={sidePad()} empty={{ title: "No ingredients yet", copy: "Characters, products and scenes you add appear here, ready to reuse in any project." }} />
         </View>
       ) : tab === "Design" ? (
         <View style={{ paddingHorizontal: sidePad(), gap: 10 }}>

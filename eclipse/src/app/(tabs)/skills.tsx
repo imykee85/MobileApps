@@ -64,7 +64,7 @@ export default function Skills() {
   );
 
   return (
-    <Page title="Skills">
+    <Page onRefresh={() => api.get<{ items: Own[] }>("/api/user-skills").then((r) => setOwn(r.items ?? []))} title="Skills">
       <ConnectHeader title="Skills" line="Ready-made recipes your agents can run for you." />
       <ConnectNav current="/skills" />
       <View style={{ marginTop: 6 }}>

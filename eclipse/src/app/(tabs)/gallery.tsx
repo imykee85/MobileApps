@@ -54,7 +54,7 @@ export default function Gallery() {
   const q = find.trim().toLowerCase().replace(/^@/, "");
   const shown = items.filter((r) => (tab === "All" || (tab === "Videos" ? r.kind === "video" : r.kind !== "video")) && (!q || tileName(r).toLowerCase().includes(q) || (r.prompt ?? "").toLowerCase().includes(q) || namesOf(r.id).some((x) => x.name.includes(q))));
   return (
-    <Page title="Gallery" onScrollWindow={onWindow}>
+    <Page onRefresh={() => Promise.allSettled([reload(), loadTags()])} title="Gallery" onScrollWindow={onWindow}>
       <Text style={{ color: t.muted, fontSize: 16, lineHeight: 24, marginTop: -4 }}>Everything you have generated in this project, newest first.</Text>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         {current ? (

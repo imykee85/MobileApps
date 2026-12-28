@@ -147,7 +147,7 @@ export default function Assets() {
   const al = (audio ?? []).filter((a) => hit("audio", a.id, a.text ?? ""));
   const empty = pl.length + vl.length + al.length === 0;
   return (
-    <Page title="Assets" onScrollWindow={grow}>
+    <Page onRefresh={() => Promise.allSettled([load(), loadTags(), videos.reload()])} title="Assets" onScrollWindow={grow}>
       <Text style={{ color: t.muted, fontSize: 16, lineHeight: 24, marginTop: -4 }}>Pictures, videos and sounds for your projects. Upload them once and reuse them in every studio.</Text>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         <Pressable onPress={() => setAdding(true)} style={{ height: 46, borderRadius: 999, backgroundColor: t.accent, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", gap: 6 }}>

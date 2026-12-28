@@ -169,8 +169,9 @@ export default function Dashboard() {
   const ink = "#0b3a5c";
   const fInk = folder === "default" ? ink : LIGHT_INK.includes(folder) ? "#ffffff" : "#14141a";
 
+  const [round, setRound] = useState(0); // goes up when the screen is pulled down, so the lists inside are read again
   return (
-    <Page title="Dashboard">
+    <Page onRefresh={() => setRound((n) => n + 1)} title="Dashboard">
       <FirstRun onStart={() => router.push("/image")} />
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         <GlassTabs value={tab} onChange={setTab} items={[{ id: "projects", label: "Projects", icon: (c) => <FolderOpen size={15} color={c} /> }, { id: "bin", label: "Bin", icon: (c) => <Trash2 size={15} color={c} /> }]} />
@@ -206,7 +207,7 @@ export default function Dashboard() {
           </FolderRail>
         )
       ) : (
-        <BinView query={q} projects={projects} onChanged={refresh} initialSection={params.bin === "images" ? "media" : undefined} projectFilter={binProject} onClearFilter={() => setBinProject(null)} />
+        <BinView round={round} query={q} projects={projects} onChanged={refresh} initialSection={params.bin === "images" ? "media" : undefined} projectFilter={binProject} onClearFilter={() => setBinProject(null)} />
       )}
 
       {tab === "projects" && !q.trim() ? (

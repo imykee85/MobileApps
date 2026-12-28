@@ -10,7 +10,7 @@ export default function Notifications() {
   const n = useNotifications();
   useEffect(() => { n.markSeen(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <Page title="Notifications" account>
+    <Page onRefresh={n.reload} title="Notifications" account>
       <NotificationsList items={n.items} invites={n.invites} seen={n.seen} onJoin={async (i) => { await i.join(); }} onOpen={(p) => router.push(p as Href)} />
     </Page>
   );

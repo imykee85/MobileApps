@@ -37,7 +37,7 @@ export default function Certificates() {
   const copy = async (c: Item) => { await Clipboard.setStringAsync(`${API_URL}/c/${c.code}`); setCopied(c.id); setTimeout(() => setCopied(""), 1800); };
   const btn = { flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "center" as const, gap: 6, borderWidth: 1, borderColor: t.line2, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 14 };
   return (
-    <Page title="Certificates" account>
+    <Page onRefresh={load} title="Certificates" account>
       <Text style={{ color: t.muted, fontSize: 16, lineHeight: 24, marginTop: -4 }}>Timestamped records that tie each creation to you, a supporting proof of origin for your work.</Text>
       {error ? <Text style={{ color: t.danger, fontSize: 14 }}>{error}</Text> : null}
       {items === null ? <Text style={{ color: t.muted }}>Loading…</Text> : items.length === 0 ? (

@@ -69,7 +69,7 @@ export default function Tools() {
   const openBtn = (x: Tool) => <Pressable onPress={() => open(x)} style={{ paddingVertical: 9, paddingHorizontal: 20, borderRadius: 999, backgroundColor: t.accent }}><Text style={{ color: t.onAccent, fontSize: 15, fontWeight: "500" }}>Open</Text></Pressable>;
 
   return (
-    <Page title="Tools">
+    <Page onRefresh={() => api.get<{ tools: Built[] }>("/api/core/tools").then((d) => { if (Array.isArray(d?.tools)) setBuilt(d.tools); })} title="Tools">
       <ConnectHeader title="Tools" line="Small tools for one job each." />
 
       <View style={{ marginTop: 26, marginBottom: 8 }}>

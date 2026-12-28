@@ -82,7 +82,7 @@ export default function Agents() {
   const icon = { width: 52, height: 52, borderRadius: 14, borderWidth: 1, borderColor: t.line2, backgroundColor: t.input, alignItems: "center" as const, justifyContent: "center" as const, marginBottom: 8 };
   const field = { color: t.fg, fontSize: 16, paddingVertical: 11, paddingHorizontal: 14, borderWidth: 1, borderColor: t.line2, borderRadius: 14, backgroundColor: t.input };
   return (
-    <Page title="Agents">
+    <Page onRefresh={load} title="Agents">
       <Text style={{ color: t.muted, fontSize: 16, lineHeight: 24, marginTop: -4 }}>Pick the agent you want to work with. Your choice is remembered on this device.</Text>
       {mine === null ? <Spinner /> : (
         <View style={{ gap: 18, marginTop: 4 }}>

@@ -506,7 +506,7 @@ export default function VideoStudio() {
   );
 
   return (
-    <Page title="Video Studio" footer={footer}>
+    <Page onRefresh={reload} title="Video Studio" footer={footer}>
       {toolVid ? <>
         <RelightPanel open={panel === "light"} uri={still} tiers={["480p", "720p", "1080p"]} unit={relightUnit} freeLeft={0} busy={toolBusy} error={toolErr} onClose={() => setPanel("")} onRun={(r: RelightRun) => void runRelight(r)} />
         <UpscalePanel open={panel === "up"} uri="" source={{ id: toolVid.id, width: toolVid.width, height: toolVid.height, kind: "video" }} onClose={() => setPanel("")} onStarted={(id) => { if (id) setSelected(id); reload(); }} />

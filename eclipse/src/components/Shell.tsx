@@ -1,3 +1,6 @@
+import { forgetAccess } from "@/lib/use-access";
+import { pingCredits } from "@/lib/hooks";
+import { useSession } from "@/lib/session";
 import { sidePad } from "@/lib/scale";
 // The top bar, side menu and avatar menu every screen shares, laid out like the web app's phone shell.
 import { useUser } from "@clerk/expo";
@@ -6,7 +9,7 @@ import { CreditPill } from "@/components/CreditPill";
 import { Bell, ChevronLeft, FolderOpen, Images, Layers, LayoutDashboard, Library, Menu, Moon, Mic, Clapperboard, Box, Workflow, Lightbulb, MessageSquare, Sun, Wrench, Brain, Puzzle, Plug } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ScrollTickCtx } from "@/lib/viewport";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "@/components/AppText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "expo-image";
@@ -95,14 +98,23 @@ export function Header({ title, back, account }: { title: string; back?: boolean
 }
 
 // A screen: header, a scrolling body, and an optional docked footer (a prompt box) that rides above the keyboard.
-export function Page({ title, children, footer, back, scroll = true, pad = true, account, onScrollWindow }: { title: string; children: ReactNode; footer?: ReactNode; back?: boolean; scroll?: boolean; pad?: boolean; account?: boolean; onScrollWindow?: (top: number, bottom: number, contentHeight: number) => void }) {
+export function Page({ title, children, footer, back, scroll = true, pad = true, account, onScrollWindow, onRefresh }: { title: string; children: ReactNode; footer?: ReactNode; back?: boolean; scroll?: boolean; pad?: boolean; account?: boolean; onScrollWindow?: (top: number, bottom: number, contentHeight: number) => void; /** What this screen reads again when pulled down, beyond the projects, balance and plan. */ onRefresh?: () => unknown }) {
   const t = useTheme();
   const kb = useKeyboard();
   const [vh, setVh] = useState(900);
   const [tick, setTick] = useState(0);
   const lastTick = useRef(0);
+  const { refresh } = useSession();
+  const [pulling, setPulling] = useState(false);
+  // Pull down on any scrolling screen: the projects, balance and plan, plus whatever the screen itself shows. Nothing typed or picked is touched.
+  const pull = async () => {
+    setPulling(true);
+    pingCredits(); forgetAccess();
+    await Promise.allSettled([Promise.resolve(refresh()), Promise.resolve(onRefresh?.()), new Promise((r) => setTimeout(r, 600))]);
+    setPulling(false);
+  };
   const body = scroll
-    ? <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: pad ? sidePad() : 0, paddingBottom: 28, gap: 16 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" onLayout={(e) => { setVh(e.nativeEvent.layout.height); onScrollWindow?.(0, e.nativeEvent.layout.height, 0); }} scrollEventThrottle={120} onScroll={(e) => { const y = e.nativeEvent.contentOffset.y; onScrollWindow?.(y, y + vh, e.nativeEvent.contentSize.height); if (Math.abs(y - lastTick.current) > 120) { lastTick.current = y; setTick((n) => n + 1); } }} onMomentumScrollEnd={() => setTick((n) => n + 1)}>{account ? <Text style={{ color: t.fg, fontSize: 31, fontWeight: "700", letterSpacing: -1, marginTop: 31 }}>{title}</Text> : null}{children}</ScrollView>
+    ? <ScrollView refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => void pull()} tintColor={t.muted} />} style={{ flex: 1 }} contentContainerStyle={{ padding: pad ? sidePad() : 0, paddingBottom: 28, gap: 16 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" onLayout={(e) => { setVh(e.nativeEvent.layout.height); onScrollWindow?.(0, e.nativeEvent.layout.height, 0); }} scrollEventThrottle={120} onScroll={(e) => { const y = e.nativeEvent.contentOffset.y; onScrollWindow?.(y, y + vh, e.nativeEvent.contentSize.height); if (Math.abs(y - lastTick.current) > 120) { lastTick.current = y; setTick((n) => n + 1); } }} onMomentumScrollEnd={() => setTick((n) => n + 1)}>{account ? <Text style={{ color: t.fg, fontSize: 31, fontWeight: "700", letterSpacing: -1, marginTop: 31 }}>{title}</Text> : null}{children}</ScrollView>
     : <View style={{ flex: 1, padding: pad ? 16 : 0 }}>{children}</View>;
   const tickValue = scroll ? tick : null;
   return (

@@ -357,7 +357,7 @@ export default function DesignStudio() {
   );
 
   return (
-    <Page title="Design Studio" footer={tab === "motion" && openMotion ? dock : footer}>
+    <Page onRefresh={() => Promise.allSettled([load(), loadMotions(), loadKits()])} title="Design Studio" footer={tab === "motion" && openMotion ? dock : footer}>
       <AtlasPanel open={atlasOpen} onClose={() => setAtlasOpen(false)} />
       {tab === "motion" && openMotion ? <MotionEditor atlas={<>{atlas("motion")}</>} register={(h) => { editHost.current = h; }} id={openMotion} kits={kits} projectId={current?.id} uploadVideoFile={uploadVideoFile} onBack={() => setOpenMotion(null)} onRecreate={(r) => { setPrompt(r.prompt); setMs(cleanSettings(r.settings)); setMpics((r.settings.refs ?? []).map((x) => ({ type: x.type, id: x.id, label: x.label ?? "Picture", url: `${API_URL}/api/${x.type === "upload" ? "uploads" : "generations"}/${x.id}/thumb` }))); setOpenMotion(null); }} /> : <View style={{ alignItems: "center", gap: 16, marginTop: -4 }}>
         <Text style={{ color: t.muted, fontSize: 15 }}>3D models and motion graphics</Text>

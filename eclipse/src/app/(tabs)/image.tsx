@@ -488,7 +488,7 @@ export default function ImageStudio() {
   );
 
   return (
-    <Page title="Image Studio" footer={footer}>
+    <Page onRefresh={reload} title="Image Studio" footer={footer}>
       {!current ? <Muted>Create a project on the Dashboard first.</Muted> : preview}
       {toolPic ? <>
         <SkinPanel open={panel === "skin"} uri={toolPic.imageUrl!} tiers={tiersOf(editModel)} unit={unitOf(editModel)} freeLeft={freeLeft} busy={submitting} error={toolErr} onClose={() => setPanel("")} onRun={(r: SkinRun) => void runPanel(editModel, [{ tool: "skin", settings: r.settings, note: r.note }], r.tier, 1)} />

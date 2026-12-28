@@ -18,14 +18,14 @@ const PAD = 16, GAP = 12;
 // The web's UploadPanel for ingredients (used by Ingredients and the Library's Ingredients tab): the Add ingredient button and dialog, the grid of pictures with their name,
 // details and delete button, or the empty message.
 // `replaceAdd` puts something else where the Add ingredient button sits (the Ingredients page has that button at the top instead).
-export function IngredientsPanel({ role = "all", empty, openWith, onOpened, sidePadding = 0, replaceAdd }: { role?: IngKind | "all"; empty: { title: string; copy: string }; openWith?: IngKind | null; onOpened?: () => void; sidePadding?: number; replaceAdd?: React.ReactNode }) {
+export function IngredientsPanel({ round = 0, role = "all", empty, openWith, onOpened, sidePadding = 0, replaceAdd }: { /** Goes up when the screen is pulled down. */ round?: number; role?: IngKind | "all"; empty: { title: string; copy: string }; openWith?: IngKind | null; onOpened?: () => void; sidePadding?: number; replaceAdd?: React.ReactNode }) {
   const t = useTheme();
   const api = useApi();
   const [items, setItems] = useState<Up[] | null>(null);
   const [msg, setMsg] = useState("");
   const [dialog, setDialog] = useState<IngKind | null>(null);
   const load = useCallback(() => api.get<{ items: Up[] }>("/api/uploads?kind=ingredients").then((r) => setItems(r.items ?? [])).catch(() => setItems([])), [api]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); }, [load, round]);
   useEffect(() => { if (openWith) { setDialog(openWith); onOpened?.(); } }, [openWith, onOpened]);
   const cw = (vw() - sidePadding * 2 - (sidePadding ? 0 : PAD * 2) - GAP) / 2;
   const rows = (items ?? []).filter((u) => role === "all" || u.kind === role);

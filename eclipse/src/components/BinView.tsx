@@ -41,7 +41,7 @@ function Pill({ label, icon, onPress, danger, disabled, small }: { label: string
   );
 }
 
-export function BinView({ query, projects, onChanged, initialSection, projectFilter, onClearFilter }: { query: string; projects: Project[]; onChanged: () => void; initialSection?: "projects" | "media"; projectFilter?: string | null; onClearFilter?: () => void }) {
+export function BinView({ round = 0, query, projects, onChanged, initialSection, projectFilter, onClearFilter }: { /** Goes up when the screen is pulled down. */ round?: number; query: string; projects: Project[]; onChanged: () => void; initialSection?: "projects" | "media"; projectFilter?: string | null; onClearFilter?: () => void }) {
   const t = useTheme();
   const api = useApi();
   const headers = useAuthHeaders();
@@ -63,8 +63,8 @@ export function BinView({ query, projects, onChanged, initialSection, projectFil
   const loadProjects = useCallback(() => api.get<Project[]>("/api/projects").then((l) => setBin((Array.isArray(l) ? l : []).filter((p) => p.deletedAt))).catch(() => setBin([])), [api]);
   const loadRenders = useCallback(() => api.get<{ items?: Render[] }>(`/api/generations?bin=1&limit=100${projectFilter ? `&projectId=${projectFilter}` : ""}`).then((r) => setRenders(r.items ?? [])).catch(() => setRenders([])), [api, projectFilter]);
   const loadAudio = useCallback(() => api.get<{ items?: AudioItem[] }>("/api/audio?bin=1").then((r) => setAudio(r.items ?? [])).catch(() => setAudio([])), [api]);
-  useEffect(() => { void loadProjects(); }, [loadProjects]);
-  useEffect(() => { if (section === "media") { void loadRenders(); void loadAudio(); } }, [section, loadRenders, loadAudio]);
+  useEffect(() => { void loadProjects(); }, [loadProjects, round]);
+  useEffect(() => { if (section === "media") { void loadRenders(); void loadAudio(); } }, [section, loadRenders, loadAudio, round]);
 
   async function act(fn: () => Promise<unknown>, reload: () => unknown) {
     setError("");
