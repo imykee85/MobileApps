@@ -1,3 +1,4 @@
+import { art } from "@/lib/art";
 import { useRouter, type Href } from "expo-router";
 import { ArrowUpRight } from "lucide-react-native";
 import { Image } from "expo-image";
@@ -7,7 +8,6 @@ import { Text } from "@/components/AppText";
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 import { LoopClip } from "@/components/LoopClip";
 import { Page } from "@/components/Shell";
-import { API_URL } from "@/lib/config";
 import { vw } from "@/lib/scale";
 import { useTheme } from "@/theme";
 
@@ -36,9 +36,9 @@ function Stills({ W, H }: { W: number; H: number }) {
   return (
     <View style={{ position: "absolute", inset: 0 }}>
       <Back id="st" cx="50%" cy="20%" rx="120%" ry="80%" stops={[[0, "#2a1414"], [0.7, "#0b0b0b"]]} />
-      <Image source={{ uri: `${API_URL}/carousel/card-11.jpg` }} style={[base, { left: W / 2 - w, transform: [{ rotate: "-8deg" }, { translateY: h * 0.09 }] }]} contentFit="cover" />
-      <Image source={{ uri: `${API_URL}/carousel/card-4-poster.jpg` }} style={[base, { left: W / 2, transform: [{ rotate: "8deg" }, { translateY: h * 0.09 }] }]} contentFit="cover" />
-      <Image source={{ uri: `${API_URL}/carousel/card-6-poster.jpg` }} style={[base, { left: W / 2 - w / 2, zIndex: 1 }]} contentFit="cover" />
+      <Image source={art("/carousel/card-11.jpg")} style={[base, { left: W / 2 - w, transform: [{ rotate: "-8deg" }, { translateY: h * 0.09 }] }]} contentFit="cover" />
+      <Image source={art("/carousel/card-4-poster.jpg")} style={[base, { left: W / 2, transform: [{ rotate: "8deg" }, { translateY: h * 0.09 }] }]} contentFit="cover" />
+      <Image source={art("/carousel/card-6-poster.jpg")} style={[base, { left: W / 2 - w / 2, zIndex: 1 }]} contentFit="cover" />
     </View>
   );
 }

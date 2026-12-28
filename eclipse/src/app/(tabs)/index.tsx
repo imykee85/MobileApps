@@ -1,3 +1,4 @@
+import { art } from "@/lib/art";
 import { folderArt } from "@/lib/folder-art";
 import { GlassTabs } from "@/components/GlassTabs";
 import { pt, sidePad, vw , SCALE } from "@/lib/scale";
@@ -21,7 +22,6 @@ import { useSession } from "@/lib/session";
 import type { Project } from "@/lib/types";
 import { useTheme } from "@/theme";
 
-const site = (p: string) => `${API_URL}${p}`;
 
 
 // Pieces of the home feed, sized like the web's home-feed.css (section gap 44, headings 22/600, pills 42 high, rows scroll sideways).
@@ -219,7 +219,7 @@ export default function Dashboard() {
           {COLLECTIONS.map((c) => (
             <Pressable key={c.name} onPress={() => router.push({ pathname: "/collection", params: { slug: slug(c.name) } })} style={{ width: 240 * K() }}>
               <View style={{ width: 240 * K(), height: 228 * K(), flexDirection: "row", flexWrap: "wrap", gap: 3, borderRadius: 18, overflow: "hidden" }}>
-                {c.pics.map((p, i) => p ? <Image key={i} source={{ uri: site(`/dashboard/${p}.jpg`) }} style={{ width: 118.5 * K(), height: 112.5 * K() }} contentFit="cover" /> : <View key={i} style={{ width: 118.5 * K(), height: 112.5 * K(), backgroundColor: t.card, borderWidth: 1, borderColor: t.line }} />)}
+                {c.pics.map((p, i) => p ? <Image key={i} source={art(`/dashboard/${p}.jpg`)} style={{ width: 118.5 * K(), height: 112.5 * K() }} contentFit="cover" /> : <View key={i} style={{ width: 118.5 * K(), height: 112.5 * K(), backgroundColor: t.card, borderWidth: 1, borderColor: t.line }} />)}
               </View>
               <Crown size={18} color="#e8b923" fill="#f4c430" style={{ position: "absolute", top: 10, right: 10 }} />
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 12 }}><Text style={{ color: t.fg, fontSize: 16, fontWeight: "500" }}>{c.name}</Text><MoreVertical size={16} color={t.muted} /></View>
@@ -250,7 +250,7 @@ export default function Dashboard() {
             <Pressable key={n} onPress={() => router.push({ pathname: "/collection", params: { slug: n.toLowerCase() } })} style={{ width: 330 * K(), padding: 24, borderRadius: 20, backgroundColor: t.card, borderWidth: 1, borderColor: t.line }}>
               <Text style={{ color: t.fg, fontSize: 20, fontWeight: "500" }}>{n}</Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 18, marginTop: 22 }}>
-                {Array.from({ length: 9 }, (_, i) => <Image key={i} source={{ uri: site(`/dashboard/look-${n.toLowerCase()}-${i + 1}.jpg`) }} style={{ width: (330 * K() - 48 - 2 - 36) / 3, height: (330 * K() - 48 - 2 - 36) / 3, borderRadius: 16, backgroundColor: t.input, borderWidth: t.edge, borderColor: t.line }} contentFit="cover" />)}
+                {Array.from({ length: 9 }, (_, i) => <Image key={i} source={art(`/dashboard/look-${n.toLowerCase()}-${i + 1}.jpg`)} style={{ width: (330 * K() - 48 - 2 - 36) / 3, height: (330 * K() - 48 - 2 - 36) / 3, borderRadius: 16, backgroundColor: t.input, borderWidth: t.edge, borderColor: t.line }} contentFit="cover" />)}
               </View>
               <Crown size={18} color="#e8b923" fill="#f4c430" style={{ position: "absolute", top: 14, right: 14 }} />
             </Pressable>
@@ -262,9 +262,9 @@ export default function Dashboard() {
         <H2>Tools to skyrocket your creative freedom</H2>
         <Pill label="Discover all tools" onPress={() => router.push("/tools")} mt />
         <Row2 gap={16}>
-          <ToolCard title="Generate an image" onPress={() => router.push("/image")}><Image source={{ uri: site("/dashboard/tools-image.jpg") }} style={StyleSheet.absoluteFill} contentFit="cover" /></ToolCard>
+          <ToolCard title="Generate an image" onPress={() => router.push("/image")}><Image source={art("/dashboard/tools-image.jpg")} style={StyleSheet.absoluteFill} contentFit="cover" /></ToolCard>
           <ToolCard title="Generate a video" onPress={() => router.push("/video")}><LoopClip src="/dashboard/generate-card.mp4" poster="/dashboard/generate-card-poster.jpg" style={StyleSheet.absoluteFill} /></ToolCard>
-          <ToolCard title="Agentic Assistance" onPress={() => router.push("/agents")}><Image source={{ uri: site("/dashboard/agentic-image.jpg") }} style={StyleSheet.absoluteFill} contentFit="cover" /></ToolCard>
+          <ToolCard title="Agentic Assistance" onPress={() => router.push("/agents")}><Image source={art("/dashboard/agentic-image.jpg")} style={StyleSheet.absoluteFill} contentFit="cover" /></ToolCard>
         </Row2>
       </Sec>
 

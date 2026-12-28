@@ -36,7 +36,8 @@ export function RightsGateHost() {
   function answer(agreed: boolean) {
     const r = pending;
     setPending(null);
-    r?.(agreed);
+    // The picker that follows waits for this pop-up to be gone, or an iPhone silently does not open it.
+    setTimeout(() => r?.(agreed), 450);
   }
   const points = [
     "The media I upload is mine, or I have permission to use it.",

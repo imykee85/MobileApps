@@ -1,3 +1,4 @@
+import { art } from "@/lib/art";
 import { useRouter } from "expo-router";
 import { Image } from "expo-image";
 import * as SecureStore from "expo-secure-store";
@@ -128,7 +129,7 @@ export default function Tools() {
             {hot.map((x) => view === "list" ? (
               <View key={x.id} style={{ flexDirection: "row", alignItems: "center", gap: 16, padding: 10, borderWidth: 1, borderColor: t.line, borderRadius: 22, backgroundColor: t.card }}>
                 <View style={{ width: 112, height: 84, borderRadius: 14, overflow: "hidden" }}>
-                  <Image source={{ uri: `${API_URL}${x.image}` }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
+                  <Image source={art(x.image)} style={{ width: "100%", height: "100%" }} contentFit="cover" />
                   <View style={{ position: "absolute", inset: 0, backgroundColor: "rgba(0,0,0,.4)", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#fff", fontSize: 16, fontWeight: "800", textTransform: "uppercase", textAlign: "center" }}>{x.headline}</Text></View>
                 </View>
                 <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
@@ -139,7 +140,7 @@ export default function Tools() {
             ) : (
               <View key={x.id} style={{ gap: 12 }}>
                 <View style={{ width: "100%", aspectRatio: 16 / 11, borderRadius: 18, overflow: "hidden", borderWidth: 1, borderColor: t.line2, backgroundColor: t.input }}>
-                  <Image source={{ uri: `${API_URL}${x.image}` }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
+                  <Image source={art(x.image)} style={{ width: "100%", height: "100%" }} contentFit="cover" />
                   <View style={{ position: "absolute", inset: 0, backgroundColor: "rgba(0,0,0,.38)", alignItems: "center", justifyContent: "center", paddingHorizontal: 16 }}>
                     <Text style={{ color: "#fff", fontSize: 30, fontWeight: "800", letterSpacing: -1.2, textTransform: "uppercase", textAlign: "center" }}>{x.headline}</Text>
                   </View>

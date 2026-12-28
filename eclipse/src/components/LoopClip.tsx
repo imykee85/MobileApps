@@ -1,3 +1,4 @@
+import { art } from "@/lib/art";
 import { Image } from "expo-image";
 import { useEvent } from "expo";
 import { useVideoPlayer, VideoView } from "expo-video";
@@ -20,7 +21,7 @@ export function LoopClip(props: Props) {
     const id = setTimeout(() => ref.current?.measureInWindow((_x: number, y: number, _w: number, h: number) => { const H = Dimensions.get("window").height; setNear(h === 0 || (y + h > -350 && y < H + 350)); }), 30);
     return () => clearTimeout(id);
   }, [tick]);
-  if (!near || props.hold) return <View ref={ref} collapsable={false} style={[{ overflow: "hidden", backgroundColor: "transparent" }, props.style]}>{props.poster || props.localPoster ? <Image source={props.localPoster ?? { uri: /^https?:/.test(props.poster ?? "") ? props.poster! : `${API_URL}${props.poster}` }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}</View>;
+  if (!near || props.hold) return <View ref={ref} collapsable={false} style={[{ overflow: "hidden", backgroundColor: "transparent" }, props.style]}>{props.poster || props.localPoster ? <Image source={props.localPoster ?? art(props.poster!)} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}</View>;
   return <View ref={ref} collapsable={false} style={[{ overflow: "hidden", backgroundColor: "transparent" }, props.style]}><ClipPlayer {...props} style={StyleSheet.absoluteFill} /></View>;
 }
 
@@ -40,7 +41,7 @@ function ClipPlayer({ src, poster, local, localPoster, style, anchorY, tall }: P
   return (
     <View style={[{ overflow: "hidden", backgroundColor: "transparent" }, style]} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       <VideoView player={player} style={place} contentFit="cover" nativeControls={false} allowsPictureInPicture={false} onFirstFrameRender={() => setShown(true)} />
-      {(poster || localPoster) && !shown ? <Image source={localPoster ?? { uri: /^https?:/.test(poster ?? "") ? poster! : `${API_URL}${poster}` }} style={place} contentFit="cover" /> : null}
+      {(poster || localPoster) && !shown ? <Image source={localPoster ?? art(poster!)} style={place} contentFit="cover" /> : null}
     </View>
   );
 }

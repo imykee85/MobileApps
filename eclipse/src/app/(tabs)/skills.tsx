@@ -1,3 +1,4 @@
+import { art } from "@/lib/art";
 import { useRouter } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { Image } from "expo-image";
@@ -102,7 +103,7 @@ export default function Skills() {
           <View style={{ gap: view === "list" ? 12 : 22 }}>
             {shown.map((s) => view === "list" ? (
               <View key={s.id} style={{ flexDirection: "row", alignItems: "center", gap: 16, padding: 10, borderWidth: 1, borderColor: t.line, borderRadius: 22, backgroundColor: t.card }}>
-                <Image source={{ uri: `${API_URL}${s.image}` }} style={{ width: 112, height: 84, borderRadius: 14 }} contentFit="cover" />
+                <Image source={art(s.image)} style={{ width: 112, height: 84, borderRadius: 14 }} contentFit="cover" />
                 <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>{ico}<View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={{ color: t.fg, fontSize: 17, fontWeight: "500" }}>{s.name}</Text><Text numberOfLines={2} style={{ color: t.muted, fontSize: 14 }}>{s.blurb}</Text></View></View>
                   <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>{tags(s)}{runBtn(s)}</View>
@@ -111,7 +112,7 @@ export default function Skills() {
             ) : (
               <View key={s.id} style={{ gap: 12 }}>
                 <View style={{ width: "100%", aspectRatio: 16 / 10, borderRadius: 18, overflow: "hidden", borderWidth: 1, borderColor: t.line2, backgroundColor: t.input }}>
-                  <Image source={{ uri: `${API_URL}${s.image}` }} style={{ width: "100%", height: "100%" }} contentFit="cover" contentPosition={{ top: "30%", left: "50%" }} />
+                  <Image source={art(s.image)} style={{ width: "100%", height: "100%" }} contentFit="cover" contentPosition={{ top: "30%", left: "50%" }} />
                 </View>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 4 }}>
                   {ico}
