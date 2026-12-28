@@ -13,7 +13,6 @@ import { ListRow, Sheet } from "@/components/kit";
 import { ScaleView } from "@/components/ScaleView";
 import { useApi } from "@/lib/api";
 import { Alert } from "@/components/AppAlert";
-import * as WebBrowser from "expo-web-browser";
 import { credits as toCredits } from "@/lib/hooks";
 import { pt, SCALE } from "@/lib/scale";
 import CoinIcon from "@/components/CoinIcon";
@@ -38,7 +37,7 @@ function Group({ title, children }: { title?: string; children: React.ReactNode[
   );
 }
 
-export function AvatarMenu({ open, onClose, onReopen, go, onSignOut }: { open: boolean; onClose: () => void; /** Shows the panel again after a page that opened over it. */ onReopen: () => void; go: (h: Href) => void; onSignOut: () => void }) {
+export function AvatarMenu({ open, onClose, go, onSignOut }: { open: boolean; onClose: () => void; go: (h: Href) => void; onSignOut: () => void }) {
   const t = useTheme();
   const api = useApi();
   const { user } = useUser();
@@ -73,10 +72,7 @@ export function AvatarMenu({ open, onClose, onReopen, go, onSignOut }: { open: b
     if (!paid) { billing(); return; }
     if (paid.startsWith("revenuecat")) { void Linking.openURL("https://apps.apple.com/account/subscriptions"); return; }
     const host = API_URL.replace(/^https?:\/\//, "");
-    Alert.alert("Manage subscription", `You subscribed on ${host}. Change or cancel your plan there.`, [
-      { text: `Manage on ${host}`, onPress: () => void WebBrowser.openBrowserAsync(`${API_URL}/settings?tab=billing`).then(onReopen, onReopen) },
-      { text: "OK", style: "cancel" },
-    ]);
+    Alert.alert("Manage subscription", `You subscribed on ${host}.`);
   }
   const billing = () => { onClose(); go({ pathname: "/settings", params: { tab: "billing" } }); };
   const row = (label: string, icon: React.ReactNode, o: { value?: string; onPress?: () => void; soon?: boolean; chev?: boolean; ext?: boolean } = {}) => (

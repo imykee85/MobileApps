@@ -89,7 +89,7 @@ export function Header({ title, back, account }: { title: string; back?: boolean
       {/* the panels are built the first time they are opened, so a screen does not start three of them (and their network calls) just to show the header */}
       {everMenu ? <SideDrawer open={menu} onClose={() => setMenu(false)} /> : null}
       {everBell ? <NotificationsPanel open={bell} onClose={() => setBell(false)} go={(p) => go(p as Href)} data={nt} /> : null}
-      {everMe ? <AvatarMenu open={me} onClose={() => setMe(false)} onReopen={() => setMe(true)} go={goFromPanel} onSignOut={() => { setMe(false); void signOut(); }} /> : null}
+      {everMe ? <AvatarMenu open={me} onClose={() => setMe(false)} go={goFromPanel} onSignOut={() => { setMe(false); void signOut(); }} /> : null}
     </View>
   );
 }
