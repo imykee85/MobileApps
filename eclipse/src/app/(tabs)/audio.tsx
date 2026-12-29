@@ -2,23 +2,21 @@ import * as SecureStore from "expo-secure-store";
 import { GlassTabs } from "@/components/GlassTabs";
 import { useDraftText } from "@/lib/draft";
 import { pickDeviceDocs } from "@/lib/device-pick";
-import { AgentBall } from "@/components/NavIcons";
 import { useFloatingAtlas } from "@/lib/atlas/float";
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from "expo-audio";
-import { Square , ChevronDown, Mic, Plus, Repeat, Search, Tag, Users } from "lucide-react-native";
+import { Square, Mic, Plus, Repeat, Search, Tag, Users, Clock, Copy, FileAudio, Gauge, Piano, X } from "lucide-react-native";
 import { VoiceCreator, type CreatorModel } from "@/components/VoiceCreator";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { AudioRow } from "@/components/AudioRow";
 import { AudioStage } from "@/components/AudioStage";
 import { VoiceOrb, VoiceSheet, factsOf, type VoiceOpt } from "@/components/VoiceSheet";
-import { MenuPick } from "@/components/MenuPick";
+import { BoxAtlas, BoxCard, BoxChoice, BoxGo, BoxIcon, BoxMenu, BoxPlus, BoxRow, MenuAct, MenuField, MenuHead, MenuLine, MenuList, MenuStep, MenuSwitch, MenuWords, useFieldStyle } from "@/components/Box";
 import { AtlasPanel } from "@/components/AtlasPanel";
 import { useAtlasHost, type ControlPatch } from "@/lib/atlas/store";
 import { toolLines } from "@/lib/atlas/tools";
 import { Page } from "@/components/Shell";
-import { Row, Sheet } from "@/components/kit";
 import { errText, useApi } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import type { AudioItem } from "@/lib/types";
@@ -71,7 +69,7 @@ export default function AudioStudio() {
   const [instrumental, setInstrumental] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [sheet, setSheet] = useState<"" | "model" | "voice" | "new" | "tags" | "words" | "speakers">("");
+  const [sheet, setSheet] = useState<"" | "voice" | "new">("");
   const [costs, setCosts] = useState<{ clone: number | null; design: number | null }>({ clone: null, design: null });
   const [consentText, setConsentText] = useState("I own this voice or have written permission to clone it.");
   const [file, setFile] = useState<{ uri: string; name: string; size: number; type: string } | null>(null);
@@ -255,24 +253,10 @@ export default function AudioStudio() {
     },
   });
 
-  const chip = (label: string, opts: { icon?: ReactNode; chevron?: boolean; grow?: boolean; onPress?: () => void; lead?: ReactNode } = {}) => (
-    <Pressable key={label} onPress={opts.onPress} style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, height: 36, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, ...(opts.grow ? { flexGrow: 1 } : null) }}>
-      {opts.icon}
-      <Text numberOfLines={1} style={{ color: t.fg, fontSize: 14, fontWeight: "500", flexShrink: 1 }}>{label}</Text>
-      {opts.chevron ? <ChevronDown size={12} color={t.fg} /> : null}
-    </Pressable>
-  );
-  const sw = <Pressable onPress={() => { const on = !agentOn; setAgentOn(on); if (on) setAtlasOpen(true); }} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: agentOn ? t.accent : t.line2, padding: 2, alignItems: agentOn ? "flex-end" : "flex-start" }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>;
-  const atlas = [chip("Atlas", { icon: <AgentBall size={16} color={t.fg} />, onPress: () => { setAgentOn(true); setAtlasOpen(true); } }), <View key="atlas-sw">{sw}</View>];
-  const modelChip = <MenuPick key="model-menu" options={list.map((x) => ({ id: x.id, label: x.label }))} value={model?.id ?? ""} onChange={(id) => setMid((c) => ({ ...c, [mode]: id }))}>{chip(model?.label ?? "Model", { chevron: true })}</MenuPick>;
-
-  const row = (children: ReactNode) => <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>{children}</View>;
+  const atlas = <BoxAtlas on={agentOn} onSwitch={() => { const on = !agentOn; setAgentOn(on); if (on) setAtlasOpen(true); }} />;
+  const modelChip = <BoxChoice label="Model" value={model?.id ?? ""} options={list.map((x) => ({ id: x.id, label: x.label }))} onChange={(id) => setMid((c) => ({ ...c, [mode]: id }))} />;
+  const field = useFieldStyle();
   const go = mode !== "speak";
-  const goBtn = (
-    <Pressable onPress={make} disabled={busy} style={{ height: 42, borderRadius: 999, backgroundColor: go || text.trim() ? t.accent : t.line2, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, marginTop: 0 }}>
-      {busy ? <ActivityIndicator color={t.onAccent} /> : <Text style={{ color: go || text.trim() ? t.onAccent : t.muted, fontSize: 16, fontWeight: "600" }}>{GO[mode]} ↑</Text>}
-    </Pressable>
-  );
 
   const footer = (
     <View style={{ backgroundColor: t.bg, paddingBottom: 21 }}>
@@ -281,49 +265,58 @@ export default function AudioStudio() {
       </View>
       <View style={{ marginHorizontal: 9 }}>
         {error ? <Text style={{ color: t.danger, fontSize: 14, marginBottom: 6 }}>{error}</Text> : null}
-        <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.box, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10, gap: 10 }}>
+        <BoxCard>
           {mode === "scene" ? (sceneModel ? <SceneConsole model={sceneModel} text={text} setText={setText} projectId={current?.id} atlas={atlas} setError={setError} onStarted={() => { pending.current = true; loadTakes(); }} /> : null) : <>
           {mode === "transcribe" ? (
-            <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
-              <PlusMenu onSelect={(src) => void pickRecording(src)}><Pressable disabled={recording || busy} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8, height: 46, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderStyle: "dashed", borderColor: t.line2 }}><Plus size={14} color={t.fg} /><Text numberOfLines={1} style={{ color: t.fg, fontSize: 15, flexShrink: 1 }}>{file ? (file.size ? `${file.name} · ${sizeOf(file.size)}` : file.name) : "Add a recording"}</Text></Pressable></PlusMenu>
-              <Pressable onPress={toggleRecord} disabled={busy} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 46, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: recording ? t.accent : t.line2, backgroundColor: recording ? t.active : "transparent" }}>{recording ? <Square size={13} color={t.accent} /> : <Mic size={14} color={t.fg} />}<Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{recording ? "Stop" : "Record"}</Text></Pressable>
-            </View>
+            <PlusMenu onSelect={(src) => void pickRecording(src)} disabled={recording || busy}><Text numberOfLines={1} style={{ color: file ? t.fg : t.placeholder, fontSize: 15, lineHeight: 22, paddingHorizontal: 4, paddingVertical: 4 }}>{file ? (file.size ? `${file.name} · ${sizeOf(file.size)}` : file.name) : "Add a recording"}</Text></PlusMenu>
           ) : (
-            <TextInput value={text} onChangeText={setText} onSelectionChange={(e) => setSel(e.nativeEvent.selection)} selection={forceSel ?? undefined} multiline placeholder={PLACEHOLDER[mode]} placeholderTextColor={t.placeholder} style={{ color: t.fg, fontSize: 16, lineHeight: 24, minHeight: 48, paddingTop: 4 }} />
+            <TextInput value={text} onChangeText={setText} onSelectionChange={(e) => setSel(e.nativeEvent.selection)} selection={forceSel ?? undefined} multiline placeholder={PLACEHOLDER[mode]} placeholderTextColor={t.placeholder} style={field} />
           )}
-          {mode === "speak" ? row(<>
+          <BoxRow>
+            {mode === "transcribe" ? <>
+              <BoxPlus label="Choose a recording" disabled={recording || busy} onSelect={(src) => void pickRecording(src)} />
+              <BoxIcon label={recording ? "Stop recording" : "Record"} icon={recording ? Square : Mic} red={recording} disabled={busy} onPress={toggleRecord} />
+            </> : null}
             {modelChip}
-            <View pointerEvents={model?.supports.speed ? "auto" : "none"} style={{ flexDirection: "row", alignItems: "center", height: 36, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, opacity: model?.supports.speed ? 1 : 0.45 }}>
-              <Pressable hitSlop={6} onPress={() => setSpeed((s) => Math.max(0.7, Math.round((s - 0.1) * 10) / 10))} style={{ width: 30, alignItems: "center" }}><Text style={{ color: t.fg, fontSize: 16 }}>−</Text></Pressable>
-              <Text style={{ color: t.fg, fontSize: 14, fontWeight: "500", minWidth: 30, textAlign: "center" }}>{speed.toFixed(1)}x</Text>
-              <Pressable hitSlop={6} onPress={() => setSpeed((s) => Math.min(1.2, Math.round((s + 0.1) * 10) / 10))} style={{ width: 30, alignItems: "center" }}><Text style={{ color: t.fg, fontSize: 16 }}>+</Text></Pressable>
-            </View>
-            {model?.drama ? chip("[ ] Direction", { onPress: () => wrap("[", "]") }) : null}
-            {model?.drama ? chip("Word tag", { icon: <Tag size={14} color={t.fg} />, onPress: () => setSheet("words") }) : null}
-            {model?.drama?.multiSpeaker ? chip(`Speakers${extra.length ? ` · ${extra.length + 1}` : ""}`, { icon: <Users size={14} color={t.fg} />, onPress: () => setSheet("speakers") }) : null}
-            {chip("Delivery", { icon: <Tag size={14} color={model?.tags?.length ? t.fg : t.muted} />, onPress: () => { if (model?.tags?.length) setSheet("tags"); } })}
+            {mode === "speak" ? <>
+              <BoxMenu label="Delivery" icon={Tag} disabled={!model?.tags?.length && !model?.drama}>{(close) => (model?.drama ? <>
+                <MenuHead>Direction</MenuHead><MenuWords words={["[ ]"]} onPick={() => close(() => wrap("[", "]"))} />
+                <MenuHead>Word tags</MenuHead><MenuWords words={model.drama.wordTags.map((g) => `<${g}>`)} onPick={(g) => close(() => wrap(g, `</${g.slice(1)}`))} />
+                {model.drama.multiSpeaker ? <>
+                  <MenuHead>Speakers</MenuHead>
+                  {[{ id: "0", name: voice?.name ?? "Chosen voice" }, ...extra].map((sp, i) => (
+                    <View key={`${sp.id}-${i}`} style={{ flexDirection: "row", alignItems: "center" }}>
+                      <View style={{ flex: 1 }}><MenuAct icon={Users} name={sp.name} value={`Speaker ${i}`} onPress={() => close(() => wrap(`<|speaker:${i}|>`, ""))} /></View>
+                      {i > 0 ? <Pressable accessibilityLabel={`Remove speaker ${i}`} onPress={() => setExtra((e) => e.filter((_, k) => k !== i - 1))} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><X size={16} color={t.muted} /></Pressable> : null}
+                    </View>
+                  ))}
+                  {extra.length + 1 < model.drama.maxSpeakers ? <MenuList icon={Plus} name="Add a speaker" value="" options={voices.filter((v) => v.voiceId !== voice?.voiceId && !extra.some((x) => x.id === v.voiceId)).slice(0, 30).map((v) => ({ id: v.voiceId, label: v.name }))} onChange={(id) => { const v = voices.find((x) => x.voiceId === id); if (v) setExtra((x) => [...x, { id: v.voiceId, name: v.name }]); }} /> : null}
+                </> : null}
+              </> : <><MenuHead>Delivery</MenuHead><MenuWords words={model?.tags ?? []} onPick={(g) => close(() => addTag(g))} /></>)}</BoxMenu>
+              <BoxMenu label="Settings" dot={!!model?.supports.speed && speed !== 1}>{() => (
+                <MenuStep icon={Gauge} name="Speed" disabled={!model?.supports.speed} text={`${speed.toFixed(1)}x`} less={["Slower", speed > 0.7]} more={["Faster", speed < 1.2]} onLess={() => setSpeed((x) => Math.max(0.7, Math.round((x - 0.1) * 10) / 10))} onMore={() => setSpeed((x) => Math.min(1.2, Math.round((x + 0.1) * 10) / 10))} />
+              )}</BoxMenu>
+            </> : mode === "transcribe" ? (
+              <BoxMenu label="Settings" dot={diarize}>{() => <MenuSwitch icon={Users} name="Tell speakers apart" disabled={!model?.options?.diarize} on={diarize} onChange={setDiarize} />}</BoxMenu>
+            ) : mode === "effects" ? (
+              <BoxMenu label="Settings" dot={loop || variants > 1 || !!leaveOut.trim()}>{() => <>
+                <MenuList icon={Clock} name="Length" value={sfxSec == null ? "auto" : String(sfxSec)} options={[...(model?.options?.durationRequired ? [] : [{ id: "auto", label: "Auto" }]), ...sfxLengths.map((n) => ({ id: String(n), label: lengthLabel(n) }))]} onChange={(v) => setSfxSec(v === "auto" ? null : Number(v))} />
+                <MenuStep icon={Copy} name="Variants" disabled={!model?.options?.maxVariants} text={String(variants)} less={["Fewer variants", variants > 1]} more={["More variants", variants < (model?.options?.maxVariants ?? 1)]} onLess={() => setVariants(Math.max(1, variants - 1))} onMore={() => setVariants(Math.min(model?.options?.maxVariants ?? 1, variants + 1))} />
+                {model?.options?.formats && model.options.formats.length > 1 ? <MenuList icon={FileAudio} name="File format" value={format} options={model.options.formats.map((f) => ({ id: f, label: f.toUpperCase() }))} onChange={setFormat} /> : null}
+                <MenuSwitch icon={Repeat} name="Loop" disabled={!model?.options?.loop} on={loop} onChange={setLoop} />
+                {model?.options?.negativePrompt ? <><MenuLine /><MenuHead>Leave out (experimental)</MenuHead><MenuField label="Leave out (experimental)" value={leaveOut} onChange={setLeaveOut} max={1000} placeholder="Music, voices…" /></> : null}
+              </>}</BoxMenu>
+            ) : (
+              <BoxMenu label="Settings" dot={instrumental}>{() => <>
+                <MenuList icon={Clock} name="Length" value={String(musicSec)} options={musicLengths.map((n) => ({ id: String(n), label: lengthLabel(n) }))} onChange={(v) => setMusicSec(Number(v))} />
+                <MenuSwitch icon={Piano} name="Instrumental" disabled={!model?.options?.instrumental} on={instrumental} onChange={setInstrumental} />
+              </>}</BoxMenu>
+            )}
             {atlas}
-          </>) : mode === "transcribe" ? row(<>
-            {modelChip}
-            {chip("Speakers", { icon: <Users size={14} color={diarize ? t.accent : model?.options?.diarize ? t.fg : t.muted} />, onPress: () => { if (model?.options?.diarize) setDiarize((d) => !d); } })}
-            {atlas}
-          </>) : mode === "effects" ? row(<>
-            {model?.options?.negativePrompt ? <TextInput value={leaveOut} onChangeText={setLeaveOut} maxLength={1000} placeholder="Leave out (experimental): music, voices" placeholderTextColor={t.placeholder} style={{ flexBasis: "100%", minHeight: 44, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, color: t.fg, fontSize: 16 }} /> : null}
-            {modelChip}
-            <MenuPick options={[...(model?.options?.durationRequired ? [] : [{ id: "auto", label: "Auto" }]), ...sfxLengths.map((n) => ({ id: String(n), label: lengthLabel(n) }))]} value={sfxSec == null ? "auto" : String(sfxSec)} onChange={(v) => setSfxSec(v === "auto" ? null : Number(v))}>{chip(sfxSec == null ? "Auto" : lengthLabel(sfxSec), { chevron: true })}</MenuPick>
-            {model?.options?.maxVariants ? <MenuPick options={Array.from({ length: model.options.maxVariants }, (_, i) => ({ id: String(i + 1), label: `${i + 1} ${i === 0 ? "variant" : "variants"}` }))} value={String(variants)} onChange={(v) => setVariants(Number(v))}>{chip(`${variants} ${variants === 1 ? "variant" : "variants"}`, { chevron: true })}</MenuPick> : null}
-            {model?.options?.formats && model.options.formats.length > 1 ? <MenuPick options={model.options.formats.map((f) => ({ id: f, label: f.toUpperCase() }))} value={format} onChange={setFormat}>{chip(format.toUpperCase(), { chevron: true })}</MenuPick> : null}
-            {chip("Loop", { icon: <Repeat size={14} color={loop ? t.accent : model?.options?.loop ? t.fg : t.muted} />, onPress: () => { if (model?.options?.loop) setLoop((l) => !l); } })}
-            {atlas}
-          </>) : row(<>
-            {modelChip}
-            <MenuPick options={musicLengths.map((n) => ({ id: String(n), label: lengthLabel(n) }))} value={String(musicSec)} onChange={(v) => setMusicSec(Number(v))}>{chip(lengthLabel(musicSec), { chevron: true })}</MenuPick>
-            {chip("Instrumental", { icon: <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: instrumental ? t.accent : t.line2 }} />, onPress: () => { if (model?.options?.instrumental) setInstrumental((v) => !v); } })}
-            {atlas}
-          </>)}
-          {goBtn}
+          </BoxRow>
+          <BoxGo label={GO[mode]} ready={go || !!text.trim()} busy={busy} onPress={make} />
           </>}
-        </View>
+        </BoxCard>
       </View>
     </View>
   );
@@ -354,23 +347,6 @@ export default function AudioStudio() {
         </ScrollView>
       ) : null}
       {takes === null ? <ActivityIndicator color={t.accent} style={{ marginTop: 30 }} /> : !takes.length ? <Text style={{ color: t.muted, fontSize: 14, textAlign: "center", marginTop: 40 }}>Your takes appear here.</Text> : <View style={{ marginTop: 16 }}>{takes.map((a) => <View key={a.id}><AudioRow item={a} onPlay={setNowPlaying} playReq={playReq} />{hasSceneTake(a) ? <SceneTake item={a} /> : null}</View>)}</View>}
-      <Sheet open={sheet === "model"} onClose={() => setSheet("")} title="Model" tall>{list.map((m) => <Row key={m.id} label={m.label} sub={m.providerLabel} selected={m.id === model?.id} onPress={() => { setMid((x) => ({ ...x, [mode]: m.id })); setSheet(""); }} />)}</Sheet>
-      <Sheet open={sheet === "words"} onClose={() => setSheet("")} title="Word tags">{(model?.drama?.wordTags ?? []).map((g) => <Row key={g} label={`<${g}>`} onPress={() => wrap(`<${g}>`, `</${g}>`)} />)}</Sheet>
-      <Sheet open={sheet === "speakers"} onClose={() => setSheet("")} title="Speakers">
-        {[{ id: "0", name: voice?.name ?? "Chosen voice" }, ...extra].map((sp, i) => (
-          <View key={`${sp.id}-${i}`} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <View style={{ flex: 1 }}><Row label={`<|speaker:${i}|>`} sub={sp.name} onPress={() => wrap(`<|speaker:${i}|>`, "")} /></View>
-            {i > 0 ? <Pressable accessibilityLabel={`Remove speaker ${i}`} onPress={() => setExtra((e) => e.filter((_, k) => k !== i - 1))} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.danger, fontSize: 22 }}>×</Text></Pressable> : null}
-          </View>
-        ))}
-        {model?.drama && extra.length + 1 < model.drama.maxSpeakers ? (
-          <>
-            <Text style={{ color: t.muted, fontSize: 15 }}>{`Add a voice for speaker ${extra.length + 1}`}</Text>
-            {voices.filter((v) => v.voiceId !== voice?.voiceId && !extra.some((x) => x.id === v.voiceId)).slice(0, 30).map((v) => <Row key={v.voiceId} label={v.name} onPress={() => setExtra((x) => [...x, { id: v.voiceId, name: v.name }])} />)}
-          </>
-        ) : null}
-      </Sheet>
-      <Sheet open={sheet === "tags"} onClose={() => setSheet("")} title="Delivery tags">{(model?.tags ?? []).map((g) => <Row key={g} label={g} onPress={() => addTag(g)} />)}</Sheet>
       <VoiceCreator initial={newKind} open={sheet === "new"} onClose={() => setSheet("")} models={models} provider={model?.provider ?? null} cloneCost={costs.clone} designCost={costs.design} consentText={consentText} onCreated={(v, prov) => { const nv = v as Voice & { id?: string }; const m = models.find((x) => x.provider === prov && x.kind === "tts"); if (m && model?.provider !== prov) setMid((x) => ({ ...x, speak: m.id })); const own = { ...nv, voiceId: nv.voiceId ?? nv.id ?? "", own: true } as Voice; setVoices((vs) => [own, ...vs.filter((x) => x.voiceId !== own.voiceId)]); setVoice(own, prov); }} />
       <VoiceSheet open={sheet === "voice"} onClose={() => setSheet("")} voices={voices} selected={voice?.voiceId} onPick={(v) => setVoice(v)} onNew={() => setSheet("new")} />
     </Page>

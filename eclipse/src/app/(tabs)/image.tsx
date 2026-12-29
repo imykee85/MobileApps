@@ -1,14 +1,12 @@
-import { AgentBall } from "@/components/NavIcons";
 import { AttachTile } from "@/components/AttachTile";
 import { useFloatingAtlas } from "@/lib/atlas/float";
 import { pickFromSource, type Source } from "@/lib/device-pick";
-import { PlusMenu } from "@/components/PlusMenu";
 import { useSendPicture } from "@/lib/pick-upload";
 import * as SecureStore from "expo-secure-store";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { takeHandoff } from "@/lib/handoff";
 import type { ReactNode } from "react";
-import { ArrowRight, ArrowUp, Camera as CameraIcon, Eraser, Pencil, ScanFace, Sun, ZoomIn, ChevronDown, ChevronLeft, ChevronRight, Shuffle, Image as ImageIcon, Layers, Minus, Plus, Sprout, Workflow } from "lucide-react-native";
+import { ArrowRight, Camera as CameraIcon, Eraser, Pencil, ScanFace, Sun, ZoomIn, ChevronLeft, ChevronRight, Shuffle, Image as ImageIcon, Layers, Sprout, Workflow, Gauge, Grid2x2, Images, RectangleHorizontal, Spline } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
@@ -18,7 +16,7 @@ import { Page } from "@/components/Shell";
 import { RenderDetails, ratioOf } from "@/components/RenderDetails";
 import { ModelPicker } from "@/components/ModelPicker";
 import { useDraftList, useDraftText } from "@/lib/draft";
-import { MenuPick } from "@/components/MenuPick";
+import { BoxAtlas, BoxCard, BoxGo, BoxIcon, BoxMenu, BoxModel, BoxPlus, BoxRow, MenuAct, MenuField, MenuLine, MenuList, MenuStep, MenuSwitch, useFieldStyle } from "@/components/Box";
 import { AtlasPanel } from "@/components/AtlasPanel";
 import { reportEvent, useAtlasHost, type ControlPatch } from "@/lib/atlas/store";
 import { toolLines, type ToolDef } from "@/lib/atlas/tools";
@@ -27,7 +25,7 @@ import { ImageEditor } from "@/components/tools/ImageEditor";
 import { CameraPanel, LayersPanel, RelightPanel, SkinPanel, UpscalePanel, type CameraRun, type RelightRun, type SkinRun } from "@/components/tools/Panels";
 import { CAMERA, RELIGHT, toolModel, toolTier, type ToolId, type ToolOption } from "@/lib/tools/picture-tools";
 import type { Recipe } from "@/lib/tools/recipe";
-import { Chip, Muted, Sheet, Tile } from "@/components/kit";
+import { Muted, Tile } from "@/components/kit";
 import { errText, useApi } from "@/lib/api";
 import { API_URL } from "@/lib/config";
 import { useRenders } from "@/lib/hooks";
@@ -381,12 +379,7 @@ export default function ImageStudio() {
     </View>
   );
 
-  const chip = (label: string, onPress?: () => void, extra?: { disabled?: boolean; h?: number; grow?: boolean; active?: boolean }, icon?: ReactNode) => (
-    <Pressable key={label} onPress={onPress} disabled={extra?.disabled} style={{ flexDirection: "row", alignItems: "center", gap: 3, height: extra?.h ?? 36, paddingHorizontal: 6, justifyContent: "center", ...(extra?.grow ? { flexGrow: 1, flexShrink: 0 } : null), borderRadius: 18, borderWidth: 1, borderColor: extra?.active ? t.accent : t.line2, backgroundColor: t.card, opacity: extra?.disabled ? 0.55 : 1 }}>
-      {icon ? <View style={{ flexShrink: 0 }}>{icon}</View> : null}
-      <Text numberOfLines={1} style={{ color: t.fg, fontSize: 14, fontWeight: "500", flexShrink: 1 }}>{label}</Text>
-    </Pressable>
-  );
+  const field = useFieldStyle();
   const footer = (
     <View style={{ paddingHorizontal: 9, paddingTop: 8, paddingBottom: 21, backgroundColor: t.bg }}>
       {error ? <Text style={{ color: t.danger, fontSize: 14, marginBottom: 6 }}>{error}</Text> : needsPicture ? <Text style={{ color: t.muted, fontSize: 14, marginBottom: 6 }}>{model?.label} edits a picture. Add one with +.</Text> : null}
@@ -409,7 +402,7 @@ export default function ImageStudio() {
         </ScrollView>
       ) : null}
       {toolNote && toolPic ? <Text style={{ color: t.muted, fontSize: 14, marginBottom: 6 }}>{toolNote}</Text> : null}
-      <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.box, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10, gap: 10 }}>
+      <BoxCard>
         {refs.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {refs.map((r, i) => (
@@ -426,64 +419,30 @@ export default function ImageStudio() {
           </ScrollView>
         ) : null}
         <MentionMenu text={prompt} caret={caret} onText={setPrompt} />
-        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, marginBottom: 5 }}>
-          <PlusMenu onSelect={(src) => void addFromDevicePlus(src)}><View accessibilityLabel="Add a picture" style={{ width: 30, height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", marginTop: 2 }}>{plusBusy ? <ActivityIndicator size="small" color={t.fg} /> : <Plus size={16} color={t.fg} />}</View></PlusMenu>
-          <TextInput value={prompt} onChangeText={setPrompt} onSelectionChange={(e) => setCaret(e.nativeEvent.selection.end)} multiline placeholder="Describe the shot you imagine..." placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, lineHeight: 24, minHeight: 48, paddingTop: 4 }} />
-        </View>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <MenuPick options={ratios.map((r) => ({ id: r, label: r === "auto" ? "Auto" : r }))} value={ratio} onChange={setRatio}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 4, height: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
-            <Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{ratio === "auto" ? "Auto" : ratio}</Text>
-            <ChevronDown size={12} color={t.fg} />
-          </View>
-          </MenuPick>
-          <View style={{ flexDirection: "row", alignItems: "center", height: 36, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
-            <Pressable hitSlop={6} onPress={() => setQty((q) => Math.max(1, q - 1))} style={{ width: 30, alignItems: "center" }}><Minus size={14} color={t.fg} /></Pressable>
-            <Text style={{ color: t.fg, fontSize: 14, fontWeight: "500", minWidth: 14, textAlign: "center" }}>{qty}</Text>
-            <Pressable hitSlop={6} onPress={() => setQty((q) => Math.min(4, q + 1))} style={{ width: 30, alignItems: "center" }}><Plus size={14} color={t.fg} /></Pressable>
-          </View>
-          <MenuPick disabled={tierDisabled} options={tiersFor(model).filter((x) => tierOk(x.id)).map((x) => ({ id: x.id, label: x.label }))} value={tier} onChange={setTier}>
-          <View style={{ opacity: tierDisabled ? 0.55 : 1, flexDirection: "row", alignItems: "center", gap: 4, height: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
-            <Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{tiersFor(model).find((x) => x.id === tier)?.label ?? tier.toUpperCase()}</Text>
-            <ChevronDown size={12} color={t.fg} />
-          </View>
-          </MenuPick>
-          <Pressable onPress={() => setSheet("model")} style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 36, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
-            <Text style={{ color: t.fg, fontSize: 14 }} numberOfLines={1}><Text style={{ color: t.muted }}>Model: </Text>{model ? model.label : "Auto"}</Text>
-            <ChevronDown size={12} color={t.fg} />
-          </Pressable>
-        </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ flexGrow: 1, alignItems: "center", gap: 6 }}>
-          {chip(refs.length ? `Ingredients (${refs.length})` : "Ingredients", () => { setSheet("refs"); }, { grow: true }, <Layers size={14} color={t.fg} />)}
-          {soulVersion ? chip(soul ? `Soul ID: ${soul.name}` : "Soul ID", () => setSoulOpen(true), { grow: true, active: !!soul }, <ScanFace size={14} color={t.fg} />) : null}
-          {chip("Canvas", openCanvas, { grow: true }, <Workflow size={14} color={t.fg} />)}
-          {model?.tasks?.includes("svg") ? <>
-          {chip("Layered SVG", () => { setAsSvg((v) => !v); setClearBg(false); }, { grow: true })}
-          <Pressable accessibilityRole="switch" accessibilityState={{ checked: asSvg }} accessibilityLabel="Layered SVG" onPress={() => { setAsSvg((v) => !v); setClearBg(false); }} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: asSvg ? t.accent : t.line2, padding: 2, alignItems: asSvg ? "flex-end" : "flex-start" }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>
-          </> : null}
-          {model?.transparent ? <>
-          {chip("Transparent background", () => { setClearBg((v) => !v); setAsSvg(false); }, { grow: true })}
-          <Pressable accessibilityRole="switch" accessibilityState={{ checked: clearBg }} accessibilityLabel="Transparent background" onPress={() => { setClearBg((v) => !v); setAsSvg(false); }} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: clearBg ? t.accent : t.line2, padding: 2, alignItems: clearBg ? "flex-end" : "flex-start" }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>
-          </> : <>
-          {chip("Fixed seed", seedSupported ? () => setSeedOn((v) => !v) : undefined, { grow: true, disabled: !seedSupported }, <Sprout size={14} color={t.fg} />)}
-          <Pressable onPress={() => { if (seedSupported) setSeedOn((v) => !v); }} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: seedLive ? t.accent : t.line2, padding: 2, alignItems: seedLive ? "flex-end" : "flex-start", opacity: seedSupported ? 1 : 0.4 }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>
-          </>}
-          {chip("Atlas", () => { setAgentOn(true); setAtlasOpen(true); }, { grow: true }, <AgentBall size={16} color={t.fg} />)}
-          <Pressable onPress={() => { const on = !agentOn; setAgentOn(on); if (on) setAtlasOpen(true); }} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: agentOn ? t.accent : t.line2, padding: 2, alignItems: agentOn ? "flex-end" : "flex-start" }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>
-        </ScrollView>
-        {seedLive ? (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-            <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8, height: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: seedBad ? t.danger : t.line2, backgroundColor: t.card }}>
-              <Text style={{ color: t.muted, fontSize: 14 }}>Seed</Text>
-              <TextInput value={seedText} onChangeText={(v) => setSeedText(v.replace(/\D/g, "").slice(0, 10))} keyboardType="number-pad" placeholder={seedSpec?.min != null ? `${seedSpec.min.toLocaleString("en-US")} to ${(seedSpec.max ?? 0).toLocaleString("en-US")}` : "Number"} placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 14, paddingVertical: 0 }} />
-            </View>
-            {chip("Randomize", randomizeSeed, undefined, <Shuffle size={14} color={t.fg} />)}
-          </View>
-        ) : null}
-        <Pressable onPress={generate} disabled={!prompt.trim() || busy || needsPicture || seedBad} style={{ height: 42, borderRadius: 24, backgroundColor: prompt.trim() && !busy && !needsPicture ? t.accent : t.line2, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8 }}>
-          {busy ? <ActivityIndicator color={t.onAccent} /> : <><Text style={{ color: prompt.trim() && !needsPicture ? t.onAccent : t.muted, fontSize: 16, fontWeight: "600" }}>Generate</Text>{svgPrice != null ? <Text style={{ color: prompt.trim() ? t.onAccent : t.muted, fontSize: 14, fontWeight: "600" }}>◎ {fmtCredits(svgPrice * qty)}</Text> : <ArrowUp size={16} color={prompt.trim() && !needsPicture ? t.onAccent : t.muted} />}</>}
-        </Pressable>
-      </View>
+        <TextInput value={prompt} onChangeText={setPrompt} onSelectionChange={(e) => setCaret(e.nativeEvent.selection.end)} multiline placeholder="Describe the shot you imagine..." placeholderTextColor={t.placeholder} style={field} />
+        <BoxRow>
+          <BoxPlus label="Add a picture" busy={plusBusy} onSelect={(src) => void addFromDevicePlus(src)} />
+          <BoxModel label="Image model" name={model ? model.label : "Auto"} onPress={() => setSheet("model")} />
+          <BoxIcon label={refs.length ? `Ingredients (${refs.length})` : "Ingredients"} icon={Layers} count={refs.length} onPress={() => setSheet("refs")} />
+          <BoxIcon label="Open canvas" icon={Workflow} onPress={openCanvas} />
+          <BoxMenu label="Settings" dot={seedLive || (asSvg && !!model?.tasks?.includes("svg")) || (clearBg && !!model?.transparent) || !!(soulVersion && soul)}>{(close) => (
+            <>
+              <MenuList icon={RectangleHorizontal} name="Aspect ratio" value={ratio} options={ratios.map((r) => ({ id: r, label: r === "auto" ? "Auto" : r }))} onChange={setRatio} />
+              <MenuList icon={Gauge} name="Quality" value={tier} disabled={tierDisabled} options={tiersFor(model).filter((x) => tierOk(x.id) || x.id === tier).map((x) => ({ id: x.id, label: x.label }))} onChange={setTier} />
+              <MenuStep icon={Images} name="Images" text={String(qty)} less={["Fewer images", qty > 1]} more={["More images", qty < 4]} onLess={() => setQty((q) => Math.max(1, q - 1))} onMore={() => setQty((q) => Math.min(4, q + 1))} />
+              <MenuLine />
+              {soulVersion ? <MenuAct icon={ScanFace} name="Soul ID" value={soul ? soul.name : "Choose"} arrow onPress={() => close(() => setSoulOpen(true))} /> : null}
+              {model?.tasks?.includes("svg") ? <MenuSwitch icon={Spline} name="Layered SVG" on={asSvg} onChange={(v) => { setAsSvg(v); setClearBg(false); }} /> : null}
+              {model?.transparent
+                ? <MenuSwitch icon={Grid2x2} name="Transparent background" on={clearBg} onChange={(v) => { setClearBg(v); setAsSvg(false); }} />
+                : <MenuSwitch icon={Sprout} name="Fixed seed" disabled={!seedSupported} on={seedLive} onChange={setSeedOn} />}
+              {seedLive ? <MenuField number label="Seed number" value={seedText} bad={seedBad} onChange={(v) => setSeedText(v.replace(/\D/g, "").slice(0, 10))} placeholder={seedSpec?.min != null ? `${seedSpec.min.toLocaleString("en-US")} to ${(seedSpec.max ?? 0).toLocaleString("en-US")}` : "Number"} right={<BoxIcon label="Randomize" icon={Shuffle} onPress={randomizeSeed} />} /> : null}
+            </>
+          )}</BoxMenu>
+          <BoxAtlas on={agentOn} onSwitch={() => { const on = !agentOn; setAgentOn(on); if (on) setAtlasOpen(true); }} />
+        </BoxRow>
+        <BoxGo label="Generate" price={svgPrice != null ? fmtCredits(svgPrice * qty) : null} ready={!!prompt.trim() && !needsPicture} busy={busy} disabled={!prompt.trim() || needsPicture || seedBad} onPress={generate} />
+      </BoxCard>
     </View>
   );
 
@@ -501,9 +460,6 @@ export default function ImageStudio() {
       </> : null}
       <AtlasPanel open={atlasOpen} onClose={() => setAtlasOpen(false)} />
 
-      <Sheet open={sheet === "ratio"} onClose={() => setSheet("")} title="Aspect ratio">
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{ratios.map((r) => <Chip key={r} label={r === "auto" ? "Auto" : r} active={r === ratio} onPress={() => { setRatio(r); setSheet(""); }} />)}</View>
-      </Sheet>
       <ModelPicker open={sheet === "model"} onClose={() => setSheet("")} models={models} value={model?.id ?? null} tier={tier} onPick={(m) => setModel(m)} />
       <VideoRefsSheet open={sheet === "refs"} onClose={() => setSheet("")} title="Ingredients" projectId={current?.id}
         pics={refs.map((r) => ({ type: r.type === "render" ? "render" as const : "upload" as const, id: r.id, label: r.name, url: r.imageUrl }))}

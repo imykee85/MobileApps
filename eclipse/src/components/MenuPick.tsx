@@ -1,15 +1,10 @@
-import { Text } from "@/components/AppText";
 import { MenuView } from "@react-native-menu/menu";
-import { Check } from "lucide-react-native";
-import { useState, type ReactNode } from "react";
-import { Platform, Pressable, View } from "react-native";
-import { useTheme } from "@/theme";
+import { createElement, type ReactNode } from "react";
+import { Platform, View } from "react-native";
 
 // A chip that opens the phone's own pop-up list, like the website's <select> does on an iPhone: the system menu with a check next to the chosen one.
-// (The preview in a browser has no system menu, so there it falls back to a plain list under the chip.)
+// (In the browser preview it is a real <select>.)
 export function MenuPick({ options, value, onChange, children, disabled, style }: { options: { id: string; label: string }[]; value: string; onChange: (id: string) => void; children: ReactNode; disabled?: boolean; style?: object }) {
-  const t = useTheme();
-  const [open, setOpen] = useState(false);
   if (Platform.OS !== "web") {
     return (
       <MenuView style={style} shouldOpenOnLongPress={false} actions={options.map((o) => ({ id: o.id, title: o.label, state: o.id === value ? ("on" as const) : ("off" as const) }))} onPressAction={({ nativeEvent }) => onChange(nativeEvent.event)}>
@@ -17,18 +12,11 @@ export function MenuPick({ options, value, onChange, children, disabled, style }
       </MenuView>
     );
   }
+  // The browser's own list, laid invisibly over the chip.
   return (
     <View style={style}>
-      <Pressable disabled={disabled} onPress={() => setOpen((v) => !v)}>{children}</Pressable>
-      {open ? (
-        <View style={{ position: "absolute", bottom: 40, left: 0, zIndex: 20, minWidth: 140, borderRadius: 12, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, overflow: "hidden" }}>
-          {options.map((o) => (
-            <Pressable key={o.id} onPress={() => { onChange(o.id); setOpen(false); }} style={{ flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 12, paddingVertical: 10 }}>
-              <Text style={{ color: t.fg, fontSize: 15 }}>{o.label}</Text>{o.id === value ? <Check size={14} color={t.accent} /> : null}
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
+      {children}
+      {createElement("select", { "aria-label": "Choose", value, disabled, onChange: (e: { target: { value: string } }) => onChange(e.target.value), style: { position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer" } }, options.map((o) => createElement("option", { key: o.id, value: o.id }, o.label)))}
     </View>
   );
 }

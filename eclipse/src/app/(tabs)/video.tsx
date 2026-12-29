@@ -2,28 +2,29 @@ import { useDraftList, useDraftOne, useDraftText } from "@/lib/draft";
 import { AttachTile } from "@/components/AttachTile";
 import { takeHandoff, type Carried } from "@/lib/handoff";
 import { useFreshKeptLinks, withFreshLinks } from "@/lib/pick-refresh";
-import { AgentBall } from "@/components/NavIcons";
 import { useFloatingAtlas } from "@/lib/atlas/float";
 import { Alert } from "@/components/AppAlert";
-import { ArrowRight, ChevronDown, Clapperboard, Film, Image as ImageIcon, Layers, Plus, Sun, Video, Volume2, VolumeX, X, ZoomIn , Music, Settings } from "lucide-react-native";
+import { ArrowRight, ChevronDown, Clapperboard, Film, Layers, Plus, Sun, Video, Volume2, VolumeX, X, ZoomIn, Music, Settings, CircleMinus, Clock, Gauge, PanelLeft, PanelRight, RectangleHorizontal, Sprout } from "lucide-react-native";
 import * as VideoThumbnails from "expo-video-thumbnails";
 import { RelightPanel, UpscalePanel, type RelightRun } from "@/components/tools/Panels";
 import { VideoEditorView } from "@/components/VideoEditorView";
 import type { Recipe } from "@/lib/tools/recipe";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState, useCallback } from "react";
-import { ActivityIndicator, Pressable, ScrollView, View , Modal } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
 import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
 import { VideoModelPicker } from "@/components/VideoModelPicker";
 import { MenuPick } from "@/components/MenuPick";
+import { BoxAtlas, BoxCard, BoxGo, BoxIcon, BoxMenu, BoxModel, BoxPlus, BoxRow, MenuAct, MenuField, MenuLine, MenuList, MenuMore, MenuPad, MenuSwitch, useFieldStyle } from "@/components/Box";
+import { Bar } from "@/components/tools/kit";
 import { LoopClip } from "@/components/LoopClip";
 import { AtlasPanel } from "@/components/AtlasPanel";
-import { getAgentChoice, useAtlasHost, type ControlPatch } from "@/lib/atlas/store";
+import { useAtlasHost, type ControlPatch } from "@/lib/atlas/store";
 import { toolLines } from "@/lib/atlas/tools";
 import { Page } from "@/components/Shell";
 import { RenderDetails, ratioOf } from "@/components/RenderDetails";
-import { Chip, Muted, Sheet, Tile } from "@/components/kit";
+import { Muted, Sheet, Tile } from "@/components/kit";
 import { ApiError, errText, useApi } from "@/lib/api";
 import { AttachmentViewer, type Viewed } from "@/components/AttachmentViewer";
 import { useRenders } from "@/lib/hooks";
@@ -35,17 +36,13 @@ import type { Render } from "@/lib/types";
 import { setGates } from "@/lib/model-gates";
 import { DEFAULT_VIDEO_MODEL, pickerModels, capsFor, isLive, routeIdOf, videoModelById, videoPrice, workflowFor } from "@/lib/video-models";
 import { VideoRefsSheet, type ClipPick, type PicPick, type SoundPick } from "@/components/VideoRefsSheet";
-import { AgentMenu } from "@/components/AgentMenu";
-import { PlusMenu } from "@/components/PlusMenu";
 import type { Source } from "@/lib/device-pick";
-import { VideoSettingsSheet } from "@/components/VideoSettingsSheet";
 import { PLAN_NAME, useAccess } from "@/lib/use-access";
 import { videoTierFor } from "@/lib/video-tier";
 import { EcloneSheet } from "@/components/EcloneSheet";
 import { ShotMapSheet, type ShotUse } from "@/components/ShotMapSheet";
 import { fmtCredits } from "@/lib/credit-units";
 import { ClipStill } from "@/components/ClipStill";
-import { ScaleView } from "@/components/ScaleView";
 import { API_URL } from "@/lib/config";
 import { useTheme } from "@/theme";
 
@@ -115,7 +112,6 @@ export default function VideoStudio() {
   const [negative, setNegative] = useState("");
   const [creative, setCreative] = useState<number | null>(null);
   const [shots, setShots] = useState<Shot[] | null>(null);
-  const [rowW, setRowW] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   type Sheet = "" | "model" | "ratio" | "secs" | "quality" | "start" | "end" | "refs" | "settings" | "eclone";
@@ -126,11 +122,7 @@ export default function VideoStudio() {
   const [selected, setSelected] = useState<string | null>(null);
   const [atlasOpen, setAtlasOpen] = useState(false);
   const [agentOn, setAgentOn] = useState(false);
-  const [agentName, setAgentName] = useState(getAgentChoice().agent); // the chosen agent (Atlas or one of yours); the chip shows its name and opens the agent menu
-  const [agentMenu, setAgentMenu] = useState(false);
-  useFocusEffect(useCallback(() => { setAgentName(getAgentChoice().agent); const k = setTimeout(() => setAgentName(getAgentChoice().agent), 400); return () => clearTimeout(k); }, [])); // pick up a choice made on the Agents page
   useFloatingAtlas(agentOn && !atlasOpen, () => setAtlasOpen(true));
-  const [motionMenu, setMotionMenu] = useState(false);
   const [shotOpen, setShotOpen] = useState(false);
   const { shotmap: shotParam, name: shotName, prompt: carried, tool: toolParam, previs: filmParam } = useLocalSearchParams<{ shotmap?: string; name?: string; prompt?: string; tool?: string; previs?: string }>();
   useEffect(() => { if (toolParam) setSelected(toolParam); }, [toolParam]);
@@ -402,6 +394,7 @@ export default function VideoStudio() {
     </View>
   );
 
+  const field = useFieldStyle(), picks = refs.length + vrefs.length + arefs.length + (mc && start ? 1 : 0);
   const footer = (
     <View style={{ paddingHorizontal: 9, paddingTop: 8, paddingBottom: 21, backgroundColor: t.bg }}>
       {toolVid ? (
@@ -414,7 +407,7 @@ export default function VideoStudio() {
         </ScrollView>
       ) : null}
       {error ? <Text style={{ color: t.danger, fontSize: 14, marginBottom: 6 }}>{error}</Text> : null}
-      <View style={{ borderWidth: 1, borderColor: t.line2, borderRadius: 28, backgroundColor: t.box, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10, gap: 10 }}>
+      <BoxCard>
         {start || end || refs.length || vrefs.length || arefs.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingTop: 6 }} style={{ flexGrow: 0 }}>
             {[...(start ? [{ k: "start", tag: mc ? "Picture" : "Start", url: start.url, rm: () => setStart(null), open: () => setViewing({ kind: "picture", uri: start.url, name: "Start frame" }) }] : []), ...(end ? [{ k: "end", tag: "End", url: end.url, rm: () => setEnd(null), open: () => setViewing({ kind: "picture", uri: end.url, name: "End frame" }) }] : []),
@@ -468,40 +461,48 @@ export default function VideoStudio() {
           </View>
         ) : null}
         <MentionMenu text={prompt} caret={caret} onText={setPrompt} />
-        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, marginBottom: 5 }}>
-          <PlusMenu onSelect={(src) => void addFromDevicePlus(src)}><View accessibilityLabel="Add a picture" style={{ width: 30, height: 30, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center", marginTop: 2 }}>{plusBusy ? <ActivityIndicator size="small" color={t.fg} /> : <Plus size={16} color={t.fg} />}</View></PlusMenu>
-          <TextInput value={prompt} onChangeText={setPrompt} onSelectionChange={(e) => setCaret(e.nativeEvent.selection.end)} multiline placeholder="Describe the clip you imagine..." placeholderTextColor={t.placeholder} style={{ flex: 1, color: t.fg, fontSize: 16, lineHeight: 24, minHeight: 48, paddingTop: 4 }} />
-        </View>
+        <TextInput value={prompt} onChangeText={setPrompt} onSelectionChange={(e) => setCaret(e.nativeEvent.selection.end)} multiline placeholder="Describe the clip you imagine..." placeholderTextColor={t.placeholder} style={field} />
         {counts ? <Text style={{ color: t.muted, fontSize: 13 }}>{counts}</Text> : null}
-        {!mc ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          {caps.soundAlways ? <View accessible accessibilityLabel="Sound included" style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}><Volume2 size={14} color={t.fg} /></View> : caps.audio ? <Pressable onPress={() => setSound((x) => !x)} style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}>{sound ? <Volume2 size={14} color={t.fg} /> : <VolumeX size={14} color={t.muted} />}</Pressable> : null}
-          {caps.ratios.length ? <MenuPick options={caps.ratios.map((r) => ({ id: r, label: r }))} value={ratio} onChange={setRatio}>{chip(ratio, { chevron: true })}</MenuPick> : null}
-          {durations.length ? <MenuPick options={durations.map((d) => ({ id: String(d), label: `${d} s` }))} value={String(secs)} onChange={(v) => setSecs(Number(v))}>{chip(`${secs} s`, { chevron: true })}</MenuPick> : null}
-          <MenuPick disabled={!caps.qualities.length} options={caps.qualities.map((q) => ({ id: q, label: qLabel(q) }))} value={quality} onChange={setQuality}>{chip(caps.qualities.length ? quality : "Fixed", { chevron: true, faded: !caps.qualities.length })}</MenuPick>
-          <Pressable onPress={() => setSheet("model")} style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 36, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
-            <Text numberOfLines={1} style={{ color: t.fg, fontSize: 14, fontWeight: "500", flexShrink: 1 }}><Text style={{ color: t.muted, fontWeight: "400" }}>Model: </Text>{m.label}</Text>
-            <ChevronDown size={12} color={t.fg} />
-          </Pressable>
-        </View> : null}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} onLayout={(e) => setRowW(e.nativeEvent.layout.width)} contentContainerStyle={{ gap: 6 }} style={{ flexGrow: 0 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 4, minWidth: rowW || undefined }}>
-          {mc ? <MenuPick options={mcEngine === "genjutsu" ? caps.qualities.map((q) => ({ id: q, label: q })) : [{ id: "pro", label: "Pro" }, { id: "std", label: "Standard" }]} value={mcEngine === "genjutsu" ? quality : mcTier} onChange={(v) => (mcEngine === "genjutsu" ? setQuality(v) : setMcTier(v as "pro" | "std"))}>{chip(mcEngine === "genjutsu" ? quality : mcTier === "pro" ? "Pro" : "Standard", { chevron: true })}</MenuPick> : <>
-          {m.gate && !m.startFrame ? null : <>
-          {chip("Start frame", { icon: <ImageIcon size={14} color={t.fg} />, grow: true, faded: !m.startFrame || refs.length > 0 || vrefs.length > 0 || arefs.length > 0, onPress: m.startFrame && !(refs.length > 0 || vrefs.length > 0 || arefs.length > 0) ? () => setSheet("start") : undefined })}
-          {chip(end ? "End frame (1)" : "End frame", { icon: <ImageIcon size={14} color={t.fg} />, grow: true, faded: !caps.endFrame, onPress: caps.endFrame ? () => setSheet("end") : undefined })}
-          </>}
-          </>}
-          {chip(refs.length + vrefs.length + arefs.length ? `Ingredients (${refs.length + vrefs.length + arefs.length})` : "Ingredients", { icon: <Layers size={14} color={t.fg} />, grow: true, faded: !mc && ((!caps.refMax && !caps.refVideoMax) || !!start || !!end), onPress: (mc || ((caps.refMax || caps.refVideoMax) && !start && !end)) ? () => setSheet("refs") : undefined })}
-          {chip(motion ? "Motion: subject" : "Motion", { icon: <Video size={14} color={t.fg} />, grow: true, active: !!motion, onPress: () => setMotionMenu(true) })}
-          {chip(agentName, { icon: <AgentBall size={16} color={t.fg} />, grow: true, onPress: () => setAgentMenu(true) })}
-          <Pressable onPress={() => { const on = !agentOn; setAgentOn(on); if (on) setAtlasOpen(true); }} style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: agentOn ? t.accent : t.line2, padding: 2, alignItems: agentOn ? "flex-end" : "flex-start" }}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: "#fff" }} /></Pressable>
-        </View>
-          <Pressable accessibilityLabel="Settings" onPress={() => setSheet("settings")} style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: settingsInUse ? t.accent : t.line2, backgroundColor: t.card, alignItems: "center", justifyContent: "center" }}><Settings size={16} color={t.fg} />{settingsInUse ? <View style={{ position: "absolute", top: 5, right: 5, width: 7, height: 7, borderRadius: 4, backgroundColor: t.accent }} /> : null}</Pressable>
-        </ScrollView>
-        <Pressable onPress={() => generate()} disabled={busy || !canGo || (mc && mcEngine === "eclone")} style={{ height: 42, borderRadius: 21, backgroundColor: canGo ? t.accent : t.line2, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 }}>
-          {busy ? <ActivityIndicator color={t.onAccent} /> : <><Text style={{ color: canGo ? t.onAccent : t.muted, fontSize: 16, fontWeight: "600" }}>Generate</Text>{price != null ? <><View style={{ width: 1, height: 16, backgroundColor: canGo ? t.onAccent : t.muted, opacity: 0.5 }} /><Text style={{ color: canGo ? t.onAccent : t.muted, fontSize: 14, fontWeight: "600" }}>◎ {fmtCredits(price)}</Text></> : null}</>}
-        </Pressable>
-      </View>
+        <BoxRow>
+          <BoxPlus label="Add a picture" busy={plusBusy} onSelect={(src) => void addFromDevicePlus(src)} />
+          {!mc ? <BoxModel label="Video model" name={m.label} onPress={() => setSheet("model")} /> : null}
+          <BoxIcon label={picks ? `Ingredients (${picks})` : "Ingredients"} icon={Layers} count={picks} disabled={!mc && ((!caps.refMax && !caps.refVideoMax) || !!start || !!end)} onPress={() => setSheet("refs")} />
+          <BoxMenu label={motion ? "Motion: subject" : "Motion"} icon={Video} dot={!!motion}>{(close) => (
+            <>
+              <MenuAct icon={Video} name="Motion + subject" value={motion === "subject" ? "On" : undefined} text="Moves your subject picture like the person in one of your clips (Kling Motion Control or Genjutsu), or changes what is in a video you made (Eclone)." onPress={() => close(() => { setError(""); if (motion === "subject") leaveMotion(); else { setMotion("subject"); setVrefs([]); setStart(null); } })} />
+              <MenuAct icon={Clapperboard} name="ShotMap" text="Direct the shot yourself: build the set, pick the camera move, then generate from the guide video." onPress={() => close(() => { setError(""); setMotion(null); setShotOpen(true); })} />
+            </>
+          )}</BoxMenu>
+          <BoxMenu label="Settings" dot={settingsInUse}>{(close) => (
+            <>
+              {!mc && !(m.gate && !m.startFrame) ? <>
+                <MenuAct icon={PanelLeft} name="Start frame" value={start ? "Change" : "Add"} disabled={!m.startFrame || isRef} onPress={() => close(() => setSheet("start"))} />
+                <MenuAct icon={PanelRight} name="End frame" value={end ? "Change" : "Add"} disabled={!caps.endFrame} onPress={() => close(() => setSheet("end"))} />
+                <MenuLine />
+              </> : null}
+              {!mc && caps.ratios.length ? <MenuList icon={RectangleHorizontal} name="Aspect ratio" value={ratio} options={caps.ratios.map((r) => ({ id: r, label: r === "auto" ? "Auto" : r }))} onChange={setRatio} /> : null}
+              {!mc ? <MenuList icon={Clock} name="Length" value={shotList ? "shots" : String(secs)} disabled={!durations.length || !!shotList} options={shotList ? [{ id: "shots", label: `${shotSum} s` }] : durations.map((d) => ({ id: String(d), label: `${d} s` }))} onChange={(v) => setSecs(Number(v))} /> : null}
+              {mc && mcEngine !== "genjutsu"
+                ? <MenuList icon={Gauge} name="Quality" value={mcTier} options={[{ id: "pro", label: "Pro" }, { id: "std", label: "Standard" }]} onChange={(v) => setMcTier(v as "pro" | "std")} />
+                : <MenuList icon={Gauge} name="Quality" value={caps.qualities.length ? quality : ""} disabled={!caps.qualities.length} options={caps.qualities.length ? caps.qualities.map((q) => ({ id: q, label: qLabel(q) })) : [{ id: "", label: "Fixed" }]} onChange={setQuality} />}
+              {mc ? null : caps.soundAlways
+                ? <View accessible accessibilityLabel="Sound included" style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 46, paddingHorizontal: 16, opacity: 0.38 }}><Volume2 size={18} color={t.muted} /><Text style={{ flex: 1, color: t.fg, fontSize: 15 }}>Sound</Text><Volume2 size={16} color={t.fg} /></View>
+                : <MenuSwitch icon={sound && caps.audio ? Volume2 : VolumeX} name="Sound" disabled={!caps.audio} on={sound && !!caps.audio} onChange={setSound} />}
+              <MenuLine />
+              <MenuMore>
+                <MenuSwitch icon={Sprout} name="Fixed seed" disabled={!caps.seed} on={seedLocked && !!caps.seed} onChange={setSeedLocked} />
+                {caps.seed && seedLocked ? <MenuField number label="Seed number" value={seedText} bad={seedBad} onChange={(v) => setSeedText(v.replace(/[^0-9]/g, "").slice(0, 10))} placeholder="random" /> : null}
+                <MenuSwitch icon={Clapperboard} name="Multi-shot" disabled={!caps.multiShot || mc} on={!!shotList} onChange={(on) => setShots(on ? [{ prompt: "", duration: 3 }, { prompt: "", duration: 3 }] : null)} />
+                <MenuAct icon={CircleMinus} name="Leave out" disabled={caps.negativePrompt == null} />
+                {caps.negativePrompt != null ? <MenuField lines label="Leave out" value={negative} onChange={setNegative} max={caps.negativePrompt} placeholder="What the video should not show…" /> : null}
+                <MenuPad off={!caps.cfgScale}><Bar label="Prompt strength" min={0} max={20} value={Math.round((creative ?? 0.5) * 20)} text={!caps.cfgScale ? "" : creative == null ? "default" : creative.toFixed(2)} onChange={(v) => setCreative(v / 20)} /></MenuPad>
+              </MenuMore>
+            </>
+          )}</BoxMenu>
+          <BoxAtlas on={agentOn} onSwitch={() => { const on = !agentOn; setAgentOn(on); if (on) setAtlasOpen(true); }} />
+        </BoxRow>
+        <BoxGo label="Generate" price={price != null ? fmtCredits(price) : null} ready={canGo} busy={busy} disabled={!canGo || (mc && mcEngine === "eclone")} onPress={() => generate()} />
+      </BoxCard>
     </View>
   );
 
@@ -514,23 +515,7 @@ export default function VideoStudio() {
       </> : null}
       <AtlasPanel open={atlasOpen} onClose={() => setAtlasOpen(false)} />
       {!current ? <Muted>Create a project on the Dashboard first.</Muted> : preview}
-      <Sheet open={sheet === "ratio"} onClose={() => setSheet("")} title="Aspect ratio"><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{m.ratios.map((r) => <Chip key={r} label={r} active={r === ratio} onPress={() => { setRatio(r); setSheet(""); }} />)}</View></Sheet>
-      <Sheet open={sheet === "secs"} onClose={() => setSheet("")} title="Length"><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{durations.map((d) => <Chip key={d} label={`${d} s`} active={d === secs} onPress={() => { setSecs(d); setSheet(""); }} />)}</View></Sheet>
-      <Sheet open={sheet === "quality"} onClose={() => setSheet("")} title="Quality"><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{m.qualities.map((q) => <Chip key={q} label={q} active={q === quality} onPress={() => { setQuality(q); setSheet(""); }} />)}</View></Sheet>
       <VideoModelPicker open={sheet === "model"} onClose={() => setSheet("")} value={mid} onPick={(x) => setMid(x.id)} creditsOn={!!config?.creditsOn} direct={config?.direct ?? []} />
-      <Modal visible={motionMenu} transparent animationType="fade" onRequestClose={() => setMotionMenu(false)}>
-        <ScaleView>
-          <Pressable style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} onPress={() => setMotionMenu(false)} />
-          <View style={{ position: "absolute", left: 244, width: 317, bottom: 201, backgroundColor: t.card, borderWidth: 1, borderColor: t.line2, borderRadius: 16, paddingVertical: 6 }}>
-            {([[Video, "Motion + subject", "Moves your subject picture like the person in one of your clips (Kling Motion Control or Genjutsu), or changes what is in a video you made (Eclone)."], [Clapperboard, "ShotMap", "Direct the shot yourself: build the set, pick the camera move, then generate from the guide video."]] as const).map(([Ic, title, text]) => (
-              <Pressable key={title} onPress={() => { setMotionMenu(false); setError(""); if (title === "ShotMap") { setMotion(null); setShotOpen(true); return; } if (motion === "subject") leaveMotion(); else { setMotion("subject"); setVrefs([]); setStart(null); } }} style={{ paddingHorizontal: 14, paddingVertical: 9, gap: 2 }}>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Ic size={14} color={t.fg} /><Text style={{ color: t.fg, fontSize: 15, fontWeight: "600" }}>{title}</Text></View>
-                <Text style={{ color: t.muted, fontSize: 13 }}>{text}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </ScaleView>
-      </Modal>
       <VideoRefsSheet open={sheet === "start"} onClose={() => setSheet("")} title="Start frame" projectId={current?.id} pics={start ? [start] : []} onPics={(l) => { setStart(l[0] ?? null); }} picMax={1} clips={[]} onClips={() => {}} clipMax={0} sounds={[]} onSounds={() => {}} soundMax={0} />
       <VideoRefsSheet open={sheet === "end"} onClose={() => setSheet("")} title="End frame" projectId={current?.id} pics={end ? [end] : []} onPics={(l) => { setEnd(l[0] ?? null); }} picMax={1} clips={[]} onClips={() => {}} clipMax={0} sounds={[]} onSounds={() => {}} soundMax={0} />
       <VideoRefsSheet open={sheet === "refs"} onClose={() => setSheet("")} title="Ingredients" projectId={current?.id}
@@ -544,8 +529,6 @@ export default function VideoStudio() {
         if (u.aspect) setRatio(u.aspect);
         setPrompt(u.prompt); setSecs(Math.min(30, Math.max(4, Math.round(u.seconds))));
       }} />
-      <AgentMenu open={agentMenu} onClose={() => setAgentMenu(false)} onPick={setAgentName} />
-      <VideoSettingsSheet open={sheet === "settings"} onClose={() => setSheet("")} label={m.label} seed={caps.seed} seedLocked={seedLocked} onSeedLocked={setSeedLocked} seedText={seedText} onSeedText={setSeedText} seedBad={seedBad} negMax={caps.negativePrompt} negative={negative} onNegative={setNegative} cfg={caps.cfgScale} creative={creative} onCreative={setCreative} multiShot={!!caps.multiShot} shotsOn={!!shotList} onShots={(on) => setShots(on ? [{ prompt: "", duration: 3 }, { prompt: "", duration: 3 }] : null)} />
       <RenderDetails collapsible item={open} onClose={() => setOpen(null)} onChanged={reload} />
     <AttachmentViewer item={viewing} onClose={() => setViewing(null)} />
     </Page>

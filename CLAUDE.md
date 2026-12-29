@@ -97,3 +97,9 @@ Expo SDK 58 / React Native app for Eclipse (the webapp is `imykee85/CosmosLabs-E
 - Anyone who has the app can read what is in it. The picture tools and Eclone carried Eclipse's own wording; it is gone. A tool sends the person's choices as `recipe` (`src/lib/tools/recipe.ts`, a copy of the website's); the server words them and gives back a plain label. Re-run sends `againOf: <id>`.
 - `src/lib/tools/*-prompt.ts`, `picture-tools.ts`, `nano3.ts` and `video-edit/presets.ts` are copies of the website's screen halves. Never copy anything from the website's `src/lib/instructions/`.
 - `tests/no-secrets.test.ts` fails if that wording comes back, also through a rebuilt page. Canvas, ShotMap and the editor were rebuilt from the website on this date. Not in build 46: it still works, and what it sends is put away by the server. Needs an iOS build ("Push build").
+
+## The prompt boxes (2026-12-29, owner: same box as the website; not in build 46)
+- Image, Video, Audio and Design Studio share `src/components/Box.tsx` (the website's `BoxRow.tsx`): one row (+, the model, a few round icons, the settings icon, Atlas), Generate on its own row, everything else in the menu behind the settings icon. A new option goes into that menu, never onto the row. Lists open the phone's own list (`MenuPick`); what a model cannot do is greyed. Every size is the one of Core's box (`PromptDock.tsx`: 40 px buttons, 15 text), never bigger.
+- In a `BoxMenu`, open another window only through `close(() => ...)`: the phone cannot open one window while another closes.
+- Canvas nodes have the website's tidy layout too: `canvas-page.ts` rebuilt from the website at `91bb6ad4`. Tapping Atlas on a node opens the app's own panel.
+- Checked in the browser preview, light and dark. Not seen on a real iPhone. Needs an iOS build ("Push build").

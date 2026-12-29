@@ -5,11 +5,12 @@ import { useEffect, useState } from "react";
 import { Sheet, Row } from "@/components/kit";
 import { useRouter } from "expo-router";
 import { useApi } from "@/lib/api";
+import { useTheme } from "@/theme";
 import { getAgentChoice, setAgentChoice } from "@/lib/atlas/store";
 
 export function AgentMenu({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick?: (name: string) => void }) {
   const api = useApi();
-  const router = useRouter();
+  const router = useRouter(); const t = useTheme();
   const [mine, setMine] = useState<{ id: string; name: string }[]>([]);
   const [selected, setSelected] = useState(getAgentChoice().agent);
   useEffect(() => {
@@ -22,7 +23,7 @@ export function AgentMenu({ open, onClose, onPick }: { open: boolean; onClose: (
     <Sheet open={open} onClose={onClose} title="Choose your agent">
       <Row label="Atlas" sub="Your creative partner" selected={selected === "Atlas"} onPress={() => pick("Atlas")} />
       {mine.map((a) => <Row key={a.id} label={a.name} selected={selected === a.name} onPress={() => pick(a.name)} />)}
-      <Row label="Create your own agent" left={<Plus size={16} color="#fff" />} onPress={() => { onClose(); router.navigate({ pathname: "/agents", params: { new: "1" } }); }} />
+      <Row label="Create your own agent" left={<Plus size={16} color={t.fg} />} onPress={() => { onClose(); router.navigate({ pathname: "/agents", params: { new: "1" } }); }} />
     </Sheet>
   );
 }

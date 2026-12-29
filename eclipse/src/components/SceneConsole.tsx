@@ -1,11 +1,10 @@
 // The Scenes tab of Audio Studio (the website's SceneConsole): one script becomes voices, effects and music; the same model makes sound for a video, dubs one, or splits a
 // recording into tracks. Only the tools that are switched on are listed. The length is not known before it is made, so the price is an estimate and never more than the button shows.
-import { Check, ChevronDown, Film, Image as ImageIcon, Mic, Music, X } from "lucide-react-native";
+import { Check, Film, Image as ImageIcon, Mic, Music, X, Globe, Plus } from "lucide-react-native";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { Text, TextInput } from "@/components/AppText";
-import { GlassTabs } from "@/components/GlassTabs";
-import { MenuPick } from "@/components/MenuPick";
+import { BoxChoice, BoxGo, BoxIcon, BoxMenu, BoxRow, MenuAct, MenuHead, MenuList, MenuSwitch, useFieldStyle } from "@/components/Box";
 import { VideoRefsSheet, type ClipPick, type PicPick, type SoundPick } from "@/components/VideoRefsSheet";
 import { errText, useApi } from "@/lib/api";
 import { fmtCredits } from "@/lib/credit-units";
@@ -63,28 +62,28 @@ export function SceneConsole({ model, text, setText, projectId, atlas, setError,
     setBusy(true); setError("");
     try { await api.post("/api/audio/generate", { ...body, projectId }); if (words) setText(""); onStarted(); } catch (e) { setError(errText(e)); } finally { setBusy(false); }
   }
-  const box = { flexDirection: "row" as const, alignItems: "center" as const, gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card };
-  const word = { color: t.fg, fontSize: 14, fontWeight: "500" as const, flexShrink: 1 };
-  const chip = (icon: ReactNode, label: string, chosen: string | undefined, open: Picking, clear: () => void) => (
-    <View key={open} style={{ ...box, maxWidth: 260 }}>
-      <Pressable onPress={() => setPicking(open)} style={{ flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1 }}>{icon}<Text numberOfLines={1} style={word}>{chosen ?? label}</Text></Pressable>
-      {chosen ? <Pressable accessibilityLabel={`Remove ${label.toLowerCase()}`} hitSlop={10} onPress={clear}><X size={13} color={t.fg} /></Pressable> : null}
-    </View>
-  );
-  const on = !missing && !over;
+  const adds: { open: Picking; name: string; icon: typeof Mic }[] = [
+    ...(task === "vsfx" || task === "dub" ? [{ open: "video" as const, name: "Choose a video", icon: Film }] : []),
+    ...(task === "split" ? [{ open: "sound" as const, name: "Choose a sound", icon: Music }] : []),
+    ...(withVoices && !picture[0] ? [{ open: "voices" as const, name: "Voices", icon: Mic }] : []),
+    ...(task === "scene" && can("picture") && !voices.length ? [{ open: "picture" as const, name: "Picture", icon: ImageIcon }] : []),
+  ];
+  const picked = [
+    (task === "vsfx" || task === "dub") && video[0] ? { name: "video", icon: Film, label: video[0].label, clear: () => setVideo([]) } : null,
+    task === "split" && sound[0] ? { name: "sound", icon: Music, label: sound[0].label, clear: () => setSound([]) } : null,
+    withVoices && voices.length ? { name: "voices", icon: Mic, label: `Voices ${voices.length} of 6`, clear: () => { setVoices([]); setConsent(false); } } : null,
+    task === "scene" && picture[0] ? { name: "picture", icon: ImageIcon, label: picture[0].label, clear: () => setPicture([]) } : null,
+  ].filter((x) => x !== null);
+  const field = useFieldStyle(), on = !missing && !over;
   return (
     <>
-      {tasks.length > 1 ? <GlassTabs value={task} onChange={(v) => { setTask(v); setError(""); }} height={34} padX={12} items={tasks.map((x) => ({ id: x.id, label: x.label }))} style={{ alignSelf: "center" }} /> : null}
-      {words ? <TextInput value={text} onChangeText={(v) => { setText(v); setError(""); }} multiline placeholder={task === "scene" ? "Quiet harbour at night, soft waves. An old sailor says: \"She's late again.\" A distant ship horn. About 15 seconds." : "Optional: footsteps on gravel, light wind, a door closing"} placeholderTextColor={t.placeholder} style={{ color: t.fg, fontSize: 16, lineHeight: 24, minHeight: 48, paddingTop: 4 }} /> : null}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-        {task === "vsfx" || task === "dub" ? chip(<Film size={14} color={t.fg} />, "Choose a video", video[0]?.label, "video", () => setVideo([])) : null}
-        {task === "split" ? chip(<Music size={14} color={t.fg} />, "Choose a sound", sound[0]?.label, "sound", () => setSound([])) : null}
-        {withVoices && !picture[0] ? chip(<Mic size={14} color={t.fg} />, "Voices", voices.length ? `Voices ${voices.length} of 6` : undefined, "voices", () => { setVoices([]); setConsent(false); }) : null}
-        {task === "scene" && can("picture") && !voices.length ? chip(<ImageIcon size={14} color={t.fg} />, "Picture", picture[0]?.label, "picture", () => setPicture([])) : null}
-        {task === "dub" ? <MenuPick options={DUB_LANGUAGES} value={lang} onChange={setLang}><View style={box}><Text style={word}>{DUB_LANGUAGES.find((l) => l.id === lang)?.label}</Text><ChevronDown size={12} color={t.fg} /></View></MenuPick> : null}
-        {task === "split" ? TRACKS.map((k) => { const has = tracks.includes(k); return <Pressable key={k} accessibilityRole="checkbox" accessibilityState={{ checked: has }} onPress={() => setTracks((l) => (has ? l.filter((x) => x !== k) : [...l, k]))} style={box}>{has ? <Check size={13} color={t.fg} /> : null}<Text style={{ ...word, color: has ? t.fg : t.muted }}>{k}</Text></Pressable>; }) : null}
-        {atlas}
-      </View>
+      {words ? <TextInput value={text} onChangeText={(v) => { setText(v); setError(""); }} multiline placeholder={task === "scene" ? "Quiet harbour at night, soft waves. An old sailor says: \"She's late again.\" A distant ship horn. About 15 seconds." : "Optional: footsteps on gravel, light wind, a door closing"} placeholderTextColor={t.placeholder} style={field} /> : <Pressable accessibilityRole="button" onPress={() => setPicking(task === "split" ? "sound" : "video")}><Text numberOfLines={1} style={{ color: t.placeholder, fontSize: 15, lineHeight: 22, paddingHorizontal: 4, paddingVertical: 4 }}>{task === "split" ? "Choose a sound" : "Choose a video"}</Text></Pressable>}
+      {picked.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{picked.map((x) => (
+        <View key={x.name} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 32, maxWidth: "100%", paddingLeft: 12, paddingRight: 4, borderRadius: 16, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card }}>
+          <x.icon size={14} color={t.fg} /><Text numberOfLines={1} style={{ color: t.fg, fontSize: 14, fontWeight: "500", flexShrink: 1 }}>{x.label}</Text>
+          <Pressable accessibilityLabel={`Remove ${x.name}`} hitSlop={8} onPress={x.clear} style={{ width: 24, height: 28, alignItems: "center", justifyContent: "center" }}><X size={13} color={t.muted} /></Pressable>
+        </View>
+      ))}</View> : null}
       {task === "dub" ? <Text style={{ color: t.muted, fontSize: 13 }}>The speech in the video must be English or Chinese.</Text> : null}
       {withVoices && voices.length ? (
         <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: consent }} onPress={() => { setConsent((v) => !v); setError(""); }} style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
@@ -92,9 +91,17 @@ export function SceneConsole({ model, text, setText, projectId, atlas, setError,
           <Text style={{ flex: 1, color: t.fg, fontSize: 14 }}>{`${CONSENT} Call them @Audio 1${voices.length > 1 ? ", @Audio 2" : ""} in the script.`}</Text>
         </Pressable>
       ) : null}
-      <Pressable onPress={() => void go()} disabled={busy} style={{ height: 42, borderRadius: 999, backgroundColor: on ? t.accent : t.line2, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 }}>
-        {busy ? <ActivityIndicator color={t.onAccent} /> : <><Text style={{ color: on ? t.onAccent : t.muted, fontSize: 16, fontWeight: "600" }}>{GO[task]}</Text>{price != null ? <><View style={{ width: 1, height: 16, backgroundColor: t.onAccent, opacity: 0.5 }} /><Text style={{ color: t.onAccent, fontSize: 14, fontWeight: "600" }}>◎ {fmtCredits(price)}</Text></> : null}</>}
-      </Pressable>
+      <BoxRow>
+        {adds.length > 1
+          ? <BoxMenu label="Add" icon={Plus}>{(close) => adds.map((x) => <MenuAct key={x.open} icon={x.icon} name={x.name} onPress={() => close(() => setPicking(x.open))} />)}</BoxMenu>
+          : <BoxIcon label={adds[0]?.name ?? "Add"} icon={Plus} disabled={!adds.length} onPress={() => { if (adds[0]) setPicking(adds[0].open); }} />}
+        <BoxChoice label="What to make" value={task} options={tasks.map((x) => ({ id: x.id, label: x.label }))} onChange={(v) => { setTask(v as SceneTask); setError(""); }} />
+        <BoxMenu label="Settings" disabled={task !== "dub" && task !== "split"}>{() => (task === "dub"
+          ? <MenuList icon={Globe} name="Dub into" value={lang} options={DUB_LANGUAGES} onChange={setLang} />
+          : <><MenuHead>Tracks</MenuHead>{TRACKS.map((k) => <MenuSwitch key={k} icon={Music} name={k} on={tracks.includes(k)} onChange={(v) => setTracks((l) => (v ? [...l, k] : l.filter((x) => x !== k)))} />)}</>)}</BoxMenu>
+        {atlas}
+      </BoxRow>
+      <BoxGo label={GO[task]} price={price != null ? fmtCredits(price) : null} ready={on} busy={busy} onPress={() => void go()} />
       <VideoRefsSheet open={!!picking} onClose={() => setPicking("")} projectId={projectId}
         title={picking === "voices" ? "Voices" : picking === "sound" ? "Choose a sound" : picking === "video" ? "Choose a video" : "Choose a picture"}
         note={picking === "voices" ? "Choose up to 6 of your sounds, each 2 to 30 seconds of one person speaking." : picking === "sound" ? "Choose the sound to split, up to 6 minutes." : picking === "video" ? "Choose one of your finished videos, 4 seconds to 6 minutes." : "Choose the picture the scene should sound like."}
