@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Watermark remover</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f3,#161918);--card:light-dark(#fff,#1f2422);--ink:light-dark(#1b211e,#e8ece9);--line:light-dark(#d5dad7,#353c39);--go:light-dark(#0b6b4f,#5fd3ab);--on:light-dark(#fff,#0c1a15);--bad:light-dark(#a82a1e,#ff9384)}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;font:16px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+form{width:100%;max-width:340px}h1{font-size:1.5rem;margin:0 0 16px}
+input,button{font:inherit;width:100%;min-height:46px;border-radius:8px;padding:8px 14px;border:1px solid var(--line);background:var(--card);color:inherit}
+label{display:block;margin-bottom:4px}button{margin-top:12px;background:var(--go);color:var(--on);border-color:var(--go);font-weight:600;cursor:pointer}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}#bad{color:var(--bad);margin:10px 0 0}
+</style>
+<form method="post" action="/login">
+<h1>Watermark remover</h1>
+<label for="password">Password</label>
+<input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+<button>Sign in</button>
+<p id="bad" role="alert" hidden>That password is not right.</p>
+</form>
+<script>if(location.search=='?wrong')document.getElementById('bad').hidden=false</script>
+</html>
