@@ -8,7 +8,7 @@ import { Image } from "expo-image";
 import * as ImageManipulator from "expo-image-manipulator";
 import { useVideoPlayer, VideoView } from "expo-video";
 import * as VideoThumbnails from "expo-video-thumbnails";
-import { ArrowUp, ChevronDown, ChevronLeft, Clock, Cpu, Download, FileText, Film, Layers, Mic, Play, Plus, SquarePen, Trash2, Video } from "lucide-react-native";
+import { ArrowUp, ChevronDown, ChevronLeft, Clock, Cpu, Download, FileText, Film, Layers, Mic, Play, Plus, Rotate3d, SquarePen, Trash2, Video } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -98,12 +98,11 @@ function SceneClip({ film, scene, take, ratio, locked, inspect, onSave, onSend }
         )}
       </View>
       {state === "failed" ? <Text style={{ color: t.danger, fontSize: 14 }}>That video could not be loaded. Tap to try again.</Text> : null}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <Text numberOfLines={1} style={{ flex: 1, color: t.fg, fontSize: 16, fontWeight: "600" }}>{scene.title}</Text>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginLeft: -9 }}>
         {inspect}
-        <ReportLink kind="previs" targetId={`${film}:${scene.id}`} note={scene.title} size={18} />
-        <Pressable accessibilityLabel="Save this scene as a video" disabled={locked} onPress={onSave} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", opacity: locked ? 0.4 : 1 }}><Download size={19} color={t.fg} /></Pressable>
-        <Pressable accessibilityLabel="Use in Video Studio" disabled={locked} onPress={onSend} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", opacity: locked ? 0.4 : 1 }}><Video size={20} color={t.fg} /></Pressable>
+        <Pressable accessibilityLabel="Save this scene as a video" disabled={locked} onPress={onSave} style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center", opacity: locked ? 0.4 : 1 }}><Download size={22} color={t.fg} /></Pressable>
+        <Pressable accessibilityLabel="Use in Video Studio" disabled={locked} onPress={onSend} style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center", opacity: locked ? 0.4 : 1 }}><Video size={22} color={t.fg} /></Pressable>
+        <View style={{ marginLeft: "auto" }}><ReportLink kind="previs" targetId={`${film}:${scene.id}`} note={scene.title} size={18} /></View>
       </View>
     </View>
   );
@@ -120,10 +119,9 @@ function SceneDraft({ film, scene, id, ratio, locked, inspect, label, onOpen, on
           return <Pressable key={k} accessibilityRole="imagebutton" accessibilityLabel={name} onPress={() => onOpen(uri, name)} style={{ flex: 1, aspectRatio: ratio, borderRadius: 10, overflow: "hidden", backgroundColor: "#0b0b0c" }}>{headers ? <Image source={{ uri, headers }} cachePolicy="disk" contentFit="cover" style={{ width: "100%", height: "100%" }} /> : null}</Pressable>;
         })}
       </View>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <Text numberOfLines={1} style={{ flex: 1, color: t.fg, fontSize: 16, fontWeight: "600" }}>{scene.title}</Text>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginLeft: inspect ? -9 : 0 }}>
         {inspect}
-        <Pressable accessibilityRole="button" disabled={locked} onPress={onFilm} style={{ height: 38, borderRadius: 19, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, paddingHorizontal: 14, justifyContent: "center", opacity: locked ? 0.4 : 1 }}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{label}</Text></Pressable>
+        <Pressable accessibilityRole="button" disabled={locked} onPress={onFilm} style={{ marginLeft: "auto", height: 38, borderRadius: 19, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, paddingHorizontal: 14, justifyContent: "center", opacity: locked ? 0.4 : 1 }}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{label}</Text></Pressable>
       </View>
     </View>
   );
@@ -307,7 +305,7 @@ function Chat({ projectId, openFilm, onUse, onBack, onBilling, who }: { onBillin
   // a page that never answers is given up, so the button works again
   useEffect(() => { if (!sheet) return; const id = setTimeout(() => { setSheet(null); setError("The storyboard could not be saved. Please try again."); }, 45_000); return () => clearTimeout(id); }, [sheet]);
 
-  const inspect = (s: PrevisScene) => <Pressable accessibilityRole="button" accessibilityLabel={`Inspect ${s.title}`} disabled={locked} onPress={() => { if (mic.listening) mic.stop(); setInside(s.id); }} style={{ alignSelf: "flex-start", height: 38, borderRadius: 19, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, paddingHorizontal: 14, justifyContent: "center", opacity: locked ? 0.4 : 1 }}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>Inspect</Text></Pressable>;
+  const inspect = (s: PrevisScene) => <Pressable accessibilityRole="button" accessibilityLabel={`Inspect ${s.title}`} disabled={locked} onPress={() => { if (mic.listening) mic.stop(); setInside(s.id); }} style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center", opacity: locked ? 0.4 : 1 }}><Rotate3d size={22} color={t.fg} /></Pressable>;
   const opened = film?.scenes.find((s) => s.id === inside && s.inspect);
   const chip = { height: 38, borderRadius: 19, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, paddingHorizontal: 10, flexDirection: "row" as const, alignItems: "center" as const, gap: 4 };
   const pill = (label: string, onPress: () => void, icon?: ReactNode) => <Pressable key={label} onPress={onPress} style={{ height: 38, borderRadius: 19, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 7 }}>{icon}<Text style={{ color: t.fg, fontSize: 14, fontWeight: "500" }}>{label}</Text></Pressable>;
@@ -350,7 +348,7 @@ function Chat({ projectId, openFilm, onUse, onBack, onBilling, who }: { onBillin
                       <Text numberOfLines={isOpen ? undefined : 2} style={{ color: t.muted, fontSize: 14, lineHeight: 20 }}>{`${x.seconds} s · ${x.camera}`}</Text>
                       {isOpen && x.action ? <Text style={{ color: t.fg, fontSize: 16, lineHeight: 23 }}>{x.action}</Text> : null}
                     </Pressable>
-                    {x.inspect ? inspect(x) : null}
+                    {x.inspect ? <View style={{ marginLeft: -9 }}>{inspect(x)}</View> : null}
                     </View>
                     );
                   })}
