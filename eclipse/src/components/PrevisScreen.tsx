@@ -336,18 +336,35 @@ function Chat({ projectId, openFilm, onUse, onBack, onBilling, who }: { onBillin
               <View key={i} style={{ gap: 10, paddingTop: 10, paddingBottom: 4, borderWidth: 1, borderColor: t.line, borderRadius: 14, overflow: "hidden", backgroundColor: t.card }}>
                 <ScrollView ref={board} horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" decelerationRate="fast" snapToInterval={plan ? undefined : card + 10} style={{ alignSelf: "stretch", flexGrow: 0 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 10, alignItems: "flex-start" }}>
                   {film.scenes.map((x, n) => {
-                    const pic = shown(x), isOpen = !pic && plan === x.id, mine = pic ? undefined : film.refs[Math.min(n, film.refs.length - 1)]; // one that is not built opens its plan
+                    const pic = shown(x), isOpen = plan === x.id, mine = pic ? undefined : film.refs[Math.min(n, film.refs.length - 1)];
+                    const turn = () => { stay.current = true; setTimeout(() => { stay.current = false; }, 400); setPlan(isOpen ? "" : x.id); if (!isOpen) setTimeout(() => board.current?.scrollTo({ x: n * (card + 10), animated: true }), 60); };
                     return (
-                    <Pressable key={x.id} accessibilityLabel={`Scene ${n + 1}: ${x.title}`} accessibilityState={pic ? undefined : { expanded: isOpen }} onPress={() => { if (!pic) { stay.current = true; setPlan(isOpen ? "" : x.id); if (!isOpen) setTimeout(() => board.current?.scrollTo({ x: n * (card + 10), animated: true }), 60); return; } const y = clipAt.current[x.id]; if (y !== undefined) scroll.current?.scrollTo({ y: Math.max(0, y - 12), animated: true }); }} style={{ width: isOpen ? inner : card, gap: 5 }}>
+                    <View key={x.id} style={{ width: isOpen ? inner : card, gap: 7 }}>
+                      <Pressable accessibilityRole="button" accessibilityLabel={pic ? `Go to ${x.title}` : x.title} onPress={() => { if (!pic) { turn(); return; } const y = clipAt.current[x.id]; if (y !== undefined) scroll.current?.scrollTo({ y: Math.max(0, y - 12), animated: true }); }} style={{ width: isOpen ? Math.min(300, inner) : "100%" }}>
                       <View style={{ width: "100%", aspectRatio: ratio, borderRadius: 8, overflow: "hidden", backgroundColor: t.input, borderWidth: t.edge, borderColor: t.line, alignItems: "center", justifyContent: "center" }}>
                         {pic && headers ? <Image source={{ uri: `${API_URL}${sceneFile(film.id, x.id, pic, 1)}`, headers }} cachePolicy="disk" contentFit="cover" style={{ width: "100%", height: "100%" }} />
                           : mine && headers ? <><Image source={picSource(mine)} cachePolicy="disk" contentFit="cover" style={{ width: "100%", height: "100%" }} /><View style={{ position: "absolute", left: 6, bottom: 6, paddingVertical: 2, paddingHorizontal: 7, borderRadius: 6, backgroundColor: "rgba(0,0,0,0.65)" }}><Text style={{ color: "#fff", fontSize: 13 }}>Your picture</Text></View></>
                           : pic || mine ? null : <Text style={{ color: t.muted, fontSize: 14, textAlign: "center", padding: 8 }}>The picture comes when it is built</Text>}
                       </View>
-                      <Text numberOfLines={2} style={{ color: t.fg, fontSize: 16, fontWeight: "600" }}>{`${n + 1}. ${x.title}`}</Text>
-                      <Text numberOfLines={isOpen ? undefined : 2} style={{ color: t.muted, fontSize: 14, lineHeight: 20 }}>{`${x.seconds} s · ${x.camera}`}</Text>
-                      {isOpen && x.action ? <Text style={{ color: t.fg, fontSize: 16, lineHeight: 23 }}>{x.action}</Text> : null}
-                    </Pressable>
+                      </Pressable>
+                      <Pressable accessibilityRole="button" accessibilityState={{ expanded: isOpen }} onPress={turn} style={{ gap: 5 }}>
+                        <Text numberOfLines={2} style={{ color: t.fg, fontSize: 16, fontWeight: "600" }}>{`${n + 1}. ${x.title}`}</Text>
+                        {isOpen ? null : <><Text numberOfLines={2} style={{ color: t.muted, fontSize: 14, lineHeight: 20 }}>{`${x.seconds} s · ${x.camera}`}</Text><Text style={{ color: t.fg, fontSize: 14, fontWeight: "600" }}>Read the story</Text></>}
+                      </Pressable>
+                      {isOpen ? (
+                        <>
+                          {/* a long story scrolls in its own box, so Close always stays in sight; its last line fades while there is more */}
+                          <View>
+                            <ScrollView testID="previs-story" nestedScrollEnabled keyboardShouldPersistTaps="handled" style={{ maxHeight: vh() * 0.34, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingBottom: 26 }}>
+                              {x.action ? <Text style={{ color: t.fg, fontSize: 16, lineHeight: 25 }}>{x.action}</Text> : null}
+                              <Text style={{ color: t.muted, fontSize: 16, lineHeight: 25 }}>{`${x.seconds} s · ${x.camera}`}</Text>
+                            </ScrollView>
+                            <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 26 }}><Svg width="100%" height="26"><Defs><LinearGradient id="previs-story-fade" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={t.card} stopOpacity="0" /><Stop offset="1" stopColor={t.card} stopOpacity="1" /></LinearGradient></Defs><Rect width="100%" height="26" fill="url(#previs-story-fade)" /></Svg></View>
+                          </View>
+                          <Pressable accessibilityRole="button" onPress={turn} hitSlop={8} style={{ alignSelf: "flex-start" }}><Text style={{ color: t.fg, fontSize: 14, fontWeight: "600" }}>Close</Text></Pressable>
+                        </>
+                      ) : null}
+                    </View>
                     );
                   })}
                 </ScrollView>
