@@ -19,7 +19,7 @@ function Dialog({ icon, title, text, onClose, children }: { icon: ReactNode; tit
   return (
     <View style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: "rgba(0,0,0,.66)", alignItems: "center", justifyContent: "center", padding: 16 }}>
       <View style={{ width: "100%", maxWidth: 440, padding: 32, borderRadius: 28, borderWidth: 1, borderColor: t.line2, backgroundColor: t.card, alignItems: "center" }}>
-        <Pressable accessibilityLabel="Close" onPress={onClose} hitSlop={8} style={{ position: "absolute", top: 18, right: 18, width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" }}><X size={16} color={t.muted} /></Pressable>
+        <Pressable accessibilityLabel="Close" onPress={onClose} hitSlop={8} style={{ position: "absolute", top: 18, right: 18, width: 30, height: 30, borderRadius: 999, alignItems: "center", justifyContent: "center" }}><X size={16} color={t.muted} /></Pressable>
         <View style={{ width: 56, height: 56, marginBottom: 14, borderRadius: 28, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}>{icon}</View>
         <Text style={{ color: t.fg, fontSize: 26, fontWeight: "700", letterSpacing: -0.5, textAlign: "center" }}>{title}</Text>
         <Text style={{ color: t.muted, fontSize: 14, lineHeight: 21, textAlign: "center", marginTop: 8, marginBottom: 26 }}>{text}</Text>

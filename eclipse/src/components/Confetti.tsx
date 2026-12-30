@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useState } from "react";
 import { Animated, Easing, useWindowDimensions } from "react-native";
 import { SCALE } from "@/lib/scale";
 
@@ -8,15 +8,17 @@ const SWAY = Array.from({ length: 13 }, (_, i) => i / 12);
 
 type P = { x: number; y0: number; drift: number; speed: number; s: number; c: string; round: boolean; sway: number; phase: number; born: number; spin: number };
 
+function makePieces(W: number, H: number): P[] {
+  const total = Math.round(Math.min(220, Math.max(120, W / 3)));
+  return Array.from({ length: total }, () => ({ x: Math.random() * W, y0: 20 + Math.random() * H * 0.4, drift: (Math.random() - 0.5) * 2.2 * 60, speed: 1.8 + Math.random() * 2.6, s: 6 + Math.random() * 7, c: COLORS[Math.floor(Math.random() * COLORS.length)], round: Math.random() < 0.25, sway: 0.6 + Math.random() * 1.4, phase: Math.random() * 6.28, born: Math.random() * 1100, spin: (Math.random() - 0.5) * 18 }));
+}
+
 export function Confetti({ onDone, fadeOut }: { onDone?: () => void; fadeOut?: boolean }) {
   const win = useWindowDimensions();
   const W = win.width / SCALE, H = win.height / SCALE; // drawn inside ScaleView
-  const pieces = useMemo<P[]>(() => {
-    const total = Math.round(Math.min(220, Math.max(120, W / 3)));
-    return Array.from({ length: total }, () => ({ x: Math.random() * W, y0: 20 + Math.random() * H * 0.4, drift: (Math.random() - 0.5) * 2.2 * 60, speed: 1.8 + Math.random() * 2.6, s: 6 + Math.random() * 7, c: COLORS[Math.floor(Math.random() * COLORS.length)], round: Math.random() < 0.25, sway: 0.6 + Math.random() * 1.4, phase: Math.random() * 6.28, born: Math.random() * 1100, spin: (Math.random() - 0.5) * 18 }));
-  }, [W, H]);
-  const vals = useRef(pieces.map(() => new Animated.Value(0))).current;
-  const fade = useRef(new Animated.Value(1)).current;
+  const [pieces] = useState(() => makePieces(W, H));
+  const [vals] = useState(() => pieces.map(() => new Animated.Value(0)));
+  const [fade] = useState(() => new Animated.Value(1));
   useEffect(() => {
     const anims = pieces.map((p, i) => Animated.timing(vals[i], { toValue: 1, duration: ((H + p.y0 + 24) / (p.speed * 75)) * 1000, delay: p.born, easing: Easing.linear, useNativeDriver: true }));
     const all = Animated.parallel(anims);

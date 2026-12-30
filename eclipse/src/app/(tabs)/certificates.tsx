@@ -37,7 +37,7 @@ export default function Certificates() {
   const copy = async (c: Item) => { await Clipboard.setStringAsync(`${API_URL}/c/${c.code}`); setCopied(c.id); setTimeout(() => setCopied(""), 1800); };
   const btn = { flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "center" as const, gap: 6, borderWidth: 1, borderColor: t.line2, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 14 };
   return (
-    <Page title="Certificates" account>
+    <Page onRefresh={load} title="Certificates" account>
       <Text style={{ color: t.muted, fontSize: 16, lineHeight: 24, marginTop: -4 }}>Timestamped records that tie each creation to you, a supporting proof of origin for your work.</Text>
       {error ? <Text style={{ color: t.danger, fontSize: 14 }}>{error}</Text> : null}
       {items === null ? <Text style={{ color: t.muted }}>Loading…</Text> : items.length === 0 ? (
@@ -49,7 +49,7 @@ export default function Certificates() {
       ) : items.map((c) => (
         <View key={c.id} style={{ gap: 14, padding: 14, borderWidth: 1, borderColor: t.line, borderRadius: 14, backgroundColor: t.card }}>
           <View style={{ flexDirection: "row", gap: 14, alignItems: "center" }}>
-            <View style={{ width: 56, height: 56, borderRadius: 10, overflow: "hidden", backgroundColor: t.input, alignItems: "center", justifyContent: "center" }}>
+            <View style={{ width: 56, height: 56, borderRadius: 10, overflow: "hidden", backgroundColor: t.input, borderWidth: t.edge, borderColor: t.line, alignItems: "center", justifyContent: "center" }}>
               {c.kind === "image" ? <Image source={{ uri: `${API_URL}/api/generations/${c.sourceId}/thumb` }} style={{ width: "100%", height: "100%" }} /> : c.kind === "video" ? <Film size={26} color={t.muted} /> : <Mic size={26} color={t.muted} />}
             </View>
             <View style={{ flex: 1, gap: 2 }}>

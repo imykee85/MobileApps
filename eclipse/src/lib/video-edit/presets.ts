@@ -1,7 +1,42 @@
-// Eclone presets, copied from the website (src/lib/video-edit/prompts.ts, the preset part): the tested edits shown in the Eclone panel. The prompt itself is built on the server.
-import data from "./presets.json";
-
+// The Eclone edits as the panel lists them, copied from the website (src/lib/video-edit/preset-list.ts). How each one is worded is on the server.
 export const FEATURE_NAME = "Eclone";
-type Preset = { name: string; group: string; mode: "O" | "M" | "R"; fill?: Record<string, string> };
-export const PRESETS = (data as unknown as { presets: Preset[] }).presets;
-export const findPreset = (name: string): Preset | undefined => PRESETS.find((p) => p.name === name);
+export type PresetInfo = { name: string; group: string; fill?: Record<string, string> };
+export const PRESETS: PresetInfo[] = [
+  {"name": "product-swap", "group": "Products and props", "fill": {"object": "what is held now, e.g. white paper coffee cup", "product": "the new product, e.g. slim cream drinks can with a blue circle"}},
+  {"name": "label-redesign", "group": "Products and props", "fill": {"container": "e.g. glass bottle, ribbed can"}},
+  {"name": "colourway", "group": "Products and props", "fill": {"object": "e.g. sneakers, car, jacket", "colour": "e.g. matte forest green"}},
+  {"name": "de-logo", "group": "Products and props", "fill": {"object": "e.g. t-shirt, cap, cup"}},
+  {"name": "prop-swap", "group": "Products and props", "fill": {"prop": "e.g. umbrella", "new_prop": "e.g. paper parasol"}},
+  {"name": "device-swap", "group": "Products and props", "fill": {"device": "e.g. phone", "new_device": "e.g. foldable phone", "screen": "plain light or a dark screen"}},
+  {"name": "food-drink-swap", "group": "Products and props", "fill": {"food": "e.g. bowl of noodles", "new_food": "e.g. bowl of ramen with a soft egg"}},
+  {"name": "vehicle-swap", "group": "Products and props", "fill": {"vehicle": "e.g. grey hatchback", "new_vehicle": "e.g. red vintage roadster"}},
+  {"name": "shoe-swap", "group": "Products and props", "fill": {"shoes": "e.g. tan suede desert boots"}},
+  {"name": "accessory-swap", "group": "Products and props", "fill": {"accessory": "e.g. round tortoiseshell glasses"}},
+  {"name": "outfit", "group": "Wardrobe and look", "fill": {"outfit": "e.g. a long camel wool overcoat, open, over a white t-shirt"}},
+  {"name": "costume", "group": "Wardrobe and look", "fill": {"costume": "e.g. medieval plate armour"}},
+  {"name": "season-outfit", "group": "Wardrobe and look", "fill": {"season": "e.g. winter", "clothes": "e.g. a puffer coat and a knitted scarf"}},
+  {"name": "hair-makeup", "group": "Wardrobe and look", "fill": {"hair": "e.g. a platinum bob", "makeup": "e.g. bold red lips"}},
+  {"name": "recast", "group": "Cast and character", "fill": {"new_person": "who they become: age, face, hair, skin, build"}},
+  {"name": "creature", "group": "Cast and character", "fill": {"creature": "e.g. a hulking moss troll"}},
+  {"name": "animal-swap", "group": "Cast and character", "fill": {"animal": "e.g. golden retriever", "new_animal": "e.g. snow leopard"}},
+  {"name": "mascot-3d", "group": "Cast and character", "fill": {}},
+  {"name": "game-character", "group": "Cast and character", "fill": {}},
+  {"name": "my-character", "group": "Cast and character", "fill": {}},
+  {"name": "new-location", "group": "World and time", "fill": {"location": "e.g. a snowy alpine village path at blue hour"}},
+  {"name": "time-of-day", "group": "World and time", "fill": {"time": "golden hour, blue hour, or night with practical lights"}},
+  {"name": "weather", "group": "World and time", "fill": {"weather": "heavy rain, snow or fog"}},
+  {"name": "era", "group": "World and time", "fill": {"era": "e.g. a 1970s street on film stock"}},
+  {"name": "sci-fi", "group": "World and time", "fill": {"world": "e.g. a starship corridor"}},
+  {"name": "game-level", "group": "World and time", "fill": {}},
+  {"name": "anime", "group": "Restyle", "fill": {"place": "the place as seen, e.g. the seaside promenade, the sea and the sky"}},
+  {"name": "clay", "group": "Restyle", "fill": {"place": "the place as seen"}},
+  {"name": "3d-feature", "group": "Restyle", "fill": {"place": "the place as seen"}},
+  {"name": "painterly", "group": "Restyle", "fill": {"medium": "watercolour or oil", "place": "the place as seen"}},
+  {"name": "noir", "group": "Restyle", "fill": {}},
+  {"name": "pixel-retro", "group": "Restyle", "fill": {"retro": "16-bit pixel art, or 1990s console low-poly 3D", "place": "the place as seen, e.g. the seaside promenade, the railing, the sea and the sky"}},
+  {"name": "comic-ink", "group": "Restyle", "fill": {"place": "the place as seen, e.g. the seaside promenade, the railing, the sea and the sky"}},
+  {"name": "animation-to-live", "group": "Restyle", "fill": {}},
+  {"name": "market-variant", "group": "Ads and repurposing", "fill": {"market": "e.g. the Japanese market", "setting": "e.g. a Tokyo apartment kitchen"}},
+  {"name": "phone-to-studio", "group": "Ads and repurposing", "fill": {}},
+];
+export const findPreset = (name: string): PresetInfo | undefined => PRESETS.find((p) => p.name === name);

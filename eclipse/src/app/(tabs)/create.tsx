@@ -1,3 +1,4 @@
+import { art } from "@/lib/art";
 import { useRouter, type Href } from "expo-router";
 import { ArrowUpRight } from "lucide-react-native";
 import { Image } from "expo-image";
@@ -7,7 +8,6 @@ import { Text } from "@/components/AppText";
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 import { LoopClip } from "@/components/LoopClip";
 import { Page } from "@/components/Shell";
-import { API_URL } from "@/lib/config";
 import { vw } from "@/lib/scale";
 import { useTheme } from "@/theme";
 
@@ -36,14 +36,14 @@ function Stills({ W, H }: { W: number; H: number }) {
   return (
     <View style={{ position: "absolute", inset: 0 }}>
       <Back id="st" cx="50%" cy="20%" rx="120%" ry="80%" stops={[[0, "#2a1414"], [0.7, "#0b0b0b"]]} />
-      <Image source={{ uri: `${API_URL}/carousel/card-11.jpg` }} style={[base, { left: W / 2 - w, transform: [{ rotate: "-8deg" }, { translateY: h * 0.09 }] }]} contentFit="cover" />
-      <Image source={{ uri: `${API_URL}/carousel/card-4-poster.jpg` }} style={[base, { left: W / 2, transform: [{ rotate: "8deg" }, { translateY: h * 0.09 }] }]} contentFit="cover" />
-      <Image source={{ uri: `${API_URL}/carousel/card-6-poster.jpg` }} style={[base, { left: W / 2 - w / 2, zIndex: 1 }]} contentFit="cover" />
+      <Image source={art("/carousel/card-11.jpg")} style={[base, { left: W / 2 - w, transform: [{ rotate: "-8deg" }, { translateY: h * 0.09 }] }]} contentFit="cover" />
+      <Image source={art("/carousel/card-4-poster.jpg")} style={[base, { left: W / 2, transform: [{ rotate: "8deg" }, { translateY: h * 0.09 }] }]} contentFit="cover" />
+      <Image source={art("/carousel/card-6-poster.jpg")} style={[base, { left: W / 2 - w / 2, zIndex: 1 }]} contentFit="cover" />
     </View>
   );
 }
 
-function Film({ W }: { W: number }) {
+function Film() {
   return (
     <View style={{ position: "absolute", inset: 0 }}>
       <LoopClip src="/carousel/card-2.mp4" poster="/carousel/card-2-poster.jpg" anchorY={0.18} tall={1920 / 1080} style={{ position: "absolute", inset: 0 }} />
@@ -153,7 +153,7 @@ export default function Create() {
         <View style={{ marginTop: 30, gap: GAP }}>
           {STUDIOS.map((c) => (
             <Pressable key={c.n} onPress={() => router.push(c.href)} style={{ width: W, height: H, borderRadius: 24, overflow: "hidden", backgroundColor: "#0b0b0b" }}>
-              {c.kind === "photo" ? <Stills W={W} H={H} /> : c.kind === "video" ? <Film W={W} /> : c.kind === "voice" ? <Voice W={W} H={H} /> : <Design W={W} H={H} />}
+              {c.kind === "photo" ? <Stills W={W} H={H} /> : c.kind === "video" ? <Film /> : c.kind === "voice" ? <Voice W={W} H={H} /> : <Design W={W} H={H} />}
               <Svg width="100%" height="100%" style={{ position: "absolute", left: 0, top: 0, zIndex: 2 }}>
                 <Defs><LinearGradient id={`sh${c.n}`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0.38" stopColor="#000" stopOpacity={0} /><Stop offset="0.66" stopColor="#000" stopOpacity={0.55} /><Stop offset="1" stopColor="#000" stopOpacity={0.92} /></LinearGradient></Defs>
                 <Rect width="100%" height="100%" fill={`url(#sh${c.n})`} />

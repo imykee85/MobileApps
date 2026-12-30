@@ -1,4 +1,20 @@
 // @names in a prompt box (copied from the web's src/lib/mentions.ts): the names used in a finished prompt, and the assets behind them.
+/** The @name being typed just before the caret (its start and the text typed so far), or null. */
+export function activeMention(text: string, caret: number): { start: number; query: string } | null {
+  const before = text.slice(0, caret);
+  const m = /(^|\s)@([a-z0-9_-]{0,32})$/i.exec(before);
+  if (!m) return null;
+  return { start: caret - m[2].length - 1, query: m[2].toLowerCase() };
+}
+
+/** Replaces the @name being typed with the chosen name and a space, and returns the new text and caret. */
+export function applyMention(text: string, caret: number, name: string): { text: string; caret: number } {
+  const at = activeMention(text, caret);
+  if (!at) return { text, caret };
+  const next = `${text.slice(0, at.start)}@${name} ${text.slice(caret)}`;
+  return { text: next, caret: at.start + name.length + 2 };
+}
+
 export function mentionNames(text: string): string[] {
   const out: string[] = [];
   for (const m of text.matchAll(/(^|\s)@([a-z0-9][a-z0-9_-]{0,31})\b/gi)) {

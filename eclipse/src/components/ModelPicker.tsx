@@ -1,11 +1,13 @@
+import CoinIcon from "@/components/CoinIcon";
 import { Text, TextInput } from "@/components/AppText";
-import { Check, ChevronDown, Coins, Search, Shuffle } from "lucide-react-native";
+import { Check, ChevronDown, Search } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Sheet } from "@/components/kit";
 import { creditsText, price } from "@/lib/image-start";
 import type { ImageModel } from "@/lib/types";
 import { useTheme } from "@/theme";
+import { ModelIcon as Icon } from "@/components/ModelIcon";
 
 // The model list, laid out like the website's picker: Popular first (Auto, then the newest models; ones that are not connected yet carry a Soon tag), then All models grouped by
 // maker (each group folds open to its models), with a search field on top. Each model shows its price and a check next to the chosen one.
@@ -36,8 +38,7 @@ const GROUPS: { name: string; total: number; match?: (id: string) => boolean }[]
 ];
 const tile = (label: string) => (label.startsWith("Google") ? "Google" : label.startsWith("GPT") ? "GPT" : label.startsWith("Seedream") ? "Seedream" : label);
 
-export { ModelIcon as Icon } from "@/components/ModelIcon";
-import { ModelIcon as Icon } from "@/components/ModelIcon";
+export { Icon };
 
 export function ModelPicker({ open, onClose, models, value, tier, onPick }: { open: boolean; onClose: () => void; models: ImageModel[]; value: string | null; tier: string; onPick: (m: ImageModel | null) => void }) {
   const t = useTheme();
@@ -60,7 +61,7 @@ export function ModelPicker({ open, onClose, models, value, tier, onPick }: { op
       {on ? <Check size={16} color={t.fg} /> : null}
     </Pressable>
   );
-  const priceTag = (m: ImageModel) => { const p = price(m, tier); return p != null ? <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><Coins size={13} color={t.muted} /><Text style={{ color: t.muted, fontSize: 14 }}>{creditsText(p)}</Text></View> : null; };
+  const priceTag = (m: ImageModel) => { const p = price(m, tier); return p != null ? <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><CoinIcon size={13} color={t.muted} /><Text style={{ color: t.muted, fontSize: 14 }}>{creditsText(p)}</Text></View> : null; };
   const modelRow = (m: ImageModel, icon?: string) => row(m.id, icon ?? GROUPS.find((g) => g.match?.(m.id))?.name ?? m.label, m.label, m.blurb, value === m.id, () => { onPick(m); onClose(); }, priceTag(m));
   const soonRow = (m: { label: string; isNew?: boolean }) => row(m.label, tile(m.label), m.label, undefined, false, undefined, <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>{m.isNew ? <Text style={{ color: t.accent, fontSize: 12, fontWeight: "600" }}>New</Text> : null}{soon}</View>);
   const autoRow = () => row("auto", "Auto", "Auto", "Eclipse picks the best fitting model for each image.", value === null, () => { onPick(null); onClose(); });

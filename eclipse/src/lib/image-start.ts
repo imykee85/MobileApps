@@ -2,7 +2,12 @@
 import type { ImageModel } from "@/lib/types";
 
 export const RATIOS = ["1:1", "3:4", "4:3", "9:16", "16:9", "auto"];
-export const TIERS = [{ id: "1k", label: "1K" }, { id: "2k", label: "2K" }, { id: "4k", label: "4K" }];
+export const TIERS = [{ id: "1k", label: "1K" }, { id: "2k", label: "2K" }, { id: "4k", label: "4K" }, { id: "8k", label: "8K" }];
+/** The sizes to list for a model: 8K only where it exists, and a size the maker enlarges to says so. */
+export function tiersFor(m: ImageModel | null): { id: string; label: string }[] {
+  const from = TIERS.findIndex((t) => t.id === m?.upscaledFrom);
+  return TIERS.filter((t) => t.id !== "8k" || !!m?.resolutions.includes("8k")).map((t) => (from >= 0 && TIERS.indexOf(t) > from ? { ...t, label: `${t.label} upscaled` } : t));
+}
 
 export function tierResolution(resolutions: string[], tier: string): string | undefined {
   if (resolutions.includes(tier)) return tier;
