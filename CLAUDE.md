@@ -104,3 +104,9 @@ Expo SDK 58 / React Native app for Eclipse (the webapp is `imykee85/CosmosLabs-E
 - In a `BoxMenu`, open another window only through `close(() => ...)`: the phone cannot open one window while another closes.
 - Canvas nodes have the website's tidy layout too: `canvas-page.ts` rebuilt from the website at `91bb6ad4`. Tapping Atlas on a node opens the app's own panel.
 - Checked in the browser preview, light and dark. Not seen on a real iPhone. Needs an iOS build ("Push build").
+
+## Previs storyboard (2026-12-30, owner; the website's, PRs #540 to #544)
+- `PrevisScreen.tsx`: the storyboard is one framed block, its scenes in one row that swipes (`board`), Save inside the frame. "Read the story" under every scene opens it wide; a long story scrolls in its own box (`testID="previs-story"`) with Close in sight. The picture of a built scene goes to that scene in the chat.
+- Inspect, Save and Video Studio are icons on the left under a scene, without its name; "Film it" sits beside Inspect.
+- A preview page must be wrapped in `AuthHeadersProvider`, or every picture stays blank.
+- Checked in the browser preview. Not seen on a real iPhone. Needs an iOS build ("Push build").
