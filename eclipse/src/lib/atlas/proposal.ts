@@ -56,7 +56,7 @@ export const THINKING_VIDEO = ["Blocking the scene", "Planning the camera move",
 export const THINKING_AUDIO = ["Tuning the voice", "Finding the rhythm", "Mixing the sound"];
 export function thinkingLines(page: string | undefined): string[] {
   if (page === "studio") return [...THINKING_GENERAL, ...THINKING_IMAGE];
-  if (page === "video" || page === "shotmap") return [...THINKING_GENERAL, ...THINKING_VIDEO];
+  if (page === "video" || page === "shotmap" || page === "scene") return [...THINKING_GENERAL, ...THINKING_VIDEO];
   if (page === "voice") return [...THINKING_GENERAL, ...THINKING_AUDIO];
   return THINKING_GENERAL;
 }

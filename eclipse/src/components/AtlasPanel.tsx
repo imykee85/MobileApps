@@ -36,6 +36,11 @@ const CHIPS: { label: string; text: string; needsRef?: boolean }[] = [
   { label: "Match my reference", text: "Match the look of the reference picture in my prompt box.", needsRef: true },
   { label: "Make it moodier", text: "Make my prompt moodier." },
 ];
+const SCENE_CHIPS: typeof CHIPS = [
+  { label: "What would you change?", text: "Watch the scene. What would you change?" },
+  { label: "Better camera", text: "Give this scene a better camera move." },
+  { label: "Make it moodier", text: "Make this scene moodier." },
+];
 
 function Thinking({ page }: { page?: string }) {
   const t = useTheme();
@@ -211,7 +216,7 @@ const Round = ({ label, onPress, children, on, off }: { label: string; onPress: 
   return <Pressable accessibilityLabel={label} disabled={off} onPress={onPress} hitSlop={6} style={{ width: 38, height: 38, borderRadius: 999, alignItems: "center", justifyContent: "center", borderWidth: on ? 1 : 0, borderColor: t.accent, opacity: off ? 0.4 : 1 }}>{children}</Pressable>;
 };
 
-export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function AtlasPanel({ open, onClose, clear }: { open: boolean; onClose: () => void; /** Over a scene the person watches while he works: this much of the screen, and the rest stays in full light. */ clear?: number }) {
   const t = useTheme();
   const api = useApi();
   const { messages, past, busy, host, own } = useAtlas(api);
@@ -273,9 +278,9 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
   }
   const lastAgent = (() => { for (let i = messages.length - 1; i >= 0; i--) if (messages[i].role === "agent" && !messages[i].note) return i; return -1; })();
   const cmds = matchCommands(text);
-  const chips = CHIPS.filter((c) => !c.needsRef || refs.length > 0);
+  const chips = (host?.page === "scene" ? SCENE_CHIPS : CHIPS).filter((c) => !c.needsRef || refs.length > 0);
   const winH = Dimensions.get("window").height / SCALE;
-  const height = kb > 0 ? Math.max(260, winH - kb - topInset - 6) : big ? winH * 0.92 : winH * 0.64;
+  const height = kb > 0 ? Math.max(260, winH - kb - topInset - 6) : big ? winH * 0.92 : winH * (clear ?? 0.64);
   const act = (id: string, icon: React.ReactNode, fn: () => void) => <Pressable key={id} accessibilityLabel={id} onPress={fn} hitSlop={6}>{icon}</Pressable>;
   // Pictures and videos in the chat: a picture shows its thumbnail (with sign-in); a video shows a play tile. Tapping opens it full size.
   const attachHeaders = useAuthHeaders();
@@ -286,7 +291,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
       <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
         <View style={{ flex: 1 }} onTouchStartCapture={(e) => reportTouch(e.nativeEvent.pageX, e.nativeEvent.pageY)} onTouchMoveCapture={(e) => reportTouch(e.nativeEvent.pageX, e.nativeEvent.pageY)}>
         <SwipeRoot><ScaleView>
-          <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.5)" }} onPress={onClose} />
+          <Pressable style={{ flex: 1, backgroundColor: clear ? "transparent" : "rgba(0,0,0,0.5)" }} onPress={onClose} />
           <View style={{ position: "absolute", left: 0, right: 0, bottom: kb }}>
             <Animated.View style={{ transform: [{ translateY: swipe.y }], height, backgroundColor: t.card, borderTopLeftRadius: 26, borderTopRightRadius: 26, borderWidth: 1, borderColor: t.line }}>
               <SwipeArea swipe={swipe}>
@@ -350,7 +355,7 @@ export function AtlasPanel({ open, onClose }: { open: boolean; onClose: () => vo
                         ) : m.text ? (
                           m.role === "user"
                             ? <Text style={{ color: t.fg, fontSize: 17.3, lineHeight: 24 }} selectable>{m.text}</Text>
-                            : <Text style={{ color: m.error ? t.danger : m.note ? t.muted : t.fg, fontSize: m.note ? 19 : 17.3, lineHeight: m.note ? 26 : 24 }} selectable>{m.text}</Text>
+                            : <Text style={{ color: m.error ? t.danger : m.note ? t.muted : t.fg, fontSize: m.note && !clear ? 19 : 17.3, lineHeight: m.note && !clear ? 26 : 24 }} selectable>{m.text}</Text>
                         ) : null}
                         {m.frames && m.frames.length ? (
                           <View style={{ gap: 8 }}>

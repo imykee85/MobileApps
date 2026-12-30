@@ -20,10 +20,17 @@ export type ControlPatch = { model?: string; ratio?: string; count?: number; qua
 export type HostPicture = { type: "upload" | "render"; id: string; role?: string; url?: string };
 /** A screen whose own conversation IS the Atlas chat (Previs): his panel shows it and what is typed in either goes to the screen. */
 export type OwnChat = { messages: Msg[]; busy: boolean; send: (text: string, atts: Attach[], docs: AttachedDoc[]) => void; stop: () => void; fresh: () => void };
+/** What Atlas is shown of an open Previs scene, and what came of the steps he took in it; `watch` is what he asked to see afterwards. */
+export type SceneLook = { sceneImage?: string; sceneFrames?: { t: number; jpeg: string }[] };
+export type StepsDone = { done: string[]; failed: string[]; undo?: boolean; watch?: { frames: { t: number; jpeg: string }[]; words: string } };
 export type Host = {
+  /** Pictures of the scene, gathered only when a message is sent. */
+  attach?: () => Promise<SceneLook>;
+  /** Carries out his steps in the scene at once. */
+  steps?: (steps: unknown[]) => Promise<StepsDone>;
   own?: () => OwnChat;
-  page: "studio" | "video" | "voice" | "design" | "shotmap" | "treatment" | "prompts" | "core" | "canvas" | "editor";
-  context: () => { prompt: string; ratio?: string; qty?: number; model?: string; ingredients?: number; settings?: string[]; message?: string; screen?: string[]; tools?: string[]; pictures?: HostPicture[]; videos?: { id: string; label: string; role: string }[] };
+  page: "studio" | "video" | "voice" | "design" | "shotmap" | "treatment" | "prompts" | "core" | "canvas" | "scene" | "editor";
+  context: () => { prompt: string; sceneOutline?: string; ratio?: string; qty?: number; model?: string; ingredients?: number; settings?: string[]; message?: string; screen?: string[]; tools?: string[]; pictures?: HostPicture[]; videos?: { id: string; label: string; role: string }[] };
   // The pictures the "Using" row shows, read on their own so no other part of the context can stop them from showing.
   pictures?: () => HostPicture[];
   setPrompt: (text: string) => void;
@@ -130,11 +137,13 @@ export const ownChatChanged = () => emit();
 export function useAtlasHost(h: Host | null) {
   const ref = useRef(h);
   ref.current = h;
-  useEffect(() => { if (!h) return; const wrapped: Host = { ...h, context: () => ref.current!.context(), setPrompt: (t) => ref.current!.setPrompt(t), generate: (o) => ref.current!.generate(o), controls: h.controls ? { options: () => ref.current!.controls!.options(), apply: (p) => ref.current!.controls!.apply(p) } : undefined, runTool: h.runTool ? (id, p) => ref.current!.runTool!(id, p) : undefined, dom: h.dom ? () => ref.current!.dom!() : undefined, pictures: h.pictures ? () => ref.current!.pictures!() : undefined, useFrame: h.useFrame ? (f, as) => ref.current!.useFrame!(f, as) : undefined }; setHost(wrapped); return () => setHost(null); }, [!!h, h?.page]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!h) return; const wrapped: Host = { ...h, context: () => ref.current!.context(), setPrompt: (t) => ref.current!.setPrompt(t), generate: (o) => ref.current!.generate(o), controls: h.controls ? { options: () => ref.current!.controls!.options(), apply: (p) => ref.current!.controls!.apply(p) } : undefined, runTool: h.runTool ? (id, p) => ref.current!.runTool!(id, p) : undefined, dom: h.dom ? () => ref.current!.dom!() : undefined, pictures: h.pictures ? () => ref.current!.pictures!() : undefined, attach: h.attach ? () => ref.current!.attach!() : undefined, steps: h.steps ? (l) => ref.current!.steps!(l) : undefined, useFrame: h.useFrame ? (f, as) => ref.current!.useFrame!(f, as) : undefined }; setHost(wrapped); return () => setHost(null); }, [!!h, h?.page]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-function showReply(status: number, body: Record<string, unknown>) {
-  if (status !== 200) { add({ role: "agent", text: typeof body.error === "string" ? body.error : "The agent couldn't answer. Please try again.", error: true }); return; }
+/** What he asked to see before he goes on: sent with the chat as it stands, never shown in it. */
+type Again = { text: string; frames: { t: number; jpeg: string }[] };
+async function showReply(status: number, body: Record<string, unknown>, page: string): Promise<Again | null> {
+  if (status !== 200) { add({ role: "agent", text: typeof body.error === "string" ? body.error : "The agent couldn't answer. Please try again.", error: true }); return null; }
   const data = body as { text?: string; actions?: Omit<Act, "id">[]; controls?: Record<string, unknown>; frames?: Frame[]; plan?: PlanSpec; mission?: MissionSpec };
   const all: Act[] = Array.isArray(data.actions) ? data.actions.map((a) => ({ ...a, id: uid(), ...(a.kind === "tool" ? { page: host?.page } : {}) })) : [];
   const ctx = host ? host.context() : { prompt: "" };
@@ -144,8 +153,16 @@ function showReply(status: number, body: Record<string, unknown>) {
   const planSpec = data.plan && typeof data.plan === "object" ? data.plan : null;
   const missionSpec = data.mission && typeof data.mission === "object" && typeof data.mission.goal === "string" ? data.mission : null;
   const id = uid();
-  setMsgs([...messages, { id, role: "agent", text: String(data.text ?? ""), actions, ...(proposal ? { proposal } : {}), ...(frames.length ? { frames } : {}), ...(planSpec ? { plan: newPlan(planSpec) } : {}), ...(missionSpec ? { mission: { spec: missionSpec } } : {}) } as Msg]);
+  const steps = Array.isArray(body.steps) ? body.steps : [];
+  if (!steps.length || String(data.text ?? "").trim() || actions.length || proposal || planSpec || missionSpec || frames.length) setMsgs([...messages, { id, role: "agent", text: String(data.text ?? ""), actions, ...(proposal ? { proposal } : {}), ...(frames.length ? { frames } : {}), ...(planSpec ? { plan: newPlan(planSpec) } : {}), ...(missionSpec ? { mission: { spec: missionSpec } } : {}) } as Msg]);
   if (planSpec && api) void api.post<{ plan?: PlanState }>("/api/plans/quote", { spec: planSpec }).then((q) => { if (q.plan) patchPlan(id, (cur) => (cur.status === "ready" ? { ...q.plan!, spec: cur.spec } : cur)); }).catch(() => {});
+  if (!steps.length) return null;
+  // Steps in a scene are done at once, on the screen he was asked from.
+  if (!host?.steps || host.page !== page) { add({ role: "agent", text: "The scene was closed before I could do that. Open it and ask me again.", note: true, error: true }); return null; }
+  const r = await host.steps(steps).catch((): StepsDone => ({ done: [], failed: ["the scene could not take it"] }));
+  if (r.done.length) add({ role: "agent", text: r.done.slice(0, 12).join(" · "), note: true, ...(r.undo ? { actions: [{ id: uid(), kind: "tool", label: "Undo", tool: "undo_steps", page }] } : {}) });
+  if (r.failed.length) add({ role: "agent", text: `I couldn't do this: ${[...new Set(r.failed)].join("; ")}.`, note: true, error: true });
+  return r.watch ? { frames: r.watch.frames, text: `(From the screen, not typed by the person.) Your steps were carried out: ${r.done.join("; ") || "nothing"}.${r.failed.length ? ` Not possible: ${r.failed.join("; ")}.` : ""} You asked to watch ${r.watch.words}; those pictures are attached. Judge them. If something is not right yet, put it right with change_scene; if it is right, say so in one or two short sentences. Do not repeat what you already said.` } : null;
 }
 function patchPlan(msgId: string, fn: (p: PlanState) => PlanState) { setMsgs(messages.map((m) => (m.id === msgId && m.plan ? { ...m, plan: fn(m.plan) } : m))); }
 const following = new Set<string>();
@@ -166,31 +183,35 @@ async function ask(atts: Attach[], docs: AttachedDoc[] = []) {
   if (!api) return;
   const mine = ++turn, stopped = () => mine !== turn;
   busy = true; emit();
-  try {
+  try { let again: Again | null = null; for (let round = 0; round < 4; round++) { // again only when he asked to watch the scene after his steps
     const base = host?.context() ?? { prompt: "" };
     const pictures = [...atts.filter((a) => a.kind === "picture").map((a) => ({ type: "upload" as const, id: a.id, role: "added in the chat" })), ...(base.pictures ?? []).map((p) => ({ type: p.type, id: p.id, role: p.role }))];
     const videos = [...atts.filter((a) => a.kind === "video").map((a) => ({ id: a.id, label: a.name, role: "added in the chat" })), ...(base.videos ?? [])];
     // The newest message remembers what it was shown with, so Atlas still has it in later turns.
     const lastUser = messages.map((m) => m.role).lastIndexOf("user");
     if (lastUser >= 0) messages = messages.map((m, i) => (i === lastUser ? { ...m, seen: { pictures: pictures.map((q) => ({ type: q.type, id: q.id, role: q.role ?? "" })), videos: videos.map((v) => ({ id: v.id, label: v.label, role: v.role ?? "" })) } } : m));
-    const history = messages.filter((m) => !m.note).map((m) => ({ role: m.role, text: m.text + (m.docs ?? []).filter((d) => d.text !== undefined).map((d) => `\n\n[Attached file: ${d.name}]\n${d.text}`).join(""), ...(m.seen ? { seen: m.seen } : {}) }));
+    const history: object[] = messages.filter((m) => !m.note).map((m) => ({ role: m.role, text: m.text + (m.docs ?? []).filter((d) => d.text !== undefined).map((d) => `\n\n[Attached file: ${d.name}]\n${d.text}`).join(""), ...(m.seen ? { seen: m.seen } : {}) }));
     const pdfs = docs.filter((d) => d.pdf !== undefined).map((d) => ({ name: d.name, pdf: d.pdf }));
-    const dom = (host?.dom?.() ?? []);
-    const start = await api.post<{ runId?: string; error?: string }>("/api/agent/chat", { agent: choice.agent, effort: choice.effort, background: true, messages: history, documents: pdfs, context: { page: host?.page ?? "studio", ...base, dom: dom.map((c) => domLine(c)).slice(0, 90), tools: [...(base.tools ?? []), ...toolLines(domTools(dom.length > 0))], pictures, videos, options: host?.controls?.options(), make: !!host?.make } });
+    if (again) history.push({ role: "user", text: again.text });
+    const dom = (host?.dom?.() ?? []), page = host?.page ?? "studio", works = !!host?.steps, look = (await host?.attach?.()) ?? {};
+    if (stopped()) return;
+    const start = await api.post<{ runId?: string; error?: string }>("/api/agent/chat", { agent: choice.agent, effort: choice.effort, background: true, messages: history, documents: pdfs, context: { page, ...base, ...look, ...(again ? { sceneFrames: again.frames } : {}), ...(works ? { steps: true } : { dom: dom.map((c) => domLine(c)).slice(0, 90), tools: [...(base.tools ?? []), ...toolLines(domTools(dom.length > 0))] }), pictures, videos, options: host?.controls?.options(), make: !!host?.make } });
     if (!start.runId) throw new Error(start.error ?? "The agent couldn't answer. Please try again.");
     if (stopped()) { await api?.post(`/api/agent/runs/${start.runId}`, { action: "stop" }).catch(() => {}); return; }
     runId = start.runId;
     SecureStore.setItemAsync(RUN_KEY, JSON.stringify({ runId: start.runId, at: Date.now() })).catch(() => {});
-    if ((await collect(start.runId, stopped)) !== "late") return;
-    add({ role: "agent", text: "That reply took too long and was stopped. Please send your message again.", error: true });
-  } catch (e) {
+    const got: "done" | "late" | Again = await collect(start.runId, stopped, page);
+    if (got === "late") { add({ role: "agent", text: "That reply took too long and was stopped. Please send your message again.", error: true }); return; }
+    if (got === "done" || stopped()) return;
+    again = got;
+  } } catch (e) {
     if (!stopped()) add({ role: "agent", text: e instanceof Error ? e.message : "I couldn't reach the server. Check your connection and try again.", error: true });
   } finally { if (!stopped()) finished(); }
 }
 
 type Run = { status?: string; result?: { status: number; body: Record<string, unknown> } };
 /** Waits for the reply the server is writing and shows it. "late" when it has not come after about five minutes, or can no longer be found. */
-async function collect(id: string, stopped: () => boolean): Promise<"done" | "late"> {
+async function collect(id: string, stopped: () => boolean, page: string): Promise<"done" | "late" | Again> {
   for (let i = 0; i < 110; i++) {
     await new Promise((r) => setTimeout(r, i < 10 ? 1500 : 3000));
     if (stopped() || !api) return "done";
@@ -199,9 +220,8 @@ async function collect(id: string, stopped: () => boolean): Promise<"done" | "la
     if (d === "gone") return "late";
     if (d?.status === "canceled") return "done";
     if (!d || d.status === "pending" || !d.result) continue;
-    showReply(d.result.status, d.result.body);
     api.del(`/api/agent/runs/${id}`).catch(() => {});
-    return "done";
+    return (await showReply(d.result.status, d.result.body, page)) ?? "done";
   }
   return "late";
 }
@@ -217,7 +237,7 @@ async function resumeRun() {
   if (busy || stopped() || !raw) return;
   if (!saved?.runId || !saved.at || Date.now() - saved.at > 6 * 60_000) { SecureStore.deleteItemAsync(RUN_KEY).catch(() => {}); return; }
   busy = true; runId = saved.runId; emit();
-  await collect(saved.runId, stopped);
+  await collect(saved.runId, stopped, "");
   if (!stopped()) finished();
 }
 /** A studio reports something that happened (a picture finished). The note waits in the chat: Atlas only spends credits if the person presses its button. */
@@ -299,6 +319,7 @@ export const atlas: Record<string, any> & { send: (raw: string, atts?: Attach[],
       if (!host.runTool || (act.page && host.page !== act.page)) { add({ role: "agent", text: "Open the screen I suggested that on and press it again.", note: true }); return; }
       mark();
       const why = await host.runTool(act.tool ?? "", act.params ?? {});
+      if (act.tool === "undo_steps") { if (why) add({ role: "agent", text: `I couldn't undo that: ${why}`, note: true, error: true }); return; }
       add({ role: "agent", text: why ? `I couldn't do that: ${why}` : `Done: ${act.label}. Look it over and tell me what to change.`, note: true, error: !!why });
       return;
     }

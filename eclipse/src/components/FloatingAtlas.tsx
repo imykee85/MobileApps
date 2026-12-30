@@ -12,15 +12,15 @@ export function FloatingAtlas() {
   return <FloatingFigure on={on} press={press} />;
 }
 /** The figure itself, for a screen that is shown in its own window (Previs), where the one above the tabs cannot reach. */
-export function FloatingFigure({ on, press }: { on: boolean; press: () => void }) {
+export function FloatingFigure({ on, press, from }: { on: boolean; press: () => void; /** Where it stands first, when not under the header. */ from?: { x: number; y: number } }) {
   const insets = useSafeAreaInsets();
   const pressRef = useRef(press);
   pressRef.current = press;
-  const [pos, setPos] = useState({ x: 10, y: insets.top + 64 });
+  const [pos, setPos] = useState(from ?? { x: 10, y: insets.top + 64 });
   const start = useRef({ x: 0, y: 0, moved: false });
   const posRef = useRef(pos);
   posRef.current = pos;
-  useEffect(() => { if (on) setPos({ x: 10, y: insets.top + 64 }); }, [on, insets.top]);
+  useEffect(() => { if (on) setPos(from ?? { x: 10, y: insets.top + 64 }); }, [on, insets.top, from?.x, from?.y]); // eslint-disable-line react-hooks/exhaustive-deps
   const clamp = (x: number, y: number) => {
     const { width, height } = Dimensions.get("window");
     return { x: Math.min(Math.max(0, x), width - SIZE), y: Math.min(Math.max(insets.top + 8, y), height - SIZE - 90) };

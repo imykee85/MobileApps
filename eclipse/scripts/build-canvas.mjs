@@ -33,7 +33,17 @@ const plug = { name: "stubs", setup(b) {
   b.onLoad({ filter: /.*/, namespace: "stub5" }, () => stub(`
     import { useEffect } from "react";
     export default function AgentMenu({ onClose }: { onClose: () => void }) { useEffect(() => { (window as any).ReactNativeWebView?.postMessage(JSON.stringify({ k: "atlas", on: true })); onClose(); }, []); return null; }`));
-  b.onResolve({ filter: /lib\/use-agent$/ }, () => ({ path: "useagent", namespace: "stub4" }));
+  // Who writes in a Previs node: his switch there is kept on its own, because the app's Atlas switch here only means that his panel is open.
+  b.onResolve({ filter: /lib\/use-agent$/ }, (a) => (a.importer.includes("use-previs-agent") ? { path: "previswriter", namespace: "stub6" } : { path: "useagent", namespace: "stub4" }));
+  b.onLoad({ filter: /.*/, namespace: "stub6" }, () => stub(`
+    import { useEffect, useState } from "react";
+    const KEY = "eclipse-previs-atlas-on", EV = "eclipse-previs-atlas";
+    const read = () => { try { return localStorage.getItem(KEY) === "1"; } catch { return false; } };
+    export function useAgent() {
+      const [on, set] = useState(read);
+      useEffect(() => { const f = () => set(read()); window.addEventListener(EV, f); return () => window.removeEventListener(EV, f); }, []);
+      return { agent: "Atlas" as string | null, on, active: on, setAgent: (_n: string | null) => {}, setOn: (v: boolean) => { try { localStorage.setItem(KEY, v ? "1" : "0"); } catch {} window.dispatchEvent(new Event(EV)); } };
+    }`));
   b.onLoad({ filter: /.*/, namespace: "stub4" }, (a) => stub(a.path === "useagent" ? `
     import { useEffect, useState } from "react";
     // Atlas on the phone is the app's own panel: the switch on a node posts to the app, which opens it.

@@ -3,24 +3,28 @@ import { scriptJson } from "@/lib/web-page";
 
 export type PrevisAspect = "16:9" | "9:16" | "1:1";
 export const PREVIS_ASPECTS: PrevisAspect[] = ["16:9", "9:16", "1:1"];
-export type PrevisId = "" | "2pro" | "21pro" | "3" | "4";
-export const PREVIS_MODELS: { id: PrevisId; name: string; /** Shows pictures and a price before it films. */ cards?: true }[] = [{ id: "", name: "No model" }, { id: "2pro", name: "Previs 2 Pro" }, { id: "21pro", name: "Previs 2.1 Pro" }, { id: "3", name: "Previs 3" }, { id: "4", name: "Previs 4", cards: true }];
+// The two levels and who writes the scenes, the same lists as the website's (src/lib/shot/code/models.ts).
+export type PrevisId = "1" | "2";
+export const PREVIS_MODELS: { id: PrevisId; name: string; /** Shows pictures and a price before it films. */ cards?: true }[] = [{ id: "1", name: "Previs 1" }, { id: "2", name: "Previs 2", cards: true }];
+export type Writer = "atlas" | "midas";
+export const WRITERS: { id: Writer; name: string }[] = [{ id: "atlas", name: "Atlas" }, { id: "midas", name: "Midas" }];
+export const writerName = (w: Writer): string => (w === "midas" ? "Midas" : "Atlas");
 export type GpuId = "l40s" | "rtx";
 export const GPUS: { id: GpuId; name: string }[] = [{ id: "l40s", name: "L40S" }, { id: "rtx", name: "RTX PRO 6000" }];
 export const readGpu = (v: unknown): GpuId => (v === "rtx" ? "rtx" : "l40s");
 export const gpuName = (id: GpuId): string => GPUS.find((g) => g.id === id)!.name;
-export const previsName = (id: PrevisId): string => PREVIS_MODELS.find((m) => m.id === id)?.name ?? "No model";
-/** A model named in the person's own words ("use Previs 3"), else the one chosen before. */
+export const previsName = (id: PrevisId): string => (id === "2" ? "Previs 2" : "Previs 1");
+/** A level named in the person's own words ("use Previs 2"), else the one chosen before. */
 export function modelFrom(text: string, now: PrevisId): PrevisId {
-  const v = /\bprevis\s*(2\.1|2|3|4)(?![\d.]*\d)/i.exec(text)?.[1];
-  return v === "3" || v === "4" ? v : v === "2.1" ? "21pro" : v === "2" ? "2pro" : now;
+  const v = /\bprevis\s*(1|2)(?![\d.]*\d)/i.exec(text)?.[1];
+  return v === "1" || v === "2" ? v : now;
 }
 
 export type PrevisRef = { type: "upload" | "render"; id: string; url: string; label: string };
 export type PrevisLine = { role: "me" | "atlas"; text: string; pics?: PrevisRef[]; clip?: string; docs?: string[]; scene?: string; take?: string; shots?: true };
-export type PrevisScene = { id: string; title: string; seconds: number; camera: string; /** What happens in it, in the plan's words. */ action?: string; take: string; takes: number; /** Pictures waiting for the person's yes, and what filming them costs (ledger tenths; 0 = nothing is charged). */ draft?: { id: string; credits: number } };
+export type PrevisScene = { id: string; title: string; seconds: number; camera: string; /** What happens in it, in the plan's words. */ action?: string; take: string; takes: number; /** Pictures waiting for the person's yes, and what filming them costs (ledger tenths; 0 = nothing is charged). */ draft?: { id: string; credits: number }; /** It can be opened with Inspect. */ inspect?: true };
 export type PrevisReady = { id: string; to: "device" | "studio"; video: string; name: string; prompt: string; seconds: number; width: number; height: number };
-export type PrevisFilm = { gpu?: GpuId; id: string; name: string; aspect: PrevisAspect; model: PrevisId; refs: PrevisRef[]; chat: PrevisLine[]; replies: string[]; scenes: PrevisScene[]; working: boolean; status: string; error: string; ready: PrevisReady | null; /** It stopped half-way; "Carry on" goes on from there. */ paused?: true };
+export type PrevisFilm = { gpu?: GpuId; id: string; name: string; aspect: PrevisAspect; model: PrevisId; writer: Writer; refs: PrevisRef[]; chat: PrevisLine[]; replies: string[]; scenes: PrevisScene[]; working: boolean; status: string; error: string; ready: PrevisReady | null; /** It stopped half-way; "Carry on" goes on from there. */ paused?: true };
 export type PrevisRow = { id: string; name: string; scenes: number; built: number };
 
 /** A scene's pictures (0 start, 1 middle, 2 end) and its video. The address changes with every version. */
