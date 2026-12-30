@@ -298,7 +298,7 @@ function Chat({ projectId, openFilm, onUse, onBack, onBilling, who }: { onBillin
 
   const [a, b] = (film?.aspect ?? aspect).split(":").map(Number), ratio = a / b;
   const lastShots = film ? film.chat.map((l) => !!l.shots).lastIndexOf(true) : -1;
-  const cols = ratio < 1 ? 3 : 2, card = Math.floor((vw() - SIDE * 2 - 10 * (cols - 1)) / cols);
+  const cols = ratio < 1 ? 3 : 2, card = Math.floor((vw() - SIDE * 2 - 22 - 10 * (cols - 1)) / cols) /* inside the storyboard's frame */;
   const picSource = (p: { type: "upload" | "render"; id: string }) => (headers ? { uri: thumbOf(p), headers } : undefined);
   const saveSheet = async () => { if (film && headers && !sheet) setSheet(sheetPage(film, await api.headers())); };
   const sheetSource = useMemo(() => (sheet ? { html: sheet, baseUrl: API_URL } : null), [sheet]);
@@ -332,13 +332,12 @@ function Chat({ projectId, openFilm, onUse, onBack, onBilling, who }: { onBillin
           {chat.map((l, i) => {
             const s = l.scene ? film?.scenes.find((x) => x.id === l.scene) : undefined;
             if (l.shots) return i === lastShots && film ? (
-              <View key={i} style={{ gap: 12, alignItems: "flex-start" }}>
-                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+              <View key={i} style={{ gap: 10, alignItems: "flex-start", padding: 10, paddingBottom: 4, borderWidth: 1, borderColor: t.line, borderRadius: 14, backgroundColor: t.card }}>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 10, rowGap: 14 }}>
                   {film.scenes.map((x, n) => {
                     const pic = shown(x), isOpen = !pic && plan === x.id, mine = pic ? undefined : film.refs[Math.min(n, film.refs.length - 1)]; // one that is not built opens its plan
                     return (
-                    <View key={x.id} style={{ width: isOpen ? "100%" : card, gap: 8 }}>
-                    <Pressable accessibilityLabel={`Scene ${n + 1}: ${x.title}`} accessibilityState={pic ? undefined : { expanded: isOpen }} onPress={() => { if (!pic) { stay.current = true; setPlan(isOpen ? "" : x.id); return; } const y = clipAt.current[x.id]; if (y !== undefined) scroll.current?.scrollTo({ y: Math.max(0, y - 12), animated: true }); }} style={{ gap: 5, padding: 8, borderRadius: 14, borderWidth: 1, borderColor: t.line, backgroundColor: t.card }}>
+                    <Pressable key={x.id} accessibilityLabel={`Scene ${n + 1}: ${x.title}`} accessibilityState={pic ? undefined : { expanded: isOpen }} onPress={() => { if (!pic) { stay.current = true; setPlan(isOpen ? "" : x.id); return; } const y = clipAt.current[x.id]; if (y !== undefined) scroll.current?.scrollTo({ y: Math.max(0, y - 12), animated: true }); }} style={{ width: isOpen ? "100%" : card, gap: 5 }}>
                       <View style={{ width: "100%", aspectRatio: ratio, borderRadius: 8, overflow: "hidden", backgroundColor: t.input, borderWidth: t.edge, borderColor: t.line, alignItems: "center", justifyContent: "center" }}>
                         {pic && headers ? <Image source={{ uri: `${API_URL}${sceneFile(film.id, x.id, pic, 1)}`, headers }} cachePolicy="disk" contentFit="cover" style={{ width: "100%", height: "100%" }} />
                           : mine && headers ? <><Image source={picSource(mine)} cachePolicy="disk" contentFit="cover" style={{ width: "100%", height: "100%" }} /><View style={{ position: "absolute", left: 6, bottom: 6, paddingVertical: 2, paddingHorizontal: 7, borderRadius: 6, backgroundColor: "rgba(0,0,0,0.65)" }}><Text style={{ color: "#fff", fontSize: 13 }}>Your picture</Text></View></>
@@ -348,12 +347,10 @@ function Chat({ projectId, openFilm, onUse, onBack, onBilling, who }: { onBillin
                       <Text numberOfLines={isOpen ? undefined : 2} style={{ color: t.muted, fontSize: 14, lineHeight: 20 }}>{`${x.seconds} s · ${x.camera}`}</Text>
                       {isOpen && x.action ? <Text style={{ color: t.fg, fontSize: 16, lineHeight: 23 }}>{x.action}</Text> : null}
                     </Pressable>
-                    {x.inspect ? <View style={{ marginLeft: -9 }}>{inspect(x)}</View> : null}
-                    </View>
                     );
                   })}
                 </View>
-                {film.scenes.some((x) => shown(x)) ? pill("Save storyboard", () => void saveSheet(), sheet ? <ActivityIndicator size="small" color={t.fg} /> : <Download size={15} color={t.fg} />) : null}
+                {film.scenes.some((x) => shown(x)) ? <Pressable accessibilityRole="button" accessibilityLabel="Save storyboard" onPress={() => void saveSheet()} style={{ width: 40, height: 40, marginLeft: -9, alignItems: "center", justifyContent: "center" }}>{sheet ? <ActivityIndicator size="small" color={t.fg} /> : <Download size={22} color={t.fg} />}</Pressable> : null}
               </View>
             ) : null;
             const body = (
