@@ -29,3 +29,9 @@
 ## Build 46 (2026-12-25)
 - Started 2026-12-25 19:42 UTC from commit 70e74b7, EAS build `1aaa9a84-28e0-41b6-adff-acb77200b7f6`, set to go to TestFlight by itself (submission `65f5a4d5-8495-4458-8408-597355d3a803`).
 - First build with: the connected studios, Canvas pictures signed in, @names, file names only, the cream tool panels, the sign-out fix. Meant for the App Store: it takes the place of build 43 in version 1.0 (`6fa737cd-094f-48a2-aa6c-24529308fd5f`), whose submission must be cancelled first.
+
+## Build 48 (2027-01-02) and signing on a new machine
+- Build 48: commit 0db45dc, EAS build `344c40cb-b4a2-42dc-83fb-8bce3b69ef4b`, TestFlight submission `817f5d85-cd60-4665-8341-e1e7d8aced23`.
+- A new machine has no `.p8`, `.p12`, profile or `credentials.json`, and no token. With the owner's Expo token, the Apple key they use is the one saved in their Expo account (`8MNB4GGHP3`, Admin; GraphQL field `appStoreConnectApiKeys.keyP8`). Make a new distribution certificate and `IOS_APP_STORE` profile with it through the App Store Connect API, write `credentials.json` in `eclipse/`, and point the local `eas.json` submit fields at the key (never commit that). No need to ask the owner again for this on "Push build".
+- `--auto-submit` fails unless `eas.json` points at a key file that exists: then run `eas submit -p ios --profile production --id <build> --non-interactive`.
+- `app.json` buildNumber: set it locally to the latest build number before building (`autoIncrement` adds one).
